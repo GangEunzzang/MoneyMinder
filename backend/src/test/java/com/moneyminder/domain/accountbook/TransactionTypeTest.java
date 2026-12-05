@@ -293,6 +293,20 @@ class TransactionTypeTest {
         assertThat(found).hasSize(1);
         assertThat(found.get(0).categoryCode()).isEqualTo(AccountBookCategory.UNCLASSIFIED_CODE);
         assertThat(found.get(0).categoryName()).isEqualTo(AccountBookCategory.UNCLASSIFIED_NAME);
-        assertThat(found.get(0).categoryType()).isEqualTo(TransactionType.ETC);
+        assertThat(found.get(0).categoryType()).isEqualTo(TransactionType.EXPENSE);
+    }
+
+    @DisplayName("수입 카테고리를 지워도 그 거래는 목록에서 수입으로 남아 합계와 어긋나지 않는다.")
+    @Test
+    void whenIncomeCategoryDeleted_thenListedTypeMatchesTotals() {
+        CategoryServiceRes incomeCategory = 카테고리("부업", CategoryType.INCOME);
+        거래_기록(incomeCategory.categoryCode());
+        categoryUseCase.delete(incomeCategory.categoryId(), USER_ID);
+
+        List<AccountBookDefaultRes> found = accountBookQuery.getByUserId(USER_ID);
+        AccountBookMonthSummaryRes month = accountBookQuery.getMonthSummary(USER_ID, DATE.getYear(), DATE.getMonthValue());
+
+        assertThat(found.get(0).categoryType()).isEqualTo(TransactionType.INCOME);
+        assertThat(month.monthTotalIncome()).isEqualTo(AMOUNT);
     }
 }

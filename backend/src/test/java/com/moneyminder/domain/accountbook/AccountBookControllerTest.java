@@ -38,6 +38,22 @@ class AccountBookControllerTest extends ControllerTest {
     }
 
 
+    @DisplayName("가계부 등록 - 금액이 0 이하이면 400")
+    @Test
+    void givenNonPositiveAmount_whenCreateAccountBook_thenBadRequest() {
+        AccountBookCreateReq valid = AccountTestHelper.가계부_등록_요청_생성();
+        AccountBookCreateReq negative = AccountBookCreateReq.builder()
+                .amount(java.math.BigInteger.valueOf(-1))
+                .categoryCode(valid.categoryCode())
+                .transactionDate(valid.transactionDate())
+                .memo(valid.memo())
+                .build();
+
+        ExtractableResponse<Response> response = AccountTestHelper.가계부_등록_요청(negative);
+
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+    }
+
     @DisplayName("가계부 등록")
     @Test
     void givenAccountBookCreateRequest_whenCreateAccountBook_thenSuccess() {

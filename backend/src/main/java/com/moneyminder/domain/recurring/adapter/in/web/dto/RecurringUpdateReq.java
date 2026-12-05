@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.math.BigInteger;
 import lombok.Builder;
 
@@ -15,6 +16,7 @@ public record RecurringUpdateReq(
         String name,
 
         @NotNull
+        @Positive
         BigInteger amount,
 
         @Min(1)

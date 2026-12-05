@@ -48,7 +48,7 @@ public record AccountBookDefaultRes(
                 .autoRecorded(accountBook.isAutoRecorded())
                 .categoryCode(category.categoryCode())
                 .categoryName(category.categoryName())
-                .categoryType(category.transactionType())
+                .categoryType(accountBook.getTransactionType())
                 .build();
     }
 }

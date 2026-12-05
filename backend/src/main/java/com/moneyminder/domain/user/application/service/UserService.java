@@ -7,6 +7,8 @@ import com.moneyminder.domain.user.application.port.out.UserRepository;
 import com.moneyminder.domain.user.domain.User;
 import com.moneyminder.domain.user.domain.event.UserRegistered;
 import com.moneyminder.domain.user.domain.type.SocialType;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -21,7 +23,13 @@ public class UserService implements UserUseCase {
 
     @Override
     public void signup(UserServiceSignupReq request) {
-        userRepository.save(request.toDomain());
+        User user = request.toDomain();
+
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            throw new BaseException(ResultCode.USER_ALREADY_EXISTS);
+        }
+
+        userRepository.save(user);
     }
 
     @Transactional

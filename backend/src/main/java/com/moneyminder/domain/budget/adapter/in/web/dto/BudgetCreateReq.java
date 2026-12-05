@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 import java.math.BigInteger;
 import lombok.Builder;
 
@@ -12,6 +13,7 @@ import lombok.Builder;
 public record BudgetCreateReq(
 
         @NotNull
+        @PositiveOrZero
         BigInteger amount,
 
         @NotNull

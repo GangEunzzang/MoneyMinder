@@ -130,7 +130,7 @@ public class AccountBookServiceTest {
         @Test
         void whenGetAccountBookById_thenSuccess() {
             // when
-            AccountBookDefaultRes accountBook = accountBookService.getById(1L);
+            AccountBookDefaultRes accountBook = accountBookService.getById(1L, 1L);
 
             // then
             assertThat(accountBook.accountId()).isEqualTo(1L);
@@ -420,11 +420,19 @@ public class AccountBookServiceTest {
                     .hasMessage(ResultCode.ACCOUNT_BOOK_FORBIDDEN.getMessage());
         }
 
+        @DisplayName("조회 - 남의 가계부는 식별자를 알아도 조회하지 못한다.")
+        @Test
+        void whenGetAccountBookByIdOfOthers_thenThrowException() {
+            assertThatThrownBy(() -> accountBookService.getById(1L, 9999L))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.ACCOUNT_BOOK_FORBIDDEN.getMessage());
+        }
+
         @DisplayName("조회 - ID로 가계부 조회시 가계부가 존재하지 않는 경우 예외를 발생시킨다.")
         @Test
         void whenGetAccountBookById_thenThrowException() {
             // when & then
-            assertThatThrownBy(() -> accountBookService.getById(999L))
+            assertThatThrownBy(() -> accountBookService.getById(999L, 1L))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.ACCOUNT_BOOK_NOT_FOUND.getMessage());
         }

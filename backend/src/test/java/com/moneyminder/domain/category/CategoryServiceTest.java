@@ -115,7 +115,7 @@ class CategoryServiceTest {
             Long categoryId = setupCategory.getId();
 
             // when
-            CategoryServiceRes category = categoryService.getById(categoryId);
+            CategoryServiceRes category = categoryService.getById(categoryId, setupCategory.getUserId());
 
             // then
             assertThat(category.categoryName()).isEqualTo(setupCategory.getCategoryName());
@@ -345,6 +345,16 @@ class CategoryServiceTest {
                     .hasMessage(ResultCode.CATEGORY_BOOK_FORBIDDEN.getMessage());
         }
 
+        @DisplayName("조회 - 남의 카테고리는 식별자를 알아도 조회하지 못한다")
+        @Test
+        void whenGetCategoryByIdOfOthers_thenThrowException() {
+            Long strangerId = setupCategory.getUserId() + 1000;
+
+            assertThatThrownBy(() -> categoryService.getById(setupCategory.getId(), strangerId))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.CATEGORY_BOOK_FORBIDDEN.getMessage());
+        }
+
         @DisplayName("조회 - 카테고리 조회 시 카테고리를 찾을 수 없으면 예외가 발생한다")
         @Test
         void whenGetCategoryByIdWithNotFoundCategory_thenThrowException() {
@@ -352,7 +362,7 @@ class CategoryServiceTest {
             Long categoryId = 99999999L;
 
             // when && then
-            assertThatThrownBy(() -> categoryService.getById(categoryId))
+            assertThatThrownBy(() -> categoryService.getById(categoryId, 1L))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
         }

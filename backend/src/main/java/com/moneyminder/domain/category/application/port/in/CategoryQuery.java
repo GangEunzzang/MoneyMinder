@@ -8,7 +8,7 @@ public interface CategoryQuery {
 
     List<CategoryServiceRes> getByUserIdAndDefaultCategories(Long userId);
 
-    CategoryServiceRes getById(Long categoryId);
+    CategoryServiceRes getById(Long categoryId, Long userId);
 
     CategoryServiceRes getCategoryByCode(String categoryCode);
 

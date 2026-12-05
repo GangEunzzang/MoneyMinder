@@ -1,0 +1,10 @@
+package com.moneyminder.domain.auth.application.port.in;
+
+import com.moneyminder.domain.auth.domain.TokenInfo;
+
+public interface AuthUseCase {
+
+    TokenInfo login(String email, String rawPassword);
+
+    TokenInfo reissueToken(String refreshToken);
+}

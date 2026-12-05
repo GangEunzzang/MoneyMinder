@@ -1,8 +1,8 @@
 package com.moneyminder.domain.accountbook;
 
 import com.moneyminder.AuthHelper;
-import com.moneyminder.domain.accountbook.presentation.dto.AccountBookCreateReq;
-import com.moneyminder.domain.accountbook.presentation.dto.AccountBookUpdateReq;
+import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookCreateReq;
+import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookUpdateReq;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
@@ -80,7 +80,7 @@ public class AccountTestHelper {
                 .log().all().extract();
     }
 
-    public static ExtractableResponse<Response> 가계부_조회_요청_이메일() {
+    public static ExtractableResponse<Response> 가계부_조회_요청_사용자() {
         String accessToken = AuthHelper.getAccessToken();
 
         return RestAssured.given().log().all()

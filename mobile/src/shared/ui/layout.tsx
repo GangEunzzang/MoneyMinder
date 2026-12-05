@@ -1,17 +1,17 @@
 import { type ReactNode } from 'react';
-import { StyleSheet, View, type ViewProps, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewProps, type ViewStyle } from 'react-native';
 
-import { radius, screenPadding, shadow, space, useColors } from '../theme';
-import { Text } from './Text';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { type ColorName, radius, screenPadding, space, useColors } from '../theme';
+import { AmountText, Text } from './Text';
 
 type Gap = keyof typeof space;
 
 type RowProps = ViewProps & {
   gap?: Gap;
-  /** 양끝 정렬 — 라벨/값 행에서 가장 흔한 형태. */
   between?: boolean;
   center?: boolean;
-  /** 위쪽 헤어라인. 리스트에서 첫 행만 빼고 켠다. */
   divider?: boolean;
   py?: Gap;
 };
@@ -24,12 +24,11 @@ export function Row({ gap, between, center, divider, py, style, ...rest }: RowPr
       style={[
         styles.row,
         gap != null && { gap: space[gap] },
-        // center 가 justifyContent 를 함께 잡으므로 between 이 뒤에 와야 한다.
-        // 순서를 바꾸면 `<Row between center>` 가 조용히 가운데 정렬로 무너진다.
+        // center 가 justifyContent 도 잡는다. between 이 뒤에 와야 `<Row between center>` 가 양끝 정렬로 남는다.
         center && styles.center,
         between && styles.between,
         py != null && { paddingVertical: space[py] },
-        divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.hair },
+        divider && { borderTopWidth: 1, borderTopColor: c.line },
         style,
       ]}
       {...rest}
@@ -48,7 +47,6 @@ export function Stack({ gap, center, style, ...rest }: StackProps) {
   );
 }
 
-/** 남은 세로 공간을 밀어내는 스페이서. 하단 고정 CTA에 쓴다. */
 export function Spring() {
   return <View style={styles.spring} />;
 }
@@ -56,29 +54,67 @@ export function Spring() {
 export function Divider({ style }: { style?: ViewStyle }) {
   const c = useColors();
 
-  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: c.hairStrong }, style]} />;
+  return <View style={[styles.divider, { backgroundColor: c.line }, style]} />;
 }
 
-/** 섹션 헤딩 + 우측 메타. 목록 화면 전반에서 반복되는 형태. */
+/** 화면 폭을 가로지르는 8px 구획 띠. 좌우 여백을 가진 부모 안에서 쓴다. */
+export function Band() {
+  const c = useColors();
+
+  return <View style={[styles.band, { backgroundColor: c.bgAlt }]} />;
+}
+
+const HEADING = {
+  xsmall: { variant: 'label1', color: 'inkMuted' },
+  small: { variant: 'headline2', color: 'inkStrong' },
+  medium: { variant: 'heading2', color: 'inkStrong' },
+} as const;
+
 export function SectionHeader({
   title,
   meta,
   accent,
   first,
+  size = 'small',
+  trailing,
+  onPressMeta,
 }: {
   title: string;
   meta?: string;
   accent?: boolean;
   first?: boolean;
+  size?: keyof typeof HEADING;
+  trailing?: ReactNode;
+  onPressMeta?: () => void;
 }) {
+  const heading = HEADING[size];
+  const metaNode = meta ? (
+    <Text
+      variant="label1"
+      weight={onPressMeta ? 'bold' : 'regular'}
+      color={accent ? 'brand' : 'inkMuted'}
+    >
+      {meta}
+    </Text>
+  ) : null;
+
   return (
-    <Row between center style={{ paddingTop: first ? space.xl : space['5xl'], paddingBottom: space.md }}>
-      <Text variant="subheadBold">{title}</Text>
-      {meta ? (
-        <Text variant="micro" color={accent ? 'violet' : 'mist'}>
-          {meta}
-        </Text>
-      ) : null}
+    <Row
+      between
+      gap="xl"
+      style={[styles.sectionHeader, { paddingTop: first ? space.xl : space['5xl'] }]}
+    >
+      <Text variant={heading.variant} weight="bold" color={heading.color} style={styles.sectionTitle}>
+        {title}
+      </Text>
+      {trailing}
+      {metaNode && onPressMeta ? (
+        <Pressable accessibilityRole="button" hitSlop={10} onPress={onPressMeta}>
+          {metaNode}
+        </Pressable>
+      ) : (
+        metaNode
+      )}
     </Row>
   );
 }
@@ -87,10 +123,7 @@ export function ScreenBody({ children, style }: { children: ReactNode; style?: V
   return <View style={[styles.body, style]}>{children}</View>;
 }
 
-/**
- * 흰 카드. 회색 배경 위에 올라가는 모든 덩어리가 이걸 쓴다.
- * `list` 는 행이 자기 위아래 여백을 갖는 경우 — 카드가 또 여백을 주면 첫 행이 밀려 내려간다.
- */
+/** `list` 는 행이 자기 여백을 갖는 묶음 — 면 없이 행만 놓는다. */
 export function Card({
   children,
   list,
@@ -102,14 +135,96 @@ export function Card({
 }) {
   const c = useColors();
 
+  if (list) return <View style={style}>{children}</View>;
+
+  return <View style={[styles.card, { backgroundColor: c.fillSoft }, style]}>{children}</View>;
+}
+
+export function HeroCard({
+  children,
+  gap,
+  style,
+}: {
+  children: ReactNode;
+  gap?: Gap;
+  style?: ViewStyle;
+}) {
+  const c = useColors();
+
+  return (
+    <Stack gap={gap} style={[styles.hero, { backgroundColor: c.brandFill }, style]}>
+      {children}
+    </Stack>
+  );
+}
+
+/** 화면 맨 위 요약. 면 없이 이름표 · 금액 · 보조 문구를 쌓는다. */
+export function Summary({
+  label,
+  value,
+  unit = '원',
+  size = 'title2Soft',
+  color,
+  caption,
+  captionColor = 'inkMuted',
+  trailing,
+  children,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  size?: 'title1' | 'title2Soft' | 'title3';
+  color?: ColorName;
+  caption?: string;
+  captionColor?: ColorName;
+  trailing?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <Stack gap="md" style={styles.summary}>
+      <Row between gap="xl" style={styles.summaryTop}>
+        <Stack style={styles.sectionTitle}>
+          <Text variant="label1" weight="medium" color="inkMuted">
+            {label}
+          </Text>
+          <AmountText value={value} unit={unit} size={size} color={color} />
+        </Stack>
+        {trailing}
+      </Row>
+      {caption ? (
+        <Text variant="label2" color={captionColor}>
+          {caption}
+        </Text>
+      ) : null}
+      {children ? (
+        <Stack gap="md" style={styles.summaryBody}>
+          {children}
+        </Stack>
+      ) : null}
+    </Stack>
+  );
+}
+
+/** 화면이나 섹션 끝의 보조 설명. */
+export function Note({ children }: { children: string }) {
+  return (
+    <Text variant="caption1" color="inkMuted" style={styles.note}>
+      {children}
+    </Text>
+  );
+}
+
+/** 스크롤 영역 아래에 고정되는 주 행동 영역. ScrollView 의 형제로 둔다. */
+export function ActionArea({ children, row }: { children: ReactNode; row?: boolean }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+
   return (
     <View
       style={[
-        styles.card,
-        shadow.card,
-        list ? styles.cardList : styles.cardPad,
-        { backgroundColor: c.surface },
-        style,
+        styles.action,
+        row && styles.actionRow,
+        { backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, space['3xl']) },
       ]}
     >
       {children}
@@ -117,38 +232,23 @@ export function Card({
   );
 }
 
-/**
- * 보라 히어로. 화면 맨 위에서 그 화면의 주제를 한 덩어리로 말하는 자리 —
- * 흰 `Card` 와 짝이다. 면은 `violetFill`: 브랜드 `violet` 위 흰 15/700 은 4.35:1 로 AA 미달이고,
- * 다크에서는 `violet` 이 밝아져 2.88:1 까지 떨어진다.
- */
-export function HeroCard({
-  children,
-  gap,
-  style,
-}: {
-  children: ReactNode;
-  gap?: keyof typeof space;
-  style?: ViewStyle;
-}) {
-  const c = useColors();
-
-  return (
-    <Stack gap={gap} style={[styles.hero, shadow.raised, { backgroundColor: c.violetFill }, style]}>
-      {children}
-    </Stack>
-  );
-}
-
 const styles = StyleSheet.create({
+  summary: { paddingTop: space.md, paddingBottom: space['4xl'] },
+  summaryTop: { alignItems: 'flex-end' },
+  summaryBody: { paddingTop: space.md },
+  note: { paddingTop: space['3xl'] },
+  action: { paddingHorizontal: screenPadding, paddingTop: space.xl, gap: space.md },
+  actionRow: { flexDirection: 'row' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  hero: { borderRadius: radius['3xl'], padding: space['4xl'] },
   stack: { flexDirection: 'column' },
   between: { justifyContent: 'space-between' },
   center: { alignItems: 'center', justifyContent: 'center' },
   spring: { flex: 1 },
+  divider: { height: 1 },
+  band: { height: space.md, marginHorizontal: -screenPadding },
+  sectionHeader: { alignItems: 'flex-end', paddingBottom: space.md },
+  sectionTitle: { flex: 1 },
   body: { flex: 1, paddingHorizontal: screenPadding },
-  card: { borderRadius: radius.card },
-  cardPad: { padding: space['3xl'] },
-  cardList: { paddingHorizontal: space['3xl'], paddingVertical: space.xxs },
+  card: { borderRadius: radius.card, padding: space['3xl'] },
+  hero: { borderRadius: radius.card, padding: space['4xl'] },
 });

@@ -13,18 +13,19 @@ import { useLedger } from '@/entities/transaction/store';
 import { withParticle } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
+  ActionArea,
   Button,
-  Card,
   CategoryIcon,
   ConfirmDialog,
-  FieldInput,
-  FieldRow,
+  EmptyState,
+  FormField,
   IconCheck,
-  IconTrash,
   Row,
   ScreenHeader,
+  SettingRow,
   Stack,
   Text,
+  TextField,
 } from '@/shared/ui';
 
 /** 시드 카테고리는 지울 수 없다. 기록·미션·고정지출이 이 id 를 참조한다. */
@@ -53,11 +54,12 @@ export default function CategoryEdit() {
     return (
       <>
         <ScreenHeader title="카테고리" />
-        <Stack center style={styles.gone}>
-          <Text variant="body" color="smoke">
-            삭제된 카테고리예요
-          </Text>
-        </Stack>
+        <EmptyState
+          title="삭제된 카테고리예요"
+          body="목록에서 다른 카테고리를 골라주세요"
+          actionLabel="돌아가기"
+          onAction={() => router.back()}
+        />
       </>
     );
   }
@@ -65,6 +67,7 @@ export default function CategoryEdit() {
   const tint = CATEGORY_TINTS[tintIndex];
   const canSave = label.trim().length > 0;
   const used = transactions.filter((t) => t.categoryId === existing.id).length;
+  const removable = !SEED_IDS.has(existing.id);
 
   const save = () => {
     if (!canSave) return;
@@ -75,66 +78,79 @@ export default function CategoryEdit() {
   return (
     <>
       <ScreenHeader title="카테고리 편집" />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack gap="xl" center style={styles.preview}>
-          <CategoryIcon icon={icon} tint={tint.tint} tintSoft={tint.tintSoft} size={64} round="4xl" />
-          <Text variant="headline">{label.trim() || '이름 없음'}</Text>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Stack gap="md" center style={styles.preview}>
+          <CategoryIcon icon={icon} tint={tint.tint} tintSoft={tint.tintSoft} size={56} round="card" />
+          <Text variant="headline2" weight="bold" color={label.trim() ? 'ink' : 'inkFaint'}>
+            {label.trim() || '이름 없음'}
+          </Text>
         </Stack>
 
-        <Card list>
-          <FieldRow
-            label="이름"
-            input={
-              <FieldInput
-                value={label}
-                onChangeText={setLabel}
-                placeholder="카페·간식"
-                accessibilityLabel="카테고리 이름"
-              />
-            }
-          />
-        </Card>
+        <Stack gap="5xl">
+          <FormField label="이름">
+            <TextField
+              value={label}
+              onChangeText={setLabel}
+              placeholder="카페·간식"
+              accessibilityLabel="카테고리 이름"
+            />
+          </FormField>
 
-        <Text variant="caption" color="smoke" style={styles.label}>
-          아이콘
-        </Text>
-        <Row gap="md" style={styles.wrap}>
-          {CATEGORY_ICONS.map((key) => (
-            <Pressable key={key} onPress={() => setIcon(key)} accessibilityLabel={key}>
-              <CategoryIcon
-                icon={key}
-                tint={key === icon ? tint.tint : 'mist'}
-                tintSoft={key === icon ? tint.tintSoft : 'surface2'}
-                size={48}
-              />
-            </Pressable>
-          ))}
-        </Row>
+          <FormField label="아이콘">
+            <Row gap="md" style={styles.wrap}>
+              {CATEGORY_ICONS.map((key) => (
+                <Pressable
+                  key={key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: key === icon }}
+                  accessibilityLabel={key}
+                  onPress={() => setIcon(key)}
+                >
+                  <CategoryIcon
+                    icon={key}
+                    tint={key === icon ? tint.tint : 'inkMuted'}
+                    tintSoft={key === icon ? tint.tintSoft : 'fillSoft'}
+                    size={48}
+                  />
+                </Pressable>
+              ))}
+            </Row>
+          </FormField>
 
-        <Text variant="caption" color="smoke" style={styles.label}>
-          색상
-        </Text>
-        <Row gap="lg">
-          {CATEGORY_TINTS.map((t, i) => (
-            <Pressable key={t.tint} onPress={() => setTintIndex(i)} accessibilityLabel={t.tint}>
-              <View style={[styles.swatch, { backgroundColor: c[t.tint] }]}>
-                {i === tintIndex ? <IconCheck size={18} color={c.onColor} strokeWidth={2.6} /> : null}
-              </View>
-            </Pressable>
-          ))}
-        </Row>
+          <FormField label="색상">
+            <Row gap="xl" style={styles.wrap}>
+              {CATEGORY_TINTS.map((t, i) => (
+                <Pressable
+                  key={t.tint}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: i === tintIndex }}
+                  accessibilityLabel={t.tint}
+                  onPress={() => setTintIndex(i)}
+                >
+                  <View style={[styles.swatch, { backgroundColor: c[t.tint] }]}>
+                    {i === tintIndex ? <IconCheck size={18} color={c.onColor} strokeWidth={2.6} /> : null}
+                  </View>
+                </Pressable>
+              ))}
+            </Row>
+          </FormField>
 
-        <Stack gap="lg" style={styles.actions}>
-          <Button label="저장하기" muted={!canSave} onPress={save} />
-          {SEED_IDS.has(existing.id) ? null : (
-            <Button label="카테고리 삭제" variant="danger" onPress={() => setRemoving(true)} />
-          )}
+          {removable ? (
+            <SettingRow label="카테고리 삭제" danger onPress={() => setRemoving(true)} />
+          ) : null}
         </Stack>
       </ScrollView>
 
+      <ActionArea>
+        <Button label="저장하기" muted={!canSave} onPress={save} />
+      </ActionArea>
+
       <ConfirmDialog
         visible={removing}
-        icon={<IconTrash size={24} color={c.red} />}
         title={`${withParticle(existing.label, '을', '를')} 지울까요?`}
         message={
           used > 0
@@ -154,17 +170,14 @@ export default function CategoryEdit() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  preview: { paddingVertical: space['5xl'] },
-  label: { paddingTop: space['5xl'], paddingBottom: space.xl },
-  wrap: { flexWrap: 'wrap', rowGap: space.md },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
+  preview: { paddingTop: space.xl, paddingBottom: space['5xl'] },
+  wrap: { flexWrap: 'wrap' },
   swatch: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actions: { paddingTop: space['6xl'] },
-  gone: { flex: 1 },
 });

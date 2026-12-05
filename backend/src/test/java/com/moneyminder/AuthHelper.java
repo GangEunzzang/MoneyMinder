@@ -1,8 +1,8 @@
 package com.moneyminder;
 
-import com.moneyminder.domain.auth.application.JwtProvider;
-import com.moneyminder.domain.user.domain.User;
-import com.moneyminder.domain.user.domain.type.SocialType;
+import com.moneyminder.domain.auth.application.service.JwtProvider;
+import com.moneyminder.domain.auth.domain.AuthUser;
+import com.moneyminder.domain.user.domain.type.UserRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -16,8 +16,14 @@ public class AuthHelper {
         AuthHelper.jwtProvider = jwtProvider;
     }
 
+    public static final Long USER_ID = 1L;
+
     public static String getAccessToken() {
-        User user = User.create("TestUser", "이름", "password", SocialType.GOOGLE);
+        return getAccessToken(USER_ID);
+    }
+
+    public static String getAccessToken(Long userId) {
+        AuthUser user = new AuthUser(userId, "test-user-" + userId + "@moneyminder.com", "이름", UserRole.USER.getKey());
         return jwtProvider.generateToken(user).accessToken();
     }
 }

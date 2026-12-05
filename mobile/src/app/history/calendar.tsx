@@ -1,27 +1,36 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
-import { filterMonth, groupByDate, monthKey, sumExpense } from '@/entities/transaction/model';
+import { usePaymentMethods } from '@/entities/payment-method/store';
+import {
+  filterMonth,
+  groupByDate,
+  monthKey,
+  sumExpense,
+  txnMeta,
+  txnTitle,
+} from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { isNoSpendDay, noSpendDaysInMonth } from '@/features/mission';
-import { dateFull, monthHeading, signedWon, toDateKey, won } from '@/shared/lib/format';
+import { dateFull, signedWon, toDateKey, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
-  MonthPager,
+  Band,
   Calendar,
-  Card,
   CategoryIcon,
   type DayCell,
-  IconChevronRight,
+  ListRow,
   monthCells,
-  NumText,
+  MonthPager,
+  Note,
   Row,
   ScreenHeader,
-  Stack,
+  SectionHeader,
   Text,
+  TextButton,
 } from '@/shared/ui';
 
 /** 달력 칸에 -8,500 을 그대로 쓰면 칸을 넘는다. 천/만 단위로 접는다. */
@@ -35,6 +44,7 @@ function shortWon(n: number): string {
 export default function HistoryCalendar() {
   const c = useColors();
   const categories = useCategories();
+  const methods = usePaymentMethods((s) => s.methods);
   const transactions = useLedger((s) => s.transactions);
   const [ym, setYm] = useState(() => monthKey(new Date()));
   const [picked, setPicked] = useState<string | null>(null);
@@ -58,93 +68,76 @@ export default function HistoryCalendar() {
       };
     });
 
-    return { cells, noSpend: noSpendDaysInMonth(transactions, ym, new Date()), byDate };
+    return {
+      cells,
+      noSpend: noSpendDaysInMonth(transactions, ym, new Date()),
+      byDate,
+      expense: sumExpense(inMonth),
+    };
   }, [transactions, ym]);
 
+  const methodName = useMemo(() => new Map(methods.map((m) => [m.id, m.name])), [methods]);
   const rows = picked ? (view.byDate.get(picked) ?? []) : [];
 
   return (
     <>
       <ScreenHeader
         title="내역 달력"
-        right={
-          <Pressable onPress={() => router.back()} hitSlop={10}>
-            <Text variant="calloutBold" color="violet">
-              목록
-            </Text>
-          </Pressable>
-        }
+        right={<TextButton label="목록" size="small" onPress={() => router.back()} />}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <MonthPager ym={ym} onChange={setYm} />
 
-        <Card>
+        <View style={styles.calendar}>
           <Calendar
-            title={monthHeading(ym)}
+            title={`지출 ${won(view.expense)}원`}
             cells={view.cells}
             onPressDay={(key) => setPicked(key === picked ? null : key)}
             footer={
-              <Row gap="md" center style={styles.legend}>
-                <View style={[styles.dot, { backgroundColor: c.violet }]} />
-                <Text variant="micro" color="smoke">
-                  무지출 성공 · 이번 달 무지출 {view.noSpend}일
+              <Row gap="md" center>
+                <View style={[styles.dot, { backgroundColor: c.brandFill }]} />
+                <Text variant="caption1" color="inkMuted">
+                  무지출 성공 · 무지출 {view.noSpend}일
                 </Text>
               </Row>
             }
           />
-        </Card>
+        </View>
 
         {picked ? (
-          <Stack gap="xl">
-            <Text variant="subhead">{dateFull(picked)}</Text>
+          <>
+            <Band />
+            <SectionHeader
+              first
+              title={dateFull(picked)}
+              meta={rows.length > 0 ? `${rows.length}건` : undefined}
+            />
             {rows.length === 0 ? (
-              <Card>
-                <Text variant="captionMutedLead" color="smoke">
-                  이 날은 한 푼도 쓰지 않았어요.
-                </Text>
-              </Card>
+              <Text variant="body2" color="inkMuted" style={styles.quiet}>
+                이 날은 한 푼도 쓰지 않았어요.
+              </Text>
             ) : (
-              <Card list>
-                {rows.map((t, i) => {
-                  const cat = findCategory(categories, t.categoryId);
+              rows.map((t) => {
+                const cat = findCategory(categories, t.categoryId);
 
-                  return (
-                    <Pressable
-                      key={t.id}
-                      onPress={() => router.push(`/transaction/${t.id}`)}
-                      style={({ pressed }) => (pressed ? styles.pressed : undefined)}
-                    >
-                      <Row gap="xl" py="xl" divider={i > 0}>
-                        <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />
-                        <Stack gap="xxs" style={styles.mid}>
-                          <Text variant="body" numberOfLines={1}>
-                            {t.merchant || cat.label}
-                          </Text>
-                          <Text variant="microSoft" color="smoke">
-                            {cat.label}
-                          </Text>
-                        </Stack>
-                        <NumText
-                          variant="subheadBold"
-                          color={t.type === 'income' ? 'mintText' : 'ink'}
-                        >
-                          {signedWon(t.type === 'expense' ? -t.amount : t.amount)}
-                        </NumText>
-                        <IconChevronRight size={16} color={c.mist} />
-                      </Row>
-                    </Pressable>
-                  );
-                })}
-              </Card>
+                return (
+                  <ListRow
+                    key={t.id}
+                    leading={
+                      <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />
+                    }
+                    title={txnTitle(t, cat.label)}
+                    subtitle={txnMeta(t, cat.label, methodName.get(t.paymentMethodId ?? ''))}
+                    value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}
+                    valueColor={t.type === 'income' ? 'positive' : 'ink'}
+                    onPress={() => router.push(`/transaction/${t.id}`)}
+                  />
+                );
+              })
             )}
-          </Stack>
+          </>
         ) : (
-          <Card>
-            <Text variant="captionMutedLead" color="smoke">
-              날짜를 누르면 그날 기록을 볼 수 있어요.{'\n'}
-              이번 달 지출 {won(sumExpense(filterMonth(transactions, ym)))}원.
-            </Text>
-          </Card>
+          <Note>날짜를 누르면 그날 기록을 볼 수 있어요.</Note>
         )}
       </ScrollView>
     </>
@@ -155,12 +148,9 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: screenPadding,
-    paddingTop: space.xl,
     paddingBottom: space['5xl'],
-    gap: space['3xl'],
   },
-  legend: { paddingTop: space['3xl'] },
-  dot: { width: 8, height: 8, borderRadius: radius.xs },
-  mid: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.6 },
+  calendar: { paddingTop: space.xl, paddingBottom: space['4xl'] },
+  dot: { width: space.md, height: space.md, borderRadius: radius.pill },
+  quiet: { paddingVertical: space.xl },
 });

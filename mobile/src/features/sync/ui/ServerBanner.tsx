@@ -4,32 +4,28 @@ import { useSession } from '@/entities/session/store';
 import { radius, space, useColors } from '@/shared/theme';
 import { Text } from '@/shared/ui';
 
-const LABEL = {
+const DEV_LABEL = {
   idle: '서버 확인 전',
   connecting: '서버에 연결하는 중',
   connected: '서버 연결됨',
-  offline: '서버 없이 로컬 데이터로 동작 중',
 } as const;
 
-/**
- * 서버가 붙었는지 눈으로 보이게 한다. 로컬 저장으로도 화면이 그려지므로
- * 이 표시가 없으면 데이터가 어디서 왔는지 알 수 없다.
- */
+/** 서버 없이도 로컬 데이터로 그려진다. 끊겼을 때만 사용자에게 알리고, 나머지 상태는 개발 중에만 보인다. */
 export function ServerBanner() {
   const c = useColors();
   const status = useSession((s) => s.status);
-  const error = useSession((s) => s.error);
 
-  const tone =
-    status === 'connected' ? c.mintSoft : status === 'offline' ? c.redSoft : c.surface2;
-  const dot = status === 'connected' ? c.mint : status === 'offline' ? c.red : c.smoke;
+  if (status !== 'offline' && !__DEV__) return null;
+
+  const offline = status === 'offline';
+  const tone = offline ? c.cautionSoft : status === 'connected' ? c.positiveSoft : c.fillSoft;
+  const dot = offline ? c.caution : status === 'connected' ? c.positive : c.inkMuted;
 
   return (
     <View style={[styles.wrap, { backgroundColor: tone }]}>
       <View style={[styles.dot, { backgroundColor: dot }]} />
-      <Text variant="caption" color="ink">
-        {LABEL[status]}
-        {status === 'offline' && error ? ` · ${error}` : ''}
+      <Text variant="label2" color="inkSoft" numberOfLines={2} style={styles.text}>
+        {offline ? '서버에 연결하지 못했어요. 기기에 저장된 내용을 보여드려요' : DEV_LABEL[status]}
       </Text>
     </View>
   );
@@ -39,10 +35,10 @@ const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.xs,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-    borderRadius: radius.sm,
+    gap: space.md,
+    padding: space.xl,
+    borderRadius: radius.lg,
   },
   dot: { width: 6, height: 6, borderRadius: radius.pill },
+  text: { flex: 1 },
 });

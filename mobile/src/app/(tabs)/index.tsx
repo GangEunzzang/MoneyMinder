@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { useRecurring } from '@/entities/recurring/store';
 import {
   filterMonth,
   monthKey,
@@ -15,9 +15,9 @@ import {
   txnTitle,
 } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
-import { useRecurring } from '@/entities/recurring/store';
 import { currentStreak, startOfWeek, StreakCard, weekProgress } from '@/features/mission';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
+import { monthPace } from '@/features/report';
 import { ServerBanner } from '@/features/sync';
 import {
   dateHeading,
@@ -28,24 +28,24 @@ import {
   won,
   wonUnit,
 } from '@/shared/lib/format';
-import { radius, screenPadding, space, useColors } from '@/shared/theme';
+import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   AmountText,
-  Card,
+  Band,
   CategoryIcon,
-  ConfirmDialog,
+  FAB,
   IconBell,
-  IconWarning,
+  IconButton,
+  ListRow,
   NumText,
   ProgressBar,
   Row,
+  ScreenHeader,
   SectionHeader,
+  Snackbar,
   Stack,
   Text,
 } from '@/shared/ui';
-
-/** 탭바가 떠 있는 만큼 마지막 카드가 가리지 않도록 비워둔다. */
-const TAB_CLEARANCE = 96;
 
 /** "오늘/내일"은 날짜보다 먼저 읽힌다. 3일 밖은 날짜가 더 쓸모 있다. */
 function chargeLabel(u: Upcoming): string {
@@ -58,31 +58,33 @@ function chargeLabel(u: Upcoming): string {
 
 export default function HomeScreen() {
   const c = useColors();
-  const insets = useSafeAreaInsets();
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
   const recurring = useRecurring((s) => s.items);
   const budget = useLedger((s) => s.budget);
+  const nickname = useAppState((s) => s.nickname);
   const alerted = useAppState((s) => s.budgetAlerted);
   const alertBudget = useAppState((s) => s.alertBudget);
 
   const view = useMemo(() => {
     const today = new Date();
-    const spent = sumExpense(filterMonth(transactions, monthKey(today)));
+    const ym = monthKey(today);
+    const spent = sumExpense(filterMonth(transactions, ym));
     const { done } = weekProgress(transactions, startOfWeek(today), today);
 
     return {
       spent,
       left: budget - spent,
       ratio: budget > 0 ? spent / budget : 0,
+      pace: monthPace(transactions, ym, today),
       streak: currentStreak(transactions, today),
       week: done,
       todayIndex: weekdayIndex(today),
       recent: transactions.slice(0, 4),
       charge: nextAutoCharge(recurring, today),
       methodName: new Map(methods.map((m) => [m.id, m.name])),
-      ym: monthKey(today),
+      ym,
       month: monthLabel(today),
     };
   }, [transactions, budget, methods, recurring]);
@@ -92,135 +94,105 @@ export default function HomeScreen() {
 
   return (
     <>
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + TAB_CLEARANCE },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <Row between center>
-          <Stack gap="xxs">
-            <Text variant="headlineStrong">은짱님 · {view.month}</Text>
-            <Text variant="captionMuted" color="smoke">
-              오늘도 무지출 도전 중
+      <ScreenHeader
+        variant="display"
+        title={`${nickname}님`}
+        right={
+          <IconButton label="알림" onPress={() => router.push('/notifications')}>
+            <IconBell size={24} color={c.ink} />
+          </IconButton>
+        }
+      />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Stack gap="xl" style={styles.block}>
+          <Stack>
+            <Text variant="label1" weight="medium" color="inkMuted">
+              {view.month} 지출
             </Text>
-          </Stack>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="알림"
-            onPress={() => router.push('/notifications')}
-            hitSlop={8}
-            style={[styles.bell, { backgroundColor: c.surface }]}
-          >
-            <IconBell size={18} color={c.inkSoft} />
-          </Pressable>
-        </Row>
-
-        <ServerBanner />
-
-        <StreakCard
-          streak={view.streak}
-          longest={21}
-          week={view.week}
-          todayIndex={view.todayIndex}
-          showVerify
-          onVerify={() => router.push('/mission')}
-        />
-
-        <Stack gap="xl">
-          <SectionHeader title="이번 달 지출" first />
-          <Card>
-            <Stack gap="xl">
-              <Row between style={styles.spendTop}>
-                <Text variant="captionSoft" color="smoke">
-                  {view.month}
-                </Text>
-                <AmountText value={won(view.spent)} size="title2Soft" />
-              </Row>
-              <ProgressBar value={view.ratio} color={over ? 'red' : 'violet'} />
-              <Row between>
-                <Text variant="micro" color="inkSoft">
-                  예산의 {percent(view.spent, budget)}%
-                </Text>
-                <NumText variant="microBold" color={over ? 'red' : 'violetDeep'}>
-                  {over ? `${wonUnit(view.left)} 초과` : `${wonUnit(view.left)} 남음`}
-                </NumText>
-              </Row>
-            </Stack>
-          </Card>
-
-          {/*
-           * 자동기록은 사용자가 아무것도 안 사도 지출을 남기고 그날 무지출을 깬다.
-           * 끊기고 나서 알면 앱이 거짓말한 것처럼 보이므로 미리 말한다.
-           */}
-          {view.charge ? (
-            <Row gap="md" center style={styles.charge}>
-              <View style={[styles.chargeDot, { backgroundColor: c.peach }]} />
-              <Text variant="micro" color="inkSoft" numberOfLines={1}>
-                {chargeLabel(view.charge)} · {view.charge.recurring.name}{' '}
-                {wonUnit(view.charge.recurring.amount)} 자동기록
+            <AmountText value={won(view.spent)} size="title2Soft" />
+            {view.pace.previous > 0 ? (
+              <Text
+                variant="label2"
+                weight="medium"
+                color={view.pace.saved >= 0 ? 'positive' : 'negative'}
+              >
+                지난달 같은 기간보다 {wonUnit(view.pace.saved)}{' '}
+                {view.pace.saved >= 0 ? '덜' : '더'} 쓰는 중
               </Text>
-            </Row>
+            ) : null}
+          </Stack>
+          <ProgressBar value={view.ratio} color={over ? 'negative' : 'brandFill'} />
+          <Row between>
+            <Text variant="label2" color="inkMuted">
+              예산 {wonUnit(budget)}의 {percent(view.spent, budget)}%
+            </Text>
+            <NumText variant="label2" weight="bold" color={over ? 'negative' : 'ink'}>
+              {over ? `${wonUnit(view.left)} 초과` : `${wonUnit(view.left)} 남음`}
+            </NumText>
+          </Row>
+          {/* 자동기록은 아무것도 안 사도 지출을 남기고 그날 무지출을 깬다. 끊기기 전에 말한다. */}
+          {view.charge ? (
+            <Text variant="label2" color="inkMuted" numberOfLines={1}>
+              {chargeLabel(view.charge)} · {view.charge.recurring.name}{' '}
+              {wonUnit(view.charge.recurring.amount)} 자동기록
+            </Text>
           ) : null}
+          <ServerBanner />
         </Stack>
 
-        <Stack gap="xl">
-          <Pressable onPress={() => router.push('/history')} hitSlop={10}>
-            <SectionHeader title="최근 기록" meta="전체" first />
-          </Pressable>
+        <Band />
 
+        <Stack style={styles.block}>
+          <StreakCard
+            streak={view.streak}
+            longest={21}
+            week={view.week}
+            todayIndex={view.todayIndex}
+            onVerify={() => router.push('/mission')}
+          />
+        </Stack>
+
+        <Band />
+
+        <Stack style={styles.list}>
+          <SectionHeader
+            title="최근 기록"
+            meta="전체"
+            first
+            onPressMeta={() => router.push('/history')}
+          />
           {view.recent.length === 0 ? (
-            <Card>
-              <Text variant="captionMutedLead" color="smoke">
-                아직 기록이 없어요. 아래 ＋로 3초 만에 남겨보세요.
-              </Text>
-            </Card>
+            <Text variant="body2" color="inkMuted" style={styles.empty}>
+              아직 기록이 없어요. 아래 ＋로 3초 만에 남겨보세요.
+            </Text>
           ) : (
-            <Card list>
-              {view.recent.map((t, i) => {
-                const cat = findCategory(categories, t.categoryId);
+            view.recent.map((t) => {
+              const cat = findCategory(categories, t.categoryId);
 
-                return (
-                  <Pressable
-                    key={t.id}
-                    onPress={() => router.push(`/transaction/${t.id}`)}
-                    style={({ pressed }) => (pressed ? styles.pressed : undefined)}
-                  >
-                    <Row gap="xl" py="xl" divider={i > 0}>
-                      <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />
-                      <Stack gap="xxs" style={styles.mid}>
-                        <Text variant="body" numberOfLines={1}>
-                          {txnTitle(t, cat.label)}
-                        </Text>
-                        <Text variant="microSoft" color="smoke" numberOfLines={1}>
-                          {txnMeta(t, cat.label, view.methodName.get(t.paymentMethodId ?? ''))}
-                        </Text>
-                      </Stack>
-                      <NumText variant="subheadBold" color={t.type === 'income' ? 'mintText' : 'ink'}>
-                        {signedWon(t.type === 'expense' ? -t.amount : t.amount)}
-                      </NumText>
-                    </Row>
-                  </Pressable>
-                );
-              })}
-            </Card>
+              return (
+                <ListRow
+                  key={t.id}
+                  leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+                  title={txnTitle(t, cat.label)}
+                  subtitle={txnMeta(t, cat.label, view.methodName.get(t.paymentMethodId ?? ''))}
+                  value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}
+                  valueColor={t.type === 'income' ? 'positive' : 'ink'}
+                  onPress={() => router.push(`/transaction/${t.id}`)}
+                />
+              );
+            })
           )}
         </Stack>
       </ScrollView>
 
-      <ConfirmDialog
+      <Snackbar
         visible={warnBudget}
-        icon={<IconWarning size={24} color={c.red} />}
-        iconTone="redSoft"
-        tone="primary"
-        title="예산을 초과했어요"
-        message={`${view.month} 예산을 넘겼어요\n무지출로 다시 균형을 맞춰볼까요?`}
-        cancelLabel="닫기"
-        confirmLabel="무지출 도전"
-        onCancel={() => alertBudget(view.ym)}
-        onConfirm={() => {
+        offset={FAB + space['3xl']}
+        heading={`${view.month} 예산을 넘겼어요`}
+        description="무지출로 다시 균형을 맞춰볼까요?"
+        actionLabel="무지출 도전"
+        onDismiss={() => alertBudget(view.ym)}
+        onAction={() => {
           alertBudget(view.ym);
           router.push('/mission');
         }}
@@ -230,18 +202,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { paddingHorizontal: screenPadding, gap: space['5xl'] },
-  bell: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  spendTop: { alignItems: 'baseline' },
-  charge: { paddingHorizontal: space.xs },
-  chargeDot: { width: 5, height: 5, borderRadius: radius.pill },
-  mid: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.6 },
+  content: { paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
+  block: { paddingVertical: space['4xl'] },
+  list: { paddingTop: space.md },
+  empty: { paddingVertical: space.xl },
 });

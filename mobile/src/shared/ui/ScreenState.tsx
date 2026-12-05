@@ -2,24 +2,24 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { radius, space, useColors } from '../theme';
 import { Button } from './Button';
-import { IconWallet, IconWarning } from './icons';
 import { Stack } from './layout';
+import { IconWallet, IconWarning } from './montage-icons';
 import { Text } from './Text';
 
-/** 로고 + 한 줄. 폰트와 저장소가 준비되기 전에 보이는 유일한 화면이다. */
+/** 폰트와 저장소가 준비되기 전에 보이는 유일한 화면. 커스텀 폰트를 기다리지 않는다. */
 export function Splash() {
   const c = useColors();
 
   return (
-    <Stack gap="4xl" center style={[styles.fill, { backgroundColor: c.violet }]}>
+    <Stack gap="4xl" center style={[styles.fill, { backgroundColor: c.brandFill }]}>
       <View style={[styles.mark, { backgroundColor: c.onColorSoft }]}>
-        <IconWallet size={40} color={c.onColor} strokeWidth={1.8} />
+        <IconWallet size={40} color={c.onColor} />
       </View>
-      <Stack gap="lg" center>
-        <Text variant="title2Soft" color="onColor">
+      <Stack gap="md" center>
+        <Text variant="title2" weight="bold" color="onColor">
           머니마인더
         </Text>
-        <Text variant="calloutSoft" color="onColorHigh">
+        <Text variant="label1" color="onColorHigh">
           가계부는 3초처럼, 무지출은 미션처럼
         </Text>
       </Stack>
@@ -31,9 +31,9 @@ export function Loading({ label = '불러오는 중...' }: { label?: string }) {
   const c = useColors();
 
   return (
-    <Stack gap="4xl" center style={styles.fill}>
-      <ActivityIndicator color={c.violet} />
-      <Text variant="body" color="smoke">
+    <Stack gap="3xl" center style={styles.fill}>
+      <ActivityIndicator color={c.brand} />
+      <Text variant="label1" color="inkMuted">
         {label}
       </Text>
     </Stack>
@@ -54,17 +54,21 @@ export function ErrorState({
   const c = useColors();
 
   return (
-    <Stack gap="4xl" center style={styles.fill}>
-      <View style={[styles.badge, { backgroundColor: c.redSoft }]}>
-        <IconWarning size={30} color={c.red} />
+    <Stack gap="5xl" center style={styles.fill}>
+      <View style={[styles.badge, { backgroundColor: c.negativeSoft }]}>
+        <IconWarning size={28} color={c.negative} />
       </View>
       <Stack gap="xl" center>
-        <Text variant="title3Flat">{title}</Text>
-        <Text variant="bodySoftLead" color="smoke" style={styles.center}>
+        <Text variant="headline1" weight="bold">
+          {title}
+        </Text>
+        <Text variant="body2Reading" color="inkSoft" style={styles.center}>
           {body}
         </Text>
       </Stack>
-      {onRetry ? <Button label={actionLabel} onPress={onRetry} style={styles.cta} /> : null}
+      {onRetry ? (
+        <Button label={actionLabel} variant="outlined" size="medium" onPress={onRetry} />
+      ) : null}
     </Stack>
   );
 }
@@ -72,19 +76,18 @@ export function ErrorState({
 const styles = StyleSheet.create({
   fill: { flex: 1, padding: space['6xl'] },
   mark: {
-    width: 78,
-    height: 78,
+    width: 80,
+    height: 80,
     borderRadius: radius['4xl'],
     alignItems: 'center',
     justifyContent: 'center',
   },
   badge: {
-    width: 72,
-    height: 72,
-    borderRadius: radius['4xl'],
+    width: 64,
+    height: 64,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   center: { textAlign: 'center' },
-  cta: { alignSelf: 'stretch', marginTop: space.md },
 });

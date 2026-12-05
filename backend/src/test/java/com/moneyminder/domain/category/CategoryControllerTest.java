@@ -4,8 +4,8 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.moneyminder.ControllerTest;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
-import com.moneyminder.domain.category.presentation.dto.CategoryCreateReq;
+import com.moneyminder.domain.category.adapter.in.web.dto.CategoryCreateReq;
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
@@ -123,14 +123,14 @@ class CategoryControllerTest extends ControllerTest {
         );
     }
 
-    @DisplayName("카테고리 조회 - userEmail 조회")
+    @DisplayName("카테고리 조회 - userId 조회")
     @Test
-    void givenUserEmail_whenFindCategoryByUserEmail_thenSuccess() {
+    void givenUserId_whenFindCategoryByUserId_thenSuccess() {
         // given
         CategoryTestHelper.카테고리_등록_요청(CategoryTestHelper.카테고리_등록_요청_생성());
 
         // when
-        ExtractableResponse<Response> response = CategoryTestHelper.카테고리_조회_요청_이메일();
+        ExtractableResponse<Response> response = CategoryTestHelper.카테고리_조회_요청_사용자();
 
         // then
         assertAll(

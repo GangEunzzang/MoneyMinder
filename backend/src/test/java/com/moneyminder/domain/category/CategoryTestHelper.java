@@ -1,8 +1,8 @@
 package com.moneyminder.domain.category;
 
 import com.moneyminder.AuthHelper;
-import com.moneyminder.domain.category.presentation.dto.CategoryCreateReq;
-import com.moneyminder.domain.category.presentation.dto.CategoryUpdateReq;
+import com.moneyminder.domain.category.adapter.in.web.dto.CategoryCreateReq;
+import com.moneyminder.domain.category.adapter.in.web.dto.CategoryUpdateReq;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
@@ -83,7 +83,7 @@ public class CategoryTestHelper {
                 .log().all().extract();
     }
 
-    public static ExtractableResponse<Response> 카테고리_조회_요청_이메일() {
+    public static ExtractableResponse<Response> 카테고리_조회_요청_사용자() {
         String accessToken = AuthHelper.getAccessToken();
 
         return RestAssured.given().log().all()

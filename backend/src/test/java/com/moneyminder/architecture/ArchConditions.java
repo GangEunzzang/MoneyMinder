@@ -1,5 +1,6 @@
 package com.moneyminder.architecture;
 
+import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -40,5 +41,43 @@ final class ArchConditions {
                                 annotation.isEmpty() ? "@Transactional 이 없다" : "readOnly 가 아니다")));
             }
         };
+    }
+
+    static ArchCondition<JavaClass> meetOtherDomainsOnlyThroughPorts() {
+        return new ArchCondition<>("다른 도메인을 포트로만 만난다") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                String origin = domainOf(item.getPackageName());
+
+                for (Dependency dependency : item.getDirectDependenciesFromSelf()) {
+                    String targetPackage = dependency.getTargetClass().getPackageName();
+                    String target = domainOf(targetPackage);
+
+                    if (target == null || target.equals(origin)) {
+                        continue;
+                    }
+
+                    boolean throughPort = item.getPackageName().contains(".adapter.out")
+                            && targetPackage.contains(".application.port.in");
+
+                    if (!throughPort) {
+                        events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
+                    }
+                }
+            }
+        };
+    }
+
+    private static String domainOf(String packageName) {
+        String prefix = "com.moneyminder.domain.";
+
+        if (!packageName.startsWith(prefix)) {
+            return null;
+        }
+
+        String rest = packageName.substring(prefix.length());
+        int dot = rest.indexOf('.');
+
+        return dot < 0 ? rest : rest.substring(0, dot);
     }
 }

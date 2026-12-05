@@ -7,16 +7,15 @@ import { currentStreak, isNoSpendDay, noSpendDaysInMonth } from '@/features/miss
 import { monthHeading, toDateKey } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
-  MonthPager,
-  HeroCard,
+  Band,
   Calendar,
-  Card,
   type DayCell,
   monthCells,
-  NumText,
+  MonthPager,
   Row,
   ScreenHeader,
   Stack,
+  Summary,
   Text,
 } from '@/shared/ui';
 
@@ -52,58 +51,45 @@ export default function MissionCalendar() {
     <>
       <ScreenHeader title="무지출 캘린더" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <HeroCard>
-          <Row between>
-            <Stack gap="sm">
-              <Text variant="captionSoft" color="onColorHigh">
-                {monthHeading(ym).slice(6)} 무지출
-              </Text>
-              <NumText variant="title2Flat" color="onColor">
-                {view.noSpend}일
-              </NumText>
-            </Stack>
-            <Stack gap="sm" style={styles.right}>
-              <Text variant="captionSoft" color="onColorHigh">
-                지금 연속
-              </Text>
-              <NumText variant="title2Flat" color="onColor">
-                {view.streak}일
-              </NumText>
-            </Stack>
-          </Row>
-        </HeroCard>
+        <Row gap="xl" style={styles.top}>
+          <View style={styles.half}>
+            <Summary
+              label={`${monthHeading(ym).slice(6)} 무지출`}
+              value={String(view.noSpend)}
+              unit="일"
+              size="title3"
+            />
+          </View>
+          <View style={styles.half}>
+            <Summary label="지금 연속" value={String(view.streak)} unit="일" size="title3" />
+          </View>
+        </Row>
 
-        <MonthPager ym={ym} onChange={setYm} />
+        <Band />
 
-        <Card>
+        <Stack gap="xl" style={styles.block}>
+          <MonthPager ym={ym} onChange={setYm} />
           <Calendar
-            title={monthHeading(ym)}
             cells={view.cells}
             footer={
-              <Row gap="md" center style={styles.legend}>
-                <View style={[styles.dot, { backgroundColor: c.violet }]} />
-                <Text variant="micro" color="smoke">
+              <Row gap="md" center>
+                <View style={[styles.dot, { backgroundColor: c.brandFill }]} />
+                <Text variant="caption1" color="inkMuted">
                   칠해진 날이 무지출에 성공한 날이에요
                 </Text>
               </Row>
             }
           />
-        </Card>
+        </Stack>
       </ScrollView>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: screenPadding,
-    paddingTop: space.xl,
-    paddingBottom: space['5xl'],
-    gap: space['3xl'],
-  },
-
-  right: { alignItems: 'flex-end' },
-  legend: { paddingTop: space['3xl'] },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['6xl'] },
+  top: { alignItems: 'flex-start' },
+  half: { flex: 1 },
+  block: { paddingTop: space.xl },
   dot: { width: 8, height: 8, borderRadius: radius.xs },
 });

@@ -16,24 +16,24 @@ public class DeviceToken {
 
     private final Long id;
     private final String token;
-    private String userEmail;
+    private Long userId;
     private DevicePlatform platform;
 
     @Builder
-    private DeviceToken(Long id, String userEmail, String token, DevicePlatform platform) {
-        Assert.hasText(userEmail, "userEmail must not be empty");
+    private DeviceToken(Long id, Long userId, String token, DevicePlatform platform) {
+        Assert.notNull(userId, "userId must not be null");
         Assert.hasText(token, "token must not be empty");
         Assert.notNull(platform, "platform must not be null");
 
         this.id = id;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.token = token;
         this.platform = platform;
     }
 
-    public static DeviceToken register(String userEmail, String token, DevicePlatform platform) {
+    public static DeviceToken register(Long userId, String token, DevicePlatform platform) {
         return DeviceToken.builder()
-                .userEmail(userEmail)
+                .userId(userId)
                 .token(token)
                 .platform(platform)
                 .build();
@@ -50,19 +50,19 @@ public class DeviceToken {
      * 한 기기를 다른 사람이 쓰기 시작한 경우. 행을 지우고 새로 만들면
      * JPA 가 insert 를 delete 보다 먼저 흘려보내 unique 제약에 걸린다.
      */
-    public void transferTo(String userEmail, DevicePlatform platform) {
-        Assert.hasText(userEmail, "userEmail must not be empty");
+    public void transferTo(Long userId, DevicePlatform platform) {
+        Assert.notNull(userId, "userId must not be null");
 
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.platform = platform;
     }
 
-    public boolean isOwnedBy(String email) {
-        return userEmail.equals(email);
+    public boolean isOwnedBy(Long userId) {
+        return this.userId.equals(userId);
     }
 
-    public void validateOwner(String email) {
-        if (!isOwnedBy(email)) {
+    public void validateOwner(Long userId) {
+        if (!isOwnedBy(userId)) {
             throw new BaseException(ResultCode.DEVICE_TOKEN_FORBIDDEN);
         }
     }

@@ -4,15 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
-import com.moneyminder.domain.budget.application.BudgetService;
-import com.moneyminder.domain.budget.application.dto.request.BudgetServiceCreateReq;
-import com.moneyminder.domain.budget.application.dto.request.BudgetServiceSearchReq;
-import com.moneyminder.domain.budget.application.dto.request.BudgetServiceUpdateReq;
-import com.moneyminder.domain.budget.application.dto.response.BudgetServiceRes;
+import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceCreateReq;
+import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceSearchReq;
+import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceUpdateReq;
+import com.moneyminder.domain.budget.application.port.in.dto.response.BudgetServiceRes;
+import com.moneyminder.domain.budget.application.port.out.BudgetRepository;
+import com.moneyminder.domain.budget.application.port.out.CategoryReader;
+import com.moneyminder.domain.budget.application.service.BudgetService;
 import com.moneyminder.domain.budget.domain.Budget;
-import com.moneyminder.domain.budget.domain.repository.BudgetRepository;
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.category.domain.Category;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
 import com.moneyminder.domain.category.domain.type.CategoryType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -39,13 +40,16 @@ public class BudgetServiceTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    @SpyBean
+    @Autowired
     private CategoryRepository categoryRepository;
+
+    @SpyBean
+    private CategoryReader categoryReader;
 
     private final Budget setupBudget = Budget.builder()
             .year(2021)
             .month(1)
-            .userEmail("테스트")
+            .userId(1L)
             .categoryCode("카테고리코드")
             .amount(BigInteger.valueOf(100000))
             .build();
@@ -66,13 +70,13 @@ public class BudgetServiceTest {
                 .categoryName("테스트카테고리")
                 .categoryType(CategoryType.EXPENSE)
                 .isCustom(true)
-                .userEmail("테스트")
+                .userId(1L)
                 .description("설명")
                 .build();
 
         categoryRepository.save(category);
 
-        given(categoryRepository.existsByCategoryCode("카테고리코드")).willReturn(true);
+        given(categoryReader.existsByCode("카테고리코드")).willReturn(true);
     }
 
     @Nested
@@ -85,7 +89,7 @@ public class BudgetServiceTest {
             BudgetServiceCreateReq request = BudgetServiceCreateReq.builder()
                     .year(2021)
                     .month(2)
-                    .userEmail("테스트")
+                    .userId(1L)
                     .categoryCode("카테고리코드")
                     .amount(BigInteger.valueOf(100000))
                     .build();
@@ -104,7 +108,7 @@ public class BudgetServiceTest {
             // given
             BudgetServiceUpdateReq request = BudgetServiceUpdateReq.builder()
                     .budgetId(1L)
-                    .userEmail("테스트")
+                    .userId(1L)
                     .amount(BigInteger.valueOf(20000))
                     .build();
 
@@ -121,10 +125,10 @@ public class BudgetServiceTest {
         void whenDeleteBudget_thenSuccess() {
             // given
             Long budgetId = 1L;
-            String email = "테스트";
+            Long userId = 1L;
 
             // when
-            budgetService.delete(budgetId, email);
+            budgetService.delete(budgetId, userId);
 
             // then
             assertThat(budgetRepository.findById(budgetId)).isEmpty();
@@ -137,7 +141,7 @@ public class BudgetServiceTest {
             Long budgetId = 1L;
 
             // when
-            BudgetServiceRes response = budgetService.getById(budgetId);
+            BudgetServiceRes response = budgetService.getById(budgetId, 1L);
 
             // then
             assertThat(response.budgetId()).isEqualTo(budgetId);
@@ -145,15 +149,15 @@ public class BudgetServiceTest {
 
         @DisplayName("조회 - 성공적으로 사용자의 연도별 예산을 조회한다.")
         @Test
-        void whenGetBudgetByUserEmailAndYear_thenSuccess() {
+        void whenGetBudgetByUserIdAndYear_thenSuccess() {
             // given
-            String email = "테스트";
+            Long userId = 1L;
             Integer year = 2021;
 
             Budget budget = BudgetServiceCreateReq.builder()
                     .year(2022)
                     .month(2)
-                    .userEmail("테스트")
+                    .userId(1L)
                     .amount(BigInteger.valueOf(100000))
                     .categoryCode("카테고리코드")
                     .build()
@@ -162,7 +166,7 @@ public class BudgetServiceTest {
             budgetRepository.save(budget);
 
             // when
-            List<BudgetServiceRes> yearBudgetList = budgetService.getByEmailAndSearch(email,
+            List<BudgetServiceRes> yearBudgetList = budgetService.getByUserIdAndSearch(userId,
                     BudgetServiceSearchReq.builder()
                             .year(year)
                             .build()
@@ -175,14 +179,14 @@ public class BudgetServiceTest {
 
         @DisplayName("조회 - 성공적으로 사용자의 연도와 월별 예산을 조회한다. (카테고리와 inner join)")
         @Test
-        void whenGetBudgetByUserEmailAndYearAndMonth_thenSuccess() {
+        void whenGetBudgetByUserIdAndYearAndMonth_thenSuccess() {
             // given
-            String email = setupBudget.getUserEmail();
+            Long userId = setupBudget.getUserId();
             Integer year = setupBudget.getYear();
             Integer month = setupBudget.getMonth();
 
             // when
-            List<BudgetServiceRes> response = budgetService.getByEmailAndSearch(email,
+            List<BudgetServiceRes> response = budgetService.getByUserIdAndSearch(userId,
                     BudgetServiceSearchReq.builder()
                             .year(year)
                             .month(month)
@@ -196,12 +200,12 @@ public class BudgetServiceTest {
 
         @DisplayName("조회 - 연도별 예산 조회시 해당 연도의 예산이 없을 경우 빈 리스트를 반환한다.")
         @Test
-        void whenGetBudgetByUserEmailAndYear_thenEmptyList() {
+        void whenGetBudgetByUserIdAndYear_thenEmptyList() {
             // given
-            String email = "없는유저";
+            Long userId = 99L;
 
             // when
-            List<BudgetServiceRes> response = budgetService.getByEmailAndSearch(email, BudgetServiceSearchReq.builder().build());
+            List<BudgetServiceRes> response = budgetService.getByUserIdAndSearch(userId, BudgetServiceSearchReq.builder().build());
 
             // then
             assertThat(response).isEmpty();
@@ -209,12 +213,12 @@ public class BudgetServiceTest {
 
         @DisplayName("조회 - 연도와 월별 예산 조회시 해당 연도와 월의 예산이 없을 경우 빈 리스트를 반환한다.")
         @Test
-        void whenGetBudgetByUserEmailAndYearAndMonth_thenEmptyList() {
+        void whenGetBudgetByUserIdAndYearAndMonth_thenEmptyList() {
             // given
-            String email = "없는유저";
+            Long userId = 99L;
 
             // when
-            List<BudgetServiceRes> response = budgetService.getByEmailAndSearch(email, BudgetServiceSearchReq.builder().build());
+            List<BudgetServiceRes> response = budgetService.getByUserIdAndSearch(userId, BudgetServiceSearchReq.builder().build());
 
             // then
             assertThat(response).isEmpty();
@@ -232,7 +236,7 @@ public class BudgetServiceTest {
             BudgetServiceCreateReq request = BudgetServiceCreateReq.builder()
                     .year(setupBudget.getYear())
                     .month(setupBudget.getMonth())
-                    .userEmail(setupBudget.getUserEmail())
+                    .userId(setupBudget.getUserId())
                     .amount(BigInteger.valueOf(100000))
                     .categoryCode(setupBudget.getCategoryCode())
                     .build();
@@ -250,7 +254,7 @@ public class BudgetServiceTest {
             BudgetServiceCreateReq request = BudgetServiceCreateReq.builder()
                     .year(2021)
                     .month(2)
-                    .userEmail("테스트")
+                    .userId(1L)
                     .amount(BigInteger.valueOf(100000))
                     .categoryCode("존재하지않는카테고리코드")
                     .build();
@@ -261,13 +265,13 @@ public class BudgetServiceTest {
                     .hasFieldOrPropertyWithValue("resultCode", ResultCode.CATEGORY_NOT_FOUND);
         }
 
-        @DisplayName("수정 - 사용자의 이메일이 다를 경우 예외를 발생시킨다.")
+        @DisplayName("수정 - 사용자가 다를 경우 예외를 발생시킨다.")
         @Test
         void whenUpdateBudget_thenThrowException() {
             // given
             BudgetServiceUpdateReq request = BudgetServiceUpdateReq.builder()
                     .budgetId(1L)
-                    .userEmail("다른사용자")
+                    .userId(2L)
                     .amount(BigInteger.valueOf(20000))
                     .build();
 
@@ -277,17 +281,25 @@ public class BudgetServiceTest {
                     .hasFieldOrPropertyWithValue("resultCode", ResultCode.BUDGET_FORBIDDEN);
         }
 
-        @DisplayName("삭제 - 사용자의 이메일이 다를 경우 예외를 발생시킨다.")
+        @DisplayName("삭제 - 사용자가 다를 경우 예외를 발생시킨다.")
         @Test
         void whenDeleteBudget_thenThrowException() {
             // given
             Long budgetId = 1L;
-            String email = "다른사용자";
+            Long userId = 2L;
 
             // when, then
-            assertThatThrownBy(() -> budgetService.delete(budgetId, email))
+            assertThatThrownBy(() -> budgetService.delete(budgetId, userId))
                     .isInstanceOf(BaseException.class)
                     .hasFieldOrPropertyWithValue("resultCode", ResultCode.BUDGET_FORBIDDEN);
+        }
+
+        @DisplayName("조회 - 남의 예산은 식별자를 알아도 조회하지 못한다.")
+        @Test
+        void whenGetBudgetOfOthers_thenThrowException() {
+            assertThatThrownBy(() -> budgetService.getById(1L, 9999L))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.BUDGET_FORBIDDEN.getMessage());
         }
 
         @DisplayName("조회 - 존재하지 않는 예산을 조회할 경우 예외를 발생시킨다.")
@@ -297,7 +309,7 @@ public class BudgetServiceTest {
             Long budgetId = 2L;
 
             // when, then
-            assertThatThrownBy(() -> budgetService.getById(budgetId))
+            assertThatThrownBy(() -> budgetService.getById(budgetId, 1L))
                     .isInstanceOf(BaseException.class)
                     .hasFieldOrPropertyWithValue("resultCode", ResultCode.BUDGET_NOT_FOUND);
         }

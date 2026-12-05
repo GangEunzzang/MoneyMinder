@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
@@ -13,17 +13,22 @@ import { completion, missionProgress, remainingLabel, startOfWeek } from '@/feat
 import { KOREAN_WEEKDAYS, signedWon, toDateKey, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
-  AmountText,
-  Button,
+  Band,
   CategoryIcon,
+  ConfirmDialog,
+  ContentBadge,
+  EmptyState,
+  IconCheck,
+  IconTarget,
   ListRow,
   NumText,
   ProgressBar,
   Row,
   ScreenHeader,
+  SettingRow,
   SectionHeader,
-  Spring,
   Stack,
+  Summary,
   Text,
 } from '@/shared/ui';
 
@@ -37,6 +42,7 @@ export default function MissionDetail() {
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
+  const [stopping, setStopping] = useState(false);
 
   const done = useMemo(
     () => (spec && active ? completion(spec, active, transactions, new Date()) : null),
@@ -88,28 +94,22 @@ export default function MissionDetail() {
 
   if (!spec || !active || !view) {
     return (
-      <Stack center style={styles.empty}>
-        <Text variant="body" color="smoke">
-          진행 중이 아닌 미션이에요
-        </Text>
-      </Stack>
+      <>
+        <ScreenHeader title={spec?.title ?? '미션'} />
+        <EmptyState
+          icon={<IconTarget size={28} color={c.inkMuted} />}
+          title="진행 중이 아닌 미션이에요"
+          body={'목표를 정하고 시작하면\n진행 상황을 여기서 볼 수 있어요'}
+          actionLabel={spec ? '미션 시작하기' : '미션 고르기'}
+          onAction={() => router.replace(spec ? `/missions/setup/${spec.id}` : '/missions')}
+        />
+      </>
     );
   }
 
   const { progress } = view;
-
-  const onStop = () =>
-    Alert.alert(`${spec.title}을 그만둘까요?`, '기록한 내역은 그대로 남아요', [
-      { text: '계속하기', style: 'cancel' },
-      {
-        text: '그만두기',
-        style: 'destructive',
-        onPress: () => {
-          stop(spec.id);
-          router.back();
-        },
-      },
-    ]);
+  const over = progress.ceiling && !progress.achieved;
+  const reached = !progress.ceiling && progress.achieved;
 
   const renderRow = (t: Transaction, i: number) => {
     const cat = findCategory(categories, t.categoryId);
@@ -132,85 +132,119 @@ export default function MissionDetail() {
     <>
       <ScreenHeader title={spec.title} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text variant="caption" color="smoke" style={styles.eyebrow}>
-          {PERIOD_LABEL[active.period]} 진행
-        </Text>
-        <AmountText
-          value={String(spec.unit === 'won' ? won(progress.done) : progress.done)}
-          color={progress.achieved ? spec.tint : 'red'}
-          unit={`/ ${targetLabel(spec, progress.target)}`}
-          style={styles.count}
-        />
-        <Text variant="micro" color={progress.achieved ? 'violetDeep' : 'red'}>
-          {remainingLabel(spec, progress)}
-        </Text>
+        <Summary
+          label={`${PERIOD_LABEL[active.period]} 진행`}
+          value={spec.unit === 'won' ? won(progress.done) : String(progress.done)}
+          unit={spec.unitLabel}
+          size="title3"
+          color={over ? 'negative' : undefined}
+          trailing={
+            reached ? (
+              <ContentBadge label="달성" tone="violet" />
+            ) : over ? (
+              <ContentBadge label="초과" tone="negative" />
+            ) : undefined
+          }
+        >
+          <ProgressBar
+            value={progress.ratio}
+            height={space.xs}
+            color={over ? 'negative' : 'brandFill'}
+          />
+          <Row between gap="xl">
+            <Text variant="label2" color="inkMuted">
+              목표 {targetLabel(spec, progress.target)}
+            </Text>
+            <NumText variant="label2" weight="bold" color={over ? 'negative' : 'ink'}>
+              {remainingLabel(spec, progress)}
+            </NumText>
+          </Row>
+        </Summary>
 
-        <ProgressBar
-          value={progress.ratio}
-          height={9}
-          color={progress.achieved ? spec.tint : 'red'}
-        />
+        <Band />
 
-        <Row between style={styles.week}>
-          {view.days.map((d, i) => (
-            <Stack key={d.key} gap="md" center style={styles.day}>
-              <Text variant="nanoSoft" color="mist">
-                {KOREAN_WEEKDAYS[i]}
-              </Text>
-              <Stack
-                center
-                style={[
-                  styles.dot,
-                  {
-                    backgroundColor: d.future
-                      ? c.surface2
-                      : d.count > 0
-                        ? c[spec.tintSoft]
-                        : c.mintSoft,
-                  },
-                ]}
-              >
-                {d.future ? null : d.count > 0 ? (
-                  <NumText variant="nano" color={spec.tint}>
-                    {d.count}
-                  </NumText>
-                ) : (
-                  <View style={[styles.check, { backgroundColor: c.mint }]} />
-                )}
-              </Stack>
-            </Stack>
-          ))}
-        </Row>
-        <Text variant="micro" color="mist" style={styles.legend}>
-          숫자는 그날 쓴 횟수, 초록은 안 쓴 날이에요
-        </Text>
+        <Stack gap="3xl" style={styles.block}>
+          <SectionHeader title="요일별 지출" first />
+          <Row between>
+            {view.days.map((d, i) => {
+              const quiet = !d.future && d.count === 0;
 
-        <SectionHeader title="이번 주 기록" meta={`${view.rows.length}건`} />
-        {view.rows.length === 0 ? (
-          <Text variant="micro" color="mist" style={styles.none}>
-            이번 주엔 아직 기록이 없어요
+              return (
+                <Stack key={d.key} gap="sm" center>
+                  <Text variant="caption2" weight="medium" color="inkMuted">
+                    {KOREAN_WEEKDAYS[i]}
+                  </Text>
+                  <View
+                    style={[
+                      styles.dot,
+                      { backgroundColor: quiet ? c.brandFill : d.future ? c.fillStrong : c.fill },
+                    ]}
+                  >
+                    {quiet ? (
+                      <IconCheck size={16} color={c.onColor} />
+                    ) : d.future ? null : (
+                      <NumText variant="caption1" weight="bold" color="inkSoft">
+                        {d.count}
+                      </NumText>
+                    )}
+                  </View>
+                </Stack>
+              );
+            })}
+          </Row>
+          <Text variant="label2" color="inkMuted">
+            숫자는 그날 쓴 횟수, 체크는 안 쓴 날이에요
           </Text>
-        ) : (
-          view.rows.map(renderRow)
-        )}
+        </Stack>
 
-        <Spring />
-        <Button label="미션 그만두기" variant="danger" onPress={onStop} style={styles.cta} />
+        <Band />
+
+        <Stack style={styles.list}>
+          <SectionHeader title="이번 주 기록" meta={`${view.rows.length}건`} first />
+          {view.rows.length === 0 ? (
+            <Text variant="label2" color="inkMuted" style={styles.none}>
+              이번 주엔 아직 기록이 없어요
+            </Text>
+          ) : (
+            view.rows.map(renderRow)
+          )}
+        </Stack>
+
+        <Band />
+
+        <Stack style={styles.list}>
+          <SettingRow label="미션 그만두기" danger onPress={() => setStopping(true)} />
+        </Stack>
       </ScrollView>
+
+
+      <ConfirmDialog
+        visible={stopping}
+        title={`${spec.title}을 그만둘까요?`}
+        message="기록한 내역은 그대로 남아요"
+        cancelLabel="계속하기"
+        confirmLabel="그만두기"
+        onCancel={() => setStopping(false)}
+        onConfirm={() => {
+          setStopping(false);
+          stop(spec.id);
+          router.back();
+        }}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  eyebrow: { paddingTop: space['3xl'] },
-  count: { alignItems: 'baseline', paddingTop: space.xs },
-  week: { paddingTop: space['5xl'] },
-  day: { flex: 1 },
-  dot: { width: 32, height: 32, borderRadius: radius.pill },
-  check: { width: 9, height: 9, borderRadius: radius.pill },
-  legend: { paddingTop: space['3xl'] },
-  none: { paddingVertical: space['4xl'] },
-  cta: { marginTop: space['4xl'] },
-  empty: { flex: 1 },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
+  block: { paddingVertical: space['4xl'] },
+  list: { paddingTop: space.md },
+  dot: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  none: { paddingVertical: space.xl },
 });

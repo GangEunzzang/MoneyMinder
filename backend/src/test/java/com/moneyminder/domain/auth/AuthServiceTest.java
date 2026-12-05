@@ -3,15 +3,17 @@ package com.moneyminder.domain.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.moneyminder.domain.auth.application.AuthService;
-import com.moneyminder.domain.auth.application.JwtProvider;
+import com.moneyminder.AuthUsers;
+import com.moneyminder.domain.auth.application.port.out.RefreshTokenRepository;
+import com.moneyminder.domain.auth.application.service.AuthService;
+import com.moneyminder.domain.auth.application.service.JwtProvider;
 import com.moneyminder.domain.auth.domain.RefreshToken;
 import com.moneyminder.domain.auth.domain.TokenInfo;
-import com.moneyminder.domain.auth.domain.repository.RefreshTokenRepository;
+import com.moneyminder.domain.user.application.port.out.UserRepository;
 import com.moneyminder.domain.user.domain.User;
-import com.moneyminder.domain.user.domain.repository.UserRepository;
 import com.moneyminder.domain.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -36,6 +38,7 @@ class AuthServiceTest {
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
 
+    private User user;
     private TokenInfo issued;
 
     @BeforeEach
@@ -43,8 +46,8 @@ class AuthServiceTest {
         userRepository.deleteAllInBatch();
         refreshTokenRepository.deleteAllInBatch();
 
-        User user = userRepository.save(User.socialCreate(EMAIL, "테스터", SocialType.GOOGLE));
-        issued = jwtProvider.generateToken(user);
+        user = userRepository.save(User.socialCreate(EMAIL, "테스터", SocialType.GOOGLE));
+        issued = jwtProvider.generateToken(AuthUsers.from(user));
     }
 
     @Nested
@@ -57,6 +60,30 @@ class AuthServiceTest {
 
             assertThat(reissued.accessToken()).isNotBlank();
             assertThat(reissued.refreshToken()).isNotBlank();
+        }
+
+        @DisplayName("재발급된 액세스 토큰은 같은 사용자 식별자를 가리킨다.")
+        @Test
+        void whenReissue_thenSameUserId() {
+            User other = userRepository.save(
+                    User.socialCreate("other@moneyminder.com", "다른사람", SocialType.KAKAO));
+            jwtProvider.generateToken(AuthUsers.from(other));
+
+            TokenInfo reissued = authService.reissueToken(issued.refreshToken());
+
+            assertThat(jwtProvider.getAuthentication(reissued.accessToken()).getPrincipal()).isEqualTo(user.getId());
+            assertThat(refreshTokenRepository.findByTokenValue(reissued.refreshToken()).orElseThrow().getUserId())
+                    .isEqualTo(user.getId());
+        }
+
+        @DisplayName("토큰의 주인이 사라졌으면 재발급하지 않는다.")
+        @Test
+        void whenOwnerGone_thenRejected() {
+            userRepository.deleteAllInBatch();
+
+            assertThatThrownBy(() -> authService.reissueToken(issued.refreshToken()))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.USER_NOT_FOUND.getMessage());
         }
 
         /**
@@ -75,8 +102,8 @@ class AuthServiceTest {
         @DisplayName("저장된 적 없는 토큰으로는 재발급하지 못한다.")
         @Test
         void whenUnknownToken_thenRejected() {
-            String strayToken = jwtProvider.generateToken(
-                            User.socialCreate("stranger@moneyminder.com", "낯선이", SocialType.NAVER))
+            String strayToken = jwtProvider.generateToken(AuthUsers.from(userRepository.save(
+                            User.socialCreate("stranger@moneyminder.com", "낯선이", SocialType.NAVER))))
                     .refreshToken();
             refreshTokenRepository.findByTokenValue(strayToken).ifPresent(refreshTokenRepository::delete);
 
@@ -105,7 +132,7 @@ class AuthServiceTest {
             User other = userRepository.save(
                     User.socialCreate("other@moneyminder.com", "다른사람", SocialType.KAKAO));
 
-            TokenInfo otherToken = jwtProvider.generateToken(other);
+            TokenInfo otherToken = jwtProvider.generateToken(AuthUsers.from(other));
 
             assertThat(otherToken.refreshToken()).isNotEqualTo(issued.refreshToken());
         }
@@ -113,10 +140,9 @@ class AuthServiceTest {
         @DisplayName("같은 사용자가 연달아 발급받아도 리프레시 토큰은 서로 다르다.")
         @Test
         void whenSameUserTwice_thenTokensDiffer() {
-            User user = userRepository.findByEmail(EMAIL).orElseThrow();
 
-            assertThat(jwtProvider.generateToken(user).refreshToken())
-                    .isNotEqualTo(jwtProvider.generateToken(user).refreshToken());
+            assertThat(jwtProvider.generateToken(AuthUsers.from(user)).refreshToken())
+                    .isNotEqualTo(jwtProvider.generateToken(AuthUsers.from(user)).refreshToken());
         }
     }
 
@@ -128,7 +154,7 @@ class AuthServiceTest {
         void whenIssued_thenRefreshTokenStored() {
             RefreshToken stored = refreshTokenRepository.findByTokenValue(issued.refreshToken()).orElseThrow();
 
-            assertThat(stored.getEmail()).isEqualTo(EMAIL);
+            assertThat(stored.getUserId()).isEqualTo(user.getId());
             assertThat(stored.matches(issued.refreshToken())).isTrue();
         }
     }

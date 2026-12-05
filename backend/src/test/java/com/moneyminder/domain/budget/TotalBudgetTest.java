@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.moneyminder.domain.budget.application.BudgetService;
-import com.moneyminder.domain.budget.application.dto.request.BudgetServiceCreateReq;
-import com.moneyminder.domain.budget.application.dto.request.BudgetServiceSearchReq;
-import com.moneyminder.domain.budget.application.dto.response.BudgetServiceRes;
-import com.moneyminder.domain.budget.domain.repository.BudgetRepository;
+import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceCreateReq;
+import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceSearchReq;
+import com.moneyminder.domain.budget.application.port.in.dto.response.BudgetServiceRes;
+import com.moneyminder.domain.budget.application.port.out.BudgetRepository;
+import com.moneyminder.domain.budget.application.service.BudgetService;
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.category.domain.Category;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
 import com.moneyminder.domain.category.domain.type.CategoryType;
 import com.moneyminder.global.exception.BaseException;
 import java.math.BigInteger;
@@ -27,7 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 @SpringBootTest
 class TotalBudgetTest {
 
-    private static final String EMAIL = "total-budget-test@moneyminder.com";
+    private static final Long USER_ID = 9004L;
     private static final String CATEGORY_CODE = "TBT001";
 
     @Autowired
@@ -49,7 +49,7 @@ class TotalBudgetTest {
                     .categoryName("테스트카테고리")
                     .categoryType(CategoryType.EXPENSE)
                     .isCustom(true)
-                    .userEmail(EMAIL)
+                    .userId(USER_ID)
                     .description("설명")
                     .build());
         }
@@ -59,7 +59,7 @@ class TotalBudgetTest {
         return BudgetServiceCreateReq.builder()
                 .year(2026)
                 .month(8)
-                .userEmail(EMAIL)
+                .userId(USER_ID)
                 .categoryCode(categoryCode)
                 .amount(BigInteger.valueOf(amount))
                 .build();
@@ -79,7 +79,7 @@ class TotalBudgetTest {
     void whenTotalBudget_thenListed() {
         budgetService.create(예산(null, 1_200_000));
 
-        List<BudgetServiceRes> found = budgetService.getByEmailAndSearch(EMAIL,
+        List<BudgetServiceRes> found = budgetService.getByUserIdAndSearch(USER_ID,
                 BudgetServiceSearchReq.builder().year(2026).month(8).build());
 
         assertThat(found).hasSize(1);
@@ -94,7 +94,7 @@ class TotalBudgetTest {
         assertThatCode(() -> budgetService.create(예산(CATEGORY_CODE, 300_000)))
                 .doesNotThrowAnyException();
 
-        List<BudgetServiceRes> found = budgetService.getByEmailAndSearch(EMAIL,
+        List<BudgetServiceRes> found = budgetService.getByUserIdAndSearch(USER_ID,
                 BudgetServiceSearchReq.builder().year(2026).month(8).build());
 
         assertThat(found).hasSize(2);

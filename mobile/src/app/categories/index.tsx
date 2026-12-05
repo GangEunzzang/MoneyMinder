@@ -9,16 +9,16 @@ import { useLedger } from '@/entities/transaction/store';
 import { wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
+  ActionArea,
+  Band,
   Button,
-  Card,
   CategoryIcon,
   ConfirmDialog,
   IconChevronRight,
-  IconTrash,
   ListRow,
   ScreenHeader,
   SectionHeader,
-  Spring,
+  Stack,
 } from '@/shared/ui';
 
 export default function CategoryManage() {
@@ -34,15 +34,16 @@ export default function CategoryManage() {
   );
 
   const used = removing ? transactions.filter((t) => t.categoryId === removing.id).length : 0;
+  const expense = expenseCategories(categories);
+  const income = incomeCategories(categories);
 
-  const renderRow = (cat: Category, index: number) => (
+  const renderRow = (cat: Category) => (
     <ListRow
       key={cat.id}
       leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
       title={cat.label}
       subtitle={spend.get(cat.id) ? wonUnit(spend.get(cat.id)!) : '이번 달 사용 없음'}
-      trailing={<IconChevronRight size={16} color={c.mist} />}
-      divider={index > 0}
+      trailing={<IconChevronRight size={16} color={c.inkFaint} />}
       onPress={() => router.push(`/categories/${cat.id}`)}
     />
   );
@@ -51,25 +52,29 @@ export default function CategoryManage() {
     <>
       <ScreenHeader title="카테고리 관리" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <SectionHeader title="지출" meta={`${expenseCategories(categories).length}개`} first />
-        <Card list>{expenseCategories(categories).map(renderRow)}</Card>
+        <Stack style={styles.group}>
+          <SectionHeader title="지출" meta={`${expense.length}개`} first />
+          {expense.map(renderRow)}
+        </Stack>
 
-        <SectionHeader title="수입" meta={`${incomeCategories(categories).length}개`} />
-        <Card list>{incomeCategories(categories).map(renderRow)}</Card>
+        <Band />
 
-        <Spring />
+        <Stack style={styles.group}>
+          <SectionHeader title="수입" meta={`${income.length}개`} first />
+          {income.map(renderRow)}
+        </Stack>
+      </ScrollView>
+
+      <ActionArea>
         <Button
           label="카테고리 추가"
           variant="secondary"
-          size="sm"
-          style={styles.cta}
           onPress={() => router.push('/categories/new')}
         />
-      </ScrollView>
+      </ActionArea>
 
       <ConfirmDialog
         visible={removing != null}
-        icon={<IconTrash size={24} color={c.red} />}
         title={`${removing?.label ?? ''}을 지울까요?`}
         message={
           used > 0
@@ -88,6 +93,6 @@ export default function CategoryManage() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  cta: { marginTop: space['4xl'] },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
+  group: { paddingBottom: space.md },
 });

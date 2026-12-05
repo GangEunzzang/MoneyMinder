@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { expenseCategories } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
@@ -9,17 +9,17 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { won } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
+  ActionArea,
   AmountField,
+  Band,
   Button,
   Chip,
-  Divider,
-  FieldInput,
-  FieldRow,
+  FormField,
   Row,
   ScreenHeader,
-  Spring,
   Stack,
   Text,
+  TextField,
   ToggleRow,
 } from '@/shared/ui';
 
@@ -59,104 +59,100 @@ export default function NewRecurring() {
 
   return (
     <>
-      <ScreenHeader
-        title="고정 지출 추가"
-        right={
-            <Pressable onPress={onSave} disabled={!canSave}>
-              <Text variant="bodyBold" color={canSave ? 'violet' : 'mist'}>
-                저장
-              </Text>
-            </Pressable>
-        }
-      />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScreenHeader title="고정 지출 추가" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <AmountField eyebrow="매월 얼마씩 나가나요?" value={amount} onChange={setAmount} />
 
-        <FieldRow
-          label="이름"
-          input={
-            <FieldInput
+        <Stack gap="5xl" style={styles.form}>
+          <FormField label="이름">
+            <TextField
               value={name}
               onChangeText={setName}
               placeholder="예: 넷플릭스"
               accessibilityLabel="이름"
             />
-          }
-        />
+          </FormField>
 
-        <FieldRow label="결제 주기" value={`매월 ${cycleDay}일`} divider />
-        <Row gap="sm" style={styles.days}>
-          {CYCLE_DAYS.map((day) => (
-            <Chip
-              key={day}
-              label={`${day}일`}
-              selected={day === cycleDay}
-              onPress={() => setCycleDay(day)}
-            />
-          ))}
-        </Row>
+          <FormField
+            label="결제 주기"
+            trailing={
+              <Text variant="label1" color="inkMuted">
+                매월 {cycleDay}일
+              </Text>
+            }
+          >
+            <Row gap="md" style={styles.wrap}>
+              {CYCLE_DAYS.map((day) => (
+                <Chip
+                  key={day}
+                  label={`${day}일`}
+                  selected={day === cycleDay}
+                  onPress={() => setCycleDay(day)}
+                />
+              ))}
+            </Row>
+          </FormField>
 
-        <Stack gap="lg" style={styles.group}>
-          <Text variant="caption" color="smoke">
-            카테고리
-          </Text>
-          <Row gap="sm" style={styles.wrap}>
-            {expenseCategories(categories).map((cat) => (
-              <Chip
-                key={cat.id}
-                label={cat.label}
-                selected={cat.id === categoryId}
-                onPress={() => setCategoryId(cat.id)}
-              />
-            ))}
-          </Row>
+          <FormField label="카테고리">
+            <Row gap="md" style={styles.wrap}>
+              {expenseCategories(categories).map((cat) => (
+                <Chip
+                  key={cat.id}
+                  label={cat.label}
+                  selected={cat.id === categoryId}
+                  onPress={() => setCategoryId(cat.id)}
+                />
+              ))}
+            </Row>
+          </FormField>
+
+          {methods.length > 0 ? (
+            <FormField label="결제수단">
+              <Row gap="md" style={styles.wrap}>
+                {methods.map((m) => (
+                  <Chip
+                    key={m.id}
+                    label={m.name}
+                    selected={m.id === paymentMethodId}
+                    onPress={() => setPaymentMethodId(m.id)}
+                  />
+                ))}
+              </Row>
+            </FormField>
+          ) : null}
         </Stack>
 
-        <Stack gap="lg" style={styles.group}>
-          <Text variant="caption" color="smoke">
-            결제수단
-          </Text>
-          <Row gap="sm" style={styles.wrap}>
-            {methods.map((m) => (
-              <Chip
-                key={m.id}
-                label={m.name}
-                selected={m.id === paymentMethodId}
-                onPress={() => setPaymentMethodId(m.id)}
-              />
-            ))}
-          </Row>
+        <Band />
+
+        <Stack style={styles.toggles}>
+          <ToggleRow
+            label="결제일에 자동으로 기록"
+            hint={
+              canSave
+                ? `${name.trim()} ${won(parsed)}원이 매월 ${cycleDay}일 내역에 추가돼요`
+                : '결제일이 되면 내역에 알아서 쌓여요'
+            }
+            on={autoRecord}
+            onChange={setAutoRecord}
+          />
+          <ToggleRow label="결제 3일 전 알림" on={remind} onChange={setRemind} />
         </Stack>
-
-        <Divider style={styles.split} />
-        <ToggleRow
-          label="결제일에 자동으로 기록"
-          hint={
-            canSave
-              ? `${name.trim()} ${won(parsed)}원이 매월 ${cycleDay}일 내역에 추가돼요`
-              : '결제일이 되면 내역에 알아서 쌓여요'
-          }
-          on={autoRecord}
-          onChange={setAutoRecord}
-        />
-        <ToggleRow label="결제 3일 전 알림" on={remind} onChange={setRemind} divider />
-
-        <Spring />
-        <Button label="저장" onPress={onSave} disabled={!canSave} style={styles.cta} />
       </ScrollView>
+
+      <ActionArea>
+        <Button label="저장" muted={!canSave} onPress={onSave} />
+      </ActionArea>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: screenPadding,
-    paddingBottom: space['5xl'],
-  },
-  days: { flexWrap: 'wrap', rowGap: space.sm, paddingTop: space.xl },
-  group: { paddingTop: space['5xl'] },
-  wrap: { flexWrap: 'wrap', rowGap: space.sm },
-  split: { marginTop: space['5xl'] },
-  cta: { marginTop: space['4xl'] },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
+  form: { paddingBottom: space['5xl'] },
+  wrap: { flexWrap: 'wrap' },
+  toggles: { paddingVertical: space.md },
 });

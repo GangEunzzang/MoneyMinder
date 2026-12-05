@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { findCategory } from '@/entities/category/model';
@@ -9,17 +9,16 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { sumExpense, type Transaction } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { dateFull, signedWon, won } from '@/shared/lib/format';
-import { radius, screenPadding, space, useColors } from '@/shared/theme';
+import { screenPadding, space, useColors } from '@/shared/theme';
 import {
-  Card,
   CategoryIcon,
   EmptyState,
-  FieldInput,
   IconSearch,
-  NumText,
+  ListRow,
   Row,
-  Stack,
-  Text,
+  SectionHeader,
+  TextButton,
+  TextField,
 } from '@/shared/ui';
 
 /** 결제처·메모·카테고리 이름을 한꺼번에 훑는다. 어디에 적었는지 기억나지 않아도 찾아진다. */
@@ -51,77 +50,67 @@ export default function HistorySearch() {
 
   return (
     <View style={styles.screen}>
-      <Row gap="xl" center style={[styles.bar, { paddingTop: insets.top + space.md }]}>
-        <Row gap="md" center style={[styles.field, { backgroundColor: c.surface2 }]}>
-          <IconSearch size={17} color={c.smoke} />
-          <FieldInput
+      <Row gap="xl" style={[styles.bar, { paddingTop: insets.top + space.md }]}>
+        <View style={styles.field}>
+          <TextField
+            leading={<IconSearch size={20} color={c.inkMuted} />}
             value={query}
             onChangeText={setQuery}
             placeholder="결제처 · 메모 · 카테고리"
             accessibilityLabel="검색어"
+            returnKeyType="search"
             autoFocus
-            style={styles.input}
           />
-        </Row>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Text variant="body" color="smoke">
-            취소
-          </Text>
-        </Pressable>
+        </View>
+        <TextButton label="취소" color="inkMuted" onPress={() => router.back()} />
       </Row>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {trimmed.length === 0 ? (
           <EmptyState
             inline
-            icon={<IconSearch size={30} color={c.mist} />}
+            icon={<IconSearch size={28} color={c.inkMuted} />}
             title="무엇을 찾고 계신가요?"
             body={'가게 이름이나 메모 한 조각만 있어도\n찾아드려요'}
           />
         ) : results.length === 0 ? (
           <EmptyState
             inline
-            icon={<IconSearch size={30} color={c.mist} />}
+            icon={<IconSearch size={28} color={c.inkMuted} />}
             title="검색 결과가 없어요"
             body="다른 검색어로 다시 시도해보세요"
           />
         ) : (
-          <Stack gap="xl">
-            <Text variant="caption" color="smoke">
-              검색 결과 {results.length}건 · 총 {won(sumExpense(results))}원
-            </Text>
-            <Card list>
-              {results.map((t, i) => {
-                const cat = findCategory(categories, t.categoryId);
-                const method = t.paymentMethodId ? methodName.get(t.paymentMethodId) : null;
+          <>
+            <SectionHeader
+              size="xsmall"
+              first
+              title={`검색 결과 ${results.length}건`}
+              meta={`총 ${won(sumExpense(results))}원`}
+            />
+            {results.map((t) => {
+              const cat = findCategory(categories, t.categoryId);
+              const method = t.paymentMethodId ? methodName.get(t.paymentMethodId) : null;
 
-                return (
-                  <Pressable
-                    key={t.id}
-                    onPress={() => router.push(`/transaction/${t.id}`)}
-                    style={({ pressed }) => (pressed ? styles.pressed : undefined)}
-                  >
-                    <Row gap="xl" py="xl" divider={i > 0}>
-                      <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />
-                      <Stack gap="xxs" style={styles.mid}>
-                        <Text variant="body" numberOfLines={1}>
-                          {t.merchant || cat.label}
-                        </Text>
-                        <Text variant="microSoft" color="smoke" numberOfLines={1}>
-                          {[cat.label, dateFull(t.date).replace(/ \S+요일$/, ''), method]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </Text>
-                      </Stack>
-                      <NumText variant="subheadBold" color={t.type === 'income' ? 'mintText' : 'ink'}>
-                        {signedWon(t.type === 'expense' ? -t.amount : t.amount)}
-                      </NumText>
-                    </Row>
-                  </Pressable>
-                );
-              })}
-            </Card>
-          </Stack>
+              return (
+                <ListRow
+                  key={t.id}
+                  leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+                  title={t.merchant || cat.label}
+                  subtitle={[cat.label, dateFull(t.date).replace(/ \S+요일$/, ''), method]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}
+                  valueColor={t.type === 'income' ? 'positive' : 'ink'}
+                  onPress={() => router.push(`/transaction/${t.id}`)}
+                />
+              );
+            })}
+          </>
         )}
       </ScrollView>
     </View>
@@ -131,14 +120,6 @@ export default function HistorySearch() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   bar: { paddingHorizontal: screenPadding, paddingBottom: space.xl },
-  field: {
-    flex: 1,
-    height: 44,
-    paddingHorizontal: space['2xl'],
-    borderRadius: radius.lg,
-  },
-  input: { flex: 1, minWidth: 0, textAlign: 'left' },
+  field: { flex: 1, minWidth: 0 },
   content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  mid: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.6 },
 });

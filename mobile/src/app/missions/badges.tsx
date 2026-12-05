@@ -8,27 +8,29 @@ import { type BadgeState, badgeStates, earnedCount } from '@/features/mission';
 import { percent } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
-  HeroCard,
-  Card,
+  Band,
   IconAward,
   IconFlame,
   IconTrophy,
+  Note,
   NumText,
   ProgressBar,
   Row,
   ScreenHeader,
+  SectionHeader,
   Stack,
+  Summary,
   Text,
 } from '@/shared/ui';
 
 /** 한 줄에 세 개. 네 개면 라벨이 줄바꿈되고 두 개면 허전하다. */
 const PER_ROW = 3;
 
-function Glyph({ badge, earned, color }: { badge: BadgeState; earned: boolean; color: string }) {
-  if (badge.kind === 'mission') return <IconTrophy size={26} color={color} />;
-  if (badge.kind === 'count') return <IconAward size={26} color={color} />;
+function Glyph({ badge, color }: { badge: BadgeState; color: string }) {
+  if (badge.kind === 'mission') return <IconTrophy size={24} color={color} />;
+  if (badge.kind === 'count') return <IconAward size={24} color={color} />;
 
-  return <IconFlame size={26} color={color} />;
+  return <IconFlame size={24} color={color} />;
 }
 
 export default function BadgeCollection() {
@@ -49,81 +51,66 @@ export default function BadgeCollection() {
     <>
       <ScreenHeader title="배지 컬렉션" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <HeroCard>
-          <Stack gap="xl">
-            <Row gap="xxs" style={styles.count}>
-              <NumText variant="title2Flat" color="onColor">
-                {earned}
-              </NumText>
-              <Text variant="body" color="onColorHigh">
-                / {states.length}개 획득
-              </Text>
-            </Row>
-            <ProgressBar value={earned / states.length} height={7} color="onColor" />
-            <Text variant="caption" color="onColorHigh">
-              {percent(earned, states.length)}%
+        <Summary label="획득한 배지" value={String(earned)} unit="개" size="title3">
+          <ProgressBar value={earned / states.length} height={space.xs} />
+          <Row between>
+            <Text variant="label2" color="inkMuted">
+              전체 {states.length}개
             </Text>
-          </Stack>
-        </HeroCard>
+            <NumText variant="label2" weight="bold">
+              {percent(earned, states.length)}%
+            </NumText>
+          </Row>
+        </Summary>
 
-        <Card>
-          <Stack gap="6xl">
-            {rows.map((row) => (
-              <Row key={row[0].id} between>
-                {row.map((b) => (
-                  <Stack key={b.id} gap="md" center style={styles.cell}>
-                    <View
-                      style={[
-                        styles.disc,
-                        { backgroundColor: b.earned ? c.violetSoft : c.surface2 },
-                      ]}
-                    >
-                      <Glyph badge={b} earned={b.earned} color={b.earned ? c.violet : c.mist} />
-                    </View>
-                    <Text variant="microBold" color={b.earned ? 'ink' : 'mist'}>
+        <Band />
+
+        <SectionHeader title="모든 배지" first />
+        <Stack gap="5xl" style={styles.grid}>
+          {rows.map((row) => (
+            <Row key={row[0].id} style={styles.row}>
+              {row.map((b) => (
+                <Stack key={b.id} gap="md" center style={styles.cell}>
+                  <View style={[styles.disc, { backgroundColor: b.earned ? c.brandSoft : c.fill }]}>
+                    <Glyph badge={b} color={b.earned ? c.brand : c.inkFaint} />
+                  </View>
+                  <Stack center>
+                    <Text variant="caption1" weight="medium" color={b.earned ? 'ink' : 'inkMuted'}>
                       {b.label}
                     </Text>
-                    <Text variant="nanoSoft" color="mist" numberOfLines={1}>
+                    <NumText variant="caption2" color="inkMuted" numberOfLines={1}>
                       {b.earned ? '획득' : `${Math.min(b.progress, b.goal)}/${b.goal}`}
-                    </Text>
+                    </NumText>
                   </Stack>
-                ))}
-                {row.length < PER_ROW
-                  ? Array.from({ length: PER_ROW - row.length }, (_, i) => (
-                      <View key={`pad-${i}`} style={styles.cell} />
-                    ))
-                  : null}
-              </Row>
-            ))}
-          </Stack>
-        </Card>
+                </Stack>
+              ))}
+              {row.length < PER_ROW
+                ? Array.from({ length: PER_ROW - row.length }, (_, i) => (
+                    <View key={`pad-${i}`} style={styles.cell} />
+                  ))
+                : null}
+            </Row>
+          ))}
+        </Stack>
 
-        <Text variant="captionMutedLead" color="smoke" style={styles.note}>
-          연속 무지출로 받는 배지, 한 달 무지출 일수로 받는 배지, 미션 완주로 받는 배지가
-          섞여 있어요. 스트릭이 끊겨도 받을 수 있는 게 남아 있도록.
-        </Text>
+        <Note>
+          연속 무지출, 한 달 무지출 일수, 미션 완주로 받는 배지가 섞여 있어요. 스트릭이 끊겨도 받을 수 있는 배지가 남아요.
+        </Note>
       </ScrollView>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: screenPadding,
-    paddingTop: space.xl,
-    paddingBottom: space['5xl'],
-    gap: space['3xl'],
-  },
-
-  count: { alignItems: 'baseline' },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['6xl'] },
+  grid: { paddingTop: space.xl },
+  row: { alignItems: 'flex-start' },
   cell: { flex: 1 },
   disc: {
     width: 56,
     height: 56,
-    borderRadius: radius['4xl'],
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  note: { paddingTop: space.md },
 });

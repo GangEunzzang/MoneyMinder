@@ -2,7 +2,9 @@ package com.moneyminder.domain.accountbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
-import static org.mockito.BDDMockito.given;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.willReturn;
 
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceSearchReq;
@@ -57,7 +59,7 @@ public class AccountBookServiceTest {
                 .amount(BigInteger.valueOf(10000))
                 .build());
 
-        given(categoryReader.existsByCode("카테고리코드")).willReturn(true);
+        willReturn(true).given(categoryReader).isUsableBy(eq("카테고리코드"), any());
     }
 
     @Nested
@@ -100,7 +102,7 @@ public class AccountBookServiceTest {
                     .amount(BigInteger.valueOf(100000))
                     .build();
 
-            given(categoryReader.existsByCode(request.categoryCode())).willReturn(true);
+            willReturn(true).given(categoryReader).isUsableBy(eq(request.categoryCode()), any());
 
             // when
             accountBookService.update(request);
@@ -400,7 +402,7 @@ public class AccountBookServiceTest {
                     .amount(BigInteger.valueOf(100000))
                     .build();
 
-            given(categoryReader.existsByCode(request.categoryCode())).willReturn(true);
+            willReturn(true).given(categoryReader).isUsableBy(eq(request.categoryCode()), any());
 
             // when & then
             assertThatThrownBy(() -> accountBookService.update(request))

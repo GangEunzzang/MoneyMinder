@@ -17,8 +17,8 @@ public class CategoryReaderAdapter implements CategoryReader {
     private final CategoryQuery categoryQuery;
 
     @Override
-    public boolean existsByCode(String categoryCode) {
-        return categoryQuery.existsByCategoryCode(categoryCode);
+    public boolean isUsableBy(String categoryCode, Long userId) {
+        return categoryQuery.isUsableBy(categoryCode, userId);
     }
 
     @Override

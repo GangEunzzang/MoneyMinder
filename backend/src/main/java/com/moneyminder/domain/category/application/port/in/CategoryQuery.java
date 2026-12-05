@@ -16,7 +16,7 @@ public interface CategoryQuery {
 
     List<CategoryServiceRes> getCategoriesByUserId(Long userId);
 
-    boolean existsByCategoryCode(String categoryCode);
+    boolean isUsableBy(String categoryCode, Long userId);
 
     List<CategoryServiceRes> findByCategoryCodes(Collection<String> categoryCodes);
 }

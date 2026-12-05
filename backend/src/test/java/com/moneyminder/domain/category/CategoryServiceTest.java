@@ -80,7 +80,7 @@ class CategoryServiceTest {
             // given
             CategoryServiceUpdateReq request = CategoryServiceUpdateReq.builder()
                     .categoryName("수정된 카테고리")
-                    .categoryType(CategoryType.INCOME)
+                    .categoryType(CategoryType.EXPENSE)
                     .description("수정된 카테고리 설명")
                     .userId(1L)
                     .categoryId(setupCategory.getId())
@@ -343,6 +343,26 @@ class CategoryServiceTest {
             assertThatThrownBy(() -> categoryService.delete(categoryId, userId))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.CATEGORY_BOOK_FORBIDDEN.getMessage());
+        }
+
+        @DisplayName("수정 - 수입·지출 구분은 바꿀 수 없고 이름도 그대로 남는다")
+        @Test
+        void whenUpdateCategoryType_thenThrowExceptionAndUnchanged() {
+            CategoryServiceUpdateReq request = CategoryServiceUpdateReq.builder()
+                    .categoryName("바꾼 이름")
+                    .categoryType(CategoryType.INCOME)
+                    .description("설명")
+                    .userId(setupCategory.getUserId())
+                    .categoryId(setupCategory.getId())
+                    .build();
+
+            assertThatThrownBy(() -> categoryService.update(request))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.CATEGORY_TYPE_IMMUTABLE.getMessage());
+
+            Category stored = categoryRepository.getById(setupCategory.getId());
+            assertThat(stored.getCategoryType()).isEqualTo(CategoryType.EXPENSE);
+            assertThat(stored.getCategoryName()).isEqualTo(setupCategory.getCategoryName());
         }
 
         @DisplayName("조회 - 남의 카테고리는 식별자를 알아도 조회하지 못한다")

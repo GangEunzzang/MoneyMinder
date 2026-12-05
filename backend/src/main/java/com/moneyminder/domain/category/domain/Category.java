@@ -81,8 +81,11 @@ public class Category {
         Assert.notNull(categoryType, "categoryType must not be empty");
         Assert.notNull(description, "description must not be empty");
 
+        if (this.categoryType != categoryType) {
+            throw new BaseException(ResultCode.CATEGORY_TYPE_IMMUTABLE);
+        }
+
         this.categoryName = categoryName;
-        this.categoryType = categoryType;
         this.description = description;
         this.icon = icon;
         this.color = color;

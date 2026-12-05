@@ -6,7 +6,7 @@ import java.util.Map;
 
 public interface CategoryReader {
 
-    boolean existsByCode(String categoryCode);
+    boolean isUsableBy(String categoryCode, Long userId);
 
     Map<String, AccountBookCategory> findByCodes(Collection<String> categoryCodes);
 }

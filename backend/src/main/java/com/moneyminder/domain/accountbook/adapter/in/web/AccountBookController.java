@@ -55,8 +55,8 @@ public class AccountBookController {
     }
 
     @GetMapping("/{accountId}")
-    public DataResponse<AccountBookDefaultRes> getById(@PathVariable Long accountId) {
-        return DataResponse.of(accountBookQuery.getById(accountId));
+    public DataResponse<AccountBookDefaultRes> getById(@CurrentUserId Long userId, @PathVariable Long accountId) {
+        return DataResponse.of(accountBookQuery.getById(accountId, userId));
     }
 
     /**

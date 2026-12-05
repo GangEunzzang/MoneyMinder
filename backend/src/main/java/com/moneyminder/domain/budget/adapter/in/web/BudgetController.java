@@ -51,8 +51,8 @@ public class BudgetController {
     }
 
     @GetMapping("/{budgetId}")
-    public DataResponse<BudgetServiceRes> getById(@PathVariable Long budgetId) {
-        return DataResponse.of(budgetQuery.getById(budgetId));
+    public DataResponse<BudgetServiceRes> getById(@CurrentUserId Long userId, @PathVariable Long budgetId) {
+        return DataResponse.of(budgetQuery.getById(budgetId, userId));
     }
 
     @GetMapping

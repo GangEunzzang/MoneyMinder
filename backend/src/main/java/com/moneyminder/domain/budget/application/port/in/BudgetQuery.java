@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface BudgetQuery {
 
-    BudgetServiceRes getById(Long budgetId);
+    BudgetServiceRes getById(Long budgetId, Long userId);
 
     List<BudgetServiceRes> getByUserIdAndSearch(Long userId, BudgetServiceSearchReq searchReq);
 }

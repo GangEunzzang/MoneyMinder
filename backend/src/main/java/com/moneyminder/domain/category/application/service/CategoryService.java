@@ -66,8 +66,12 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public CategoryServiceRes getById(Long categoryId) {
+    public CategoryServiceRes getById(Long categoryId, Long userId) {
         Category category = categoryRepository.getById(categoryId);
+
+        if (!category.isDefault()) {
+            category.validateOwner(userId);
+        }
 
         return CategoryServiceRes.fromDomain(category);
     }

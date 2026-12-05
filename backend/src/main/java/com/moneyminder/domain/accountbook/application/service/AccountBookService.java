@@ -88,8 +88,10 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
     @Override
     @Transactional(readOnly = true)
-    public AccountBookDefaultRes getById(Long accountId) {
+    public AccountBookDefaultRes getById(Long accountId, Long userId) {
         AccountBook accountBook = accountBookRepository.getById(accountId);
+
+        accountBook.validateOwner(userId);
 
         return AccountBookDefaultRes.fromDomain(accountBook, categoryOf(accountBook.getCategoryCode()));
     }

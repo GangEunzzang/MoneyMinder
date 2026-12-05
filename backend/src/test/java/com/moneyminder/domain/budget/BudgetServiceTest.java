@@ -141,7 +141,7 @@ public class BudgetServiceTest {
             Long budgetId = 1L;
 
             // when
-            BudgetServiceRes response = budgetService.getById(budgetId);
+            BudgetServiceRes response = budgetService.getById(budgetId, 1L);
 
             // then
             assertThat(response.budgetId()).isEqualTo(budgetId);
@@ -294,6 +294,14 @@ public class BudgetServiceTest {
                     .hasFieldOrPropertyWithValue("resultCode", ResultCode.BUDGET_FORBIDDEN);
         }
 
+        @DisplayName("조회 - 남의 예산은 식별자를 알아도 조회하지 못한다.")
+        @Test
+        void whenGetBudgetOfOthers_thenThrowException() {
+            assertThatThrownBy(() -> budgetService.getById(1L, 9999L))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.BUDGET_FORBIDDEN.getMessage());
+        }
+
         @DisplayName("조회 - 존재하지 않는 예산을 조회할 경우 예외를 발생시킨다.")
         @Test
         void whenGetBudget_thenThrowException() {
@@ -301,7 +309,7 @@ public class BudgetServiceTest {
             Long budgetId = 2L;
 
             // when, then
-            assertThatThrownBy(() -> budgetService.getById(budgetId))
+            assertThatThrownBy(() -> budgetService.getById(budgetId, 1L))
                     .isInstanceOf(BaseException.class)
                     .hasFieldOrPropertyWithValue("resultCode", ResultCode.BUDGET_NOT_FOUND);
         }

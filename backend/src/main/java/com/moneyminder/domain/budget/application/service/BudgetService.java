@@ -76,10 +76,13 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public BudgetServiceRes getById(Long budgetId) {
-        return budgetRepository.findById(budgetId)
-                .map(this::mapToServiceResponse)
+    public BudgetServiceRes getById(Long budgetId, Long userId) {
+        Budget budget = budgetRepository.findById(budgetId)
                 .orElseThrow(() -> new BaseException(ResultCode.BUDGET_NOT_FOUND));
+
+        budget.validateOwner(userId);
+
+        return mapToServiceResponse(budget);
     }
 
     @Override

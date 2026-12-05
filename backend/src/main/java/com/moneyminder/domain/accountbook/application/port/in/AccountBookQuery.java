@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface AccountBookQuery {
 
-    AccountBookDefaultRes getById(Long accountId);
+    AccountBookDefaultRes getById(Long accountId, Long userId);
 
     List<AccountBookDefaultRes> getByUserId(Long userId);
 

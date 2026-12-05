@@ -47,8 +47,8 @@ public class CategoryController {
     }
 
     @GetMapping("/{categoryId}")
-    public DataResponse<CategoryServiceRes> getById(@PathVariable Long categoryId) {
-        return DataResponse.of(categoryQuery.getById(categoryId));
+    public DataResponse<CategoryServiceRes> getById(@CurrentUserId Long userId, @PathVariable Long categoryId) {
+        return DataResponse.of(categoryQuery.getById(categoryId, userId));
     }
 
     /**

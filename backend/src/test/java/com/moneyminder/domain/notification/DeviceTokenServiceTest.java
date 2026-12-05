@@ -3,9 +3,9 @@ package com.moneyminder.domain.notification;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.moneyminder.domain.notification.application.DeviceTokenService;
+import com.moneyminder.domain.notification.application.port.out.DeviceTokenRepository;
+import com.moneyminder.domain.notification.application.service.DeviceTokenService;
 import com.moneyminder.domain.notification.domain.DeviceToken;
-import com.moneyminder.domain.notification.domain.repository.DeviceTokenRepository;
 import com.moneyminder.domain.notification.domain.type.DevicePlatform;
 import com.moneyminder.global.exception.BaseException;
 import org.junit.jupiter.api.BeforeEach;

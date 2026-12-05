@@ -1,8 +1,8 @@
 package com.moneyminder.domain.accountbook;
 
 import com.moneyminder.AuthHelper;
-import com.moneyminder.domain.accountbook.presentation.dto.AccountBookCreateReq;
-import com.moneyminder.domain.accountbook.presentation.dto.AccountBookUpdateReq;
+import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookCreateReq;
+import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookUpdateReq;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;

@@ -1,8 +1,8 @@
 package com.moneyminder.domain.budget;
 
 import com.moneyminder.AuthHelper;
-import com.moneyminder.domain.budget.presentation.dto.BudgetCreateReq;
-import com.moneyminder.domain.budget.presentation.dto.BudgetUpdateReq;
+import com.moneyminder.domain.budget.adapter.in.web.dto.BudgetCreateReq;
+import com.moneyminder.domain.budget.adapter.in.web.dto.BudgetUpdateReq;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;

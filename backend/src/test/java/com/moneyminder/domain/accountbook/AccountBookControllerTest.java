@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.when;
 
 import com.moneyminder.ControllerTest;
-import com.moneyminder.domain.accountbook.domain.repository.AccountBookRepository;
-import com.moneyminder.domain.accountbook.presentation.dto.AccountBookCreateReq;
+import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookCreateReq;
+import com.moneyminder.domain.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.category.domain.repository.CategoryRepository;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;

@@ -1,4 +1,4 @@
-import { toAppCategoryId, toServerCategoryCode } from '@/entities/category/serverCode';
+import { toAppCategoryId, toServerTransactionCode } from '@/entities/category/serverCode';
 import { isCaptured, type Transaction, type TransactionSource } from '@/entities/transaction/model';
 import type { ServerTransaction, TransactionInput } from '@/shared/lib/api';
 import { toServerId } from '@/shared/lib/serverId';
@@ -56,7 +56,7 @@ export function mergeServerTransactions(
 export function toTransactionInput(t: Transaction, methodId: number | null): TransactionInput {
   const input: TransactionInput = {
     amount: t.amount,
-    categoryCode: toServerCategoryCode(t.categoryId),
+    categoryCode: toServerTransactionCode(t.categoryId, t.type),
     transactionDate: t.date,
     memo: t.memo,
     merchant: t.merchant,

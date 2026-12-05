@@ -45,10 +45,14 @@ export function useServerSync(): void {
 
         setAccessToken(accessToken);
 
+        // 밀린 고정지출은 서버가 기록한다. 목록을 받기 전에 해야 그 거래와 이번 달 도장이 함께 온다.
+        await api.recurrings.runAutoRecord().catch(() => undefined);
+        if (cancelled) return;
+
         const now = new Date();
         const [transactions, paymentMethods, recurrings, missions, budgets, categories] =
           await Promise.all([
-            api.transactions.list(),
+            api.transactions.listAll(),
             api.paymentMethods.list(),
             api.recurrings.list(),
             api.missions.list(),
@@ -94,7 +98,7 @@ export function useServerSync(): void {
         }
 
         if (recurrings.length > 0) {
-          useRecurring.setState({ items: recurrings.map(toAppRecurring) });
+          useRecurring.setState({ items: recurrings.map((r) => toAppRecurring(r)) });
         }
 
         if (missions.length > 0) {

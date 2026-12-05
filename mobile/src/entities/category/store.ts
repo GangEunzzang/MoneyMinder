@@ -104,3 +104,7 @@ export function categoryIdOfCode(code: string): string | null {
 
   return found ? found[0] : null;
 }
+
+export function isIncomeCategory(categoryId: string): boolean {
+  return useCategoryStore.getState().categories.some((c) => c.id === categoryId && c.income === true);
+}

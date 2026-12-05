@@ -9,7 +9,9 @@ import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { useRecurring } from '@/entities/recurring/store';
 import { mergeServerTransactions, toTransactionInput } from '@/entities/transaction/serverAdapter';
 import { useLedger } from '@/entities/transaction/store';
+import type { Transaction } from '@/entities/transaction/model';
 import { api } from '@/shared/lib/api';
+import { toDateKey } from '@/shared/lib/format';
 
 /**
  * 로그인 전에 로컬에만 쌓인 것을 서버로 올린다. 서버가 비어 있을 때만 한다 —
@@ -23,6 +25,7 @@ export async function uploadLocalData(): Promise<void> {
   const methodIdMap = await uploadPaymentMethods();
 
   await Promise.all([uploadTransactions(methodIdMap), uploadRecurrings(methodIdMap)]);
+  await settleRecurrings();
   await uploadMissions();
   await uploadBudget();
 }
@@ -76,8 +79,12 @@ async function uploadTransactions(methodIdMap: Map<string, number>): Promise<voi
 
   const keyById = new Map<string, string>();
 
+  const thisMonth = toDateKey(new Date()).slice(0, 7);
+
   // 오래된 것부터 올려야 서버 id 순서가 시간 순서와 어긋나지 않는다.
   for (const transaction of [...transactions].reverse()) {
+    if (settledByServer(transaction, thisMonth)) continue;
+
     const methodId =
       transaction.paymentMethodId == null
         ? null
@@ -90,8 +97,40 @@ async function uploadTransactions(methodIdMap: Map<string, number>): Promise<voi
     if (saved && transaction.captureKey) keyById.set(String(saved.accountId), transaction.captureKey);
   }
 
-  const fresh = await api.transactions.list().catch(() => []);
+  const fresh = await api.transactions.listAll().catch(() => []);
   useLedger.setState({ transactions: mergeServerTransactions([], fresh, keyById) });
+}
+
+/**
+ * 이번 달 고정지출 자동기록은 올리지 않는다. 방금 올린 고정지출에는 서버 도장이 없어서
+ * 서버가 같은 달을 다시 기록한다 — 기기 것까지 올리면 두 건이 된다.
+ */
+export function settledByServer(
+  t: Pick<Transaction, 'source' | 'date'>,
+  thisMonth: string,
+): boolean {
+  return t.source === 'recurring' && t.date.startsWith(thisMonth);
+}
+
+/** 올린 고정지출 중 결제일이 지난 것을 서버가 기록하게 하고, 그 결과로 기기를 맞춘다. */
+async function settleRecurrings(): Promise<void> {
+  const recorded = await api.recurrings.runAutoRecord().catch(() => []);
+  if (recorded.length === 0) return;
+
+  const [transactions, recurrings] = await Promise.all([
+    api.transactions.listAll().catch(() => null),
+    api.recurrings.list().catch(() => null),
+  ]);
+
+  if (transactions) {
+    useLedger.setState((s) => ({
+      transactions: mergeServerTransactions(s.transactions, transactions),
+    }));
+  }
+
+  if (recurrings && recurrings.length > 0) {
+    useRecurring.setState({ items: recurrings.map((r) => toAppRecurring(r)) });
+  }
 }
 
 async function uploadRecurrings(methodIdMap: Map<string, number>): Promise<void> {
@@ -114,7 +153,7 @@ async function uploadRecurrings(methodIdMap: Map<string, number>): Promise<void>
   }
 
   const fresh = await api.recurrings.list().catch(() => []);
-  if (fresh.length > 0) useRecurring.setState({ items: fresh.map(toAppRecurring) });
+  if (fresh.length > 0) useRecurring.setState({ items: fresh.map((r) => toAppRecurring(r)) });
 }
 
 async function uploadMissions(): Promise<void> {

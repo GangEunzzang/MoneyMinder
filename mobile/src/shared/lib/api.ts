@@ -248,6 +248,24 @@ export type ServerMarket = {
   quotesAvailable: boolean;
 };
 
+const PAGE_SIZE = 20;
+
+export async function collectPages(
+  fetchPage: (cursorId?: number) => Promise<ServerTransaction[]>,
+): Promise<ServerTransaction[]> {
+  const all: ServerTransaction[] = [];
+  let cursorId: number | undefined;
+
+  for (;;) {
+    const page = await fetchPage(cursorId);
+    all.push(...page);
+
+    if (page.length < PAGE_SIZE) return all;
+
+    cursorId = page[page.length - 1].accountId;
+  }
+}
+
 export const api = {
   signup: (email: string, name: string, password: string) =>
     request<void>('/api/v1/users/signup', {
@@ -277,7 +295,13 @@ export const api = {
   },
 
   transactions: {
-    list: () => request<ServerTransaction[]>('/api/v1/account-books'),
+    /** 서버는 한 번에 20건씩, id 내림차순으로 준다. 다음 장은 마지막 id 를 커서로 넘겨 받는다. */
+    list: (cursorId?: number) =>
+      request<ServerTransaction[]>(
+        cursorId == null ? '/api/v1/account-books' : `/api/v1/account-books?cursorId=${cursorId}`,
+      ),
+    /** 전부 받는다. 첫 장만 받아 기기 내역을 바꾸면 21번째부터가 사라진다. */
+    listAll: () => collectPages((cursorId) => api.transactions.list(cursorId)),
     create: (input: TransactionInput) =>
       request<ServerTransaction>('/api/v1/account-books', {
         method: 'POST',

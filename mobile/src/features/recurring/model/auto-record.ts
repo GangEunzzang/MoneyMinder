@@ -34,3 +34,12 @@ export function pendingAutoRecords(items: readonly Recurring[], today: Date): Pe
     },
   }));
 }
+
+/**
+ * 기기가 직접 자동기록해도 되는가. 서버에 붙었으면 서버가 기록하고 도장도 서버가 찍는다 —
+ * 기기가 같이 기록하면 새로 깐 기기에서 같은 달이 두 번 들어간다.
+ * 연결을 확인하는 중에는 기다린다.
+ */
+export function recordsLocally(status: 'idle' | 'connecting' | 'connected' | 'offline'): boolean {
+  return status === 'offline';
+}

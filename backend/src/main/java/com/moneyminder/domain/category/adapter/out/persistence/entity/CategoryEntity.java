@@ -49,13 +49,22 @@ public class CategoryEntity {
     @Comment("카테고리 설명")
     private String description;
 
+    @Column(length = 30)
+    @Comment("아이콘 이름. 앱이 정한 이름을 그대로 담는다")
+    private String icon;
+
+    @Column(length = 30)
+    @Comment("색 토큰 이름. 앱이 정한 이름을 그대로 담는다")
+    private String color;
+
     @Comment("삭제 여부")
     @ColumnDefault("false")
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
     private CategoryEntity(Long id, String categoryName, String categoryCode, CategoryType categoryType,
-                           boolean isCustom, Long userId, String description, boolean isDeleted) {
+                           boolean isCustom, Long userId, String description, String icon, String color,
+                           boolean isDeleted) {
         this.id = id;
         this.categoryName = categoryName;
         this.categoryCode = categoryCode;
@@ -63,6 +72,8 @@ public class CategoryEntity {
         this.isCustom = isCustom;
         this.userId = userId;
         this.description = description;
+        this.icon = icon;
+        this.color = color;
         this.isDeleted = isDeleted;
     }
 
@@ -75,6 +86,8 @@ public class CategoryEntity {
                 .isCustom(category.isCustom())
                 .userId(category.getUserId())
                 .description(category.getDescription())
+                .icon(category.getIcon())
+                .color(category.getColor())
                 .build();
     }
 
@@ -87,6 +100,8 @@ public class CategoryEntity {
                 .isCustom(isCustom)
                 .userId(userId)
                 .description(description)
+                .icon(icon)
+                .color(color)
                 .build();
     }
 }

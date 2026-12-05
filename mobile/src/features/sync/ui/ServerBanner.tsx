@@ -2,8 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/entities/session/store';
 import { radius, space, useColors } from '@/shared/theme';
-
-import { Text } from './Text';
+import { Text } from '@/shared/ui';
 
 const DEV_LABEL = {
   idle: '서버 확인 전',

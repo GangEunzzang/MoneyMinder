@@ -18,6 +18,7 @@ import { useLedger } from '@/entities/transaction/store';
 import { currentStreak, startOfWeek, StreakCard, weekProgress } from '@/features/mission';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
 import { monthPace } from '@/features/report';
+import { ServerBanner } from '@/features/sync';
 import {
   dateHeading,
   monthLabel,
@@ -41,7 +42,6 @@ import {
   Row,
   ScreenHeader,
   SectionHeader,
-  ServerBanner,
   Snackbar,
   Stack,
   Text,

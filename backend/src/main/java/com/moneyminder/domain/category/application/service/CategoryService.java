@@ -37,7 +37,8 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
         Category category = categoryRepository.getById(request.categoryId());
 
         category.validateOwner(request.userId());
-        category.update(request.categoryName(), request.categoryType(), request.description());
+        category.update(request.categoryName(), request.categoryType(), request.description(), request.icon(),
+                request.color());
 
         categoryRepository.save(category);
 

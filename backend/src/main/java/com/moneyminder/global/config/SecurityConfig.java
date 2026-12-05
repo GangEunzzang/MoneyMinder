@@ -1,11 +1,11 @@
 package com.moneyminder.global.config;
 
-import com.moneyminder.domain.auth.application.JwtProvider;
-import com.moneyminder.domain.auth.infrastructure.filter.CustomOAuth2RedirectFilter;
-import com.moneyminder.domain.auth.infrastructure.filter.JwtAuthenticationFilter;
-import com.moneyminder.domain.auth.infrastructure.oauth2.handler.OAuth2FailureHandler;
-import com.moneyminder.domain.auth.infrastructure.oauth2.handler.Oauth2SuccessHandler;
-import com.moneyminder.domain.auth.infrastructure.oauth2.service.PrincipalOAuth2UserService;
+import com.moneyminder.domain.auth.adapter.in.oauth2.handler.OAuth2FailureHandler;
+import com.moneyminder.domain.auth.adapter.in.oauth2.handler.Oauth2SuccessHandler;
+import com.moneyminder.domain.auth.adapter.in.oauth2.service.PrincipalOAuth2UserService;
+import com.moneyminder.domain.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
+import com.moneyminder.domain.auth.adapter.in.web.filter.JwtAuthenticationFilter;
+import com.moneyminder.domain.auth.application.port.in.TokenUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -29,7 +29,7 @@ public class SecurityConfig {
     private final PrincipalOAuth2UserService oAuth2UserService;
     private final Oauth2SuccessHandler oauth2SuccessHandler;
     private final OAuth2FailureHandler oauth2FailureHandler;
-    private final JwtProvider jwtProvider;
+    private final TokenUseCase tokenUseCase;
 
     @Qualifier("handlerExceptionResolver")
     private final HandlerExceptionResolver handlerExceptionResolver;
@@ -62,7 +62,7 @@ public class SecurityConfig {
                 )
 
                 .addFilterBefore(new CustomOAuth2RedirectFilter(), OAuth2AuthorizationRequestRedirectFilter.class)
-                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, handlerExceptionResolver),
+                .addFilterBefore(new JwtAuthenticationFilter(tokenUseCase, handlerExceptionResolver),
                         UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

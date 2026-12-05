@@ -3,12 +3,12 @@ package com.moneyminder.domain.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.moneyminder.domain.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.auth.domain.TokenInfo;
-import com.moneyminder.domain.user.application.UserService;
-import com.moneyminder.domain.user.application.dto.request.UserServiceLoginReq;
-import com.moneyminder.domain.user.application.dto.request.UserServiceSignupReq;
+import com.moneyminder.domain.user.application.port.in.dto.request.UserServiceSignupReq;
+import com.moneyminder.domain.user.application.port.out.UserRepository;
+import com.moneyminder.domain.user.application.service.UserService;
 import com.moneyminder.domain.user.domain.User;
-import com.moneyminder.domain.user.domain.repository.UserRepository;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +26,9 @@ class UserServiceTest {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private AuthUseCase authUseCase;
 
     @Autowired
     private UserRepository userRepository;
@@ -76,10 +79,7 @@ class UserServiceTest {
         void whenValidCredentials_thenIssueToken() {
             가입해둔다();
 
-            TokenInfo tokenInfo = userService.login(UserServiceLoginReq.builder()
-                    .email(EMAIL)
-                    .password(PASSWORD)
-                    .build());
+            TokenInfo tokenInfo = authUseCase.login(EMAIL, PASSWORD);
 
             assertThat(tokenInfo.accessToken()).isNotBlank();
             assertThat(tokenInfo.refreshToken()).isNotBlank();
@@ -90,10 +90,7 @@ class UserServiceTest {
         void whenWrongPassword_thenThrow() {
             가입해둔다();
 
-            assertThatThrownBy(() -> userService.login(UserServiceLoginReq.builder()
-                    .email(EMAIL)
-                    .password("틀린비밀번호")
-                    .build()))
+            assertThatThrownBy(() -> authUseCase.login(EMAIL, "틀린비밀번호"))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.INVALID_PASSWORD.getMessage());
         }
@@ -101,10 +98,7 @@ class UserServiceTest {
         @DisplayName("없는 계정으로는 로그인하지 못한다.")
         @Test
         void whenUnknownEmail_thenThrow() {
-            assertThatThrownBy(() -> userService.login(UserServiceLoginReq.builder()
-                    .email("nobody@moneyminder.com")
-                    .password(PASSWORD)
-                    .build()))
+            assertThatThrownBy(() -> authUseCase.login("nobody@moneyminder.com", PASSWORD))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.USER_NOT_FOUND.getMessage());
         }

@@ -105,6 +105,9 @@ export function categoryIdOfCode(code: string): string | null {
   return found ? found[0] : null;
 }
 
-export function isIncomeCategory(categoryId: string): boolean {
-  return useCategoryStore.getState().categories.some((c) => c.id === categoryId && c.income === true);
+/** 목록에 없는 id 는 null — 지워졌거나 다른 기기에서 온 옛 id 다. */
+export function isIncomeCategory(categoryId: string): boolean | null {
+  const found = useCategoryStore.getState().categories.find((c) => c.id === categoryId);
+
+  return found ? found.income === true : null;
 }

@@ -123,6 +123,13 @@ describe('수입은 수입 카테고리 코드로 올라간다', () => {
     expect(toServerTransactionCode('etc', 'expense')).toBe('C-ETC');
   });
 
+  it('목록에 없는 옛 수입 id 는 기본 수입 코드로 간다 — 기타로 바꾸지 않는다', () => {
+    useCategoryStore.setState({ categories: [], server: {} });
+
+    expect(toServerTransactionCode('salary', 'income')).toBe('DC001');
+    expect(toServerTransactionCode('food', 'income')).toBe('DC005');
+  });
+
   it('수입 카테고리에 적은 수입은 그 카테고리 코드 그대로다', () => {
     expect(toServerTransactionCode('salary', 'income')).toBe('C-SALARY');
   });

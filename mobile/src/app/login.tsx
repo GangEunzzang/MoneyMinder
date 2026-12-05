@@ -66,7 +66,7 @@ export default function Login() {
 
       <ActionArea>
         <SocialButton label="카카오로 시작하기" bg="kakao" fg="kakaoInk" onPress={enter} />
-        <SocialButton label="Apple로 시작하기" bg="apple" fg="onColor" onPress={enter} />
+        <SocialButton label="Apple로 시작하기" bg="inkStrong" fg="bg" onPress={enter} />
         <SocialButton
           label="Google로 계속하기"
           bg="surface"
@@ -80,7 +80,7 @@ export default function Login() {
           onPress={enter}
         />
 
-        <Text variant="caption1" color="inkFaint" style={styles.terms}>
+        <Text variant="caption1" color="inkMuted" style={styles.terms}>
           가입 시 이용약관 및 개인정보처리방침에 동의합니다
         </Text>
 

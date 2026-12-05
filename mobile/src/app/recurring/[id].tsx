@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
@@ -9,20 +9,19 @@ import { useRecurring } from '@/entities/recurring/store';
 import { usePaymentMethod } from '@/entities/payment-method/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
-import { relativeDay, signedWon, won } from '@/shared/lib/format';
+import { relativeDay, signedWon, withParticle, won } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
-  Button,
+  Band,
   CategoryIcon,
-  Divider,
+  ConfirmDialog,
+  EmptyState,
   ListRow,
-  NumText,
-  Row,
   ScreenHeader,
+  SettingRow,
   SectionHeader,
-  Spring,
   Stack,
-  Text,
+  Summary,
   ToggleRow,
 } from '@/shared/ui';
 
@@ -34,6 +33,7 @@ export default function RecurringDetail() {
   const remove = useRecurring((s) => s.remove);
   const method = usePaymentMethod(item?.paymentMethodId ?? null);
   const transactions = useLedger((s) => s.transactions);
+  const [confirming, setConfirming] = useState(false);
 
   const history = useMemo(
     () =>
@@ -47,11 +47,15 @@ export default function RecurringDetail() {
 
   if (!item) {
     return (
-      <Stack center style={styles.empty}>
-        <Text variant="body" color="smoke">
-          삭제된 고정 지출이에요
-        </Text>
-      </Stack>
+      <>
+        <ScreenHeader title="고정 지출" />
+        <EmptyState
+          title="삭제된 고정 지출이에요"
+          body="목록에서 다른 고정 지출을 골라주세요"
+          actionLabel="돌아가기"
+          onAction={() => router.back()}
+        />
+      </>
     );
   }
 
@@ -59,89 +63,89 @@ export default function RecurringDetail() {
   const cat = findCategory(categories, item.categoryId);
   const settled = isSettledThisMonth(item, today);
 
-  const onDelete = () =>
-    Alert.alert(
-      `${item.name}을 삭제할까요?`,
-      '이미 기록된 내역은 그대로 남고, 다음 달부터 자동으로 기록되지 않아요',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '삭제',
-          style: 'destructive',
-          onPress: () => {
-            remove(item.id);
-            router.back();
-          },
-        },
-      ],
-    );
+  const onDelete = () => {
+    setConfirming(false);
+    remove(item.id);
+    router.back();
+  };
 
   return (
     <>
       <ScreenHeader title={item.name} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Row gap="xl" center style={styles.head}>
-          <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} size={44} />
-          <Stack gap="xxs">
-            <NumText variant="title2">{won(item.amount)}원</NumText>
-            <Text variant="micro" color="mist">
-              매월 {item.cycleDay}일 · {cat.label}
-              {method ? ` · ${method.name}` : ''}
-            </Text>
-          </Stack>
-        </Row>
-
-        <Text variant="micro" color={settled ? 'mist' : 'violetDeep'} style={styles.lede}>
-          {settled
-            ? `이번 달은 결제됐어요 · 다음은 ${relativeDay(daysUntilBilling(item, today))}`
-            : `${relativeDay(daysUntilBilling(item, today))}에 빠져나가요 (${nextBillingDate(item, today).getMonth() + 1}월 ${item.cycleDay}일)`}
-        </Text>
-
-        <Divider style={styles.split} />
-        <ToggleRow
-          label="결제일에 자동으로 기록"
-          hint={`${item.name} ${won(item.amount)}원이 매월 ${item.cycleDay}일 내역에 추가돼요`}
-          on={item.autoRecord}
-          onChange={(on) => update(item.id, { autoRecord: on })}
-        />
-        <ToggleRow
-          label="결제 3일 전 알림"
-          on={item.remindBeforeDays > 0}
-          onChange={(on) => update(item.id, { remindBeforeDays: on ? 3 : 0 })}
-          divider
+        <Summary
+          label={`매월 ${item.cycleDay}일 · ${cat.label}${method ? ` · ${method.name}` : ''}`}
+          value={won(item.amount)}
+          caption={
+            settled
+              ? `이번 달은 결제됐어요 · 다음은 ${relativeDay(daysUntilBilling(item, today))}`
+              : `${relativeDay(daysUntilBilling(item, today))}에 빠져나가요 (${nextBillingDate(item, today).getMonth() + 1}월 ${item.cycleDay}일)`
+          }
+          captionColor={settled ? 'inkMuted' : 'accentViolet'}
+          trailing={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} size={44} />}
         />
 
-        <SectionHeader title="자동 기록된 내역" meta={`${history.length}건`} />
-        {history.length === 0 ? (
-          <Text variant="micro" color="mist" style={styles.none}>
-            이번 달에 자동 기록된 내역이 없어요
-          </Text>
-        ) : (
-          history.map((t, i) => (
-            <ListRow
-              key={t.id}
-              leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
-              title={t.merchant}
-              subtitle={`${t.date.slice(5).replace('-', '월 ')}일 · 자동기록`}
-              value={signedWon(-t.amount)}
-              divider={i > 0}
+        <Band />
+
+        <Stack style={styles.toggles}>
+          <ToggleRow
+            label="결제일에 자동으로 기록"
+            hint={`${item.name} ${won(item.amount)}원이 매월 ${item.cycleDay}일 내역에 추가돼요`}
+            on={item.autoRecord}
+            onChange={(on) => update(item.id, { autoRecord: on })}
+          />
+          <ToggleRow
+            label="결제 3일 전 알림"
+            on={item.remindBeforeDays > 0}
+            onChange={(on) => update(item.id, { remindBeforeDays: on ? 3 : 0 })}
+          />
+        </Stack>
+
+        <Band />
+
+        <Stack style={styles.group}>
+          <SectionHeader title="자동 기록된 내역" meta={`${history.length}건`} first />
+          {history.length === 0 ? (
+            <EmptyState
+              inline
+              title="이번 달 자동 기록이 없어요"
+              body={'결제일이 되면 이 고정 지출이\n내역에 알아서 쌓여요'}
             />
-          ))
-        )}
+          ) : (
+            history.map((t) => (
+              <ListRow
+                key={t.id}
+                leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+                title={t.merchant}
+                subtitle={`${t.date.slice(5).replace('-', '월 ')}일 · 자동기록`}
+                value={signedWon(-t.amount)}
+              />
+            ))
+          )}
+        </Stack>
 
-        <Spring />
-        <Button label="고정 지출 삭제" variant="danger" onPress={onDelete} style={styles.cta} />
+        <Band />
+
+        <Stack style={styles.group}>
+          <SettingRow label="고정 지출 삭제" danger onPress={() => setConfirming(true)} />
+        </Stack>
       </ScrollView>
+
+
+      <ConfirmDialog
+        visible={confirming}
+        title={`${withParticle(item.name, '을', '를')} 삭제할까요?`}
+        message={'이미 기록된 내역은 그대로 남고,\n다음 달부터 자동으로 기록되지 않아요'}
+        confirmLabel="삭제"
+        onCancel={() => setConfirming(false)}
+        onConfirm={onDelete}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  head: { paddingTop: space['3xl'] },
-  lede: { paddingTop: space['3xl'] },
-  split: { marginTop: space['5xl'] },
-  none: { paddingVertical: space['4xl'] },
-  cta: { marginTop: space['4xl'] },
-  empty: { flex: 1 },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
+  toggles: { paddingVertical: space.md },
+  group: { paddingBottom: space.md },
 });

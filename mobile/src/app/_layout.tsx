@@ -49,7 +49,8 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={onboarded}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="add" options={{ presentation: 'modal' }} />
+          {/* 모달이 아니라 화면이다. 안에서 바텀시트를 띄우므로 모달이면 두 겹이 된다. */}
+          <Stack.Screen name="add" options={{ animation: 'slide_from_bottom' }} />
         </Stack.Protected>
         {/* 예산 설정은 온보딩의 마지막 단계이자 설정의 "월 예산"이다. 어느 쪽에서도 닿아야 한다. */}
         <Stack.Screen name="budget-setup" />

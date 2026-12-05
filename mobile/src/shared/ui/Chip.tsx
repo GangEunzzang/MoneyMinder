@@ -2,16 +2,23 @@ import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { radius, space, useColors } from '../theme';
+import { PressOverlay } from './interaction';
 import { Text } from './Text';
 
 export function Chip({
   label,
   selected,
   onPress,
+  icon,
+  trailing,
+  accessibilityLabel,
 }: {
-  label: string;
+  label?: string;
   selected?: boolean;
   onPress?: () => void;
+  icon?: ReactNode;
+  trailing?: ReactNode;
+  accessibilityLabel?: string;
 }) {
   const c = useColors();
 
@@ -19,56 +26,44 @@ export function Chip({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
+      accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      style={[styles.chip, { backgroundColor: selected ? c.violetFill : c.surface2 }]}
+      style={[styles.chip, { backgroundColor: selected ? c.brandSoft : c.fillSoft }]}
     >
-      <Text variant="callout" style={{ color: selected ? c.onColor : c.inkSoft }}>
-        {label}
-      </Text>
+      {({ pressed }) => (
+        <>
+          <PressOverlay
+            pressed={pressed}
+            strength={selected ? 'normal' : 'light'}
+            color={selected ? c.brand : c.ink}
+          />
+          {icon}
+          {label ? (
+            <Text
+              variant="label2"
+              weight="medium"
+              color={selected ? 'brand' : 'ink'}
+              style={styles.label}
+            >
+              {label}
+            </Text>
+          ) : null}
+          {trailing}
+        </>
+      )}
     </Pressable>
   );
 }
 
-/**
- * 아이콘을 단 칩. 결제수단은 이름만으로는 카드인지 계좌인지 안 보여서
- * 글자보다 아이콘이 먼저 구분해준다 (펜슬 PayChip).
- */
-export function PayChip({
-  label,
-  icon,
-  selected,
-  onPress,
-}: {
+export function PayChip(props: {
   label?: string;
   icon: ReactNode;
   selected?: boolean;
   onPress?: () => void;
 }) {
-  const c = useColors();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: !!selected }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={[
-        styles.payChip,
-        label ? null : styles.payChipIconOnly,
-        { backgroundColor: selected ? c.violetFill : c.surface2 },
-      ]}
-    >
-      {icon}
-      {label ? (
-        <Text variant="calloutBold" style={{ color: selected ? c.onColor : c.inkSoft }}>
-          {label}
-        </Text>
-      ) : null}
-    </Pressable>
-  );
+  return <Chip {...props} />;
 }
 
-/** 기록·필터의 칩 줄. 넘치면 가로 스크롤 — 줄바꿈은 밀도를 깨뜨린다. */
 export function ChipRow<T extends string>({
   items,
   value,
@@ -89,20 +84,16 @@ export function ChipRow<T extends string>({
 
 const styles = StyleSheet.create({
   chip: {
-    height: 30,
-    paddingHorizontal: space.xl,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  row: { gap: space.sm },
-  payChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    height: 34,
-    paddingHorizontal: space.xl,
-    borderRadius: radius.pill,
+    justifyContent: 'center',
+    minHeight: 36,
+    minWidth: 36,
+    gap: space.xxs,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.md,
+    overflow: 'hidden',
   },
-  payChipIconOnly: { paddingHorizontal: space.lg },
+  label: { paddingHorizontal: space.xxs },
+  row: { gap: space.md },
 });

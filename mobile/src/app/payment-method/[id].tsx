@@ -1,28 +1,27 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
-import { describe } from '@/entities/payment-method/model';
+import { describe, KIND_LABEL } from '@/entities/payment-method/model';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { signedWon, withParticle, won } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
-  AmountText,
-  Button,
+  Band,
   CategoryIcon,
   ColorSwatch,
   ConfirmDialog,
+  EmptyState,
   ListRow,
-  Row,
   ScreenHeader,
+  SettingRow,
   SectionHeader,
-  Spring,
   Stack,
-  Text,
+  Summary,
 } from '@/shared/ui';
 
 export default function PaymentMethodDetail() {
@@ -43,11 +42,15 @@ export default function PaymentMethodDetail() {
 
   if (!method) {
     return (
-      <Stack center style={styles.empty}>
-        <Text variant="body" color="smoke">
-          삭제된 결제수단이에요
-        </Text>
-      </Stack>
+      <>
+        <ScreenHeader title="결제수단" />
+        <EmptyState
+          title="삭제된 결제수단이에요"
+          body="목록에서 다른 결제수단을 골라주세요"
+          actionLabel="돌아가기"
+          onAction={() => router.back()}
+        />
+      </>
     );
   }
 
@@ -57,60 +60,53 @@ export default function PaymentMethodDetail() {
     router.back();
   };
 
+  const detail = describe(method);
+
   return (
     <>
       <ScreenHeader title={method.name} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Row gap="xl" center style={styles.head}>
-          <ColorSwatch color={method.color} />
-          <Stack gap="xxs">
-            <Text variant="caption" color="smoke">
-              {method.kind === 'card' ? '카드' : method.kind === 'account' ? '계좌' : '현금'}
-            </Text>
-            <Text variant="micro" color="mist">
-              {describe(method)}
-            </Text>
-          </Stack>
-        </Row>
-
-        <View style={styles.amount}>
-          <AmountText value={won(view.total)} />
-        </View>
-        <Text variant="micro" color="mist">
-          이번 달 · 이 수단으로 {view.rows.length}건 결제했어요
-        </Text>
-
-        <SectionHeader title="이 수단 내역" />
-        {view.rows.length === 0 ? (
-          <Text variant="micro" color="mist" style={styles.none}>
-            아직 이 수단으로 기록한 내역이 없어요
-          </Text>
-        ) : (
-          view.rows.map((t, i) => {
-            const cat = findCategory(categories, t.categoryId);
-
-            return (
-              <ListRow
-                key={t.id}
-                leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
-                title={t.merchant || cat.label}
-                subtitle={`${t.date.slice(5).replace('-', '월 ')}일 · ${cat.label}`}
-                value={signedWon(-t.amount)}
-                divider={i > 0}
-              />
-            );
-          })
-        )}
-
-        <Spring />
-        <Button
-          label="결제수단 삭제"
-          variant="danger"
-          size="sm"
-          onPress={() => setConfirming(true)}
-          style={styles.cta}
+        <Summary
+          label={detail ? `${KIND_LABEL[method.kind]} · ${detail}` : KIND_LABEL[method.kind]}
+          value={won(view.total)}
+          caption={`이번 달 · 이 수단으로 ${view.rows.length}건 결제했어요`}
+          trailing={<ColorSwatch color={method.color} />}
         />
+
+        <Band />
+
+        <Stack style={styles.group}>
+          <SectionHeader title="이 수단 내역" meta={`${view.rows.length}건`} first />
+          {view.rows.length === 0 ? (
+            <EmptyState
+              inline
+              title="아직 내역이 없어요"
+              body={'기록할 때 이 결제수단을 고르면\n여기에 쌓여요'}
+            />
+          ) : (
+            view.rows.map((t) => {
+              const cat = findCategory(categories, t.categoryId);
+
+              return (
+                <ListRow
+                  key={t.id}
+                  leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+                  title={t.merchant || cat.label}
+                  subtitle={`${t.date.slice(5).replace('-', '월 ')}일 · ${cat.label}`}
+                  value={signedWon(-t.amount)}
+                />
+              );
+            })
+          )}
+        </Stack>
+
+        <Band />
+
+        <Stack style={styles.group}>
+          <SettingRow label="결제수단 삭제" danger onPress={() => setConfirming(true)} />
+        </Stack>
       </ScrollView>
+
 
       <ConfirmDialog
         visible={confirming}
@@ -125,10 +121,6 @@ export default function PaymentMethodDetail() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  head: { paddingTop: space.xl },
-  amount: { paddingTop: space.lg },
-  none: { paddingVertical: space['4xl'] },
-  cta: { marginTop: space['4xl'] },
-  empty: { flex: 1 },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
+  group: { paddingBottom: space.md },
 });

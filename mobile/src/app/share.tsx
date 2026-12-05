@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet } from 'react-native';
 
@@ -6,16 +5,32 @@ import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { currentStreak, noSpendDaysInMonth, noSpendSavings } from '@/features/mission';
 import { headline, monthlyReport } from '@/features/report';
-import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
 import { won } from '@/shared/lib/format';
-import { Button, NumText, Row, ScreenHeader, Stack, Text } from '@/shared/ui';
+import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
+import {
+  ActionArea,
+  Button,
+  HeroCard,
+  IconCheck,
+  Note,
+  NumText,
+  Row,
+  ScreenHeader,
+  Stack,
+  Text,
+} from '@/shared/ui';
 
-const TONES: ColorName[] = ['violet', 'violetDeep', 'mint', 'peach'];
+const TONES: { color: ColorName; label: string }[] = [
+  { color: 'brandFill', label: '파랑' },
+  { color: 'accentViolet', label: '보라' },
+  { color: 'positive', label: '초록' },
+  { color: 'caution', label: '주황' },
+];
 
 export default function ShareScreen() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
-  const [tone, setTone] = useState<ColorName>('violet');
+  const [tone, setTone] = useState<ColorName>('brandFill');
 
   const view = useMemo(() => {
     const today = new Date();
@@ -32,6 +47,7 @@ export default function ShareScreen() {
   }, [transactions]);
 
   const month = Number(view.ym.slice(5));
+  const cardTone = { backgroundColor: c[tone] };
 
   /** 공유는 사용자가 스스로 보내는 것 — 앱이 대신 올리지 않는다. */
   const onShare = () =>
@@ -47,10 +63,10 @@ export default function ShareScreen() {
 
   const metric = (label: string, value: string) => (
     <Stack gap="xs" style={styles.metric}>
-      <Text variant="nanoSoft" style={{ color: c.onColor, opacity: 0.7 }}>
+      <Text variant="caption1" color="onColorMid">
         {label}
       </Text>
-      <NumText variant="subheadFlat" style={{ color: c.onColor }}>
+      <NumText variant="body2" weight="bold" color="onColor">
         {value}
       </NumText>
     </Stack>
@@ -58,66 +74,74 @@ export default function ShareScreen() {
 
   return (
     <>
-      <ScreenHeader title={'결산 공유'} />
+      <ScreenHeader title="결산 공유" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack gap="5xl" style={[styles.card, { backgroundColor: c[tone] }]}>
-          <Text variant="caption" style={{ color: c.onColor, opacity: 0.85 }}>
+        <HeroCard gap="5xl" style={cardTone}>
+          <Text variant="label2" weight="bold" color="onColorHigh">
             {month}월 가계부 결산
           </Text>
 
-          <Stack gap="sm">
-            <Text variant="micro" style={{ color: c.onColor, opacity: 0.8 }}>
+          <Stack gap="xs">
+            <Text variant="label2" color="onColorHigh">
               {view.report.prevExpense > 0 ? '지난달보다' : '이번 달'}
             </Text>
-            <Text variant="title2" style={{ color: c.onColor }}>
+            <Text variant="title3" weight="bold" color="onColor">
               {view.report.saved > 0
                 ? `${won(view.report.saved)}원 아꼈어요`
                 : `${won(view.report.expense)}원 썼어요`}
             </Text>
           </Stack>
 
-          <Row between>
+          <Row gap="xl">
             {metric('무지출', `${view.noSpend}일`)}
             {metric('최장 스트릭', `${view.streak}일`)}
             {metric('총 지출', won(view.report.expense))}
           </Row>
 
-          <Text variant="nanoSoft" style={{ color: c.onColor, opacity: 0.6 }}>
+          <Text variant="caption1" weight="medium" color="onColorLow">
             MoneyMinder
           </Text>
-        </Stack>
+        </HeroCard>
 
-        <Row gap="md" center style={styles.tones}>
+        <Row gap="xl" style={styles.tones}>
           {TONES.map((t) => (
             <Pressable
-              key={t}
+              key={t.color}
               accessibilityRole="button"
-              accessibilityLabel={`${t} 배경`}
-              onPress={() => setTone(t)}
-              style={[
-                styles.swatch,
-                { backgroundColor: c[t] },
-                t === tone ? { borderWidth: 2, borderColor: c.ink } : null,
-              ]}
-            />
+              accessibilityLabel={`${t.label} 배경`}
+              accessibilityState={{ selected: t.color === tone }}
+              hitSlop={space.xs}
+              onPress={() => setTone(t.color)}
+              style={[styles.swatch, { backgroundColor: c[t.color] }]}
+            >
+              {t.color === tone ? <IconCheck size={20} color={c.onColor} /> : null}
+            </Pressable>
           ))}
         </Row>
-        <Text variant="micro" color="mist" style={styles.hint}>
-          색을 골라 카드 배경을 바꿀 수 있어요
-        </Text>
-
-        <Button label="공유하기" onPress={onShare} style={styles.cta} />
+        <Note>색을 골라 카드 배경을 바꿀 수 있어요</Note>
       </ScrollView>
+
+      <ActionArea>
+        <Button label="공유하기" onPress={onShare} />
+      </ActionArea>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  card: { padding: space['5xl'], borderRadius: radius['3xl'], marginTop: space['3xl'] },
-  metric: { flex: 1 },
-  tones: { justifyContent: 'center', paddingTop: space['5xl'] },
-  swatch: { width: 40, height: 40, borderRadius: radius.pill },
-  hint: { textAlign: 'center', paddingTop: space.xl },
-  cta: { marginTop: space['5xl'] },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: screenPadding,
+    paddingTop: space.xl,
+    paddingBottom: space['5xl'],
+  },
+  metric: { flex: 1, minWidth: 0 },
+  tones: { paddingTop: space['5xl'] },
+  swatch: {
+    width: space['7xl'],
+    height: space['7xl'],
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

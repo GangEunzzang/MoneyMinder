@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { expenseCategories, incomeCategories } from '@/entities/category/model';
@@ -11,36 +11,40 @@ import { toDateKey, type TransactionType } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { notifyAfterRecord } from '@/features/notification';
 import { relativeDay, won } from '@/shared/lib/format';
-import { radius, screenPadding, space, useColors } from '@/shared/theme';
+import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   AmountText,
+  BottomSheet,
   Button,
   Chip,
-  FieldInput,
-  FieldRow,
+  FieldButton,
+  FormField,
+  IconButton,
   IconCard,
+  IconClose,
   IconPencil,
-  IconPlus,
-  IconSettings,
   IconWallet,
   Keypad,
-  PayChip,
   Row,
   type SegmentItem,
   Segmented,
-  Spring,
   Stack,
   Text,
+  TextButton,
+  TextField,
   Toast,
 } from '@/shared/ui';
 
 const TYPES: SegmentItem<TransactionType>[] = [
-  { value: 'expense', label: '지출', color: 'red' },
-  { value: 'income', label: '수입', color: 'mint' },
+  { value: 'expense', label: '지출' },
+  { value: 'income', label: '수입' },
 ];
 
 /** 오늘부터 거슬러 4일. 날짜 선택기를 띄우지 않고 한 번에 고르게 한다. */
 const DAY_OFFSETS = [0, -1, -2, -3];
+
+/** 저장 버튼 영역 높이. 토스트는 이 위에 뜬다. */
+const FOOTER = 68;
 
 /** 토스트를 읽을 시간. 더 짧으면 글자를 못 읽고, 더 길면 화면이 멈춘 것처럼 보인다. */
 const TOAST_MS = 1100;
@@ -132,83 +136,77 @@ export default function AddScreen() {
   return (
     <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <SafeAreaView edges={['top', 'bottom']} style={styles.fill}>
-        <Row between center style={styles.topbar}>
-          <Pressable onPress={close} hitSlop={10} accessibilityLabel="닫기">
-            <View style={styles.close}>
-              <IconPlus size={24} color={c.inkSoft} />
-            </View>
-          </Pressable>
-          <Segmented items={TYPES} value={type} onChange={selectType} width={150} />
-          <View style={styles.spacer} />
-        </Row>
+        <View style={styles.topbar}>
+          <Segmented items={TYPES} value={type} onChange={selectType} width={180} />
+          <View style={styles.close}>
+            <IconButton label="닫기" onPress={close}>
+              <IconClose size={24} color={c.ink} />
+            </IconButton>
+          </View>
+        </View>
 
-        <Stack gap="sm" center style={styles.amountWrap}>
-          <Text variant="callout" color={error ? 'red' : 'smoke'}>
+        <Stack center style={styles.amount}>
+          <Text variant="label1" weight="medium" color={error ? 'negative' : 'inkMuted'}>
             {error ?? (type === 'expense' ? '얼마를 쓰셨나요?' : '얼마를 받으셨나요?')}
           </Text>
           <AmountText
             value={canSave ? won(parsed) : '0'}
-            size="display"
-            color={canSave ? 'ink' : 'mist'}
+            size="title1"
+            color={canSave ? 'ink' : 'inkFaint'}
           />
         </Stack>
 
-        <Stack gap="lg" style={styles.section}>
-          <Text variant="caption" color="smoke">
-            카테고리
-          </Text>
-          <Row gap="md" style={styles.wrap}>
-            {categories.map((cat) => (
-              <Chip
-                key={cat.id}
-                label={cat.label}
-                selected={cat.id === categoryId}
-                onPress={() => setCategoryId(cat.id)}
-              />
-            ))}
-          </Row>
-        </Stack>
-
-        {type === 'expense' ? (
-          <Stack gap="lg" style={styles.sectionTop}>
-            <Text variant="caption" color="smoke">
-              결제수단
-            </Text>
+        <ScrollView
+          style={styles.fill}
+          contentContainerStyle={styles.form}
+          showsVerticalScrollIndicator={false}
+        >
+          <FormField label="카테고리">
             <Row gap="md" style={styles.wrap}>
-              {methods.map((m) => (
-                <PayChip
-                  key={m.id}
-                  label={m.name}
-                  selected={m.id === paymentMethodId}
-                  icon={<MethodIcon method={m} selected={m.id === paymentMethodId} />}
-                  onPress={() => setPaymentMethodId(m.id)}
+              {categories.map((cat) => (
+                <Chip
+                  key={cat.id}
+                  label={cat.label}
+                  selected={cat.id === categoryId}
+                  onPress={() => setCategoryId(cat.id)}
                 />
               ))}
-              <PayChip
-                icon={<IconSettings size={15} color={c.inkSoft} />}
-                onPress={() => router.push('/payment-methods')}
-              />
             </Row>
-          </Stack>
-        ) : null}
+          </FormField>
 
-        <View style={styles.detailWrap}>
-          <Pressable
-            accessibilityRole="button"
+          {type === 'expense' ? (
+            <FormField
+              label="결제수단"
+              trailing={
+                <TextButton
+                  label="관리"
+                  size="small"
+                  color="inkMuted"
+                  onPress={() => router.push('/payment-methods')}
+                />
+              }
+            >
+              <Row gap="md" style={styles.wrap}>
+                {methods.map((m) => (
+                  <Chip
+                    key={m.id}
+                    label={m.name}
+                    selected={m.id === paymentMethodId}
+                    icon={<MethodIcon method={m} selected={m.id === paymentMethodId} />}
+                    onPress={() => setPaymentMethodId(m.id)}
+                  />
+                ))}
+              </Row>
+            </FormField>
+          ) : null}
+
+          <FieldButton
+            leading={<IconPencil size={20} color={c.inkMuted} />}
+            value={detailSummary}
+            placeholder="결제처 · 메모 · 날짜"
             onPress={() => setDetail(true)}
-            style={({ pressed }) => [
-              styles.detailChip,
-              { backgroundColor: c.surface2, opacity: pressed ? 0.7 : 1 },
-            ]}
-          >
-            <IconPencil size={15} color={c.smoke} />
-            <Text variant="callout" color={detailSummary ? 'ink' : 'smoke'} numberOfLines={1}>
-              {detailSummary || '결제처 · 메모 · 날짜 추가'}
-            </Text>
-          </Pressable>
-        </View>
-
-        <Spring />
+          />
+        </ScrollView>
 
         <Keypad
           value={amount}
@@ -223,95 +221,59 @@ export default function AddScreen() {
         </View>
       </SafeAreaView>
 
-      {saved ? <Toast message={saved} /> : null}
+      {saved ? <Toast message={saved} offset={FOOTER} /> : null}
 
-      <Modal visible={detail} transparent animationType="fade" onRequestClose={() => setDetail(false)}>
-        <Pressable style={[styles.scrim, { backgroundColor: c.scrim }]} onPress={() => setDetail(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: c.surface }]} onPress={() => {}}>
-            <Text variant="headlineStrong">자세히</Text>
-
-            <FieldRow
-              label={type === 'expense' ? '결제처' : '보낸 곳'}
-              input={
-                <FieldInput
-                  value={merchant}
-                  onChangeText={setMerchant}
-                  placeholder={type === 'expense' ? '스타벅스' : '급여'}
-                  accessibilityLabel="결제처"
-                />
-              }
+      <BottomSheet visible={detail} title="추가 정보" onClose={() => setDetail(false)}>
+        <Stack gap="3xl" style={styles.sheet}>
+      <FormField label={type === 'expense' ? '결제처' : '보낸 곳'}>
+        <TextField
+          value={merchant}
+          onChangeText={setMerchant}
+          placeholder={type === 'expense' ? '스타벅스' : '급여'}
+          accessibilityLabel="결제처"
+        />
+      </FormField>
+      <FormField label="메모">
+        <TextField
+          value={memo}
+          onChangeText={setMemo}
+          placeholder="입력"
+          accessibilityLabel="메모"
+        />
+      </FormField>
+      <FormField label="날짜">
+        <Row gap="md">
+          {DAY_OFFSETS.map((value) => (
+            <Chip
+              key={value}
+              label={relativeDay(value)}
+              selected={dateAt(value) === date}
+              onPress={() => setDate(dateAt(value))}
             />
-            <FieldRow
-              label="메모"
-              divider
-              input={
-                <FieldInput
-                  value={memo}
-                  onChangeText={setMemo}
-                  placeholder="입력"
-                  accessibilityLabel="메모"
-                />
-              }
-            />
-
-            <Stack gap="lg" style={styles.sectionTop}>
-              <Text variant="caption" color="smoke">
-                날짜
-              </Text>
-              <Row gap="md">
-                {DAY_OFFSETS.map((value) => (
-                  <Chip
-                    key={value}
-                    label={relativeDay(value)}
-                    selected={dateAt(value) === date}
-                    onPress={() => setDate(dateAt(value))}
-                  />
-                ))}
-              </Row>
-            </Stack>
-
-            <Button label="확인" style={styles.sheetCta} onPress={() => setDetail(false)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+          ))}
+        </Row>
+      </FormField>
+          <Button label="확인" onPress={() => setDetail(false)} />
+        </Stack>
+      </BottomSheet>
     </View>
   );
 }
 
 function MethodIcon({ method, selected }: { method: PaymentMethod; selected: boolean }) {
   const c = useColors();
-  const color = selected ? c.onColor : c.inkSoft;
+  const color = selected ? c.brand : c.ink;
 
-  return isCard(method) ? <IconCard size={15} color={color} /> : <IconWallet size={15} color={color} />;
+  return isCard(method) ? <IconCard size={14} color={color} /> : <IconWallet size={14} color={color} />;
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  topbar: { paddingHorizontal: screenPadding, paddingTop: space['4xl'] },
-  close: { transform: [{ rotate: '45deg' }] },
-  spacer: { width: 24 },
-  amountWrap: { paddingTop: space['6xl'] - 2, paddingBottom: space['5xl'] - 2 },
-  amountRow: { alignItems: 'baseline' },
-  section: { paddingHorizontal: screenPadding },
-  sectionTop: { paddingHorizontal: screenPadding, paddingTop: space['4xl'] },
-  detailWrap: { paddingHorizontal: screenPadding, paddingTop: space['2xl'] },
-  detailChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    height: 38,
-    paddingHorizontal: space.xl,
-    borderRadius: radius.lg,
-  },
-  wrap: { flexWrap: 'wrap', rowGap: space.md },
-  footer: { paddingHorizontal: screenPadding, paddingBottom: space['3xl'], paddingTop: space.md },
-  scrim: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    paddingHorizontal: space['4xl'],
-    paddingTop: space['4xl'],
-    paddingBottom: space['6xl'],
-    borderTopLeftRadius: radius['4xl'],
-    borderTopRightRadius: radius['4xl'],
-  },
-  sheetCta: { marginTop: space['5xl'] },
+  topbar: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  close: { position: 'absolute', left: space.lg },
+  amount: { paddingTop: space.md, paddingBottom: space['4xl'] },
+  form: { paddingHorizontal: screenPadding, paddingBottom: space.xl, gap: space['3xl'] },
+  wrap: { flexWrap: 'wrap' },
+  footer: { height: FOOTER, paddingHorizontal: screenPadding, justifyContent: 'center' },
+  sheet: { paddingTop: space.md },
 });

@@ -2,24 +2,20 @@ import type { ComponentProps } from 'react';
 
 import type { ColorName } from '../theme';
 import { useColors } from '../theme';
+import { IconBus, IconCard, IconPlane, IconScissors, IconUtensils } from './icons';
+import { IconBadge } from './ListRow';
 import {
   IconBag,
   IconBook,
-  IconBus,
   IconCafe,
-  IconCard,
   IconFilm,
   IconHealth,
   IconHome,
   IconPhone,
-  IconPlane,
   IconRepeat,
-  IconScissors,
   IconTv,
-  IconUtensils,
   IconWallet,
-} from './icons';
-import { IconBadge } from './ListRow';
+} from './montage-icons';
 
 const MAP = {
   cafe: IconCafe,
@@ -41,12 +37,11 @@ const MAP = {
 
 export type IconKey = keyof typeof MAP;
 
-/** 카테고리·고정지출·결제수단 행이 공유하는 아이콘 배지. */
 export function CategoryIcon({
   icon,
   tint = 'inkSoft',
-  tintSoft = 'surface2',
-  size = 40,
+  tintSoft = 'fill',
+  size = 36,
   round,
   dimmed,
 }: {
@@ -62,7 +57,7 @@ export function CategoryIcon({
 
   return (
     <IconBadge tone={tintSoft} size={size} round={round} dimmed={dimmed}>
-      <Cmp size={Math.round(size * 0.5)} color={c[tint]} />
+      <Cmp size={Math.round(size * 0.56)} color={c[tint]} />
     </IconBadge>
   );
 }

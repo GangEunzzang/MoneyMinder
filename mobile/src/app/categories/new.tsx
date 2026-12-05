@@ -6,17 +6,17 @@ import { CATEGORY_ICONS, CATEGORY_TINTS, type IconKey } from '@/entities/categor
 import { useCategoryStore } from '@/entities/category/store';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
+  ActionArea,
   Button,
-  Card,
   CategoryIcon,
-  FieldInput,
-  FieldRow,
+  FormField,
   IconCheck,
   Row,
   ScreenHeader,
   Stack,
   Text,
-  Toggle,
+  TextField,
+  ToggleRow,
 } from '@/shared/ui';
 
 export default function CategoryNew() {
@@ -40,80 +40,87 @@ export default function CategoryNew() {
   return (
     <>
       <ScreenHeader title="카테고리 추가" />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack gap="xl" center style={styles.preview}>
-          <CategoryIcon icon={icon} tint={tint.tint} tintSoft={tint.tintSoft} size={64} round="4xl" />
-          <Text variant="headline">{label.trim() || '이름 없음'}</Text>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Stack gap="md" center style={styles.preview}>
+          <CategoryIcon icon={icon} tint={tint.tint} tintSoft={tint.tintSoft} size={56} round="card" />
+          <Text variant="headline2" weight="bold" color={label.trim() ? 'ink' : 'inkFaint'}>
+            {label.trim() || '이름 없음'}
+          </Text>
         </Stack>
 
-        <Card list>
-          <FieldRow
-            label="이름"
-            input={
-              <FieldInput
-                value={label}
-                onChangeText={setLabel}
-                placeholder="카페·간식"
-                accessibilityLabel="카테고리 이름"
-              />
-            }
-          />
-          <Row between center py="xl" divider>
-            <Text variant="callout" color="inkSoft">
-              수입 카테고리
-            </Text>
-            <Toggle on={income} onChange={setIncome} />
-          </Row>
-        </Card>
+        <Stack gap="5xl">
+          <FormField label="이름">
+            <TextField
+              value={label}
+              onChangeText={setLabel}
+              placeholder="카페·간식"
+              accessibilityLabel="카테고리 이름"
+            />
+          </FormField>
 
-        <Text variant="caption" color="smoke" style={styles.label}>
-          아이콘
-        </Text>
-        <Row gap="md" style={styles.wrap}>
-          {CATEGORY_ICONS.map((key) => (
-            <Pressable key={key} onPress={() => setIcon(key)} accessibilityLabel={key}>
-              <CategoryIcon
-                icon={key}
-                tint={key === icon ? tint.tint : 'mist'}
-                tintSoft={key === icon ? tint.tintSoft : 'surface2'}
-                size={48}
-              />
-            </Pressable>
-          ))}
-        </Row>
+          <FormField label="아이콘">
+            <Row gap="md" style={styles.wrap}>
+              {CATEGORY_ICONS.map((key) => (
+                <Pressable
+                  key={key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: key === icon }}
+                  accessibilityLabel={key}
+                  onPress={() => setIcon(key)}
+                >
+                  <CategoryIcon
+                    icon={key}
+                    tint={key === icon ? tint.tint : 'inkMuted'}
+                    tintSoft={key === icon ? tint.tintSoft : 'fillSoft'}
+                    size={48}
+                  />
+                </Pressable>
+              ))}
+            </Row>
+          </FormField>
 
-        <Text variant="caption" color="smoke" style={styles.label}>
-          색상
-        </Text>
-        <Row gap="lg">
-          {CATEGORY_TINTS.map((t, i) => (
-            <Pressable key={t.tint} onPress={() => setTintIndex(i)} accessibilityLabel={t.tint}>
-              <View style={[styles.swatch, { backgroundColor: c[t.tint] }]}>
-                {i === tintIndex ? <IconCheck size={18} color={c.onColor} strokeWidth={2.6} /> : null}
-              </View>
-            </Pressable>
-          ))}
-        </Row>
+          <FormField label="색상">
+            <Row gap="xl" style={styles.wrap}>
+              {CATEGORY_TINTS.map((t, i) => (
+                <Pressable
+                  key={t.tint}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: i === tintIndex }}
+                  accessibilityLabel={t.tint}
+                  onPress={() => setTintIndex(i)}
+                >
+                  <View style={[styles.swatch, { backgroundColor: c[t.tint] }]}>
+                    {i === tintIndex ? <IconCheck size={18} color={c.onColor} strokeWidth={2.6} /> : null}
+                  </View>
+                </Pressable>
+              ))}
+            </Row>
+          </FormField>
 
-        <Stack style={styles.actions}>
-          <Button label="추가하기" muted={!canSave} onPress={save} />
+          <ToggleRow label="수입 카테고리" on={income} onChange={setIncome} />
         </Stack>
       </ScrollView>
+
+      <ActionArea>
+        <Button label="추가하기" muted={!canSave} onPress={save} />
+      </ActionArea>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  preview: { paddingVertical: space['5xl'] },
-  label: { paddingTop: space['5xl'], paddingBottom: space.xl },
-  wrap: { flexWrap: 'wrap', rowGap: space.md },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
+  preview: { paddingTop: space.xl, paddingBottom: space['5xl'] },
+  wrap: { flexWrap: 'wrap' },
   swatch: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actions: { paddingTop: space['6xl'] },
 });

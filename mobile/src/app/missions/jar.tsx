@@ -9,18 +9,18 @@ import {
   noSpendDaysInMonth,
   noSpendSavings,
 } from '@/features/mission';
-import { dateFull, monthLabel, percent, toDateKey, won } from '@/shared/lib/format';
+import { dateFull, monthLabel, percent, toDateKey, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
-  AmountText,
-  Card,
-  HeroCard,
+  Band,
+  ListRow,
   NumText,
   ProgressBar,
   Row,
   ScreenHeader,
   SectionHeader,
   Stack,
+  Summary,
   Text,
 } from '@/shared/ui';
 
@@ -62,78 +62,64 @@ export default function SavingsJar() {
     <>
       <ScreenHeader title="무지출 저금통" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <HeroCard>
-          <Stack gap="lg">
-            <Text variant="callout" color="onColorHigh">
-              무지출로 아낀 돈
-            </Text>
-            <AmountText value={won(amount)} size="display" color="onColor" />
-            <Text variant="caption" color="onColor">
-              {view.savings
-                ? `${view.days}일 무지출 × 평균 ${won(view.rate)}원`
-                : `무지출 ${view.days}일 · 평균을 낼 기록이 아직 모자라요`}
-            </Text>
-          </Stack>
-        </HeroCard>
+        <Summary
+          label="무지출로 아낀 돈"
+          value={won(amount)}
+          caption={
+            view.savings
+              ? `${view.days}일 무지출 × 평균 ${wonUnit(view.rate)}`
+              : `무지출 ${view.days}일 · 평균을 낼 기록이 아직 모자라요`
+          }
+        />
 
-        <Card>
-          <Stack gap="xl">
-            <Row between center>
-              <Text variant="calloutBold">이번 달 목표 {won(GOAL)}원</Text>
-              <Text variant="caption" color="violetDeep">
-                {percent(amount, GOAL)}%
-              </Text>
-            </Row>
-            <ProgressBar value={amount / GOAL} height={9} />
-            <Text variant="micro" color="smoke">
+        <Band />
+
+        <Stack gap="xl" style={styles.block}>
+          <SectionHeader title="이번 달 목표" meta={wonUnit(GOAL)} first />
+          <ProgressBar value={amount / GOAL} height={space.xs} />
+          <Row between gap="xl">
+            <Text variant="label2" color="inkMuted" style={styles.grow}>
               {amount >= GOAL
                 ? '목표를 넘겼어요. 다음 달도 이 속도로.'
-                : `${won(GOAL - amount)}원만 더 아끼면 목표 달성이에요`}
+                : `${wonUnit(GOAL - amount)}만 더 아끼면 목표 달성이에요`}
             </Text>
-          </Stack>
-        </Card>
+            <NumText variant="label2" weight="bold">
+              {percent(amount, GOAL)}%
+            </NumText>
+          </Row>
+        </Stack>
 
-        <SectionHeader title="적립 내역" meta={`${view.entries.length}일`} />
+        <Band />
 
-        {view.entries.length === 0 ? (
-          <Card>
-            <Text variant="captionMutedLead" color="smoke">
+        <Stack style={styles.list}>
+          <SectionHeader title="적립 내역" meta={`${view.entries.length}일`} first />
+          {view.entries.length === 0 ? (
+            <Text variant="label2" color="inkMuted" style={styles.none}>
               아직 이번 달 무지출인 날이 없어요.{'\n'}
               하루만 안 써도 여기에 쌓이기 시작해요.
             </Text>
-          </Card>
-        ) : (
-          <Card list>
-            {view.entries.map((key, i) => (
-              <Row key={key} between center py="xl" divider={i > 0}>
-                <Stack gap="xxs">
-                  <Text variant="body">
-                    {monthLabel(new Date(`${key}T00:00:00`))}{' '}
-                    {Number(key.slice(8))}일 무지출
-                  </Text>
-                  <Text variant="microSoft" color="smoke">
-                    {key === view.todayKey ? '오늘' : dateFull(key).split(' ')[2]}
-                  </Text>
-                </Stack>
-                <NumText variant="bodyBold" color="mintText">
-                  +{won(view.rate)}
-                </NumText>
-              </Row>
-            ))}
-          </Card>
-        )}
+          ) : (
+            view.entries.map((key, i) => (
+              <ListRow
+                key={key}
+                title={`${monthLabel(new Date(`${key}T00:00:00`))} ${Number(key.slice(8))}일 무지출`}
+                subtitle={key === view.todayKey ? '오늘' : dateFull(key).split(' ')[2]}
+                value={`+${won(view.rate)}`}
+                valueColor="positive"
+                divider={i > 0}
+              />
+            ))
+          )}
+        </Stack>
       </ScrollView>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: screenPadding,
-    paddingTop: space.xl,
-    paddingBottom: space['5xl'],
-    gap: space['3xl'],
-  },
-
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['6xl'] },
+  block: { paddingBottom: space['4xl'] },
+  list: { paddingTop: space.md },
+  grow: { flex: 1 },
+  none: { paddingVertical: space.xl },
 });

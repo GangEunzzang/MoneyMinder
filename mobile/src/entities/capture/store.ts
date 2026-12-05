@@ -1,0 +1,93 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+import { persistStorage } from '@/shared/lib/storage';
+
+import type { PendingCapture, ReviewReason } from './model';
+
+const SEEN_LIMIT = 500;
+
+type State = {
+  /** Android 알림 읽기. 사용자가 켜기 전에는 아무것도 읽지 않는다. */
+  enabled: boolean;
+  /** 무엇을 읽고 어디에 두는지 안내를 보고 동의했다. */
+  disclosed: boolean;
+  /** 이미 처리한 알림의 키. 같은 알림이 다시 와도 두 번 넣지 않는다. */
+  seenKeys: string[];
+  pending: PendingCapture[];
+  /** captureKey → 확인이 필요한 이유. */
+  reviewReasons: Record<string, ReviewReason>;
+  /** 결제수단에 묶이지 않은 카드 표시 → 그 카드로 들어온 기록의 captureKey. */
+  unlinked: Record<string, string[]>;
+};
+
+type Actions = {
+  setEnabled: (on: boolean) => void;
+  agree: () => void;
+  markSeen: (key: string) => void;
+  addPending: (item: PendingCapture) => void;
+  dropPending: (key: string) => void;
+  setReviewReason: (key: string, reason: ReviewReason) => void;
+  clearReviewReason: (key: string) => void;
+  noteUnlinked: (cardLabel: string, key: string) => void;
+  forgetUnlinked: (cardLabel: string) => void;
+  wipe: () => void;
+};
+
+const initial: State = {
+  enabled: false,
+  disclosed: false,
+  seenKeys: [],
+  pending: [],
+  reviewReasons: {},
+  unlinked: {},
+};
+
+export const useCapture = create<State & Actions>()(
+  persist(
+    (set) => ({
+      ...initial,
+
+      setEnabled: (enabled) => set({ enabled }),
+      agree: () => set({ disclosed: true }),
+
+      markSeen: (key) =>
+        set((s) =>
+          s.seenKeys.includes(key) ? s : { seenKeys: [key, ...s.seenKeys].slice(0, SEEN_LIMIT) },
+        ),
+
+      addPending: (item) =>
+        set((s) =>
+          s.pending.some((p) => p.captureKey === item.captureKey) ? s : { pending: [item, ...s.pending] },
+        ),
+
+      dropPending: (key) => set((s) => ({ pending: s.pending.filter((p) => p.captureKey !== key) })),
+
+      setReviewReason: (key, reason) => set((s) => ({ reviewReasons: { ...s.reviewReasons, [key]: reason } })),
+
+      clearReviewReason: (key) =>
+        set((s) => {
+          const { [key]: _gone, ...rest } = s.reviewReasons;
+
+          return { reviewReasons: rest };
+        }),
+
+      noteUnlinked: (cardLabel, key) =>
+        set((s) => {
+          const keys = s.unlinked[cardLabel] ?? [];
+
+          return keys.includes(key) ? s : { unlinked: { ...s.unlinked, [cardLabel]: [...keys, key] } };
+        }),
+
+      forgetUnlinked: (cardLabel) =>
+        set((s) => {
+          const { [cardLabel]: _gone, ...rest } = s.unlinked;
+
+          return { unlinked: rest };
+        }),
+
+      wipe: () => set(initial),
+    }),
+    { name: 'moneyminder.capture.v1', storage: persistStorage },
+  ),
+);

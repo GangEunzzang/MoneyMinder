@@ -21,6 +21,10 @@ function txn(date: string, over: Partial<Transaction> = {}): Transaction {
     memo: '',
     date,
     autoRecorded: false,
+    source: 'manual',
+    captureKey: null,
+    occurredAt: null,
+    needsReview: false,
     ...over,
   };
 }
@@ -133,6 +137,10 @@ describe('noSpendSavings', () => {
     memo: '',
     date,
     autoRecorded: false,
+    source: 'manual',
+    captureKey: null,
+    occurredAt: null,
+    needsReview: false,
   });
 
   it('쓴 날이 5일 미만이면 아낀 돈을 계산하지 않는다', () => {

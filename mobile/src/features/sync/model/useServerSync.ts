@@ -10,8 +10,9 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { useRecurring } from '@/entities/recurring/store';
 import { useSession } from '@/entities/session/store';
-import { toAppTransaction } from '@/entities/transaction/serverAdapter';
+import { mergeServerTransactions, serverMethodId } from '@/entities/transaction/serverAdapter';
 import { useLedger } from '@/entities/transaction/store';
+import { pushCaptured, withPushed } from '@/features/sync/model/captured';
 import { uploadLocalData } from '@/features/sync/model/upload';
 import {
   api,
@@ -44,10 +45,14 @@ export function useServerSync(): void {
 
         setAccessToken(accessToken);
 
+        // 밀린 고정지출은 서버가 기록한다. 목록을 받기 전에 해야 그 거래와 이번 달 도장이 함께 온다.
+        await api.recurrings.runAutoRecord().catch(() => undefined);
+        if (cancelled) return;
+
         const now = new Date();
         const [transactions, paymentMethods, recurrings, missions, budgets, categories] =
           await Promise.all([
-            api.transactions.list(),
+            api.transactions.listAll(),
             api.paymentMethods.list(),
             api.recurrings.list(),
             api.missions.list(),
@@ -76,14 +81,24 @@ export function useServerSync(): void {
         // 거래보다 먼저다. 거래의 categoryCode 를 여기서 등록한 코드로 되찾는다.
         applyCategories(categories);
 
-        useLedger.setState({ transactions: transactions.map(toAppTransaction) });
+        // 서버에 닿지 못한 채 쌓인 자동기록을 먼저 올린다. 안 하면 아래에서 서버 목록으로 덮여 사라진다.
+        const local = useLedger.getState().transactions;
+        const pushed = await pushCaptured(local, api.transactions.create, serverMethodId);
+        if (cancelled) return;
+
+        useLedger.setState({
+          transactions: [
+            ...pushed.kept,
+            ...mergeServerTransactions(local, withPushed(transactions, pushed.saved), pushed.keyById),
+          ],
+        });
 
         if (paymentMethods.length > 0) {
           usePaymentMethods.setState({ methods: paymentMethods.map(toAppPaymentMethod) });
         }
 
         if (recurrings.length > 0) {
-          useRecurring.setState({ items: recurrings.map(toAppRecurring) });
+          useRecurring.setState({ items: recurrings.map((r) => toAppRecurring(r)) });
         }
 
         if (missions.length > 0) {

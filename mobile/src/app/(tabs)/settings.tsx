@@ -10,6 +10,7 @@ import { monthlyTotal } from '@/entities/recurring/model';
 import { useRecurring } from '@/entities/recurring/store';
 import { useMissions } from '@/entities/mission/store';
 import { useLedger } from '@/entities/transaction/store';
+import { useReviewCount } from '@/features/capture';
 import { currentStreak } from '@/features/mission';
 import { wonUnit } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
@@ -36,6 +37,7 @@ export default function SettingsScreen() {
   const categories = useCategories();
   const nickname = useAppState((s) => s.nickname);
   const [remind, setRemind] = useState(true);
+  const captureCount = useReviewCount();
 
   const streak = useMemo(() => currentStreak(transactions, new Date()), [transactions]);
   const cards = methods.filter(isCard).length;
@@ -80,6 +82,11 @@ export default function SettingsScreen() {
             label="고정 지출"
             value={recurring.length > 0 ? `매월 ${wonUnit(monthlyTotal(recurring))}` : '없음'}
             onPress={() => router.push('/recurring')}
+          />
+          <SettingRow
+            label="결제 알림 자동기록"
+            value={captureCount > 0 ? `확인 ${captureCount}건` : undefined}
+            onPress={() => router.push('/capture')}
           />
         </Stack>
 

@@ -67,7 +67,13 @@ export type ServerTransaction = {
   categoryCode: string;
   categoryName: string;
   categoryType: 'INCOME' | 'EXPENSE' | 'ETC';
+  /** 아래 셋은 결제 알림 자동기록이 붙은 서버부터 온다. */
+  source?: ServerRecordSource;
+  occurredAt?: string | null;
+  needsReview?: boolean;
 };
+
+export type ServerRecordSource = 'MANUAL' | 'RECURRING' | 'NOTIFICATION' | 'PASTE' | 'SHORTCUT';
 
 export type ServerPaymentMethod = {
   paymentMethodId: number;
@@ -76,6 +82,7 @@ export type ServerPaymentMethod = {
   color: string | null;
   billingDay: number | null;
   sortOrder: number;
+  captureAlias?: string | null;
 };
 
 export type ServerRecurring = {
@@ -119,7 +126,17 @@ export type TransactionInput = {
   memo: string;
   merchant: string;
   paymentMethodId: number | null;
+  source?: Exclude<ServerRecordSource, 'RECURRING'>;
+  /** 같은 키로 다시 보내면 서버가 있는 행을 돌려준다. 지운 행의 키면 410 이다. */
+  captureKey?: string;
+  occurredAt?: string;
+  needsReview?: boolean;
 };
+
+/** 승인 취소 알림. 키를 알면 키로, 모르면 금액과 날짜로 맞는 자동기록을 찾는다. */
+export type CaptureCancelInput =
+  | { captureKey: string }
+  | { amount: number; transactionDate: string; merchant?: string; paymentMethodId?: number };
 
 export type CategoryInput = {
   categoryName: string;
@@ -134,6 +151,8 @@ export type PaymentMethodInput = {
   kind: 'CARD' | 'CASH' | 'ACCOUNT';
   color: string | null;
   billingDay: number | null;
+  /** 수정에서 null 은 그대로 둔다. 연결을 끊으려면 빈 문자열을 보낸다. */
+  captureAlias?: string | null;
 };
 
 export type RecurringInput = {
@@ -229,6 +248,24 @@ export type ServerMarket = {
   quotesAvailable: boolean;
 };
 
+const PAGE_SIZE = 20;
+
+export async function collectPages(
+  fetchPage: (cursorId?: number) => Promise<ServerTransaction[]>,
+): Promise<ServerTransaction[]> {
+  const all: ServerTransaction[] = [];
+  let cursorId: number | undefined;
+
+  for (;;) {
+    const page = await fetchPage(cursorId);
+    all.push(...page);
+
+    if (page.length < PAGE_SIZE) return all;
+
+    cursorId = page[page.length - 1].accountId;
+  }
+}
+
 export const api = {
   signup: (email: string, name: string, password: string) =>
     request<void>('/api/v1/users/signup', {
@@ -258,7 +295,13 @@ export const api = {
   },
 
   transactions: {
-    list: () => request<ServerTransaction[]>('/api/v1/account-books'),
+    /** 서버는 한 번에 20건씩, id 내림차순으로 준다. 다음 장은 마지막 id 를 커서로 넘겨 받는다. */
+    list: (cursorId?: number) =>
+      request<ServerTransaction[]>(
+        cursorId == null ? '/api/v1/account-books' : `/api/v1/account-books?cursorId=${cursorId}`,
+      ),
+    /** 전부 받는다. 첫 장만 받아 기기 내역을 바꾸면 21번째부터가 사라진다. */
+    listAll: () => collectPages((cursorId) => api.transactions.list(cursorId)),
     create: (input: TransactionInput) =>
       request<ServerTransaction>('/api/v1/account-books', {
         method: 'POST',
@@ -270,6 +313,13 @@ export const api = {
         body: JSON.stringify(input),
       }),
     remove: (id: number) => request<void>(`/api/v1/account-books/${id}`, { method: 'DELETE' }),
+    markReviewed: (id: number) =>
+      request<ServerTransaction>(`/api/v1/account-books/${id}/reviewed`, { method: 'PUT' }),
+    cancelCapture: (input: CaptureCancelInput) =>
+      request<ServerTransaction>('/api/v1/account-books/captures/cancel', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
   },
 
   paymentMethods: {

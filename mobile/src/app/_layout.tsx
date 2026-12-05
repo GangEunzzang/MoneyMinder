@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
+import { usePaymentCapture } from '@/features/capture';
 import { useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
 import { useServerSync } from '@/features/sync';
@@ -32,6 +33,7 @@ export default function RootLayout() {
   useServerSync();
   useInvestSync();
   useNotifications();
+  usePaymentCapture();
 
   // 폰트 없이 먼저 그리면 시스템 폰트로 한 프레임 찍혔다가 바뀌어 글자가 튄다.
   // 복원 전에 라우팅하면 온보딩을 끝낸 사람에게 온보딩이 한 번 더 스친다.

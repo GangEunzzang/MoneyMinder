@@ -5,7 +5,9 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { isCaptured, type TransactionSource } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { confirmReview } from '@/features/capture';
 import { dateFull, signedWon } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -17,10 +19,17 @@ import {
   DetailRow,
   EmptyState,
   IconReceipt,
+  Note,
   ScreenHeader,
   Stack,
   Summary,
 } from '@/shared/ui';
+
+const SOURCE_LABEL: Partial<Record<TransactionSource, string>> = {
+  notification: '결제 알림에서 자동기록',
+  paste: '붙여넣은 결제 문자에서 자동기록',
+  shortcut: '단축어로 받은 결제 문자에서 자동기록',
+};
 
 export default function TransactionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,7 +62,9 @@ export default function TransactionDetail() {
     ['카테고리', cat.label],
     ['날짜', dateFull(txn.date)],
     ...(method ? [['결제수단', method.name] as [string, string]] : []),
+    ...(txn.occurredAt ? [['결제 시각', txn.occurredAt.slice(11, 16)] as [string, string]] : []),
     ...(txn.autoRecorded ? [['기록', '고정 지출에서 자동기록'] as [string, string]] : []),
+    ...(isCaptured(txn) ? [['기록', SOURCE_LABEL[txn.source] ?? '자동기록'] as [string, string]] : []),
     ...(txn.memo ? [['메모', txn.memo] as [string, string]] : []),
   ];
 
@@ -81,6 +92,17 @@ export default function TransactionDetail() {
             <DetailRow key={key} label={key} value={value} divider={index > 0} />
           ))}
         </Stack>
+
+        {txn.needsReview ? (
+          <Stack gap="md" style={styles.review}>
+            <Note>자동으로 넣은 기록이에요. 금액과 카테고리가 맞는지 봐주세요.</Note>
+            <Button
+              label="맞아요"
+              variant="secondary"
+              onPress={() => confirmReview(txn.id, txn.captureKey)}
+            />
+          </Stack>
+        ) : null}
       </ScrollView>
 
       <ActionArea row>
@@ -113,5 +135,6 @@ export default function TransactionDetail() {
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['4xl'] },
   rows: { paddingTop: space.md },
+  review: { paddingTop: space['4xl'] },
   action: { flex: 1 },
 });

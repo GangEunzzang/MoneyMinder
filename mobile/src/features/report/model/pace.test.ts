@@ -17,6 +17,10 @@ function txn(date: string, amount: number): Transaction {
     memo: '',
     date,
     autoRecorded: false,
+    source: 'manual',
+    captureKey: null,
+    occurredAt: null,
+    needsReview: false,
   };
 }
 

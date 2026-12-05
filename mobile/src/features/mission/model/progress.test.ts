@@ -19,6 +19,10 @@ function spend(date: string, amount: number, categoryId = 'cafe'): Transaction {
     memo: '',
     date,
     autoRecorded: false,
+    source: 'manual',
+    captureKey: null,
+    occurredAt: null,
+    needsReview: false,
   };
 }
 

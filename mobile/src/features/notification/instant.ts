@@ -11,7 +11,7 @@ const BIG_SPEND = 100_000;
  * 기록하는 순간 판정되는 알림들 ([[DECISIONS#BD12]]).
  * 예약이 필요 없다 — 지금 판정할 수 있는 것을 미래에 다시 계산할 이유가 없다.
  */
-export async function notifyAfterRecord(recorded: Transaction): Promise<void> {
+export async function notifyAfterRecord(recorded: Pick<Transaction, 'type' | 'amount'>): Promise<void> {
   const { notify } = useAppState.getState();
 
   if (notify.bigSpend && recorded.type === 'expense' && recorded.amount >= BIG_SPEND) {

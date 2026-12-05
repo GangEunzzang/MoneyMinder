@@ -5,6 +5,12 @@ import { monthKey, toDateKey } from '@/shared/lib/format';
 export const transactionTypeSchema = z.enum(['expense', 'income']);
 export type TransactionType = z.infer<typeof transactionTypeSchema>;
 
+/**
+ * 어디서 온 기록인가. notification·paste·shortcut 은 결제 알림을 읽어 넣은 것이다.
+ */
+export const transactionSourceSchema = z.enum(['manual', 'recurring', 'notification', 'paste', 'shortcut']);
+export type TransactionSource = z.infer<typeof transactionSourceSchema>;
+
 export const transactionSchema = z.object({
   id: z.string(),
   type: transactionTypeSchema,
@@ -18,9 +24,34 @@ export const transactionSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /** 고정지출에서 자동 생성된 건지 — 내역에 "자동기록"으로 표시. */
   autoRecorded: z.boolean().default(false),
+  source: transactionSourceSchema.default('manual'),
+  /** 같은 결제 알림을 두 번 넣지 않기 위한 키. 서버는 이 키를 돌려주지 않아 기기에만 남는다. */
+  captureKey: z.string().max(100).nullable().default(null),
+  /** 결제 시각 YYYY-MM-DDTHH:mm:ss. 손으로 넣은 기록에는 없다. */
+  occurredAt: z.string().nullable().default(null),
+  /** 읽어 넣었지만 사용자가 한 번 봐야 하는 기록. 합계에는 이미 들어가 있다. */
+  needsReview: z.boolean().default(false),
 });
 
 export type Transaction = z.infer<typeof transactionSchema>;
+
+/** 저장할 때 넘기는 모양. 기본값이 있는 칸은 비워도 된다. */
+export type NewTransaction = Omit<z.input<typeof transactionSchema>, 'id'>;
+
+export function isCaptured(t: Pick<Transaction, 'source'>): boolean {
+  return t.source === 'notification' || t.source === 'paste' || t.source === 'shortcut';
+}
+
+/** 옛 저장분에는 source 가 없다. 고정지출 자동기록만 구분해 채운다. */
+export function withDefaults(stored: unknown): Transaction | null {
+  const record = stored as { autoRecorded?: boolean; source?: string } | null;
+  const parsed = transactionSchema.safeParse({
+    ...record,
+    source: record?.source ?? (record?.autoRecorded ? 'recurring' : 'manual'),
+  });
+
+  return parsed.success ? parsed.data : null;
+}
 
 export { monthKey, toDateKey };
 
@@ -41,6 +72,8 @@ export function txnMeta(t: Transaction, categoryLabel: string, methodName?: stri
     t.merchant ? categoryLabel : null,
     methodName,
     t.autoRecorded ? '자동기록' : null,
+    isCaptured(t) ? '자동' : null,
+    t.needsReview ? '확인 필요' : null,
   ];
 
   return parts.filter(Boolean).join(' · ');

@@ -10,6 +10,10 @@ const base: Transaction = {
   memo: '',
   date: '2026-08-06',
   autoRecorded: false,
+  source: 'manual',
+  captureKey: null,
+  occurredAt: null,
+  needsReview: false,
 };
 
 describe('txnTitle / txnMeta', () => {

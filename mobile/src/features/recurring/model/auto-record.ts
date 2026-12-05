@@ -1,11 +1,11 @@
 import { billingDate, type Recurring, shouldAutoRecord } from '@/entities/recurring/model';
-import type { Transaction } from '@/entities/transaction/model';
+import type { NewTransaction } from '@/entities/transaction/model';
 import { toDateKey } from '@/shared/lib/format';
 
 export type PendingRecord = {
   recurringId: string;
   month: string;
-  transaction: Omit<Transaction, 'id'>;
+  transaction: NewTransaction;
 };
 
 /**
@@ -30,6 +30,7 @@ export function pendingAutoRecords(items: readonly Recurring[], today: Date): Pe
       memo: '',
       date: toDateKey(billingDate(today.getFullYear(), today.getMonth(), r.cycleDay)),
       autoRecorded: true,
+      source: 'recurring',
     },
   }));
 }

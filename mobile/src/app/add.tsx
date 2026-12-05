@@ -121,7 +121,7 @@ export default function AddScreen() {
     setError(null);
 
     // 큰 지출·예산 초과는 지금 판정된다. 미래에 다시 계산할 이유가 없다.
-    notifyAfterRecord({ ...input, id: editing?.id ?? '' }).catch(() => undefined);
+    notifyAfterRecord(input).catch(() => undefined);
 
     setSaved(
       `${won(parsed)}원 ${type === 'expense' ? '지출' : '수입'}을 ${editing ? '수정' : '기록'}했어요`,

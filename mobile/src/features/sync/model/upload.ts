@@ -7,7 +7,7 @@ import { toAppPaymentMethod } from '@/entities/payment-method/serverAdapter';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { useRecurring } from '@/entities/recurring/store';
-import { toAppTransaction } from '@/entities/transaction/serverAdapter';
+import { mergeServerTransactions, toTransactionInput } from '@/entities/transaction/serverAdapter';
 import { useLedger } from '@/entities/transaction/store';
 import { api } from '@/shared/lib/api';
 
@@ -55,6 +55,7 @@ async function uploadPaymentMethods(): Promise<Map<string, number>> {
         kind: method.kind.toUpperCase() as 'CARD' | 'CASH' | 'ACCOUNT',
         color: method.color,
         billingDay: method.kind === 'card' ? method.billingDay : null,
+        captureAlias: method.captureAlias ?? null,
       })
       .catch(() => null);
 
@@ -73,25 +74,24 @@ async function uploadTransactions(methodIdMap: Map<string, number>): Promise<voi
   const transactions = useLedger.getState().transactions;
   if (transactions.length === 0) return;
 
+  const keyById = new Map<string, string>();
+
   // 오래된 것부터 올려야 서버 id 순서가 시간 순서와 어긋나지 않는다.
   for (const transaction of [...transactions].reverse()) {
-    await api.transactions
-      .create({
-        amount: transaction.amount,
-        categoryCode: toServerCategoryCode(transaction.categoryId),
-        transactionDate: transaction.date,
-        memo: transaction.memo,
-        merchant: transaction.merchant,
-        paymentMethodId:
-          transaction.paymentMethodId == null
-            ? null
-            : (methodIdMap.get(transaction.paymentMethodId) ?? null),
-      })
+    const methodId =
+      transaction.paymentMethodId == null
+        ? null
+        : (methodIdMap.get(transaction.paymentMethodId) ?? null);
+
+    const saved = await api.transactions
+      .create(toTransactionInput(transaction, methodId))
       .catch(() => null);
+
+    if (saved && transaction.captureKey) keyById.set(String(saved.accountId), transaction.captureKey);
   }
 
   const fresh = await api.transactions.list().catch(() => []);
-  useLedger.setState({ transactions: fresh.map(toAppTransaction) });
+  useLedger.setState({ transactions: mergeServerTransactions([], fresh, keyById) });
 }
 
 async function uploadRecurrings(methodIdMap: Map<string, number>): Promise<void> {

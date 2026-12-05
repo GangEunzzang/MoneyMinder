@@ -2,12 +2,12 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { toServerCategoryCode } from '@/entities/category/serverCode';
-import { api } from '@/shared/lib/api';
+import { api, ApiError } from '@/shared/lib/api';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
-import { type Transaction, transactionSchema } from './model';
-import { toAppTransaction } from './serverAdapter';
+import { type NewTransaction, type Transaction, transactionSchema, withDefaults } from './model';
+import { serverMethodId, toAppTransaction, toTransactionInput } from './serverAdapter';
 
 type State = {
   transactions: Transaction[];
@@ -24,9 +24,12 @@ type State = {
 };
 
 type Actions = {
-  add: (t: Omit<Transaction, 'id'>) => void;
+  /** 만든 기록의 id 를 돌려준다. 서버가 받으면 이 id 는 서버 것으로 바뀐다. */
+  add: (t: NewTransaction) => string;
   update: (id: string, patch: Partial<Omit<Transaction, 'id'>>) => void;
   remove: (id: string) => void;
+  /** 자동으로 넣은 기록을 사용자가 확인했다. */
+  markReviewed: (id: string) => void;
   setBudget: (n: number) => void;
   setCategoryBudget: (categoryId: string, amount: number) => void;
 };
@@ -40,15 +43,11 @@ function nextId(): string {
 }
 
 function toServerInput(t: Transaction) {
-  return {
-    amount: t.amount,
-    categoryCode: toServerCategoryCode(t.categoryId),
-    transactionDate: t.date,
-    memo: t.memo,
-    merchant: t.merchant,
-    paymentMethodId: t.paymentMethodId == null ? null : toServerId(t.paymentMethodId),
-  };
+  return toTransactionInput(t, serverMethodId(t));
 }
+
+/** 서버에서 지운 자동기록은 다시 올리면 410 이 온다. 되살리지 않고 기기에서도 버린다. */
+const GONE = 410;
 
 /** 총액 예산은 카테고리가 없다. 서버도 categoryCode 를 비워 받는다. */
 const TOTAL_BUDGET_KEY = '__total__';
@@ -69,14 +68,29 @@ export const useLedger = create<State & Actions>()(
         // 화면은 이미 그려졌다. 서버 응답이 오면 id 만 서버 것으로 바꾼다.
         api.transactions
           .create(toServerInput(local))
-          .then((saved) =>
+          .then((saved) => {
+            const current = get().transactions.find((t) => t.id === local.id);
+            if (!current) return;
+
+            const next = { ...toAppTransaction(saved), captureKey: local.captureKey };
+            // 응답을 기다리는 사이 사용자가 확인을 끝냈으면 그 결정을 서버에도 남긴다.
+            const reviewedMeanwhile = next.needsReview && !current.needsReview;
+
             set((s) => ({
               transactions: s.transactions.map((t) =>
-                t.id === local.id ? toAppTransaction(saved) : t,
+                t.id === local.id ? { ...next, needsReview: current.needsReview } : t,
               ),
-            })),
-          )
-          .catch(() => undefined);
+            }));
+
+            if (reviewedMeanwhile) api.transactions.markReviewed(saved.accountId).catch(() => undefined);
+          })
+          .catch((error: unknown) => {
+            if (error instanceof ApiError && error.status === GONE) {
+              set((s) => ({ transactions: s.transactions.filter((t) => t.id !== local.id) }));
+            }
+          });
+
+        return local.id;
       },
 
       update: (id, patch) => {
@@ -96,6 +110,15 @@ export const useLedger = create<State & Actions>()(
 
         const serverId = toServerId(id);
         if (serverId) api.transactions.remove(serverId).catch(() => undefined);
+      },
+
+      markReviewed: (id) => {
+        set((s) => ({
+          transactions: s.transactions.map((t) => (t.id === id ? { ...t, needsReview: false } : t)),
+        }));
+
+        const serverId = toServerId(id);
+        if (serverId) api.transactions.markReviewed(serverId).catch(() => undefined);
       },
 
       setBudget: (budget) => {
@@ -121,6 +144,8 @@ export const useLedger = create<State & Actions>()(
     {
       name: 'moneyminder.ledger.v2',
       storage: persistStorage,
+      version: 1,
+      migrate: (persisted) => migrateLedger(persisted),
       partialize: ({ transactions, budget, categoryBudgets, budgetIds }) => ({
         transactions,
         budget,
@@ -150,4 +175,19 @@ function saveBudget(
   request
     .then((saved) => set({ budgetIds: { ...get().budgetIds, [key]: saved.budgetId } }))
     .catch(() => undefined);
+}
+
+/**
+ * 결제 알림 자동기록 전에 저장된 거래에는 출처·확인 여부가 없다. 기본값을 채워 넣는다.
+ * 읽지 못하는 행은 버린다 — 깨진 행 하나가 내역 전체를 못 그리게 두지 않는다.
+ */
+export function migrateLedger(persisted: unknown): unknown {
+  const state = (persisted ?? {}) as { transactions?: unknown[] };
+
+  return {
+    ...state,
+    transactions: (state.transactions ?? [])
+      .map(withDefaults)
+      .filter((t): t is Transaction => t != null),
+  };
 }

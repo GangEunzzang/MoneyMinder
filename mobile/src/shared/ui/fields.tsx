@@ -126,7 +126,10 @@ export function TextField({
 
   return (
     <View style={[styles.ring, focused && { borderColor: invalid ? c.negativeSoft : c.brandFocus }]}>
-      <Row gap="xs" style={[styles.textField, { borderColor: border }]}>
+      <Row
+        gap="xs"
+        style={[styles.textField, rest.multiline && styles.textArea, { borderColor: border }]}
+      >
         {leading}
         <TextInput
           placeholderTextColor={c.inkMuted}
@@ -218,6 +221,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.xl,
   },
+  textArea: { height: undefined, minHeight: 120, paddingVertical: space.xl, alignItems: 'flex-start' },
   textInput: { flex: 1, paddingHorizontal: space.xs },
   formLabel: { paddingHorizontal: space.xxs },
 });

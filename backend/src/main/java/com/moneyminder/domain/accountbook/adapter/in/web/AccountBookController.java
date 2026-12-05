@@ -1,5 +1,6 @@
 package com.moneyminder.domain.accountbook.adapter.in.web;
 
+import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookCancelCaptureReq;
 import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookCreateReq;
 import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookUpdateReq;
 import com.moneyminder.domain.accountbook.application.port.in.AccountBookQuery;
@@ -54,6 +55,18 @@ public class AccountBookController {
         return DataResponse.empty();
     }
 
+    @PutMapping("/{accountId}/reviewed")
+    public DataResponse<AccountBookDefaultRes> markReviewed(@CurrentUserId Long userId,
+            @PathVariable Long accountId) {
+        return DataResponse.of(accountBookUseCase.markReviewed(accountId, userId));
+    }
+
+    @PostMapping("/captures/cancel")
+    public DataResponse<AccountBookDefaultRes> cancelCapture(@CurrentUserId Long userId,
+            @Valid @RequestBody AccountBookCancelCaptureReq request) {
+        return DataResponse.of(accountBookUseCase.cancelCapture(request.toService(userId)));
+    }
+
     @GetMapping("/{accountId}")
     public DataResponse<AccountBookDefaultRes> getById(@CurrentUserId Long userId, @PathVariable Long accountId) {
         return DataResponse.of(accountBookQuery.getById(accountId, userId));
@@ -69,10 +82,11 @@ public class AccountBookController {
             @RequestParam(required = false) String categoryCode,
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate,
-            @RequestParam(required = false) String memo
+            @RequestParam(required = false) String memo,
+            @RequestParam(required = false) Boolean needsReview
     ) {
         AccountBookServiceSearchReq searchReq = AccountBookServiceSearchReq.from(categoryCode, startDate, endDate, memo,
-                cursorId);
+                cursorId, needsReview);
 
         return DataResponse.of(accountBookQuery.getByUserIdAndSearch(userId, searchReq));
     }

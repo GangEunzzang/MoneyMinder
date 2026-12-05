@@ -34,6 +34,7 @@ public class AccountBookQueryRepositoryImpl implements AccountBookQueryRepositor
                         lessThanEqualDate(cond.endDate()),
                         eqCategoryCode(cond.categoryCode()),
                         containsMemo(cond.memo()),
+                        eqNeedsReview(cond.needsReview()),
                         lessThanCursorId(cond.cursorId()))
                 .orderBy(accountBookEntity.id.desc())
                 .limit(20)
@@ -92,5 +93,9 @@ public class AccountBookQueryRepositoryImpl implements AccountBookQueryRepositor
 
     private BooleanExpression lessThanCursorId(Long cursorId) {
         return cursorId == null ? null : accountBookEntity.id.lt(cursorId);
+    }
+
+    private BooleanExpression eqNeedsReview(Boolean needsReview) {
+        return needsReview == null ? null : accountBookEntity.needsReview.eq(needsReview);
     }
 }

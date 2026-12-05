@@ -10,6 +10,8 @@ import org.springframework.util.Assert;
 @Getter
 public class PaymentMethod {
 
+    public static final int MAX_CAPTURE_ALIAS_LENGTH = 50;
+
     private final Long id;
     private final Long userId;
     private String name;
@@ -17,10 +19,11 @@ public class PaymentMethod {
     private String color;
     private Integer billingDay;
     private int sortOrder;
+    private String captureAlias;
 
     @Builder
     private PaymentMethod(Long id, Long userId, String name, PaymentKind kind, String color, Integer billingDay,
-            int sortOrder) {
+            int sortOrder, String captureAlias) {
         Assert.notNull(userId, "userId must not be null");
         Assert.hasText(name, "name must not be empty");
         Assert.notNull(kind, "kind must not be null");
@@ -32,10 +35,11 @@ public class PaymentMethod {
         this.color = color;
         this.billingDay = validateBillingDay(kind, billingDay);
         this.sortOrder = sortOrder;
+        this.captureAlias = normalizeAlias(captureAlias);
     }
 
     public static PaymentMethod create(Long userId, String name, PaymentKind kind, String color,
-            Integer billingDay, int sortOrder) {
+            Integer billingDay, int sortOrder, String captureAlias) {
         return PaymentMethod.builder()
                 .userId(userId)
                 .name(name)
@@ -43,6 +47,7 @@ public class PaymentMethod {
                 .color(color)
                 .billingDay(billingDay)
                 .sortOrder(sortOrder)
+                .captureAlias(captureAlias)
                 .build();
     }
 
@@ -54,6 +59,30 @@ public class PaymentMethod {
         this.kind = kind;
         this.color = color;
         this.billingDay = validateBillingDay(kind, billingDay);
+    }
+
+    /** 수정 요청에 값이 없으면 연결을 건드리지 않는다. 빈 문자열이 와야 끊는다. */
+    public void changeCaptureAlias(String captureAlias) {
+        if (captureAlias != null) {
+            this.captureAlias = normalizeAlias(captureAlias);
+        }
+    }
+
+    public boolean hasCaptureAlias() {
+        return captureAlias != null;
+    }
+
+    private static String normalizeAlias(String captureAlias) {
+        if (captureAlias == null || captureAlias.isBlank()) {
+            return null;
+        }
+
+        String trimmed = captureAlias.trim();
+        if (trimmed.length() > MAX_CAPTURE_ALIAS_LENGTH) {
+            throw new BaseException(ResultCode.INVALID_INPUT_VALUE);
+        }
+
+        return trimmed;
     }
 
     public void changeSortOrder(int sortOrder) {

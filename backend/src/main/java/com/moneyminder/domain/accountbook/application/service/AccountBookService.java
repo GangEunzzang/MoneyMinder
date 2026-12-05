@@ -3,6 +3,7 @@ package com.moneyminder.domain.accountbook.application.service;
 import com.moneyminder.domain.accountbook.application.port.in.AccountBookQuery;
 import com.moneyminder.domain.accountbook.application.port.in.AccountBookUseCase;
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceAutoRecordReq;
+import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceCancelCaptureReq;
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceSearchReq;
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceUpdateReq;
@@ -27,6 +28,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,11 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Transactional
     public AccountBookDefaultRes create(AccountBookServiceCreateReq createRequest) {
         validateReferences(createRequest.categoryCode(), createRequest.paymentMethodId(), createRequest.userId());
+
+        Optional<AccountBook> captured = findCaptured(createRequest.userId(), createRequest.captureKey());
+        if (captured.isPresent()) {
+            return AccountBookDefaultRes.fromDomain(captured.get(), categoryOf(captured.get().getCategoryCode()));
+        }
 
         AccountBookCategory category = categoryOf(createRequest.categoryCode());
         AccountBook accountBook = accountBookRepository.save(createRequest.toDomain(category.transactionType()));
@@ -76,6 +83,31 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Transactional
     public void autoRecord(AccountBookServiceAutoRecordReq request) {
         accountBookRepository.save(request.toDomain(categoryOf(request.categoryCode()).transactionType()));
+    }
+
+    @Override
+    @Transactional
+    public AccountBookDefaultRes markReviewed(Long accountId, Long userId) {
+        AccountBook accountBook = accountBookRepository.getById(accountId);
+
+        accountBook.validateOwner(userId);
+        accountBook.markReviewed();
+
+        accountBookRepository.save(accountBook);
+
+        return AccountBookDefaultRes.fromDomain(accountBook, categoryOf(accountBook.getCategoryCode()));
+    }
+
+    @Override
+    @Transactional
+    public AccountBookDefaultRes cancelCapture(AccountBookServiceCancelCaptureReq request) {
+        AccountBook accountBook = findCancelTarget(request);
+        AccountBookDefaultRes cancelled = AccountBookDefaultRes.fromDomain(accountBook,
+                categoryOf(accountBook.getCategoryCode()));
+
+        accountBookRepository.delete(accountBook);
+
+        return cancelled;
     }
 
     @Override
@@ -247,5 +279,45 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         if (paymentMethodId != null && !paymentMethodReader.isOwnedBy(paymentMethodId, userId)) {
             throw new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND);
         }
+    }
+
+    /** 지운 자동기록은 같은 알림이 다시 올라와도 되살리지 않는다. 키는 지운 행에 남아 있다. */
+    private Optional<AccountBook> findCaptured(Long userId, String captureKey) {
+        if (captureKey == null || captureKey.isBlank()) {
+            return Optional.empty();
+        }
+
+        if (accountBookRepository.existsDeletedByUserIdAndCaptureKey(userId, captureKey)) {
+            throw new BaseException(ResultCode.ACCOUNT_BOOK_CAPTURE_DELETED);
+        }
+
+        return accountBookRepository.findByUserIdAndCaptureKey(userId, captureKey);
+    }
+
+    private AccountBook findCancelTarget(AccountBookServiceCancelCaptureReq request) {
+        if (request.hasCaptureKey()) {
+            return accountBookRepository.findByUserIdAndCaptureKey(request.userId(), request.captureKey())
+                    .filter(AccountBook::isCaptured)
+                    .orElseThrow(() -> new BaseException(ResultCode.ACCOUNT_BOOK_NOT_FOUND));
+        }
+
+        if (request.amount() == null || request.transactionDate() == null) {
+            throw new BaseException(ResultCode.INVALID_INPUT_VALUE);
+        }
+
+        List<AccountBook> matches = accountBookRepository
+                .findByDate(request.userId(), request.transactionDate(), request.transactionDate()).stream()
+                .filter(request::matches)
+                .toList();
+
+        if (matches.isEmpty()) {
+            throw new BaseException(ResultCode.ACCOUNT_BOOK_NOT_FOUND);
+        }
+
+        if (matches.size() > 1) {
+            throw new BaseException(ResultCode.ACCOUNT_BOOK_CAPTURE_AMBIGUOUS);
+        }
+
+        return matches.get(0);
     }
 }

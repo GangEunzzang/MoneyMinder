@@ -11,6 +11,7 @@ public enum ResultCode {
     SUCCESS(200, HttpStatus.OK, "성공"),
     INTERNAL_ERROR(500, HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류 발생"),
     INVALID_INPUT_VALUE(400, HttpStatus.BAD_REQUEST, "유효성 검증 실패"),
+    DUPLICATED_REQUEST(409, HttpStatus.CONFLICT, "같은 요청이 동시에 들어왔습니다. 다시 시도해 주세요."),
 
     //user
     USER_NOT_FOUND(404, HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
@@ -32,6 +33,8 @@ public enum ResultCode {
     // accountBook
     ACCOUNT_BOOK_NOT_FOUND(404, HttpStatus.NOT_FOUND, "가계부 데이터를 찾을 수 없습니다."),
     ACCOUNT_BOOK_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
+    ACCOUNT_BOOK_CAPTURE_DELETED(410, HttpStatus.GONE, "사용자가 지운 자동기록입니다."),
+    ACCOUNT_BOOK_CAPTURE_AMBIGUOUS(409, HttpStatus.CONFLICT, "취소할 거래를 하나로 정할 수 없습니다."),
 
     // category
     CATEGORY_NOT_FOUND(404, HttpStatus.NOT_FOUND, "카테고리를 찾을 수 없습니다."),
@@ -46,6 +49,7 @@ public enum ResultCode {
     // paymentMethod
     PAYMENT_METHOD_NOT_FOUND(404, HttpStatus.NOT_FOUND, "결제수단을 찾을 수 없습니다."),
     PAYMENT_METHOD_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
+    PAYMENT_METHOD_ALIAS_DUPLICATED(409, HttpStatus.CONFLICT, "이미 다른 결제수단에 연결된 카드입니다."),
     PAYMENT_METHOD_BILLING_DAY_NOT_ALLOWED(400, HttpStatus.BAD_REQUEST, "카드가 아니면 결제일을 둘 수 없습니다."),
     PAYMENT_METHOD_INVALID_BILLING_DAY(400, HttpStatus.BAD_REQUEST, "결제일은 1일에서 31일 사이여야 합니다."),
 
@@ -63,6 +67,27 @@ public enum ResultCode {
 
     // notification
     DEVICE_TOKEN_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
+
+    // surplus
+    SURPLUS_INVALID_MONTHS(400, HttpStatus.BAD_REQUEST, "조회 기간은 1개월에서 12개월 사이여야 합니다."),
+
+    // investProfile
+    INVEST_PROFILE_INVALID_BIRTH_YEAR(400, HttpStatus.BAD_REQUEST, "태어난 해는 1900년에서 올해 사이여야 합니다."),
+    INVEST_PROFILE_INVALID_SALARY(400, HttpStatus.BAD_REQUEST, "연 소득은 0원에서 100억원 사이여야 합니다."),
+
+    // savingsPlan
+    SAVINGS_PLAN_INVALID_EMERGENCY_MONTHS(400, HttpStatus.BAD_REQUEST, "비상금 목표는 3개월에서 6개월 사이여야 합니다."),
+    SAVINGS_PLAN_INVALID_EMERGENCY_SAVED(400, HttpStatus.BAD_REQUEST, "모아 둔 비상금은 0원 이상이어야 합니다."),
+    SAVINGS_PLAN_INVALID_PENSION_PAID(400, HttpStatus.BAD_REQUEST, "연금 납입액은 0원에서 1,800만원 사이여야 합니다."),
+    SAVINGS_PLAN_INVALID_ALLOCATION(400, HttpStatus.BAD_REQUEST, "배분 항목의 상품 코드·이름은 40자 이하, 금액은 0원 이상이어야 합니다."),
+    SAVINGS_PLAN_TOO_MANY_ALLOCATIONS(400, HttpStatus.BAD_REQUEST, "배분 항목은 20개까지 둘 수 있습니다."),
+    SAVINGS_PLAN_DUPLICATED_PRODUCT(400, HttpStatus.BAD_REQUEST, "같은 상품을 두 번 배분할 수 없습니다."),
+
+    // investProduct
+    INVEST_PRODUCT_NOT_FOUND(404, HttpStatus.NOT_FOUND, "투자 상품을 찾을 수 없습니다."),
+
+    // policyProduct
+    POLICY_PRODUCT_NOT_FOUND(404, HttpStatus.NOT_FOUND, "정책 상품을 찾을 수 없습니다."),
 
     INVALID_PASSWORD(401, HttpStatus.UNAUTHORIZED, "비밀번호가 일치하지 않습니다."),
     ;

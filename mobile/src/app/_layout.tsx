@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native';
 import { useAppState } from '@/entities/app/store';
 import { usePaymentCapture } from '@/features/capture';
 import { useNotifications } from '@/features/notification';
+import { useInvestSync } from '@/features/invest';
 import { useServerSync } from '@/features/sync';
 import { fontAssets, palette } from '@/shared/theme';
 import { Splash } from '@/shared/ui';
@@ -30,6 +31,7 @@ export default function RootLayout() {
 
   // 서버가 없어도 로컬 데이터로 계속 그린다. 붙으면 서버 데이터로 덮는다.
   useServerSync();
+  useInvestSync();
   useNotifications();
   usePaymentCapture();
 

@@ -7,11 +7,13 @@ import { radius, shadow, space, useColors } from '../theme';
 import { type IconProps } from './icons';
 import { PressOverlay } from './interaction';
 import {
+  IconCoinsFill,
   IconFlame,
   IconFlameFill,
   IconGrid,
   IconHome,
   IconHomeFill,
+  IconPiggy,
   IconPlus,
   IconReceipt,
   IconReceiptFill,
@@ -29,6 +31,7 @@ const TABS: { name: string; label: string; Icon: IconCmp; ActiveIcon: IconCmp }[
   { name: 'index', label: '홈', Icon: IconHome, ActiveIcon: IconHomeFill },
   { name: 'history', label: '내역', Icon: IconReceipt, ActiveIcon: IconReceiptFill },
   { name: 'mission', label: '미션', Icon: IconFlame, ActiveIcon: IconFlameFill },
+  { name: 'invest', label: '투자', Icon: IconPiggy, ActiveIcon: IconCoinsFill },
   { name: 'settings', label: '전체', Icon: IconGrid, ActiveIcon: IconGrid },
 ];
 

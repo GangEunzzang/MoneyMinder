@@ -14,6 +14,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="history" />
       <Tabs.Screen name="mission" />
+      <Tabs.Screen name="invest" />
       <Tabs.Screen name="settings" />
     </Tabs>
   );

@@ -52,4 +52,9 @@ public class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
     public boolean existsByIdAndUserId(Long id, Long userId) {
         return jpaRepository.existsByIdAndUserId(id, userId);
     }
+
+    @Override
+    public Optional<PaymentMethod> findByUserIdAndCaptureAlias(Long userId, String captureAlias) {
+        return jpaRepository.findByUserIdAndCaptureAlias(userId, captureAlias).map(PaymentMethodEntity::toDomain);
+    }
 }

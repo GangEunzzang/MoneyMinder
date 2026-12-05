@@ -19,6 +19,7 @@ function colors(t: Origin) {
     line: ln.neutral.tertiary,
     lineStrong: ln.neutral.secondary,
     linePrimary: ln.neutral.primary,
+    lineOpaque: ln.neutral.secondaryOpaque,
     ink: fg.neutral.primary,
     inkStrong: fg.neutral.strong,
     inkSoft: fg.neutral.secondary,

@@ -1,6 +1,7 @@
 package com.moneyminder;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -75,6 +76,43 @@ class FlywayBaselineTest {
                         .as(table)
                         .containsExactly("user_id=NO");
             }
+        }
+    }
+
+    @DisplayName("캡처 컬럼이 붙어도 있던 거래는 남고, 고정지출 자동기록은 출처가 RECURRING 으로 채워진다.")
+    @Test
+    void captureColumnsKeepExistingRows() throws Exception {
+        String url = "jdbc:h2:mem:flyway_capture;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").target("7").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.execute("insert into account_book (user_id, memo, auto_recorded, create_time, update_time) values "
+                    + "(11, 'hand', false, now(), now()), (11, 'auto', true, now(), now()), "
+                    + "(22, 'other', false, now(), now())");
+            statement.execute("insert into payment_method (user_id, name, kind, sort_order, create_time, update_time) "
+                    + "values (11, 'card', 'CARD', 0, now(), now()), (11, 'cash', 'CASH', 1, now(), now())");
+        }
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            assertThat(rows(statement, "select memo, source from account_book order by memo"))
+                    .containsExactly("auto=RECURRING", "hand=MANUAL", "other=MANUAL");
+            assertThat(rows(statement, "select memo, needs_review from account_book where capture_key is null "
+                    + "and occurred_at is null order by memo")).hasSize(3);
+            assertThat(rows(statement, "select name, capture_alias from payment_method order by name"))
+                    .containsExactly("card=null", "cash=null");
+
+            statement.execute("update account_book set capture_key = 'k' where memo = 'hand'");
+            statement.execute("update account_book set capture_key = 'k' where memo = 'other'");
+            assertThatThrownBy(() -> statement.execute("update account_book set capture_key = 'k' where memo = 'auto'"))
+                    .isInstanceOf(java.sql.SQLException.class);
+            statement.execute("update payment_method set capture_alias = 'a' where name = 'card'");
+            assertThatThrownBy(() -> statement.execute("update payment_method set capture_alias = 'a' where name = 'cash'"))
+                    .isInstanceOf(java.sql.SQLException.class);
         }
     }
 

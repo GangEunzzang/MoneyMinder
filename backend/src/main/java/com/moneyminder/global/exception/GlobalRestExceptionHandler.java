@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindException;
 import org.springframework.validation.ObjectError;
@@ -45,11 +46,18 @@ public class GlobalRestExceptionHandler {
 
 
     @SlackNotification
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    protected ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+        return ResponseEntity
+                .status(ResultCode.DUPLICATED_REQUEST.getHttpStatus())
+                .body(ErrorResponse.of(ResultCode.DUPLICATED_REQUEST));
+    }
+
     @ExceptionHandler(Exception.class)
     protected ResponseEntity<ErrorResponse> handleException(HttpServletRequest request, Exception e) {
         return ResponseEntity
                 .internalServerError()
-                .body(ErrorResponse.of(ResultCode.INTERNAL_ERROR, e.getMessage()));
+                .body(ErrorResponse.of(ResultCode.INTERNAL_ERROR, ResultCode.INTERNAL_ERROR.getMessage()));
     }
 
 }

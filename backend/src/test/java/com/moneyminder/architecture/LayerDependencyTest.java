@@ -2,6 +2,7 @@ package com.moneyminder.architecture;
 
 import static com.moneyminder.architecture.ArchConditions.beInLowerCasePackage;
 import static com.moneyminder.architecture.ArchConditions.beReadOnlyTransactional;
+import static com.moneyminder.architecture.ArchConditions.meetOtherDomainsOnlyThroughPorts;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -21,10 +22,21 @@ class LayerDependencyTest {
 
     private static final String DOMAIN = "com.moneyminder.domain.*.domain..";
     private static final String APPLICATION = "com.moneyminder.domain.*.application..";
-    private static final String PRESENTATION = "com.moneyminder.domain.*.presentation..";
+    private static final String SERVICE = "com.moneyminder.domain.*.application.service..";
+    private static final String[] PRESENTATION = {
+            "com.moneyminder.domain.*.presentation..",
+            "com.moneyminder.domain.*.adapter.in.."
+    };
     private static final String[] INFRASTRUCTURE = {
             "com.moneyminder.domain.*.infrastructure..",
-            "com.moneyminder.domain.*.Infrastructure.."
+            "com.moneyminder.domain.*.Infrastructure..",
+            "com.moneyminder.domain.*.adapter.out.."
+    };
+    private static final String[] OUTSIDE_APPLICATION = {
+            "com.moneyminder.domain.*.presentation..",
+            "com.moneyminder.domain.*.infrastructure..",
+            "com.moneyminder.domain.*.Infrastructure..",
+            "com.moneyminder.domain.*.adapter.."
     };
 
     @ArchTest
@@ -37,15 +49,39 @@ class LayerDependencyTest {
     @ArchTest
     static final ArchRule 도메인은_서비스를_모른다 = FreezingArchRule.freeze(
             noClasses().that().resideInAPackage(DOMAIN)
-                    .should().dependOnClassesThat().resideInAnyPackage(APPLICATION, PRESENTATION)
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            APPLICATION, "com.moneyminder.domain.*.presentation..", "com.moneyminder.domain.*.adapter.in..")
                     .as("domain 계층은 application·presentation 을 import 하지 않는다")
                     .because("조회 결과를 DTO 로 바로 받으려다 계층이 뒤집혔다"));
 
     @ArchTest
     static final ArchRule 인프라는_화면을_모른다 = FreezingArchRule.freeze(
             noClasses().that().resideInAnyPackage(INFRASTRUCTURE)
-                    .should().dependOnClassesThat().resideInAPackage(PRESENTATION)
+                    .should().dependOnClassesThat().resideInAnyPackage(PRESENTATION)
                     .as("infrastructure 는 presentation 을 import 하지 않는다"));
+
+    @ArchTest
+    static final ArchRule 애플리케이션은_어댑터를_모른다 = FreezingArchRule.freeze(
+            noClasses().that().resideInAPackage(APPLICATION)
+                    .should().dependOnClassesThat().resideInAnyPackage(OUTSIDE_APPLICATION)
+                    .as("application 은 adapter 를 import 하지 않는다")
+                    .because("바깥은 포트를 구현하거나 호출할 뿐, 안쪽이 바깥을 알면 교체할 수 없다"));
+
+    @ArchTest
+    static final ArchRule 웹은_들어오는_포트만_부른다 = FreezingArchRule.freeze(
+            noClasses().that().resideInAnyPackage(PRESENTATION)
+                    .should().dependOnClassesThat().resideInAPackage(SERVICE)
+                    .orShould().dependOnClassesThat(
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage(APPLICATION)
+                                    .and(com.tngtech.archunit.core.domain.properties.HasName.Predicates
+                                            .nameMatching(".*Service")))
+                    .as("Controller 는 Service 구현이 아니라 UseCase·Query 포트를 부른다"));
+
+    @ArchTest
+    static final ArchRule 도메인끼리는_포트로만_만난다 = FreezingArchRule.freeze(
+            classes().that().resideInAPackage("com.moneyminder.domain..")
+                    .should(meetOtherDomainsOnlyThroughPorts())
+                    .because("다른 도메인은 adapter.out 에서 상대의 application.port.in 으로만 부른다"));
 
     @ArchTest
     static final ArchRule 패키지는_소문자다 = FreezingArchRule.freeze(

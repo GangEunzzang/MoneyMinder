@@ -17,10 +17,10 @@ public class ControllerTest {
 
     @BeforeEach
     void setUp() {
-        if(RestAssured.port == RestAssured.UNDEFINED_PORT) {
-            RestAssured.port = port;
+        if (RestAssured.port == RestAssured.UNDEFINED_PORT) {
             databaseCleanup.afterPropertiesSet();
         }
+        RestAssured.port = port;
 
         databaseCleanup.execute();
     }

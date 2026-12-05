@@ -1,10 +1,12 @@
 package com.moneyminder.domain.accountbook.domain;
 
+import com.moneyminder.domain.accountbook.domain.type.RecordSource;
 import com.moneyminder.domain.accountbook.domain.type.TransactionType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.math.BigInteger;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.util.Assert;
@@ -12,9 +14,14 @@ import org.springframework.util.Assert;
 @Getter
 public class AccountBook {
 
+    public static final int MAX_CAPTURE_KEY_LENGTH = 100;
+
     private final Long accountId;
     private final Long userId;
     private final boolean autoRecorded;
+    private final RecordSource source;
+    private final String captureKey;
+    private final LocalDateTime occurredAt;
     private String categoryCode;
     private TransactionType transactionType;
     private BigInteger amount;
@@ -22,11 +29,13 @@ public class AccountBook {
     private String memo;
     private Long paymentMethodId;
     private String merchant;
+    private boolean needsReview;
 
     @Builder
     private AccountBook(Long accountId, String categoryCode, TransactionType transactionType, Long userId,
             BigInteger amount, LocalDate transactionDate, String memo, Long paymentMethodId, String merchant,
-            boolean autoRecorded) {
+            boolean autoRecorded, RecordSource source, String captureKey, LocalDateTime occurredAt,
+            boolean needsReview) {
         Assert.notNull(categoryCode, "categoryCode must not be null");
         Assert.notNull(transactionType, "transactionType must not be null");
         Assert.notNull(userId, "userId must not be null");
@@ -43,6 +52,10 @@ public class AccountBook {
         this.paymentMethodId = paymentMethodId;
         this.merchant = merchant;
         this.autoRecorded = autoRecorded;
+        this.source = source == null ? RecordSource.MANUAL : source;
+        this.captureKey = validateCaptureKey(captureKey);
+        this.occurredAt = occurredAt;
+        this.needsReview = needsReview;
     }
 
     /**
@@ -81,7 +94,28 @@ public class AccountBook {
                 .merchant(merchant)
                 .paymentMethodId(paymentMethodId)
                 .autoRecorded(true)
+                .source(RecordSource.RECURRING)
                 .build();
+    }
+
+    public void markReviewed() {
+        this.needsReview = false;
+    }
+
+    public boolean isCaptured() {
+        return source.isCaptured();
+    }
+
+    private static String validateCaptureKey(String captureKey) {
+        if (captureKey == null || captureKey.isBlank()) {
+            return null;
+        }
+
+        if (captureKey.length() > MAX_CAPTURE_KEY_LENGTH) {
+            throw new BaseException(ResultCode.INVALID_INPUT_VALUE);
+        }
+
+        return captureKey;
     }
 
     public boolean isOwnedBy(Long userId) {

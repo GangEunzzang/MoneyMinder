@@ -11,7 +11,8 @@ public record PaymentMethodServiceRes(
         PaymentKind kind,
         String color,
         Integer billingDay,
-        int sortOrder
+        int sortOrder,
+        String captureAlias
 ) {
 
     public static PaymentMethodServiceRes fromDomain(PaymentMethod paymentMethod) {
@@ -22,6 +23,7 @@ public record PaymentMethodServiceRes(
                 .color(paymentMethod.getColor())
                 .billingDay(paymentMethod.getBillingDay())
                 .sortOrder(paymentMethod.getSortOrder())
+                .captureAlias(paymentMethod.getCaptureAlias())
                 .build();
     }
 }

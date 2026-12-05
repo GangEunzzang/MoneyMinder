@@ -52,6 +52,16 @@ public class AccountBookRepositoryImpl implements AccountBookRepository {
     }
 
     @Override
+    public Optional<AccountBook> findByUserIdAndCaptureKey(Long userId, String captureKey) {
+        return jpaRepository.findByUserIdAndCaptureKey(userId, captureKey).map(AccountBookEntity::toDomain);
+    }
+
+    @Override
+    public boolean existsDeletedByUserIdAndCaptureKey(Long userId, String captureKey) {
+        return jpaRepository.countDeletedByUserIdAndCaptureKey(userId, captureKey) > 0;
+    }
+
+    @Override
     public List<AccountBook> findByUserIdAndSearch(Long userId, AccountBookSearchCond cond) {
         return toDomains(jpaRepository.findRowsByUserIdAndSearch(userId, cond));
     }

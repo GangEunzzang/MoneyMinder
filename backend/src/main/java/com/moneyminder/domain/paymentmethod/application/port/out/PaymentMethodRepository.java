@@ -19,4 +19,6 @@ public interface PaymentMethodRepository {
     List<PaymentMethod> findByUserId(Long userId);
 
     boolean existsByIdAndUserId(Long id, Long userId);
+
+    Optional<PaymentMethod> findByUserIdAndCaptureAlias(Long userId, String captureAlias);
 }

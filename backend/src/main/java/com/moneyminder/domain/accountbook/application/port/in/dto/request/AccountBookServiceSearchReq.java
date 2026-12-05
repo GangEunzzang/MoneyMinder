@@ -10,7 +10,8 @@ public record AccountBookServiceSearchReq(
         LocalDate startDate,
         LocalDate endDate,
         String memo,
-        Long cursorId
+        Long cursorId,
+        Boolean needsReview
 ){
 
     public AccountBookSearchCond toCond() {
@@ -20,16 +21,18 @@ public record AccountBookServiceSearchReq(
                 .endDate(endDate)
                 .memo(memo)
                 .cursorId(cursorId)
+                .needsReview(needsReview)
                 .build();
     }
 
-    public static AccountBookServiceSearchReq from(String categoryCode, LocalDate startDate, LocalDate endDate, String memo, Long cursorId) {
+    public static AccountBookServiceSearchReq from(String categoryCode, LocalDate startDate, LocalDate endDate, String memo, Long cursorId, Boolean needsReview) {
         return AccountBookServiceSearchReq.builder()
                 .categoryCode(categoryCode)
                 .startDate(startDate)
                 .endDate(endDate)
                 .memo(memo)
                 .cursorId(cursorId)
+                .needsReview(needsReview)
                 .build();
     }
 }

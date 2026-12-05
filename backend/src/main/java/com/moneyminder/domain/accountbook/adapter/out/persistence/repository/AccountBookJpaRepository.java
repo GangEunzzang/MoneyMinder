@@ -1,7 +1,16 @@
 package com.moneyminder.domain.accountbook.adapter.out.persistence.repository;
 
 import com.moneyminder.domain.accountbook.adapter.out.persistence.entity.AccountBookEntity;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface AccountBookJpaRepository extends JpaRepository<AccountBookEntity, Long>, AccountBookQueryRepository {
+
+    Optional<AccountBookEntity> findByUserIdAndCaptureKey(Long userId, String captureKey);
+
+    @Query(value = "select count(*) from account_book where user_id = :userId and capture_key = :captureKey"
+            + " and is_deleted = true", nativeQuery = true)
+    long countDeletedByUserIdAndCaptureKey(@Param("userId") Long userId, @Param("captureKey") String captureKey);
 }

@@ -2,18 +2,23 @@ package com.moneyminder.domain.accountbook.adapter.out.persistence.entity;
 
 import com.moneyminder.domain.accountbook.adapter.out.persistence.converter.TransactionTypeConverter;
 import com.moneyminder.domain.accountbook.domain.AccountBook;
+import com.moneyminder.domain.accountbook.domain.type.RecordSource;
 import com.moneyminder.domain.accountbook.domain.type.TransactionType;
 import com.moneyminder.global.base.BaseTimeEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigInteger;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -32,6 +37,8 @@ import org.hibernate.annotations.SQLRestriction;
 @Entity
 @Table(name = "account_book", indexes = {
         @Index(name = "idx_accountbook_user_id", columnList = "user_id")
+}, uniqueConstraints = {
+        @UniqueConstraint(name = "uk_accountbook_user_capture", columnNames = {"user_id", "capture_key"})
 })
 public class AccountBookEntity extends BaseTimeEntity {
 
@@ -72,6 +79,24 @@ public class AccountBookEntity extends BaseTimeEntity {
     @ColumnDefault("false")
     private Boolean autoRecorded = Boolean.FALSE;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @ColumnDefault("'MANUAL'")
+    @Comment("기록 출처 (MANUAL, RECURRING, NOTIFICATION, PASTE, SHORTCUT)")
+    private RecordSource source = RecordSource.MANUAL;
+
+    @Column(length = 100)
+    @Comment("자동기록 중복 방지 키. 기기가 만든다. 지운 행에도 남아 다시 들어오는 것을 막는다")
+    private String captureKey;
+
+    @Comment("결제 시각. 알림에서 뽑은 값")
+    private LocalDateTime occurredAt;
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    @Comment("사용자 확인 대기 여부")
+    private Boolean needsReview = Boolean.FALSE;
+
     @Comment("삭제 여부")
     @ColumnDefault("false")
     private Boolean isDeleted = Boolean.FALSE;
@@ -79,7 +104,8 @@ public class AccountBookEntity extends BaseTimeEntity {
     @Builder
     private AccountBookEntity(Long id, String categoryCode, TransactionType transactionType, Long userId,
             BigInteger amount, LocalDate transactionDate, String memo, Long paymentMethodId, String merchant,
-            boolean autoRecorded, boolean isDeleted) {
+            boolean autoRecorded, RecordSource source, String captureKey, LocalDateTime occurredAt,
+            boolean needsReview, boolean isDeleted) {
         this.id = id;
         this.categoryCode = categoryCode;
         this.transactionType = transactionType;
@@ -90,6 +116,10 @@ public class AccountBookEntity extends BaseTimeEntity {
         this.paymentMethodId = paymentMethodId;
         this.merchant = merchant;
         this.autoRecorded = autoRecorded;
+        this.source = source;
+        this.captureKey = captureKey;
+        this.occurredAt = occurredAt;
+        this.needsReview = needsReview;
         this.isDeleted = isDeleted;
     }
 
@@ -105,6 +135,10 @@ public class AccountBookEntity extends BaseTimeEntity {
                 .paymentMethodId(accountBook.getPaymentMethodId())
                 .merchant(accountBook.getMerchant())
                 .autoRecorded(accountBook.isAutoRecorded())
+                .source(accountBook.getSource())
+                .captureKey(accountBook.getCaptureKey())
+                .occurredAt(accountBook.getOccurredAt())
+                .needsReview(accountBook.isNeedsReview())
                 .build();
     }
 
@@ -120,6 +154,10 @@ public class AccountBookEntity extends BaseTimeEntity {
                 .paymentMethodId(paymentMethodId)
                 .merchant(merchant)
                 .autoRecorded(Boolean.TRUE.equals(autoRecorded))
+                .source(source)
+                .captureKey(captureKey)
+                .occurredAt(occurredAt)
+                .needsReview(Boolean.TRUE.equals(needsReview))
                 .build();
     }
 }

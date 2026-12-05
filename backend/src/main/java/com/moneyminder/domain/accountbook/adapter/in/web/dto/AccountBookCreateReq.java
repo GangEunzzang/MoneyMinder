@@ -1,10 +1,13 @@
 package com.moneyminder.domain.accountbook.adapter.in.web.dto;
 
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
+import com.moneyminder.domain.accountbook.domain.type.RecordSource;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.math.BigInteger;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import lombok.Builder;
 
 @Builder
@@ -24,7 +27,16 @@ public record AccountBookCreateReq(
 
         Long paymentMethodId,
 
-        String merchant
+        String merchant,
+
+        String source,
+
+        @Size(max = 100)
+        String captureKey,
+
+        LocalDateTime occurredAt,
+
+        Boolean needsReview
 ) {
 
     public AccountBookServiceCreateReq toService(Long userId) {
@@ -35,6 +47,10 @@ public record AccountBookCreateReq(
                 .memo(memo)
                 .paymentMethodId(paymentMethodId)
                 .merchant(merchant)
+                .source(RecordSource.fromClient(source))
+                .captureKey(captureKey)
+                .occurredAt(occurredAt)
+                .needsReview(Boolean.TRUE.equals(needsReview))
                 .userId(userId)
                 .build();
     }

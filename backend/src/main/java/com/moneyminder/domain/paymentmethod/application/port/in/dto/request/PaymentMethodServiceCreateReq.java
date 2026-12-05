@@ -10,10 +10,11 @@ public record PaymentMethodServiceCreateReq(
         String name,
         PaymentKind kind,
         String color,
-        Integer billingDay
+        Integer billingDay,
+        String captureAlias
 ) {
 
     public PaymentMethod toDomain(int sortOrder) {
-        return PaymentMethod.create(userId, name, kind, color, billingDay, sortOrder);
+        return PaymentMethod.create(userId, name, kind, color, billingDay, sortOrder, captureAlias);
     }
 }

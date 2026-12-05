@@ -9,6 +9,7 @@ public record AccountBookSearchCond(
         LocalDate startDate,
         LocalDate endDate,
         String memo,
-        Long cursorId
+        Long cursorId,
+        Boolean needsReview
 ) {
 }

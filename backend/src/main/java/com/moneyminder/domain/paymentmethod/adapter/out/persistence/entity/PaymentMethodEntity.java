@@ -12,6 +12,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -23,11 +24,13 @@ import org.hibernate.annotations.SQLRestriction;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@SQLDelete(sql = "UPDATE payment_method SET is_deleted = TRUE WHERE id = ?")
+@SQLDelete(sql = "UPDATE payment_method SET is_deleted = TRUE, capture_alias = NULL WHERE id = ?")
 @SQLRestriction("is_deleted = false")
 @Entity
 @Table(name = "payment_method", indexes = {
         @Index(name = "idx_payment_method_user_id", columnList = "user_id")
+}, uniqueConstraints = {
+        @UniqueConstraint(name = "uk_payment_method_user_alias", columnNames = {"user_id", "capture_alias"})
 })
 public class PaymentMethodEntity extends BaseTimeEntity {
 
@@ -60,13 +63,17 @@ public class PaymentMethodEntity extends BaseTimeEntity {
     @Comment("목록 정렬 순서")
     private int sortOrder;
 
+    @Column(length = 50)
+    @Comment("결제 알림의 카드 표시 (예: 신한카드 1234). 끝 4자리까지만 담는다")
+    private String captureAlias;
+
     @Comment("삭제 여부")
     @ColumnDefault("false")
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
     private PaymentMethodEntity(Long id, Long userId, String name, PaymentKind kind, String color,
-            Integer billingDay, int sortOrder, boolean isDeleted) {
+            Integer billingDay, int sortOrder, String captureAlias, boolean isDeleted) {
         this.id = id;
         this.userId = userId;
         this.name = name;
@@ -74,6 +81,7 @@ public class PaymentMethodEntity extends BaseTimeEntity {
         this.color = color;
         this.billingDay = billingDay;
         this.sortOrder = sortOrder;
+        this.captureAlias = captureAlias;
         this.isDeleted = isDeleted;
     }
 
@@ -86,6 +94,7 @@ public class PaymentMethodEntity extends BaseTimeEntity {
                 .color(paymentMethod.getColor())
                 .billingDay(paymentMethod.getBillingDay())
                 .sortOrder(paymentMethod.getSortOrder())
+                .captureAlias(paymentMethod.getCaptureAlias())
                 .build();
     }
 
@@ -98,6 +107,7 @@ public class PaymentMethodEntity extends BaseTimeEntity {
                 .color(color)
                 .billingDay(billingDay)
                 .sortOrder(sortOrder)
+                .captureAlias(captureAlias)
                 .build();
     }
 }

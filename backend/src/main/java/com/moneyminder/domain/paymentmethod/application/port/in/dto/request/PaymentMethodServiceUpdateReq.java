@@ -10,6 +10,7 @@ public record PaymentMethodServiceUpdateReq(
         String name,
         PaymentKind kind,
         String color,
-        Integer billingDay
+        Integer billingDay,
+        String captureAlias
 ) {
 }

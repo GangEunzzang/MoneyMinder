@@ -22,6 +22,10 @@ public interface AccountBookRepository {
 
     List<AccountBook> findByUserId(Long userId);
 
+    Optional<AccountBook> findByUserIdAndCaptureKey(Long userId, String captureKey);
+
+    boolean existsDeletedByUserIdAndCaptureKey(Long userId, String captureKey);
+
     List<AccountBook> findByUserIdAndSearch(Long userId, AccountBookSearchCond cond);
 
     List<AccountBook> findByDate(Long userId, LocalDate startDate, LocalDate endDate);

@@ -32,6 +32,8 @@ public enum ResultCode {
     // accountBook
     ACCOUNT_BOOK_NOT_FOUND(404, HttpStatus.NOT_FOUND, "가계부 데이터를 찾을 수 없습니다."),
     ACCOUNT_BOOK_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
+    ACCOUNT_BOOK_CAPTURE_DELETED(410, HttpStatus.GONE, "사용자가 지운 자동기록입니다."),
+    ACCOUNT_BOOK_CAPTURE_AMBIGUOUS(409, HttpStatus.CONFLICT, "취소할 거래를 하나로 정할 수 없습니다."),
 
     // category
     CATEGORY_NOT_FOUND(404, HttpStatus.NOT_FOUND, "카테고리를 찾을 수 없습니다."),
@@ -46,6 +48,7 @@ public enum ResultCode {
     // paymentMethod
     PAYMENT_METHOD_NOT_FOUND(404, HttpStatus.NOT_FOUND, "결제수단을 찾을 수 없습니다."),
     PAYMENT_METHOD_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
+    PAYMENT_METHOD_ALIAS_DUPLICATED(409, HttpStatus.CONFLICT, "이미 다른 결제수단에 연결된 카드입니다."),
     PAYMENT_METHOD_BILLING_DAY_NOT_ALLOWED(400, HttpStatus.BAD_REQUEST, "카드가 아니면 결제일을 둘 수 없습니다."),
     PAYMENT_METHOD_INVALID_BILLING_DAY(400, HttpStatus.BAD_REQUEST, "결제일은 1일에서 31일 사이여야 합니다."),
 

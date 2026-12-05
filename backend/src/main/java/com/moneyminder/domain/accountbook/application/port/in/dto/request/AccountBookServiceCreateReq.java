@@ -1,9 +1,11 @@
 package com.moneyminder.domain.accountbook.application.port.in.dto.request;
 
 import com.moneyminder.domain.accountbook.domain.AccountBook;
+import com.moneyminder.domain.accountbook.domain.type.RecordSource;
 import com.moneyminder.domain.accountbook.domain.type.TransactionType;
 import java.math.BigInteger;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import lombok.Builder;
 
 @Builder
@@ -21,7 +23,11 @@ public record AccountBookServiceCreateReq(
 
         Long paymentMethodId,
 
-        String merchant
+        String merchant,
+        RecordSource source,
+        String captureKey,
+        LocalDateTime occurredAt,
+        boolean needsReview
 ) {
 
     public AccountBook toDomain(TransactionType transactionType) {
@@ -34,6 +40,10 @@ public record AccountBookServiceCreateReq(
                 .memo(memo)
                 .paymentMethodId(paymentMethodId)
                 .merchant(merchant)
+                .source(source)
+                .captureKey(captureKey)
+                .occurredAt(occurredAt)
+                .needsReview(needsReview)
                 .build();
     }
 

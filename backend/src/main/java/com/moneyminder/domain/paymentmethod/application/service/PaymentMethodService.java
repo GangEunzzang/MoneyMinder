@@ -7,6 +7,8 @@ import com.moneyminder.domain.paymentmethod.application.port.in.dto.request.Paym
 import com.moneyminder.domain.paymentmethod.application.port.in.dto.response.PaymentMethodServiceRes;
 import com.moneyminder.domain.paymentmethod.application.port.out.PaymentMethodRepository;
 import com.moneyminder.domain.paymentmethod.domain.PaymentMethod;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +25,11 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
     @Override
     @Transactional
     public PaymentMethodServiceRes create(PaymentMethodServiceCreateReq request) {
-        PaymentMethod paymentMethod = paymentMethodRepository.save(request.toDomain(nextSortOrder(request.userId())));
+        PaymentMethod created = request.toDomain(nextSortOrder(request.userId()));
+
+        validateAliasFree(created);
+
+        PaymentMethod paymentMethod = paymentMethodRepository.save(created);
 
         return PaymentMethodServiceRes.fromDomain(paymentMethod);
     }
@@ -35,6 +41,9 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
 
         paymentMethod.validateOwner(request.userId());
         paymentMethod.update(request.name(), request.kind(), request.color(), request.billingDay());
+        paymentMethod.changeCaptureAlias(request.captureAlias());
+
+        validateAliasFree(paymentMethod);
 
         paymentMethodRepository.save(paymentMethod);
 
@@ -83,5 +92,20 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
     @Transactional(readOnly = true)
     public boolean isOwnedBy(Long paymentMethodId, Long userId) {
         return paymentMethodRepository.existsByIdAndUserId(paymentMethodId, userId);
+    }
+
+    private void validateAliasFree(PaymentMethod paymentMethod) {
+        if (!paymentMethod.hasCaptureAlias()) {
+            return;
+        }
+
+        boolean takenByAnother = paymentMethodRepository
+                .findByUserIdAndCaptureAlias(paymentMethod.getUserId(), paymentMethod.getCaptureAlias())
+                .filter(found -> !found.getId().equals(paymentMethod.getId()))
+                .isPresent();
+
+        if (takenByAnother) {
+            throw new BaseException(ResultCode.PAYMENT_METHOD_ALIAS_DUPLICATED);
+        }
     }
 }

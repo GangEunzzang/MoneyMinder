@@ -102,8 +102,9 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean existsByCategoryCode(String categoryCode) {
-        return categoryRepository.existsByCategoryCode(categoryCode);
+    public boolean isUsableBy(String categoryCode, Long userId) {
+        return categoryRepository.findByCategoryCodes(List.of(categoryCode)).stream()
+                .anyMatch(category -> category.isDefault() || category.isOwnedBy(userId));
     }
 
     @Override

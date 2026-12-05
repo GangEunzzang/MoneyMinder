@@ -8,4 +8,6 @@ public interface PaymentMethodQuery {
     List<PaymentMethodServiceRes> getByUserId(Long userId);
 
     PaymentMethodServiceRes getById(Long paymentMethodId, Long userId);
+
+    boolean isOwnedBy(Long paymentMethodId, Long userId);
 }

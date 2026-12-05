@@ -33,7 +33,7 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
     @Override
     @Transactional
     public BudgetServiceRes create(BudgetServiceCreateReq request) {
-        validateCategoryCode(request.categoryCode());
+        validateCategoryCode(request.categoryCode(), request.userId());
 
         BudgetServiceSearchReq search = BudgetServiceSearchReq.from(request.categoryCode(), request.year(),
                 request.month());
@@ -126,12 +126,12 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
     }
 
     /** 총액 예산은 카테고리가 없다. 없는 것을 검사하면 그 달 한도를 아예 세울 수 없다. */
-    private void validateCategoryCode(String categoryCode) {
+    private void validateCategoryCode(String categoryCode, Long userId) {
         if (categoryCode == null) {
             return;
         }
 
-        if (!categoryReader.existsByCode(categoryCode)) {
+        if (!categoryReader.isUsableBy(categoryCode, userId)) {
             throw new BaseException(ResultCode.CATEGORY_NOT_FOUND);
         }
     }

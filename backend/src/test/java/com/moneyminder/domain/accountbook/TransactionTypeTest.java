@@ -1,6 +1,7 @@
 package com.moneyminder.domain.accountbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.times;
@@ -24,6 +25,13 @@ import com.moneyminder.domain.category.application.port.in.dto.request.CategoryS
 import com.moneyminder.domain.category.application.port.in.dto.request.CategoryServiceUpdateReq;
 import com.moneyminder.domain.category.application.port.in.dto.response.CategoryServiceRes;
 import com.moneyminder.domain.category.domain.type.CategoryType;
+import com.moneyminder.domain.paymentmethod.application.port.in.PaymentMethodUseCase;
+import com.moneyminder.domain.paymentmethod.application.port.in.dto.request.PaymentMethodServiceCreateReq;
+import com.moneyminder.domain.paymentmethod.domain.type.PaymentKind;
+import com.moneyminder.domain.recurring.application.port.in.RecurringUseCase;
+import com.moneyminder.domain.recurring.application.port.in.dto.request.RecurringServiceCreateReq;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import java.util.List;
@@ -56,6 +64,12 @@ class TransactionTypeTest {
 
     @Autowired
     private CategoryUseCase categoryUseCase;
+
+    @Autowired
+    private PaymentMethodUseCase paymentMethodUseCase;
+
+    @Autowired
+    private RecurringUseCase recurringUseCase;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -134,14 +148,81 @@ class TransactionTypeTest {
         지출_합계가_그대로다();
     }
 
-    @DisplayName("지출로 기록한 뒤 카테고리 유형을 수입으로 바꿔도 지난 합계는 지출로 남는다.")
+    @DisplayName("카테고리의 수입·지출 구분은 바꿀 수 없고, 시도해도 지난 합계는 지출로 남는다.")
     @Test
-    void whenCategoryTypeChanges_thenPastTotalsStay() {
+    void whenCategoryTypeChanges_thenRejectedAndPastTotalsStay() {
         거래_기록(expenseCategory.categoryCode());
 
-        카테고리_유형_변경(expenseCategory, CategoryType.INCOME);
+        assertThatThrownBy(() -> 카테고리_유형_변경(expenseCategory, CategoryType.INCOME))
+                .isInstanceOf(BaseException.class)
+                .hasMessage(ResultCode.CATEGORY_TYPE_IMMUTABLE.getMessage());
 
         지출_합계가_그대로다();
+    }
+
+    @DisplayName("남이 만든 카테고리로는 거래를 기록하지 못한다.")
+    @Test
+    void whenCreateWithOthersCategory_thenRejected() {
+        assertThatThrownBy(() -> accountBookUseCase.create(AccountBookServiceCreateReq.builder()
+                .userId(USER_ID + 1)
+                .categoryCode(expenseCategory.categoryCode())
+                .amount(AMOUNT)
+                .transactionDate(DATE)
+                .memo("메모")
+                .build()))
+                .isInstanceOf(BaseException.class)
+                .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
+    }
+
+    @DisplayName("남의 결제수단으로는 거래를 기록하지 못하고, 내 결제수단으로는 기록된다.")
+    @Test
+    void whenCreateWithOthersPaymentMethod_thenRejected() {
+        Long othersMethodId = paymentMethodUseCase.create(PaymentMethodServiceCreateReq.builder()
+                .userId(USER_ID + 1).name("남의카드").kind(PaymentKind.CARD).build()).paymentMethodId();
+        Long myMethodId = paymentMethodUseCase.create(PaymentMethodServiceCreateReq.builder()
+                .userId(USER_ID).name("내카드").kind(PaymentKind.CARD).build()).paymentMethodId();
+
+        assertThatThrownBy(() -> accountBookUseCase.create(결제수단_거래(othersMethodId)))
+                .isInstanceOf(BaseException.class)
+                .hasMessage(ResultCode.PAYMENT_METHOD_NOT_FOUND.getMessage());
+        assertThat(accountBookUseCase.create(결제수단_거래(myMethodId)).accountId()).isNotNull();
+    }
+
+    @DisplayName("고정지출도 남의 카테고리나 결제수단을 가리키지 못한다.")
+    @Test
+    void whenRecurringWithOthersReferences_thenRejected() {
+        Long othersMethodId = paymentMethodUseCase.create(PaymentMethodServiceCreateReq.builder()
+                .userId(USER_ID + 1).name("남의카드").kind(PaymentKind.CARD).build()).paymentMethodId();
+
+        assertThatThrownBy(() -> recurringUseCase.create(고정지출(USER_ID + 1, null)))
+                .isInstanceOf(BaseException.class)
+                .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
+        assertThatThrownBy(() -> recurringUseCase.create(고정지출(USER_ID, othersMethodId)))
+                .isInstanceOf(BaseException.class)
+                .hasMessage(ResultCode.PAYMENT_METHOD_NOT_FOUND.getMessage());
+        assertThat(recurringUseCase.create(고정지출(USER_ID, null)).recurringId()).isNotNull();
+    }
+
+    private AccountBookServiceCreateReq 결제수단_거래(Long paymentMethodId) {
+        return AccountBookServiceCreateReq.builder()
+                .userId(USER_ID)
+                .categoryCode(expenseCategory.categoryCode())
+                .amount(AMOUNT)
+                .transactionDate(DATE)
+                .memo("메모")
+                .paymentMethodId(paymentMethodId)
+                .build();
+    }
+
+    private RecurringServiceCreateReq 고정지출(Long userId, Long paymentMethodId) {
+        return RecurringServiceCreateReq.builder()
+                .userId(userId)
+                .name("구독")
+                .amount(AMOUNT)
+                .cycleDay(10)
+                .categoryCode(expenseCategory.categoryCode())
+                .paymentMethodId(paymentMethodId)
+                .build();
     }
 
     @DisplayName("카테고리를 지워도 지난 합계는 그대로다.")
@@ -152,18 +233,6 @@ class TransactionTypeTest {
         categoryUseCase.delete(expenseCategory.categoryId(), USER_ID);
 
         지출_합계가_그대로다();
-    }
-
-    @DisplayName("카테고리 유형이 바뀐 뒤 같은 카테고리로 거래를 수정해도 유형은 기록 당시 그대로다.")
-    @Test
-    void whenUpdateWithSameCategory_thenTypeKept() {
-        AccountBookDefaultRes created = 거래_기록(expenseCategory.categoryCode());
-        카테고리_유형_변경(expenseCategory, CategoryType.INCOME);
-
-        accountBookUseCase.update(수정_요청(created.accountId(), expenseCategory.categoryCode()));
-
-        assertThat(accountBookRepository.getById(created.accountId()).getTransactionType())
-                .isEqualTo(TransactionType.EXPENSE);
     }
 
     @DisplayName("거래를 다른 카테고리로 옮기면 유형이 새 카테고리를 따른다.")

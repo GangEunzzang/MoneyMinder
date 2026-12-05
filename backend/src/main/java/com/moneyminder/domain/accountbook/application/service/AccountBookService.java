@@ -12,6 +12,7 @@ import com.moneyminder.domain.accountbook.application.port.in.dto.response.Accou
 import com.moneyminder.domain.accountbook.application.port.in.dto.response.AccountBookYearSummaryRes;
 import com.moneyminder.domain.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.accountbook.application.port.out.CategoryReader;
+import com.moneyminder.domain.accountbook.application.port.out.PaymentMethodReader;
 import com.moneyminder.domain.accountbook.domain.AccountBook;
 import com.moneyminder.domain.accountbook.domain.AccountBookCategory;
 import com.moneyminder.domain.accountbook.domain.AmountByDate;
@@ -40,11 +41,12 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
     private final AccountBookRepository accountBookRepository;
     private final CategoryReader categoryReader;
+    private final PaymentMethodReader paymentMethodReader;
 
     @Override
     @Transactional
     public AccountBookDefaultRes create(AccountBookServiceCreateReq createRequest) {
-        validateCategoryCode(createRequest.categoryCode());
+        validateReferences(createRequest.categoryCode(), createRequest.paymentMethodId(), createRequest.userId());
 
         AccountBookCategory category = categoryOf(createRequest.categoryCode());
         AccountBook accountBook = accountBookRepository.save(createRequest.toDomain(category.transactionType()));
@@ -55,7 +57,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Override
     @Transactional
     public AccountBookDefaultRes update(AccountBookServiceUpdateReq updateRequest) {
-        validateCategoryCode(updateRequest.categoryCode());
+        validateReferences(updateRequest.categoryCode(), updateRequest.paymentMethodId(), updateRequest.userId());
 
         AccountBook accountBook = accountBookRepository.getById(updateRequest.accountId());
         AccountBookCategory category = categoryOf(updateRequest.categoryCode());
@@ -237,9 +239,13 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
                 .getOrDefault(categoryCode, AccountBookCategory.unclassified());
     }
 
-    private void validateCategoryCode(String categoryCode) {
-        if (!categoryReader.existsByCode(categoryCode)) {
+    private void validateReferences(String categoryCode, Long paymentMethodId, Long userId) {
+        if (!categoryReader.isUsableBy(categoryCode, userId)) {
             throw new BaseException(ResultCode.CATEGORY_NOT_FOUND);
+        }
+
+        if (paymentMethodId != null && !paymentMethodReader.isOwnedBy(paymentMethodId, userId)) {
+            throw new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND);
         }
     }
 }

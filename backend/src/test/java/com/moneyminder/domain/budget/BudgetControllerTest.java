@@ -3,7 +3,6 @@ package com.moneyminder.domain.budget;
 import static com.moneyminder.domain.budget.BudgetTestHelper.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.mockito.Mockito.when;
 
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.budget.adapter.in.web.dto.BudgetCreateReq;
@@ -29,7 +28,7 @@ public class BudgetControllerTest extends ControllerTest {
 
     @BeforeEach
     void setupMocks() {
-        when(categoryRepository.existsByCategoryCode(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        org.mockito.Mockito.doAnswer(call -> call.<java.util.Collection<String>>getArgument(0).stream().map(code -> com.moneyminder.domain.category.domain.Category.builder().categoryName("테스트").categoryCode(code).categoryType(com.moneyminder.domain.category.domain.type.CategoryType.EXPENSE).isCustom(false).userId(0L).description("설명").build()).toList()).when(categoryRepository).findByCategoryCodes(org.mockito.ArgumentMatchers.any());
     }
 
     @DisplayName("예산 등록")

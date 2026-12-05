@@ -50,7 +50,7 @@ public class CategoryTestHelper {
     public static CategoryUpdateReq 카테고리_수정_요청_생성() {
         return CategoryUpdateReq.builder()
                                 .categoryName("수정된 카테고리 이름")
-                .categoryType("INCOME")
+                .categoryType("EXPENSE")
                 .description("수정된 카테고리 설명")
                 .build();
     }

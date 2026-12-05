@@ -5,9 +5,13 @@ import com.moneyminder.domain.recurring.application.port.in.RecurringUseCase;
 import com.moneyminder.domain.recurring.application.port.in.dto.request.RecurringServiceCreateReq;
 import com.moneyminder.domain.recurring.application.port.in.dto.request.RecurringServiceUpdateReq;
 import com.moneyminder.domain.recurring.application.port.in.dto.response.RecurringServiceRes;
+import com.moneyminder.domain.recurring.application.port.out.CategoryReader;
 import com.moneyminder.domain.recurring.application.port.out.ExpenseRecorder;
+import com.moneyminder.domain.recurring.application.port.out.PaymentMethodReader;
 import com.moneyminder.domain.recurring.application.port.out.RecurringRepository;
 import com.moneyminder.domain.recurring.domain.Recurring;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -23,12 +27,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecurringService implements RecurringUseCase, RecurringQuery {
 
     private final RecurringRepository recurringRepository;
+    private final CategoryReader categoryReader;
+    private final PaymentMethodReader paymentMethodReader;
     private final ExpenseRecorder expenseRecorder;
     private final Clock clock;
 
     @Override
     @Transactional
     public RecurringServiceRes create(RecurringServiceCreateReq request) {
+        validateReferences(request.categoryCode(), request.paymentMethodId(), request.userId());
+
         Recurring recurring = recurringRepository.save(request.toDomain());
 
         return RecurringServiceRes.fromDomain(recurring, today());
@@ -40,6 +48,7 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
         Recurring recurring = recurringRepository.getById(request.recurringId());
 
         recurring.validateOwner(request.userId());
+        validateReferences(request.categoryCode(), request.paymentMethodId(), request.userId());
         recurring.update(request.name(), request.amount(), request.cycleDay(), request.categoryCode(),
                 request.paymentMethodId(), request.autoRecord(), request.remindBeforeDays());
 
@@ -111,5 +120,15 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
 
     private LocalDate today() {
         return LocalDate.now(clock);
+    }
+
+    private void validateReferences(String categoryCode, Long paymentMethodId, Long userId) {
+        if (!categoryReader.isUsableBy(categoryCode, userId)) {
+            throw new BaseException(ResultCode.CATEGORY_NOT_FOUND);
+        }
+
+        if (paymentMethodId != null && !paymentMethodReader.isOwnedBy(paymentMethodId, userId)) {
+            throw new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND);
+        }
     }
 }

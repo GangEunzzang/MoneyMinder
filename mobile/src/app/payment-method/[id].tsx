@@ -7,11 +7,14 @@ import { useCategories } from '@/entities/category/store';
 import { describe, KIND_LABEL } from '@/entities/payment-method/model';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
+import { linkCard } from '@/features/capture';
 import { useLedger } from '@/entities/transaction/store';
 import { signedWon, withParticle, won } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
   Band,
+  BottomSheet,
+  Button,
   CategoryIcon,
   ColorSwatch,
   ConfirmDialog,
@@ -22,6 +25,7 @@ import {
   SectionHeader,
   Stack,
   Summary,
+  TextField,
 } from '@/shared/ui';
 
 export default function PaymentMethodDetail() {
@@ -30,7 +34,10 @@ export default function PaymentMethodDetail() {
   const remove = usePaymentMethods((s) => s.remove);
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
+  const linkAlias = usePaymentMethods((s) => s.linkAlias);
   const [confirming, setConfirming] = useState(false);
+  const [aliasOpen, setAliasOpen] = useState(false);
+  const [alias, setAlias] = useState('');
 
   const view = useMemo(() => {
     const mine = filterMonth(transactions, monthKey(new Date())).filter(
@@ -61,6 +68,15 @@ export default function PaymentMethodDetail() {
   };
 
   const detail = describe(method);
+
+  const saveAlias = () => {
+    const next = alias.trim();
+
+    if (next) linkCard(next, method.id);
+    else linkAlias(method.id, null);
+
+    setAliasOpen(false);
+  };
 
   return (
     <>
@@ -103,10 +119,38 @@ export default function PaymentMethodDetail() {
         <Band />
 
         <Stack style={styles.group}>
-          <SettingRow label="결제수단 삭제" danger onPress={() => setConfirming(true)} />
+          {method.kind === 'cash' ? null : (
+            <SettingRow
+              label="결제 알림에 적히는 이름"
+              value={method.captureAlias ?? '없음'}
+              onPress={() => {
+                setAlias(method.captureAlias ?? '');
+                setAliasOpen(true);
+              }}
+            />
+          )}
+          <SettingRow
+            label="결제수단 삭제"
+            danger
+            divider={method.kind !== 'cash'}
+            onPress={() => setConfirming(true)}
+          />
         </Stack>
       </ScrollView>
 
+      <BottomSheet visible={aliasOpen} title="결제 알림에 적히는 이름" onClose={() => setAliasOpen(false)}>
+        <Stack gap="4xl">
+          <TextField
+            value={alias}
+            onChangeText={setAlias}
+            placeholder="신한 1234"
+            accessibilityLabel="결제 알림에 적히는 이름"
+            autoCorrect={false}
+            autoFocus
+          />
+          <Button label={alias.trim() ? '저장' : '연결 끊기'} onPress={saveAlias} />
+        </Stack>
+      </BottomSheet>
 
       <ConfirmDialog
         visible={confirming}

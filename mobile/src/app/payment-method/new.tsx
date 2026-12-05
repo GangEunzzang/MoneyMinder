@@ -1,9 +1,10 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { KIND_LABEL, type PaymentKind } from '@/entities/payment-method/model';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { linkCard } from '@/features/capture';
 import type { ColorName } from '@/shared/theme';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -33,12 +34,19 @@ export default function NewPaymentMethod() {
   const [kind, setKind] = useState<PaymentKind>('card');
   const [name, setName] = useState('');
   const [color, setColor] = useState<ColorName>('violet');
+  const params = useLocalSearchParams<{ alias?: string }>();
+  const [alias, setAlias] = useState(params.alias ?? '');
 
   const canSave = name.trim().length > 0;
 
   const onSave = () => {
     if (!canSave) return;
-    add({ id: `pm-${Date.now().toString(36)}`, name: name.trim(), kind, color, billingDay: null });
+    const id = `pm-${Date.now().toString(36)}`;
+    const captureAlias = kind === 'cash' ? null : alias.trim() || null;
+
+    add({ id, name: name.trim(), kind, color, billingDay: null, captureAlias: null });
+    // 표시는 한 수단에만 붙는다. 다른 수단이 쥐고 있으면 풀고, 이 카드로 들어온 기록도 채운다.
+    if (captureAlias) linkCard(captureAlias, id);
     router.back();
   };
 
@@ -62,6 +70,18 @@ export default function NewPaymentMethod() {
             />
           </FormField>
 
+          {kind === 'cash' ? null : (
+            <FormField label="결제 알림에 적히는 이름">
+              <TextField
+                value={alias}
+                onChangeText={setAlias}
+                placeholder="신한 1234"
+                accessibilityLabel="결제 알림에 적히는 이름"
+                autoCorrect={false}
+              />
+            </FormField>
+          )}
+
           <FormField label="색상">
             <Row gap="xl" style={styles.wrap}>
               {SWATCHES.map((s) => (
@@ -81,6 +101,7 @@ export default function NewPaymentMethod() {
         </Stack>
 
         <Note>체크카드 · 현금 · 계좌는 결제일이 없어요</Note>
+        <Note>결제 알림에 적히는 이름은 카드사와 카드 끝 네 자리예요. 적어 두면 자동기록이 이 결제수단으로 들어와요.</Note>
       </ScrollView>
 
       <ActionArea>

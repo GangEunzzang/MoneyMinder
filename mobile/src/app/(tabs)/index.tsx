@@ -15,6 +15,7 @@ import {
   txnTitle,
 } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { useReviewCount } from '@/features/capture';
 import { currentStreak, startOfWeek, StreakCard, weekProgress } from '@/features/mission';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
 import { monthPace } from '@/features/report';
@@ -60,6 +61,7 @@ export default function HomeScreen() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
+  const captureCount = useReviewCount();
   const methods = usePaymentMethods((s) => s.methods);
   const recurring = useRecurring((s) => s.items);
   const budget = useLedger((s) => s.budget);
@@ -135,6 +137,17 @@ export default function HomeScreen() {
             <Text variant="label2" color="inkMuted" numberOfLines={1}>
               {chargeLabel(view.charge)} · {view.charge.recurring.name}{' '}
               {wonUnit(view.charge.recurring.amount)} 자동기록
+            </Text>
+          ) : null}
+          {captureCount > 0 ? (
+            <Text
+              variant="label2"
+              weight="medium"
+              color="brand"
+              accessibilityRole="link"
+              onPress={() => router.push('/capture/inbox')}
+            >
+              자동기록 {captureCount}건을 확인해주세요
             </Text>
           ) : null}
           <ServerBanner />

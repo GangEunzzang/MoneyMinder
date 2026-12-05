@@ -16,18 +16,18 @@ public class RefreshTokenRedis {
     @Id
     private String tokenValue;
 
-    private String email;
+    private Long userId;
 
 
     @Builder
-    private RefreshTokenRedis(String tokenValue, String email) {
+    private RefreshTokenRedis(String tokenValue, Long userId) {
         this.tokenValue = tokenValue;
-        this.email = email;
+        this.userId = userId;
     }
 
     public static RefreshTokenRedis from(RefreshToken refreshToken) {
         return RefreshTokenRedis.builder()
-                .email(refreshToken.getEmail())
+                .userId(refreshToken.getUserId())
                 .tokenValue(refreshToken.getTokenValue())
                 .build();
     }
@@ -35,7 +35,7 @@ public class RefreshTokenRedis {
     public RefreshToken toDomain() {
         return RefreshToken.builder()
                 .tokenValue(tokenValue)
-                .email(email)
+                .userId(userId)
                 .build();
     }
 

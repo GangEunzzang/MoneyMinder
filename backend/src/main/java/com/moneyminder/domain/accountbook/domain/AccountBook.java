@@ -13,7 +13,7 @@ import org.springframework.util.Assert;
 public class AccountBook {
 
     private final Long accountId;
-    private final String userEmail;
+    private final Long userId;
     private final boolean autoRecorded;
     private String categoryCode;
     private TransactionType transactionType;
@@ -24,19 +24,19 @@ public class AccountBook {
     private String merchant;
 
     @Builder
-    private AccountBook(Long accountId, String categoryCode, TransactionType transactionType, String userEmail,
+    private AccountBook(Long accountId, String categoryCode, TransactionType transactionType, Long userId,
             BigInteger amount, LocalDate transactionDate, String memo, Long paymentMethodId, String merchant,
             boolean autoRecorded) {
         Assert.notNull(categoryCode, "categoryCode must not be null");
         Assert.notNull(transactionType, "transactionType must not be null");
-        Assert.notNull(userEmail, "userEmail must not be null");
+        Assert.notNull(userId, "userId must not be null");
         Assert.notNull(amount, "amount must not be null");
         Assert.notNull(transactionDate, "transactionDate must not be null");
 
         this.accountId = accountId;
         this.categoryCode = categoryCode;
         this.transactionType = transactionType;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.amount = amount;
         this.transactionDate = transactionDate;
         this.memo = memo;
@@ -70,10 +70,10 @@ public class AccountBook {
     /**
      * 고정지출이 자동으로 만든 거래. 내역에서 "자동기록"으로 구분해 보여준다.
      */
-    public static AccountBook autoRecordOf(String userEmail, String categoryCode, TransactionType transactionType,
+    public static AccountBook autoRecordOf(Long userId, String categoryCode, TransactionType transactionType,
             BigInteger amount, LocalDate transactionDate, String merchant, Long paymentMethodId) {
         return AccountBook.builder()
-                .userEmail(userEmail)
+                .userId(userId)
                 .categoryCode(categoryCode)
                 .transactionType(transactionType)
                 .amount(amount)
@@ -84,15 +84,15 @@ public class AccountBook {
                 .build();
     }
 
-    public boolean isOwnedBy(String email) {
-        return userEmail.equals(email);
+    public boolean isOwnedBy(Long userId) {
+        return this.userId.equals(userId);
     }
 
     /**
      * 남의 가계부를 건드리는 요청은 여기서 끊는다.
      */
-    public void validateOwner(String email) {
-        if (!isOwnedBy(email)) {
+    public void validateOwner(Long userId) {
+        if (!isOwnedBy(userId)) {
             throw new BaseException(ResultCode.ACCOUNT_BOOK_FORBIDDEN);
         }
     }

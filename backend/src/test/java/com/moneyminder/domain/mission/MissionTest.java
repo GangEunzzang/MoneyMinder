@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class MissionTest {
 
     private Mission 무지출(MissionPeriod period) {
-        return Mission.start("테스트이메일", "no-spend", 4, period, LocalDate.of(2026, 3, 1));
+        return Mission.start(1L, "no-spend", 4, period, LocalDate.of(2026, 3, 1));
     }
 
     @Nested
@@ -80,7 +80,7 @@ class MissionTest {
         @DisplayName("목표가 0 이하면 만들 수 없다.")
         @Test
         void whenTargetNotPositive_thenThrow() {
-            assertThatThrownBy(() -> Mission.start("테스트이메일", "no-spend", 0, MissionPeriod.WEEK, LocalDate.now()))
+            assertThatThrownBy(() -> Mission.start(1L, "no-spend", 0, MissionPeriod.WEEK, LocalDate.now()))
                     .isInstanceOf(BaseException.class);
         }
     }

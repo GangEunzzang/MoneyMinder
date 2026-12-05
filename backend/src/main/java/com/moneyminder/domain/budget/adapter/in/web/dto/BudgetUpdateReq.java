@@ -12,11 +12,11 @@ public record BudgetUpdateReq(
         BigInteger amount
 ) {
 
-    public BudgetServiceUpdateReq toService(Long budgetId, String userEmail) {
+    public BudgetServiceUpdateReq toService(Long budgetId, Long userId) {
         return BudgetServiceUpdateReq.builder()
                 .budgetId(budgetId)
                 .amount(amount)
-                .userEmail(userEmail)
+                .userId(userId)
                 .build();
     }
 }

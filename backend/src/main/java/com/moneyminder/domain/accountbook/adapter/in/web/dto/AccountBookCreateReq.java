@@ -25,7 +25,7 @@ public record AccountBookCreateReq(
         String merchant
 ) {
 
-    public AccountBookServiceCreateReq toService(String email) {
+    public AccountBookServiceCreateReq toService(Long userId) {
         return AccountBookServiceCreateReq.builder()
                 .amount(amount)
                 .categoryCode(categoryCode)
@@ -33,7 +33,7 @@ public record AccountBookCreateReq(
                 .memo(memo)
                 .paymentMethodId(paymentMethodId)
                 .merchant(merchant)
-                .userEmail(email)
+                .userId(userId)
                 .build();
     }
 

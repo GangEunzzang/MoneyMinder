@@ -7,5 +7,7 @@ public interface UserQuery {
 
     UserResult authenticate(String email, String rawPassword);
 
+    Optional<UserResult> findById(Long id);
+
     Optional<UserResult> findByEmail(String email);
 }

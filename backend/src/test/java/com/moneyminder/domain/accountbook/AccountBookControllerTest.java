@@ -101,15 +101,15 @@ class AccountBookControllerTest extends ControllerTest {
         );
     }
 
-    @DisplayName("가계부 조회 - 이메일 조회")
+    @DisplayName("가계부 조회 - 사용자 조회")
     @Test
-    void givenEmail_whenGetAccountBook_thenSuccess() {
+    void givenUserId_whenGetAccountBook_thenSuccess() {
         // given
         AccountTestHelper.가계부_등록_요청(AccountTestHelper.가계부_등록_요청_생성());
         AccountTestHelper.가계부_등록_요청(AccountTestHelper.가계부_등록_요청_생성());
 
         // when
-        ExtractableResponse<Response> response = AccountTestHelper.가계부_조회_요청_이메일();
+        ExtractableResponse<Response> response = AccountTestHelper.가계부_조회_요청_사용자();
 
         // then
         assertAll(
@@ -134,7 +134,7 @@ class AccountBookControllerTest extends ControllerTest {
                 .build());
 
         // when
-        ExtractableResponse<Response> response = AccountTestHelper.가계부_조회_요청_이메일();
+        ExtractableResponse<Response> response = AccountTestHelper.가계부_조회_요청_사용자();
 
         // then
         assertAll(

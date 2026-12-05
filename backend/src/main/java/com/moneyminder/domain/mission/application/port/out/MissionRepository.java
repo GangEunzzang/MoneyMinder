@@ -16,7 +16,7 @@ public interface MissionRepository {
 
     Optional<Mission> findById(Long id);
 
-    List<Mission> findByUserEmail(String email);
+    List<Mission> findByUserId(Long userId);
 
-    Optional<Mission> findByUserEmailAndMissionCode(String email, String missionCode);
+    Optional<Mission> findByUserIdAndMissionCode(Long userId, String missionCode);
 }

@@ -5,7 +5,7 @@ import java.util.List;
 
 public interface RecurringQuery {
 
-    List<RecurringServiceRes> getByUserEmail(String email);
+    List<RecurringServiceRes> getByUserId(Long userId);
 
-    RecurringServiceRes getById(Long recurringId, String email);
+    RecurringServiceRes getById(Long recurringId, Long userId);
 }

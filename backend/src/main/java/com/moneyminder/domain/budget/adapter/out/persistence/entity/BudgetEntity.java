@@ -14,7 +14,7 @@ import org.hibernate.annotations.Comment;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "budget", indexes = {
-        @Index(name = "idx_budget_user_email", columnList = "user_email")
+        @Index(name = "idx_budget_user_id", columnList = "user_id")
 })
 public class BudgetEntity extends BaseTimeEntity {
 
@@ -37,17 +37,18 @@ public class BudgetEntity extends BaseTimeEntity {
     @Comment("카테고리 코드")
     private String categoryCode;
 
-    @Comment("유저 이메일")
-    private String userEmail;
+    @Column(nullable = false)
+    @Comment("유저 식별자")
+    private Long userId;
 
     @Builder
-    private BudgetEntity(Long id, Integer budgetYear, Integer budgetMonth, BigInteger amount, String categoryCode, String userEmail) {
+    private BudgetEntity(Long id, Integer budgetYear, Integer budgetMonth, BigInteger amount, String categoryCode, Long userId) {
         this.id = id;
         this.budgetYear = budgetYear;
         this.budgetMonth = budgetMonth;
         this.amount = amount;
         this.categoryCode = categoryCode;
-        this.userEmail = userEmail;
+        this.userId = userId;
     }
 
     public static BudgetEntity from(Budget budget) {
@@ -56,7 +57,7 @@ public class BudgetEntity extends BaseTimeEntity {
                 .budgetYear(budget.getYear())
                 .budgetMonth(budget.getMonth())
                 .amount(budget.getAmount())
-                .userEmail(budget.getUserEmail())
+                .userId(budget.getUserId())
                 .categoryCode(budget.getCategoryCode())
                 .build();
     }
@@ -67,7 +68,7 @@ public class BudgetEntity extends BaseTimeEntity {
                 .year(budgetYear)
                 .month(budgetMonth)
                 .amount(amount)
-                .userEmail(userEmail)
+                .userId(userId)
                 .categoryCode(categoryCode)
                 .build();
     }

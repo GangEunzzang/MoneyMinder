@@ -1,6 +1,6 @@
 package com.moneyminder.global.resolver;
 
-import com.moneyminder.global.annotation.CurrentUserEmail;
+import com.moneyminder.global.annotation.CurrentUserId;
 import org.springframework.core.MethodParameter;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.support.WebDataBinderFactory;
@@ -8,16 +8,16 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
-public class CurrentUserEmailResolver implements HandlerMethodArgumentResolver {
+public class CurrentUserIdResolver implements HandlerMethodArgumentResolver {
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
-        return parameter.getParameterAnnotation(CurrentUserEmail.class) != null &&
-                String.class.isAssignableFrom(parameter.getParameterType());
+        return parameter.getParameterAnnotation(CurrentUserId.class) != null &&
+                Long.class.isAssignableFrom(parameter.getParameterType());
     }
 
     @Override
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer, NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
-        return SecurityContextHolder.getContext().getAuthentication().getName();
+        return Long.valueOf(SecurityContextHolder.getContext().getAuthentication().getName());
     }
 }

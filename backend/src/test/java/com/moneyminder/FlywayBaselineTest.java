@@ -33,6 +33,78 @@ class FlywayBaselineTest {
         assertThat(tableNames()).contains("users", "category", "account_book", "budget");
     }
 
+    @DisplayName("주인 이메일이 사용자 식별자로 옮겨지고 주인을 알 수 없는 행은 지워진다.")
+    @Test
+    void ownerEmailBecomesUserId() throws Exception {
+        String url = "jdbc:h2:mem:flyway_owner_user_id;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").target("5").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.execute("insert into users (id, email, name, create_time, update_time) values "
+                    + "(11, 'a@moneyminder.com', 'A', now(), now()), (22, 'b@moneyminder.com', 'B', now(), now())");
+            statement.execute("insert into category (category_code, category_name, user_email, is_custom) values "
+                    + "('DC001', '급여', 'DEFAULT_CATEGORY', false), ('CC1', '내것', 'b@moneyminder.com', true), "
+                    + "('CC2', '주인없음', 'gone@moneyminder.com', true)");
+            statement.execute("insert into account_book (user_email, memo, create_time, update_time) values "
+                    + "('a@moneyminder.com', 'A1', now(), now()), ('b@moneyminder.com', 'B1', now(), now()), "
+                    + "('gone@moneyminder.com', 'X', now(), now())");
+            for (String table : List.of("payment_method", "recurring", "mission", "device_token", "budget")) {
+                statement.execute(insertOwnedRow(table, "b@moneyminder.com", 1));
+                statement.execute(insertOwnedRow(table, "gone@moneyminder.com", 2));
+            }
+        }
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            assertThat(rows(statement, "select memo, user_id from account_book order by memo"))
+                    .containsExactly("A1=11", "B1=22");
+            assertThat(rows(statement, "select category_code, user_id from category order by category_code"))
+                    .containsExactly("CC1=22", "DC001=0");
+            for (String table : List.of("payment_method", "recurring", "mission", "device_token", "budget")) {
+                assertThat(rows(statement, "select 'owner', user_id from " + table)).as(table)
+                        .containsExactly("owner=22");
+            }
+            for (String table : List.of("category", "account_book", "budget", "payment_method", "recurring",
+                    "mission", "device_token")) {
+                assertThat(rows(statement, "select column_name, is_nullable from information_schema.columns "
+                        + "where lower(table_name) = '" + table + "' and lower(column_name) in ('user_id', 'user_email')"))
+                        .as(table)
+                        .containsExactly("user_id=NO");
+            }
+        }
+    }
+
+    private String insertOwnedRow(String table, String email, int seq) {
+        return switch (table) {
+            case "payment_method" -> "insert into payment_method (user_email, name, kind, create_time, update_time) "
+                    + "values ('" + email + "', '카드', 'CARD', now(), now())";
+            case "recurring" -> "insert into recurring (user_email, name, cycle_day, create_time, update_time) "
+                    + "values ('" + email + "', '구독', 1, now(), now())";
+            case "mission" -> "insert into mission (user_email, mission_code, period, status, create_time, update_time) "
+                    + "values ('" + email + "', 'no-spend', 'WEEK', 'ACTIVE', now(), now())";
+            case "device_token" -> "insert into device_token (user_email, token, platform, create_time, update_time) "
+                    + "values ('" + email + "', 'token-" + seq + "', 'IOS', now(), now())";
+            default -> "insert into budget (user_email, budget_year, budget_month, create_time, update_time) "
+                    + "values ('" + email + "', 2026, 1, now(), now())";
+        };
+    }
+
+    private List<String> rows(Statement statement, String sql) throws Exception {
+        List<String> rows = new ArrayList<>();
+
+        try (ResultSet resultSet = statement.executeQuery(sql)) {
+            while (resultSet.next()) {
+                rows.add(resultSet.getString(1) + "=" + resultSet.getString(2));
+            }
+        }
+
+        return rows;
+    }
+
     private List<String> tableNames() throws Exception {
         List<String> names = new ArrayList<>();
 

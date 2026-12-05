@@ -9,7 +9,7 @@ import com.moneyminder.domain.accountbook.application.port.in.dto.response.Accou
 import com.moneyminder.domain.accountbook.application.port.in.dto.response.AccountBookDefaultRes;
 import com.moneyminder.domain.accountbook.application.port.in.dto.response.AccountBookMonthSummaryRes;
 import com.moneyminder.domain.accountbook.application.port.in.dto.response.AccountBookYearSummaryRes;
-import com.moneyminder.global.annotation.CurrentUserEmail;
+import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -36,20 +36,20 @@ public class AccountBookController {
     private final AccountBookQuery accountBookQuery;
 
     @PostMapping
-    public DataResponse<AccountBookDefaultRes> create(@CurrentUserEmail String email,
+    public DataResponse<AccountBookDefaultRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody AccountBookCreateReq request) {
-        return DataResponse.of(accountBookUseCase.create(request.toService(email)));
+        return DataResponse.of(accountBookUseCase.create(request.toService(userId)));
     }
 
     @PutMapping("/{accountId}")
-    public DataResponse<AccountBookDefaultRes> update(@CurrentUserEmail String email, @PathVariable Long accountId,
+    public DataResponse<AccountBookDefaultRes> update(@CurrentUserId Long userId, @PathVariable Long accountId,
             @Valid @RequestBody AccountBookUpdateReq request) {
-        return DataResponse.of(accountBookUseCase.update(request.toService(accountId, email)));
+        return DataResponse.of(accountBookUseCase.update(request.toService(accountId, userId)));
     }
 
     @DeleteMapping("/{accountId}")
-    public DataResponse<Void> delete(@CurrentUserEmail String email, @PathVariable Long accountId) {
-        accountBookUseCase.delete(accountId, email);
+    public DataResponse<Void> delete(@CurrentUserId Long userId, @PathVariable Long accountId) {
+        accountBookUseCase.delete(accountId, userId);
 
         return DataResponse.empty();
     }
@@ -60,11 +60,11 @@ public class AccountBookController {
     }
 
     /**
-     * 내 거래 목록. 이메일은 경로가 아니라 토큰에서 온다.
+     * 내 거래 목록. 주인은 경로가 아니라 토큰에서 온다.
      */
     @GetMapping
     public DataResponse<List<AccountBookDefaultRes>> getMine(
-            @CurrentUserEmail String email,
+            @CurrentUserId Long userId,
             @RequestParam(required = false) Long cursorId,
             @RequestParam(required = false) String categoryCode,
             @RequestParam(required = false) LocalDate startDate,
@@ -74,24 +74,24 @@ public class AccountBookController {
         AccountBookServiceSearchReq searchReq = AccountBookServiceSearchReq.from(categoryCode, startDate, endDate, memo,
                 cursorId);
 
-        return DataResponse.of(accountBookQuery.getByUserEmailAndSearch(email, searchReq));
+        return DataResponse.of(accountBookQuery.getByUserIdAndSearch(userId, searchReq));
     }
 
     @GetMapping("/summaries/yearly")
-    public DataResponse<AccountBookYearSummaryRes> getYearlySummary(@CurrentUserEmail String email,
+    public DataResponse<AccountBookYearSummaryRes> getYearlySummary(@CurrentUserId Long userId,
             @RequestParam Integer year) {
-        return DataResponse.of(accountBookQuery.getYearSummary(email, year));
+        return DataResponse.of(accountBookQuery.getYearSummary(userId, year));
     }
 
     @GetMapping("/summaries/monthly")
-    public DataResponse<AccountBookMonthSummaryRes> getMonthlySummary(@CurrentUserEmail String email,
+    public DataResponse<AccountBookMonthSummaryRes> getMonthlySummary(@CurrentUserId Long userId,
             @RequestParam Integer year, @RequestParam Integer month) {
-        return DataResponse.of(accountBookQuery.getMonthSummary(email, year, month));
+        return DataResponse.of(accountBookQuery.getMonthSummary(userId, year, month));
     }
 
     @GetMapping("/summaries/categories")
-    public DataResponse<List<AccountBookCategorySummaryRes>> getCategorySummary(@CurrentUserEmail String email,
+    public DataResponse<List<AccountBookCategorySummaryRes>> getCategorySummary(@CurrentUserId Long userId,
             @RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
-        return DataResponse.of(accountBookQuery.getTotalAmountByCategory(email, startDate, endDate));
+        return DataResponse.of(accountBookQuery.getTotalAmountByCategory(userId, startDate, endDate));
     }
 }

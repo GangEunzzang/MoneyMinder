@@ -6,7 +6,7 @@ import com.moneyminder.domain.budget.application.port.in.BudgetQuery;
 import com.moneyminder.domain.budget.application.port.in.BudgetUseCase;
 import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceSearchReq;
 import com.moneyminder.domain.budget.application.port.in.dto.response.BudgetServiceRes;
-import com.moneyminder.global.annotation.CurrentUserEmail;
+import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -32,20 +32,20 @@ public class BudgetController {
     private final BudgetQuery budgetQuery;
 
     @PostMapping
-    public DataResponse<BudgetServiceRes> create(@CurrentUserEmail String email,
+    public DataResponse<BudgetServiceRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody BudgetCreateReq request) {
-        return DataResponse.of(budgetUseCase.create(request.toService(email)));
+        return DataResponse.of(budgetUseCase.create(request.toService(userId)));
     }
 
     @PutMapping("/{budgetId}")
-    public DataResponse<BudgetServiceRes> update(@CurrentUserEmail String email, @PathVariable Long budgetId,
+    public DataResponse<BudgetServiceRes> update(@CurrentUserId Long userId, @PathVariable Long budgetId,
             @Valid @RequestBody BudgetUpdateReq request) {
-        return DataResponse.of(budgetUseCase.update(request.toService(budgetId, email)));
+        return DataResponse.of(budgetUseCase.update(request.toService(budgetId, userId)));
     }
 
     @DeleteMapping("/{budgetId}")
-    public DataResponse<Void> delete(@CurrentUserEmail String email, @PathVariable Long budgetId) {
-        budgetUseCase.delete(budgetId, email);
+    public DataResponse<Void> delete(@CurrentUserId Long userId, @PathVariable Long budgetId) {
+        budgetUseCase.delete(budgetId, userId);
 
         return DataResponse.empty();
     }
@@ -57,13 +57,13 @@ public class BudgetController {
 
     @GetMapping
     public DataResponse<List<BudgetServiceRes>> getMine(
-            @CurrentUserEmail String email,
+            @CurrentUserId Long userId,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) Integer month,
             @RequestParam(required = false) String categoryCode
     ) {
         BudgetServiceSearchReq searchReq = BudgetServiceSearchReq.from(categoryCode, year, month);
 
-        return DataResponse.of(budgetQuery.getByEmailAndSearch(email, searchReq));
+        return DataResponse.of(budgetQuery.getByUserIdAndSearch(userId, searchReq));
     }
 }

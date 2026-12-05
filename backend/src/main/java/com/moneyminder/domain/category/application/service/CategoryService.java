@@ -36,7 +36,7 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
     public CategoryServiceRes update(CategoryServiceUpdateReq request) {
         Category category = categoryRepository.getById(request.categoryId());
 
-        category.validateOwner(request.userEmail());
+        category.validateOwner(request.userId());
         category.update(request.categoryName(), request.categoryType(), request.description());
 
         categoryRepository.save(category);
@@ -46,20 +46,20 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
 
     @Override
     @Transactional
-    public void delete(Long categoryId, String userEmail) {
+    public void delete(Long categoryId, Long userId) {
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new BaseException(ResultCode.CATEGORY_NOT_FOUND));
 
-        category.validateOwner(userEmail);
+        category.validateOwner(userId);
 
         categoryRepository.delete(category);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CategoryServiceRes> getByUserEmailAndDefaultCategories(String email) {
+    public List<CategoryServiceRes> getByUserIdAndDefaultCategories(Long userId) {
         List<CategoryServiceRes> defaultCategories = getDefaultCategories();
-        List<CategoryServiceRes> userCategories = getCategoriesByEmail(email);
+        List<CategoryServiceRes> userCategories = getCategoriesByUserId(userId);
 
         return Stream.concat(defaultCategories.stream(), userCategories.stream()).toList();
     }
@@ -90,8 +90,8 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CategoryServiceRes> getCategoriesByEmail(String email) {
-        return categoryRepository.findByUserEmail(email).stream()
+    public List<CategoryServiceRes> getCategoriesByUserId(Long userId) {
+        return categoryRepository.findByUserId(userId).stream()
                 .map(CategoryServiceRes::fromDomain)
                 .toList();
     }

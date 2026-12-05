@@ -17,7 +17,7 @@ import org.springframework.util.Assert;
 public class Mission {
 
     private final Long id;
-    private final String userEmail;
+    private final Long userId;
     private final String missionCode;
     private final LocalDate startedOn;
     private int target;
@@ -25,15 +25,15 @@ public class Mission {
     private MissionStatus status;
 
     @Builder
-    private Mission(Long id, String userEmail, String missionCode, int target, MissionPeriod period,
+    private Mission(Long id, Long userId, String missionCode, int target, MissionPeriod period,
             LocalDate startedOn, MissionStatus status) {
-        Assert.hasText(userEmail, "userEmail must not be empty");
+        Assert.notNull(userId, "userId must not be null");
         Assert.hasText(missionCode, "missionCode must not be empty");
         Assert.notNull(period, "period must not be null");
         Assert.notNull(startedOn, "startedOn must not be null");
 
         this.id = id;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.missionCode = missionCode;
         this.target = validateTarget(target);
         this.period = period;
@@ -41,10 +41,10 @@ public class Mission {
         this.status = status == null ? MissionStatus.ACTIVE : status;
     }
 
-    public static Mission start(String userEmail, String missionCode, int target, MissionPeriod period,
+    public static Mission start(Long userId, String missionCode, int target, MissionPeriod period,
             LocalDate startedOn) {
         return Mission.builder()
-                .userEmail(userEmail)
+                .userId(userId)
                 .missionCode(missionCode)
                 .target(target)
                 .period(period)
@@ -72,12 +72,12 @@ public class Mission {
         return MissionStatus.ACTIVE.equals(status);
     }
 
-    public boolean isOwnedBy(String email) {
-        return userEmail.equals(email);
+    public boolean isOwnedBy(Long userId) {
+        return this.userId.equals(userId);
     }
 
-    public void validateOwner(String email) {
-        if (!isOwnedBy(email)) {
+    public void validateOwner(Long userId) {
+        if (!isOwnedBy(userId)) {
             throw new BaseException(ResultCode.MISSION_FORBIDDEN);
         }
     }

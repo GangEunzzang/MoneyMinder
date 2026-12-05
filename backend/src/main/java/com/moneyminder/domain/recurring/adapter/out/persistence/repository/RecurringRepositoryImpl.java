@@ -42,8 +42,8 @@ public class RecurringRepositoryImpl implements RecurringRepository {
     }
 
     @Override
-    public List<Recurring> findByUserEmail(String email) {
-        return jpaRepository.findByUserEmailOrderByCycleDayAscIdAsc(email).stream()
+    public List<Recurring> findByUserId(Long userId) {
+        return jpaRepository.findByUserIdOrderByCycleDayAscIdAsc(userId).stream()
                 .map(RecurringEntity::toDomain)
                 .toList();
     }

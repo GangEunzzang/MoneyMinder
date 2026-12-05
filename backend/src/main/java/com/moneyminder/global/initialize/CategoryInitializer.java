@@ -34,7 +34,7 @@ public class CategoryInitializer {
                 .categoryCode(defaultCategory.getCategoryCode())
                 .description(defaultCategory.getCategoryName())
                 .isCustom(false)
-                .userEmail(Category.DEFAULT_USER_EMAIL)
+                .userId(Category.DEFAULT_USER_ID)
                 .build();
     }
 }

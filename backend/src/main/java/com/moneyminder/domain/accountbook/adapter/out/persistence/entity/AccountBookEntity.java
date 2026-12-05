@@ -31,7 +31,7 @@ import org.hibernate.annotations.SQLRestriction;
 @DynamicInsert
 @Entity
 @Table(name = "account_book", indexes = {
-        @Index(name = "idx_accountbook_user_email", columnList = "user_email")
+        @Index(name = "idx_accountbook_user_id", columnList = "user_id")
 })
 public class AccountBookEntity extends BaseTimeEntity {
 
@@ -49,8 +49,9 @@ public class AccountBookEntity extends BaseTimeEntity {
     @Comment("거래 유형 (수입 또는 지출). 기록할 때의 카테고리 유형을 그대로 담는다")
     private TransactionType transactionType;
 
-    @Comment("유저 이메일")
-    private String userEmail;
+    @Column(nullable = false)
+    @Comment("유저 식별자")
+    private Long userId;
 
     @Comment("거래 금액")
     private BigInteger amount = BigInteger.ZERO;
@@ -76,13 +77,13 @@ public class AccountBookEntity extends BaseTimeEntity {
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
-    private AccountBookEntity(Long id, String categoryCode, TransactionType transactionType, String userEmail,
+    private AccountBookEntity(Long id, String categoryCode, TransactionType transactionType, Long userId,
             BigInteger amount, LocalDate transactionDate, String memo, Long paymentMethodId, String merchant,
             boolean autoRecorded, boolean isDeleted) {
         this.id = id;
         this.categoryCode = categoryCode;
         this.transactionType = transactionType;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.amount = amount;
         this.transactionDate = transactionDate;
         this.memo = memo;
@@ -97,7 +98,7 @@ public class AccountBookEntity extends BaseTimeEntity {
                 .id(accountBook.getAccountId())
                 .categoryCode(accountBook.getCategoryCode())
                 .transactionType(accountBook.getTransactionType())
-                .userEmail(accountBook.getUserEmail())
+                .userId(accountBook.getUserId())
                 .amount(accountBook.getAmount())
                 .transactionDate(accountBook.getTransactionDate())
                 .memo(accountBook.getMemo())
@@ -112,7 +113,7 @@ public class AccountBookEntity extends BaseTimeEntity {
                 .accountId(id)
                 .categoryCode(categoryCode)
                 .transactionType(transactionType)
-                .userEmail(userEmail)
+                .userId(userId)
                 .amount(amount)
                 .transactionDate(transactionDate)
                 .memo(memo)

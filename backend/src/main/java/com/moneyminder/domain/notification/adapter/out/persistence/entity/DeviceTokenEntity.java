@@ -22,7 +22,7 @@ import org.hibernate.annotations.Comment;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "device_token", indexes = {
-        @Index(name = "idx_device_token_user_email", columnList = "user_email")
+        @Index(name = "idx_device_token_user_id", columnList = "user_id")
 })
 public class DeviceTokenEntity extends BaseTimeEntity {
 
@@ -32,8 +32,8 @@ public class DeviceTokenEntity extends BaseTimeEntity {
     private Long id;
 
     @Column(nullable = false)
-    @Comment("유저 이메일")
-    private String userEmail;
+    @Comment("유저 식별자")
+    private Long userId;
 
     @Column(nullable = false, unique = true, length = 255)
     @Comment("푸시 토큰. 같은 기기는 한 행이어야 두 번 보내지 않는다")
@@ -45,9 +45,9 @@ public class DeviceTokenEntity extends BaseTimeEntity {
     private DevicePlatform platform;
 
     @Builder
-    private DeviceTokenEntity(Long id, String userEmail, String token, DevicePlatform platform) {
+    private DeviceTokenEntity(Long id, Long userId, String token, DevicePlatform platform) {
         this.id = id;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.token = token;
         this.platform = platform;
     }
@@ -55,7 +55,7 @@ public class DeviceTokenEntity extends BaseTimeEntity {
     public static DeviceTokenEntity from(DeviceToken deviceToken) {
         return DeviceTokenEntity.builder()
                 .id(deviceToken.getId())
-                .userEmail(deviceToken.getUserEmail())
+                .userId(deviceToken.getUserId())
                 .token(deviceToken.getToken())
                 .platform(deviceToken.getPlatform())
                 .build();
@@ -64,7 +64,7 @@ public class DeviceTokenEntity extends BaseTimeEntity {
     public DeviceToken toDomain() {
         return DeviceToken.builder()
                 .id(id)
-                .userEmail(userEmail)
+                .userId(userId)
                 .token(token)
                 .platform(platform)
                 .build();

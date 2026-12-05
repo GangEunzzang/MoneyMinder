@@ -80,8 +80,8 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     }
 
     @Override
-    public List<Category> findByUserEmail(String email) {
-        return jpaRepository.findByUserEmail(email).stream()
+    public List<Category> findByUserId(Long userId) {
+        return jpaRepository.findByUserId(userId).stream()
                 .map(CategoryEntity::toDomain)
                 .toList();
     }

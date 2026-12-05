@@ -23,7 +23,7 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
     @Override
     @Transactional
     public PaymentMethodServiceRes create(PaymentMethodServiceCreateReq request) {
-        PaymentMethod paymentMethod = paymentMethodRepository.save(request.toDomain(nextSortOrder(request.userEmail())));
+        PaymentMethod paymentMethod = paymentMethodRepository.save(request.toDomain(nextSortOrder(request.userId())));
 
         return PaymentMethodServiceRes.fromDomain(paymentMethod);
     }
@@ -33,7 +33,7 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
     public PaymentMethodServiceRes update(PaymentMethodServiceUpdateReq request) {
         PaymentMethod paymentMethod = paymentMethodRepository.getById(request.paymentMethodId());
 
-        paymentMethod.validateOwner(request.userEmail());
+        paymentMethod.validateOwner(request.userId());
         paymentMethod.update(request.name(), request.kind(), request.color(), request.billingDay());
 
         paymentMethodRepository.save(paymentMethod);
@@ -43,28 +43,28 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
 
     @Override
     @Transactional
-    public void delete(Long paymentMethodId, String email) {
+    public void delete(Long paymentMethodId, Long userId) {
         PaymentMethod paymentMethod = paymentMethodRepository.getById(paymentMethodId);
 
-        paymentMethod.validateOwner(email);
+        paymentMethod.validateOwner(userId);
 
         paymentMethodRepository.delete(paymentMethod);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<PaymentMethodServiceRes> getByUserEmail(String email) {
-        return paymentMethodRepository.findByUserEmail(email).stream()
+    public List<PaymentMethodServiceRes> getByUserId(Long userId) {
+        return paymentMethodRepository.findByUserId(userId).stream()
                 .map(PaymentMethodServiceRes::fromDomain)
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PaymentMethodServiceRes getById(Long paymentMethodId, String email) {
+    public PaymentMethodServiceRes getById(Long paymentMethodId, Long userId) {
         PaymentMethod paymentMethod = paymentMethodRepository.getById(paymentMethodId);
 
-        paymentMethod.validateOwner(email);
+        paymentMethod.validateOwner(userId);
 
         return PaymentMethodServiceRes.fromDomain(paymentMethod);
     }
@@ -72,8 +72,8 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
     /**
      * 새 수단은 목록 맨 뒤에 붙는다. 순서를 클라이언트가 정해 보내면 동시 등록 때 값이 겹친다.
      */
-    private int nextSortOrder(String email) {
-        return paymentMethodRepository.findByUserEmail(email).stream()
+    private int nextSortOrder(Long userId) {
+        return paymentMethodRepository.findByUserId(userId).stream()
                 .mapToInt(PaymentMethod::getSortOrder)
                 .max()
                 .orElse(-1) + 1;

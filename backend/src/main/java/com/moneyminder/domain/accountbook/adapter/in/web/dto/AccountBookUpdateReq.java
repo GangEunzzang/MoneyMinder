@@ -27,7 +27,7 @@ public record AccountBookUpdateReq(
 
 ) {
 
-    public AccountBookServiceUpdateReq toService(Long accountId, String email) {
+    public AccountBookServiceUpdateReq toService(Long accountId, Long userId) {
         return AccountBookServiceUpdateReq.builder()
                 .accountId(accountId)
                 .amount(amount)
@@ -36,7 +36,7 @@ public record AccountBookUpdateReq(
                 .memo(memo)
                 .paymentMethodId(paymentMethodId)
                 .merchant(merchant)
-                .userEmail(email)
+                .userId(userId)
                 .build();
     }
 

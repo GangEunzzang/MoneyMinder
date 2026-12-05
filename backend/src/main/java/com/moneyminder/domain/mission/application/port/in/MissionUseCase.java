@@ -10,5 +10,5 @@ public interface MissionUseCase {
 
     MissionServiceRes update(MissionServiceUpdateReq request);
 
-    void stop(Long missionId, String email);
+    void stop(Long missionId, Long userId);
 }

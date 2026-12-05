@@ -19,7 +19,7 @@ import org.hibernate.annotations.SQLRestriction;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "category", indexes = {
-        @Index(name = "idx_category_user_email", columnList = "user_email")
+        @Index(name = "idx_category_user_id", columnList = "user_id")
 })
 public class CategoryEntity {
 
@@ -42,8 +42,9 @@ public class CategoryEntity {
     @Comment("사용자 정의 여부")
     private boolean isCustom;
 
-    @Comment("유저 이메일")
-    private String userEmail;
+    @Column(nullable = false)
+    @Comment("유저 식별자")
+    private Long userId;
 
     @Comment("카테고리 설명")
     private String description;
@@ -54,13 +55,13 @@ public class CategoryEntity {
 
     @Builder
     private CategoryEntity(Long id, String categoryName, String categoryCode, CategoryType categoryType,
-                           boolean isCustom, String userEmail, String description, boolean isDeleted) {
+                           boolean isCustom, Long userId, String description, boolean isDeleted) {
         this.id = id;
         this.categoryName = categoryName;
         this.categoryCode = categoryCode;
         this.categoryType = categoryType;
         this.isCustom = isCustom;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.description = description;
         this.isDeleted = isDeleted;
     }
@@ -72,7 +73,7 @@ public class CategoryEntity {
                 .categoryCode(category.getCategoryCode())
                 .categoryType(category.getCategoryType())
                 .isCustom(category.isCustom())
-                .userEmail(category.getUserEmail())
+                .userId(category.getUserId())
                 .description(category.getDescription())
                 .build();
     }
@@ -84,7 +85,7 @@ public class CategoryEntity {
                 .categoryCode(categoryCode)
                 .categoryType(categoryType)
                 .isCustom(isCustom)
-                .userEmail(userEmail)
+                .userId(userId)
                 .description(description)
                 .build();
     }

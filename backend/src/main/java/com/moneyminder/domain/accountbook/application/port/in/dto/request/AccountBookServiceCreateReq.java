@@ -17,7 +17,7 @@ public record AccountBookServiceCreateReq(
 
         LocalDate transactionDate,
 
-        String userEmail,
+        Long userId,
 
         Long paymentMethodId,
 
@@ -28,7 +28,7 @@ public record AccountBookServiceCreateReq(
         return AccountBook.builder()
                 .categoryCode(categoryCode)
                 .transactionType(transactionType)
-                .userEmail(userEmail)
+                .userId(userId)
                 .amount(amount)
                 .transactionDate(transactionDate)
                 .memo(memo)

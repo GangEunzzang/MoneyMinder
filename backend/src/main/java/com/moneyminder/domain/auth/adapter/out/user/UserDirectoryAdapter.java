@@ -23,6 +23,11 @@ public class UserDirectoryAdapter implements UserDirectory {
     }
 
     @Override
+    public Optional<AuthUser> findById(Long id) {
+        return userQuery.findById(id).map(this::toAuthUser);
+    }
+
+    @Override
     public Optional<AuthUser> findByEmail(String email) {
         return userQuery.findByEmail(email).map(this::toAuthUser);
     }

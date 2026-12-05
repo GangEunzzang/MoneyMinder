@@ -5,7 +5,7 @@ import com.moneyminder.domain.paymentmethod.adapter.in.web.dto.PaymentMethodUpda
 import com.moneyminder.domain.paymentmethod.application.port.in.PaymentMethodQuery;
 import com.moneyminder.domain.paymentmethod.application.port.in.PaymentMethodUseCase;
 import com.moneyminder.domain.paymentmethod.application.port.in.dto.response.PaymentMethodServiceRes;
-import com.moneyminder.global.annotation.CurrentUserEmail;
+import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -30,32 +30,32 @@ public class PaymentMethodController {
     private final PaymentMethodQuery paymentMethodQuery;
 
     @PostMapping
-    public DataResponse<PaymentMethodServiceRes> create(@CurrentUserEmail String email,
+    public DataResponse<PaymentMethodServiceRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody PaymentMethodCreateReq request) {
-        return DataResponse.of(paymentMethodUseCase.create(request.toService(email)));
+        return DataResponse.of(paymentMethodUseCase.create(request.toService(userId)));
     }
 
     @PutMapping("/{paymentMethodId}")
-    public DataResponse<PaymentMethodServiceRes> update(@CurrentUserEmail String email,
+    public DataResponse<PaymentMethodServiceRes> update(@CurrentUserId Long userId,
             @PathVariable Long paymentMethodId, @Valid @RequestBody PaymentMethodUpdateReq request) {
-        return DataResponse.of(paymentMethodUseCase.update(request.toService(paymentMethodId, email)));
+        return DataResponse.of(paymentMethodUseCase.update(request.toService(paymentMethodId, userId)));
     }
 
     @DeleteMapping("/{paymentMethodId}")
-    public DataResponse<Void> delete(@CurrentUserEmail String email, @PathVariable Long paymentMethodId) {
-        paymentMethodUseCase.delete(paymentMethodId, email);
+    public DataResponse<Void> delete(@CurrentUserId Long userId, @PathVariable Long paymentMethodId) {
+        paymentMethodUseCase.delete(paymentMethodId, userId);
 
         return DataResponse.empty();
     }
 
     @GetMapping("/{paymentMethodId}")
-    public DataResponse<PaymentMethodServiceRes> getById(@CurrentUserEmail String email,
+    public DataResponse<PaymentMethodServiceRes> getById(@CurrentUserId Long userId,
             @PathVariable Long paymentMethodId) {
-        return DataResponse.of(paymentMethodQuery.getById(paymentMethodId, email));
+        return DataResponse.of(paymentMethodQuery.getById(paymentMethodId, userId));
     }
 
     @GetMapping
-    public DataResponse<List<PaymentMethodServiceRes>> getMine(@CurrentUserEmail String email) {
-        return DataResponse.of(paymentMethodQuery.getByUserEmail(email));
+    public DataResponse<List<PaymentMethodServiceRes>> getMine(@CurrentUserId Long userId) {
+        return DataResponse.of(paymentMethodQuery.getByUserId(userId));
     }
 }

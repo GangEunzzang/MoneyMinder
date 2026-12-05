@@ -8,7 +8,7 @@ import lombok.Builder;
 public record BudgetServiceCreateReq(
         Integer year,
         Integer month,
-        String userEmail,
+        Long userId,
         BigInteger amount,
         String categoryCode
 ) {
@@ -17,7 +17,7 @@ public record BudgetServiceCreateReq(
         return Budget.builder()
                 .year(year)
                 .month(month)
-                .userEmail(userEmail)
+                .userId(userId)
                 .amount(amount)
                 .categoryCode(categoryCode)
                 .build();

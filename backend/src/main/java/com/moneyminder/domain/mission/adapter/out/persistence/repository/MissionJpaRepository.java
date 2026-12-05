@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface MissionJpaRepository extends JpaRepository<MissionEntity, Long> {
 
-    List<MissionEntity> findByUserEmailOrderByIdAsc(String userEmail);
+    List<MissionEntity> findByUserIdOrderByIdAsc(Long userId);
 
-    Optional<MissionEntity> findByUserEmailAndMissionCode(String userEmail, String missionCode);
+    Optional<MissionEntity> findByUserIdAndMissionCode(Long userId, String missionCode);
 }

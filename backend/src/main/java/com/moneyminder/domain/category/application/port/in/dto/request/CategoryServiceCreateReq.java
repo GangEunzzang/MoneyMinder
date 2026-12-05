@@ -9,7 +9,7 @@ public record CategoryServiceCreateReq(
 
         String categoryName,
 
-        String userEmail,
+        Long userId,
 
         CategoryType categoryType,
 
@@ -18,6 +18,6 @@ public record CategoryServiceCreateReq(
 ) {
 
     public Category toDomain() {
-        return Category.create(categoryName, categoryType, description, userEmail);
+        return Category.create(categoryName, categoryType, description, userId);
     }
 }

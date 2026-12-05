@@ -4,7 +4,7 @@ import com.moneyminder.domain.notification.domain.type.DevicePlatform;
 
 public interface DeviceTokenUseCase {
 
-    void register(String email, String token, DevicePlatform platform);
+    void register(Long userId, String token, DevicePlatform platform);
 
-    void unregister(String email, String token);
+    void unregister(Long userId, String token);
 }

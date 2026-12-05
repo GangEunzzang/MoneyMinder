@@ -11,7 +11,7 @@ public interface AccountBookUseCase {
 
     AccountBookDefaultRes update(AccountBookServiceUpdateReq updateRequest);
 
-    void delete(Long accountId, String email);
+    void delete(Long accountId, Long userId);
 
     void autoRecord(AccountBookServiceAutoRecordReq request);
 }

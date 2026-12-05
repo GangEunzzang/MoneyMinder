@@ -17,6 +17,6 @@ public interface BudgetRepository {
 
     Optional<Budget> findById(Long id);
 
-    List<Budget> findByEmailAndSearch(String email, BudgetSearchCond cond);
+    List<Budget> findByUserIdAndSearch(Long userId, BudgetSearchCond cond);
 
 }

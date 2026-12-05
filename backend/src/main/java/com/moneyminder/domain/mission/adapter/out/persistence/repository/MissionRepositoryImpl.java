@@ -42,14 +42,14 @@ public class MissionRepositoryImpl implements MissionRepository {
     }
 
     @Override
-    public List<Mission> findByUserEmail(String email) {
-        return jpaRepository.findByUserEmailOrderByIdAsc(email).stream()
+    public List<Mission> findByUserId(Long userId) {
+        return jpaRepository.findByUserIdOrderByIdAsc(userId).stream()
                 .map(MissionEntity::toDomain)
                 .toList();
     }
 
     @Override
-    public Optional<Mission> findByUserEmailAndMissionCode(String email, String missionCode) {
-        return jpaRepository.findByUserEmailAndMissionCode(email, missionCode).map(MissionEntity::toDomain);
+    public Optional<Mission> findByUserIdAndMissionCode(Long userId, String missionCode) {
+        return jpaRepository.findByUserIdAndMissionCode(userId, missionCode).map(MissionEntity::toDomain);
     }
 }

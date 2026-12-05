@@ -6,7 +6,7 @@ import lombok.Builder;
 
 @Builder
 public record PaymentMethodServiceCreateReq(
-        String userEmail,
+        Long userId,
         String name,
         PaymentKind kind,
         String color,
@@ -14,6 +14,6 @@ public record PaymentMethodServiceCreateReq(
 ) {
 
     public PaymentMethod toDomain(int sortOrder) {
-        return PaymentMethod.create(userEmail, name, kind, color, billingDay, sortOrder);
+        return PaymentMethod.create(userId, name, kind, color, billingDay, sortOrder);
     }
 }

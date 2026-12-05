@@ -5,7 +5,7 @@ import java.util.List;
 
 public interface PaymentMethodQuery {
 
-    List<PaymentMethodServiceRes> getByUserEmail(String email);
+    List<PaymentMethodServiceRes> getByUserId(Long userId);
 
-    PaymentMethodServiceRes getById(Long paymentMethodId, String email);
+    PaymentMethodServiceRes getById(Long paymentMethodId, Long userId);
 }

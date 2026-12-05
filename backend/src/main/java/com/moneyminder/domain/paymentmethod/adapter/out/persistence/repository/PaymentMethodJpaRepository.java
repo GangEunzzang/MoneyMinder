@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PaymentMethodJpaRepository extends JpaRepository<PaymentMethodEntity, Long> {
 
-    List<PaymentMethodEntity> findByUserEmailOrderBySortOrderAscIdAsc(String userEmail);
+    List<PaymentMethodEntity> findByUserIdOrderBySortOrderAscIdAsc(Long userId);
 
-    boolean existsByIdAndUserEmail(Long id, String userEmail);
+    boolean existsByIdAndUserId(Long id, Long userId);
 }

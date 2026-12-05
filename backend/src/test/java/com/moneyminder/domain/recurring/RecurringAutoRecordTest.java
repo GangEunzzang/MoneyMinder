@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @SpringBootTest
 class RecurringAutoRecordTest {
 
-    private static final String EMAIL = "auto-record@moneyminder.com";
+    private static final Long USER_ID = 9002L;
 
     @Autowired
     private RecurringUseCase recurringUseCase;
@@ -38,20 +38,20 @@ class RecurringAutoRecordTest {
     @BeforeEach
     void setUp() {
         recurringRepository.deleteAllInBatch();
-        jdbcTemplate.update("DELETE FROM account_book WHERE user_email = ?", EMAIL);
+        jdbcTemplate.update("DELETE FROM account_book WHERE user_id = ?", USER_ID);
 
         recurringRepository.save(
-                Recurring.create(EMAIL, "넷플릭스", BigInteger.valueOf(17_000), 1, "카테고리코드", null, true, 3));
+                Recurring.create(USER_ID, "넷플릭스", BigInteger.valueOf(17_000), 1, "카테고리코드", null, true, 3));
     }
 
     @DisplayName("결제일이 지난 고정지출은 거래로 기록되고, 다시 돌려도 한 번만 기록된다.")
     @Test
     void whenRunTwice_thenRecordedOnce() {
-        recurringUseCase.runAutoRecord(EMAIL);
-        recurringUseCase.runAutoRecord(EMAIL);
+        recurringUseCase.runAutoRecord(USER_ID);
+        recurringUseCase.runAutoRecord(USER_ID);
 
         assertThat(recordedCount()).isEqualTo(1);
-        assertThat(recurringRepository.findByUserEmail(EMAIL).get(0).getLastRecordedMonth()).isNotNull();
+        assertThat(recurringRepository.findByUserId(USER_ID).get(0).getLastRecordedMonth()).isNotNull();
     }
 
     @DisplayName("거래 저장이 실패하면 기록한 달도 찍히지 않는다.")
@@ -60,14 +60,14 @@ class RecurringAutoRecordTest {
         doThrow(new IllegalStateException("저장 실패"))
                 .when(expenseRecorder).record(any(), any(), any(), any(), any(), any());
 
-        assertThatThrownBy(() -> recurringUseCase.runAutoRecord(EMAIL)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> recurringUseCase.runAutoRecord(USER_ID)).isInstanceOf(IllegalStateException.class);
 
         assertThat(recordedCount()).isZero();
-        assertThat(recurringRepository.findByUserEmail(EMAIL).get(0).getLastRecordedMonth()).isNull();
+        assertThat(recurringRepository.findByUserId(USER_ID).get(0).getLastRecordedMonth()).isNull();
     }
 
     private int recordedCount() {
         return jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM account_book WHERE user_email = ? AND auto_recorded = true", Integer.class, EMAIL);
+                "SELECT COUNT(*) FROM account_book WHERE user_id = ? AND auto_recorded = true", Integer.class, USER_ID);
     }
 }

@@ -32,9 +32,9 @@ public class MissionService implements MissionUseCase, MissionQuery {
     @Transactional
     public MissionServiceRes start(MissionServiceStartReq request) {
         Mission mission = missionRepository
-                .findByUserEmailAndMissionCode(request.userEmail(), request.missionCode())
+                .findByUserIdAndMissionCode(request.userId(), request.missionCode())
                 .map(existing -> resume(existing, request))
-                .orElseGet(() -> Mission.start(request.userEmail(), request.missionCode(), request.target(),
+                .orElseGet(() -> Mission.start(request.userId(), request.missionCode(), request.target(),
                         request.period(), today()));
 
         return MissionServiceRes.fromDomain(missionRepository.save(mission), today());
@@ -45,7 +45,7 @@ public class MissionService implements MissionUseCase, MissionQuery {
     public MissionServiceRes update(MissionServiceUpdateReq request) {
         Mission mission = missionRepository.getById(request.missionId());
 
-        mission.validateOwner(request.userEmail());
+        mission.validateOwner(request.userId());
         mission.changeGoal(request.target(), request.period());
 
         missionRepository.save(mission);
@@ -55,10 +55,10 @@ public class MissionService implements MissionUseCase, MissionQuery {
 
     @Override
     @Transactional
-    public void stop(Long missionId, String email) {
+    public void stop(Long missionId, Long userId) {
         Mission mission = missionRepository.getById(missionId);
 
-        mission.validateOwner(email);
+        mission.validateOwner(userId);
         mission.stop();
 
         missionRepository.save(mission);
@@ -66,20 +66,20 @@ public class MissionService implements MissionUseCase, MissionQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public List<MissionServiceRes> getByUserEmail(String email) {
+    public List<MissionServiceRes> getByUserId(Long userId) {
         LocalDate today = today();
 
-        return missionRepository.findByUserEmail(email).stream()
+        return missionRepository.findByUserId(userId).stream()
                 .map(mission -> MissionServiceRes.fromDomain(mission, today))
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public MissionServiceRes getById(Long missionId, String email) {
+    public MissionServiceRes getById(Long missionId, Long userId) {
         Mission mission = missionRepository.getById(missionId);
 
-        mission.validateOwner(email);
+        mission.validateOwner(userId);
 
         return MissionServiceRes.fromDomain(mission, today());
     }

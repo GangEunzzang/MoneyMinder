@@ -5,7 +5,7 @@ import com.moneyminder.domain.recurring.adapter.in.web.dto.RecurringUpdateReq;
 import com.moneyminder.domain.recurring.application.port.in.RecurringQuery;
 import com.moneyminder.domain.recurring.application.port.in.RecurringUseCase;
 import com.moneyminder.domain.recurring.application.port.in.dto.response.RecurringServiceRes;
-import com.moneyminder.global.annotation.CurrentUserEmail;
+import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -30,39 +30,39 @@ public class RecurringController {
     private final RecurringQuery recurringQuery;
 
     @PostMapping
-    public DataResponse<RecurringServiceRes> create(@CurrentUserEmail String email,
+    public DataResponse<RecurringServiceRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody RecurringCreateReq request) {
-        return DataResponse.of(recurringUseCase.create(request.toService(email)));
+        return DataResponse.of(recurringUseCase.create(request.toService(userId)));
     }
 
     @PutMapping("/{recurringId}")
-    public DataResponse<RecurringServiceRes> update(@CurrentUserEmail String email, @PathVariable Long recurringId,
+    public DataResponse<RecurringServiceRes> update(@CurrentUserId Long userId, @PathVariable Long recurringId,
             @Valid @RequestBody RecurringUpdateReq request) {
-        return DataResponse.of(recurringUseCase.update(request.toService(recurringId, email)));
+        return DataResponse.of(recurringUseCase.update(request.toService(recurringId, userId)));
     }
 
     @DeleteMapping("/{recurringId}")
-    public DataResponse<Void> delete(@CurrentUserEmail String email, @PathVariable Long recurringId) {
-        recurringUseCase.delete(recurringId, email);
+    public DataResponse<Void> delete(@CurrentUserId Long userId, @PathVariable Long recurringId) {
+        recurringUseCase.delete(recurringId, userId);
 
         return DataResponse.empty();
     }
 
     @GetMapping("/{recurringId}")
-    public DataResponse<RecurringServiceRes> getById(@CurrentUserEmail String email, @PathVariable Long recurringId) {
-        return DataResponse.of(recurringQuery.getById(recurringId, email));
+    public DataResponse<RecurringServiceRes> getById(@CurrentUserId Long userId, @PathVariable Long recurringId) {
+        return DataResponse.of(recurringQuery.getById(recurringId, userId));
     }
 
     @GetMapping
-    public DataResponse<List<RecurringServiceRes>> getMine(@CurrentUserEmail String email) {
-        return DataResponse.of(recurringQuery.getByUserEmail(email));
+    public DataResponse<List<RecurringServiceRes>> getMine(@CurrentUserId Long userId) {
+        return DataResponse.of(recurringQuery.getByUserId(userId));
     }
 
     /**
      * 결제일이 지난 고정지출을 거래로 만든다. 같은 달에 여러 번 불러도 한 번만 기록된다.
      */
     @PostMapping("/auto-record")
-    public DataResponse<List<RecurringServiceRes>> runAutoRecord(@CurrentUserEmail String email) {
-        return DataResponse.of(recurringUseCase.runAutoRecord(email));
+    public DataResponse<List<RecurringServiceRes>> runAutoRecord(@CurrentUserId Long userId) {
+        return DataResponse.of(recurringUseCase.runAutoRecord(userId));
     }
 }

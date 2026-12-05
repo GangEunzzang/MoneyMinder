@@ -20,16 +20,16 @@ public class AccountBookQueryRepositoryImpl implements AccountBookQueryRepositor
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public List<AccountBookEntity> findRowsByEmail(String email) {
+    public List<AccountBookEntity> findRowsByUserId(Long userId) {
         return queryFactory.selectFrom(accountBookEntity)
-                .where(accountBookEntity.userEmail.eq(email))
+                .where(accountBookEntity.userId.eq(userId))
                 .fetch();
     }
 
     @Override
-    public List<AccountBookEntity> findRowsByEmailAndSearch(String email, AccountBookSearchCond cond) {
+    public List<AccountBookEntity> findRowsByUserIdAndSearch(Long userId, AccountBookSearchCond cond) {
         return queryFactory.selectFrom(accountBookEntity)
-                .where(accountBookEntity.userEmail.eq(email),
+                .where(accountBookEntity.userId.eq(userId),
                         greaterThanEqualDate(cond.startDate()),
                         lessThanEqualDate(cond.endDate()),
                         eqCategoryCode(cond.categoryCode()),
@@ -41,34 +41,34 @@ public class AccountBookQueryRepositoryImpl implements AccountBookQueryRepositor
     }
 
     @Override
-    public List<AccountBookEntity> findRowsByDate(String email, LocalDate startDate, LocalDate endDate) {
+    public List<AccountBookEntity> findRowsByDate(Long userId, LocalDate startDate, LocalDate endDate) {
         return queryFactory.selectFrom(accountBookEntity)
-                .where(accountBookEntity.userEmail.eq(email),
+                .where(accountBookEntity.userId.eq(userId),
                         accountBookEntity.transactionDate.between(startDate, endDate))
                 .fetch();
     }
 
     @Override
-    public List<AmountByMonth> findMonthlyTotals(String email, int year) {
+    public List<AmountByMonth> findMonthlyTotals(Long userId, int year) {
         return queryFactory.select(Projections.constructor(AmountByMonth.class,
                         accountBookEntity.transactionDate.month(),
                         accountBookEntity.transactionType,
                         accountBookEntity.amount.sum()))
                 .from(accountBookEntity)
-                .where(accountBookEntity.userEmail.eq(email),
+                .where(accountBookEntity.userId.eq(userId),
                         accountBookEntity.transactionDate.year().eq(year))
                 .groupBy(accountBookEntity.transactionDate.month(), accountBookEntity.transactionType)
                 .fetch();
     }
 
     @Override
-    public List<AmountByDate> findDailyTotals(String email, LocalDate startDate, LocalDate endDate) {
+    public List<AmountByDate> findDailyTotals(Long userId, LocalDate startDate, LocalDate endDate) {
         return queryFactory.select(Projections.constructor(AmountByDate.class,
                         accountBookEntity.transactionDate,
                         accountBookEntity.transactionType,
                         accountBookEntity.amount.sum()))
                 .from(accountBookEntity)
-                .where(accountBookEntity.userEmail.eq(email),
+                .where(accountBookEntity.userId.eq(userId),
                         accountBookEntity.transactionDate.between(startDate, endDate))
                 .groupBy(accountBookEntity.transactionDate, accountBookEntity.transactionType)
                 .fetch();

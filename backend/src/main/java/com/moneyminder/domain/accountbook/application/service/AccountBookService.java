@@ -60,7 +60,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         AccountBook accountBook = accountBookRepository.getById(updateRequest.accountId());
         AccountBookCategory category = categoryOf(updateRequest.categoryCode());
 
-        accountBook.validateOwner(updateRequest.userEmail());
+        accountBook.validateOwner(updateRequest.userId());
         accountBook.update(updateRequest.categoryCode(), category.transactionType(), updateRequest.amount(),
                 updateRequest.transactionDate(), updateRequest.memo(), updateRequest.paymentMethodId(),
                 updateRequest.merchant());
@@ -78,10 +78,10 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
     @Override
     @Transactional
-    public void delete(Long accountId, String email) {
+    public void delete(Long accountId, Long userId) {
         AccountBook accountBook = accountBookRepository.getById(accountId);
 
-        accountBook.validateOwner(email);
+        accountBook.validateOwner(userId);
 
         accountBookRepository.delete(accountBook);
     }
@@ -96,23 +96,23 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
     @Override
     @Transactional(readOnly = true)
-    public List<AccountBookDefaultRes> getByUserEmail(String email) {
-        return mapToServiceResponses(accountBookRepository.findByEmail(email));
+    public List<AccountBookDefaultRes> getByUserId(Long userId) {
+        return mapToServiceResponses(accountBookRepository.findByUserId(userId));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<AccountBookDefaultRes> getByUserEmailAndSearch(String email, AccountBookServiceSearchReq searchReq) {
-        return mapToServiceResponses(accountBookRepository.findByEmailAndSearch(email, searchReq.toCond()));
+    public List<AccountBookDefaultRes> getByUserIdAndSearch(Long userId, AccountBookServiceSearchReq searchReq) {
+        return mapToServiceResponses(accountBookRepository.findByUserIdAndSearch(userId, searchReq.toCond()));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public AccountBookMonthSummaryRes getMonthSummary(String email, Integer year, Integer month) {
+    public AccountBookMonthSummaryRes getMonthSummary(Long userId, Integer year, Integer month) {
         LocalDate firstDayOfMonth = LocalDate.of(year, month, 1);
         LocalDate lastDayOfMonth = firstDayOfMonth.withDayOfMonth(firstDayOfMonth.lengthOfMonth());
 
-        List<AmountByDate> dailyTotals = accountBookRepository.findDailyTotals(email, firstDayOfMonth, lastDayOfMonth);
+        List<AmountByDate> dailyTotals = accountBookRepository.findDailyTotals(userId, firstDayOfMonth, lastDayOfMonth);
 
         Map<Integer, AccountBookMonthSummaryRes.WeekSummary> weeklySummary = new HashMap<>();
         BigInteger monthTotalIncome = BigInteger.ZERO;
@@ -144,8 +144,8 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
     @Override
     @Transactional(readOnly = true)
-    public AccountBookYearSummaryRes getYearSummary(String email, Integer year) {
-        List<AmountByMonth> monthlyTotals = accountBookRepository.findMonthlyTotals(email, year);
+    public AccountBookYearSummaryRes getYearSummary(Long userId, Integer year) {
+        List<AmountByMonth> monthlyTotals = accountBookRepository.findMonthlyTotals(userId, year);
 
         Map<Integer, AccountBookYearSummaryRes.MonthSummary> monthlySummary = new HashMap<>();
         BigInteger yearTotalIncome = BigInteger.ZERO;
@@ -171,11 +171,11 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
     @Override
     @Transactional(readOnly = true)
-    public List<AccountBookCategorySummaryRes> getTotalAmountByCategory(String email, LocalDate startDate,
+    public List<AccountBookCategorySummaryRes> getTotalAmountByCategory(Long userId, LocalDate startDate,
             LocalDate endDate) {
         Map<String, AccountBookCategorySummaryRes> summaryByCategoryCode = new LinkedHashMap<>();
 
-        List<AccountBook> accountBooks = accountBookRepository.findByDate(email, startDate, endDate);
+        List<AccountBook> accountBooks = accountBookRepository.findByDate(userId, startDate, endDate);
         Map<String, AccountBookCategory> categories = categoriesOf(accountBooks);
 
         for (AccountBook accountBook : accountBooks) {

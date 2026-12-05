@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface CategoryQuery {
 
-    List<CategoryServiceRes> getByUserEmailAndDefaultCategories(String email);
+    List<CategoryServiceRes> getByUserIdAndDefaultCategories(Long userId);
 
     CategoryServiceRes getById(Long categoryId);
 
@@ -14,7 +14,7 @@ public interface CategoryQuery {
 
     List<CategoryServiceRes> getDefaultCategories();
 
-    List<CategoryServiceRes> getCategoriesByEmail(String email);
+    List<CategoryServiceRes> getCategoriesByUserId(Long userId);
 
     boolean existsByCategoryCode(String categoryCode);
 

@@ -12,14 +12,14 @@ public interface AccountBookQuery {
 
     AccountBookDefaultRes getById(Long accountId);
 
-    List<AccountBookDefaultRes> getByUserEmail(String email);
+    List<AccountBookDefaultRes> getByUserId(Long userId);
 
-    List<AccountBookDefaultRes> getByUserEmailAndSearch(String email, AccountBookServiceSearchReq searchReq);
+    List<AccountBookDefaultRes> getByUserIdAndSearch(Long userId, AccountBookServiceSearchReq searchReq);
 
-    AccountBookMonthSummaryRes getMonthSummary(String email, Integer year, Integer month);
+    AccountBookMonthSummaryRes getMonthSummary(Long userId, Integer year, Integer month);
 
-    AccountBookYearSummaryRes getYearSummary(String email, Integer year);
+    AccountBookYearSummaryRes getYearSummary(Long userId, Integer year);
 
-    List<AccountBookCategorySummaryRes> getTotalAmountByCategory(String email, LocalDate startDate,
+    List<AccountBookCategorySummaryRes> getTotalAmountByCategory(Long userId, LocalDate startDate,
             LocalDate endDate);
 }

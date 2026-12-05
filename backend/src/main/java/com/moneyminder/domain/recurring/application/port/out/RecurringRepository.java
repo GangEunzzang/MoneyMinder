@@ -16,5 +16,5 @@ public interface RecurringRepository {
 
     Optional<Recurring> findById(Long id);
 
-    List<Recurring> findByUserEmail(String email);
+    List<Recurring> findByUserId(Long userId);
 }

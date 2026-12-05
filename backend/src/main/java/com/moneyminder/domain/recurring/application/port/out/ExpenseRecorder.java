@@ -5,6 +5,6 @@ import java.time.LocalDate;
 
 public interface ExpenseRecorder {
 
-    void record(String userEmail, String categoryCode, BigInteger amount, LocalDate date, String merchant,
+    void record(Long userId, String categoryCode, BigInteger amount, LocalDate date, String merchant,
             Long paymentMethodId);
 }

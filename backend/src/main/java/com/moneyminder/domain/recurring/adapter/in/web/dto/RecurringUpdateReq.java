@@ -33,10 +33,10 @@ public record RecurringUpdateReq(
         int remindBeforeDays
 ) {
 
-    public RecurringServiceUpdateReq toService(Long recurringId, String email) {
+    public RecurringServiceUpdateReq toService(Long recurringId, Long userId) {
         return RecurringServiceUpdateReq.builder()
                 .recurringId(recurringId)
-                .userEmail(email)
+                .userId(userId)
                 .name(name)
                 .amount(amount)
                 .cycleDay(cycleDay)

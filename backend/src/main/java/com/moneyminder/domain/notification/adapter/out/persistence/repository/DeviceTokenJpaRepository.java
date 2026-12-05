@@ -9,5 +9,5 @@ public interface DeviceTokenJpaRepository extends JpaRepository<DeviceTokenEntit
 
     Optional<DeviceTokenEntity> findByToken(String token);
 
-    List<DeviceTokenEntity> findByUserEmail(String userEmail);
+    List<DeviceTokenEntity> findByUserId(Long userId);
 }

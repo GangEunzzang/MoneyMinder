@@ -24,10 +24,10 @@ public record PaymentMethodUpdateReq(
         Integer billingDay
 ) {
 
-    public PaymentMethodServiceUpdateReq toService(Long paymentMethodId, String email) {
+    public PaymentMethodServiceUpdateReq toService(Long paymentMethodId, Long userId) {
         return PaymentMethodServiceUpdateReq.builder()
                 .paymentMethodId(paymentMethodId)
-                .userEmail(email)
+                .userId(userId)
                 .name(name)
                 .kind(kind)
                 .color(color)

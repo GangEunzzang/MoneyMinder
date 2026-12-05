@@ -84,14 +84,14 @@ class CategoryControllerTest extends ControllerTest {
         );
     }
 
-    @DisplayName("카테고리 조회 - userEmail 조회")
+    @DisplayName("카테고리 조회 - userId 조회")
     @Test
-    void givenUserEmail_whenFindCategoryByUserEmail_thenSuccess() {
+    void givenUserId_whenFindCategoryByUserId_thenSuccess() {
         // given
         CategoryTestHelper.카테고리_등록_요청(CategoryTestHelper.카테고리_등록_요청_생성());
 
         // when
-        ExtractableResponse<Response> response = CategoryTestHelper.카테고리_조회_요청_이메일();
+        ExtractableResponse<Response> response = CategoryTestHelper.카테고리_조회_요청_사용자();
 
         // then
         assertAll(

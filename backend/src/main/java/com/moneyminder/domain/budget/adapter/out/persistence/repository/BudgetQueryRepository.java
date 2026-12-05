@@ -6,5 +6,5 @@ import java.util.List;
 
 public interface BudgetQueryRepository {
 
-    List<BudgetEntity> findRowsByEmailAndSearch(String email, BudgetSearchCond cond);
+    List<BudgetEntity> findRowsByUserIdAndSearch(Long userId, BudgetSearchCond cond);
 }

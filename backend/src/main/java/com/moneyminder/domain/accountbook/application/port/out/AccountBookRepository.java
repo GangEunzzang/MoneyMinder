@@ -20,13 +20,13 @@ public interface AccountBookRepository {
 
     Optional<AccountBook> findById(Long id);
 
-    List<AccountBook> findByEmail(String email);
+    List<AccountBook> findByUserId(Long userId);
 
-    List<AccountBook> findByEmailAndSearch(String email, AccountBookSearchCond cond);
+    List<AccountBook> findByUserIdAndSearch(Long userId, AccountBookSearchCond cond);
 
-    List<AccountBook> findByDate(String email, LocalDate startDate, LocalDate endDate);
+    List<AccountBook> findByDate(Long userId, LocalDate startDate, LocalDate endDate);
 
-    List<AmountByMonth> findMonthlyTotals(String email, int year);
+    List<AmountByMonth> findMonthlyTotals(Long userId, int year);
 
-    List<AmountByDate> findDailyTotals(String email, LocalDate startDate, LocalDate endDate);
+    List<AmountByDate> findDailyTotals(Long userId, LocalDate startDate, LocalDate endDate);
 }

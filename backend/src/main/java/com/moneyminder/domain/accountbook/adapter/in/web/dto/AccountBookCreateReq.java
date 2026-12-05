@@ -3,6 +3,7 @@ package com.moneyminder.domain.accountbook.adapter.in.web.dto;
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
 import com.moneyminder.domain.accountbook.domain.type.RecordSource;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigInteger;
 import java.time.LocalDate;
@@ -13,6 +14,7 @@ import lombok.Builder;
 public record AccountBookCreateReq(
 
         @NotNull
+        @Positive
         BigInteger amount,
 
         @NotNull

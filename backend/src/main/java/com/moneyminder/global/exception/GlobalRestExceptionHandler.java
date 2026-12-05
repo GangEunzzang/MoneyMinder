@@ -49,7 +49,7 @@ public class GlobalRestExceptionHandler {
     protected ResponseEntity<ErrorResponse> handleException(HttpServletRequest request, Exception e) {
         return ResponseEntity
                 .internalServerError()
-                .body(ErrorResponse.of(ResultCode.INTERNAL_ERROR, e.getMessage()));
+                .body(ErrorResponse.of(ResultCode.INTERNAL_ERROR, ResultCode.INTERNAL_ERROR.getMessage()));
     }
 
 }

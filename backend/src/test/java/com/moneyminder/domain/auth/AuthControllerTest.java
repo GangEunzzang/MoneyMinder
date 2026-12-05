@@ -113,6 +113,17 @@ class AuthControllerTest extends ControllerTest {
         assertThat(reissue.jsonPath().getString("data.refreshToken")).isNotBlank().isNotEqualTo(refreshToken);
     }
 
+    @DisplayName("이미 가입한 이메일로 다시 가입하면 409 이고, 응답에 SQL 이 실리지 않는다.")
+    @Test
+    void whenSignupTwice_thenConflictWithoutSqlLeak() {
+        가입();
+
+        ExtractableResponse<Response> second = 가입();
+
+        assertThat(second.statusCode()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(second.body().asString()).doesNotContain("insert into").doesNotContain("Duplicate entry");
+    }
+
     private ExtractableResponse<Response> 가입() {
         return RestAssured.given().contentType(ContentType.JSON)
                 .body(Map.of("email", EMAIL, "password", PASSWORD, "name", "테스터"))

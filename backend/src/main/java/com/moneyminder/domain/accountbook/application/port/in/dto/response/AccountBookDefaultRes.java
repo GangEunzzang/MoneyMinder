@@ -57,7 +57,7 @@ public record AccountBookDefaultRes(
                 .needsReview(accountBook.isNeedsReview())
                 .categoryCode(category.categoryCode())
                 .categoryName(category.categoryName())
-                .categoryType(category.transactionType())
+                .categoryType(accountBook.getTransactionType())
                 .build();
     }
 }

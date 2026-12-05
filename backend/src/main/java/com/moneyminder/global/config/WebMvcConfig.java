@@ -1,9 +1,7 @@
 package com.moneyminder.global.config;
 
-import com.moneyminder.domain.auth.application.JwtProvider;
 import com.moneyminder.domain.auth.properties.CorsProperties;
 import com.moneyminder.global.resolver.CurrentUserEmailResolver;
-import com.moneyminder.global.resolver.CurrentUserResolver;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
@@ -15,13 +13,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebMvcConfig  implements WebMvcConfigurer {
 
-    private final JwtProvider jwtProvider;
     private final CorsProperties corsProperties;
 
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(new CurrentUserEmailResolver());
-        resolvers.add(new CurrentUserResolver(jwtProvider));
     }
 
     @Override

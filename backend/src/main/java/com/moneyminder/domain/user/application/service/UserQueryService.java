@@ -1,0 +1,38 @@
+package com.moneyminder.domain.user.application.service;
+
+import com.moneyminder.domain.user.application.port.in.UserQuery;
+import com.moneyminder.domain.user.application.port.in.dto.response.UserResult;
+import com.moneyminder.domain.user.application.port.out.UserRepository;
+import com.moneyminder.domain.user.domain.User;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@RequiredArgsConstructor
+@Service
+public class UserQueryService implements UserQuery {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Transactional(readOnly = true)
+    @Override
+    public UserResult authenticate(String email, String rawPassword) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new BaseException(ResultCode.USER_NOT_FOUND));
+
+        user.validatePassword(rawPassword, passwordEncoder::matches);
+
+        return UserResult.from(user);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<UserResult> findByEmail(String email) {
+        return userRepository.findByEmail(email).map(UserResult::from);
+    }
+}

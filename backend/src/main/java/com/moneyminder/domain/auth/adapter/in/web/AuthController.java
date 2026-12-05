@@ -1,0 +1,28 @@
+package com.moneyminder.domain.auth.adapter.in.web;
+
+import com.moneyminder.domain.auth.adapter.in.web.dto.LoginReq;
+import com.moneyminder.domain.auth.application.port.in.AuthUseCase;
+import com.moneyminder.domain.auth.domain.TokenInfo;
+import com.moneyminder.global.response.DataResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RequiredArgsConstructor
+@RestController
+public class AuthController {
+
+    private final AuthUseCase authUseCase;
+
+    @PostMapping("/api/v1/users/login")
+    public DataResponse<TokenInfo> login(@Valid @RequestBody LoginReq request) {
+        return DataResponse.of(authUseCase.login(request.email(), request.password()));
+    }
+
+    @PostMapping("/api/v1/auth/reissue")
+    public DataResponse<TokenInfo> reissueToken(String refreshToken) {
+        return DataResponse.of(authUseCase.reissueToken(refreshToken));
+    }
+}

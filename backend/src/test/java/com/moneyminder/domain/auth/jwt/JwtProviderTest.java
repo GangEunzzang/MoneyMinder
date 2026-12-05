@@ -8,12 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.moneyminder.domain.auth.application.JwtProvider;
+import com.moneyminder.AuthUsers;
+import com.moneyminder.domain.auth.application.port.out.RefreshTokenRepository;
+import com.moneyminder.domain.auth.application.service.JwtProvider;
 import com.moneyminder.domain.auth.domain.TokenInfo;
-import com.moneyminder.domain.auth.domain.repository.RefreshTokenRepository;
 import com.moneyminder.domain.auth.properties.TokenProperties;
+import com.moneyminder.domain.user.application.port.out.UserRepository;
 import com.moneyminder.domain.user.domain.User;
-import com.moneyminder.domain.user.domain.repository.UserRepository;
 import com.moneyminder.domain.user.domain.type.SocialType;
 import com.moneyminder.domain.user.domain.type.UserRole;
 import com.moneyminder.global.exception.BaseException;
@@ -77,7 +78,7 @@ class JwtProviderTest {
         @Test
         void given_userIdAndUserRole_when_generateToken_then_returnValidTokens() {
             // given && when
-            TokenInfo tokenInfo = jwtProvider.generateToken(setUpUser);
+            TokenInfo tokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
 
             // then
             assertDoesNotThrow(() -> jwtProvider.validateToken(tokenInfo.accessToken()));
@@ -88,7 +89,7 @@ class JwtProviderTest {
         @Test
         void given_refreshToken_when_validateRefreshToken_then_reissueAccessToken() throws Exception {
             // given
-            TokenInfo currentTokenInfo = jwtProvider.generateToken(setUpUser);
+            TokenInfo currentTokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
 
             // when
             TokenInfo reissuedTokenInfo = jwtProvider.reissueToken(currentTokenInfo.refreshToken());
@@ -102,7 +103,7 @@ class JwtProviderTest {
         @Test
         void given_refreshToken_when_reissueAccessToken_then_regenerateRefreshToken() throws Exception {
             // given
-            TokenInfo currentTokenInfo = jwtProvider.generateToken(setUpUser);
+            TokenInfo currentTokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
 
             // when
             Thread.sleep(1000);
@@ -118,7 +119,7 @@ class JwtProviderTest {
         @Test
         void given_validAccessToken_when_getAuthentication_then_returnAuthentication() {
             // given
-            TokenInfo tokenInfo = jwtProvider.generateToken(setUpUser);
+            TokenInfo tokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
 
             // when
             Authentication authentication = jwtProvider.getAuthentication(tokenInfo.accessToken());

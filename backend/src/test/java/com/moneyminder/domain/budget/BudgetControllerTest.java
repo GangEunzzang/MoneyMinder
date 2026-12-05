@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.budget.adapter.in.web.dto.BudgetCreateReq;
 import com.moneyminder.domain.budget.application.port.out.BudgetRepository;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import java.math.BigInteger;

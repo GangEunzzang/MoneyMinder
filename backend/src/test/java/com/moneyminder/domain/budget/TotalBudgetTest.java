@@ -9,8 +9,8 @@ import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServi
 import com.moneyminder.domain.budget.application.port.in.dto.response.BudgetServiceRes;
 import com.moneyminder.domain.budget.application.port.out.BudgetRepository;
 import com.moneyminder.domain.budget.application.service.BudgetService;
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.category.domain.Category;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
 import com.moneyminder.domain.category.domain.type.CategoryType;
 import com.moneyminder.global.exception.BaseException;
 import java.math.BigInteger;

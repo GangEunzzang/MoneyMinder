@@ -1,6 +1,7 @@
 package com.moneyminder.domain.accountbook.application.port.in.dto.request;
 
 import com.moneyminder.domain.accountbook.domain.AccountBook;
+import com.moneyminder.domain.accountbook.domain.type.TransactionType;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import lombok.Builder;
@@ -23,9 +24,10 @@ public record AccountBookServiceCreateReq(
         String merchant
 ) {
 
-    public AccountBook toDomain() {
+    public AccountBook toDomain(TransactionType transactionType) {
         return AccountBook.builder()
                 .categoryCode(categoryCode)
+                .transactionType(transactionType)
                 .userEmail(userEmail)
                 .amount(amount)
                 .transactionDate(transactionDate)

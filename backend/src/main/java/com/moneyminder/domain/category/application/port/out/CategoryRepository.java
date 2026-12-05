@@ -1,0 +1,35 @@
+package com.moneyminder.domain.category.application.port.out;
+
+import com.moneyminder.domain.category.domain.Category;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+public interface CategoryRepository {
+
+    Category getById(Long id);
+
+    List<Category> findAll();
+
+    Optional<Category> findById(Long id);
+
+    Optional<Category> findByCategoryCode(String categoryCode);
+
+    Category getByCategoryCode(String categoryCode);
+
+    List<Category> findByCategoryCodes(Collection<String> categoryCodes);
+
+    Category save(Category category);
+
+    boolean existsByCategoryName(String categoryName);
+
+    boolean existsByCategoryCode(String categoryCode);
+
+    List<Category> findByDefaultCategory();
+
+    List<Category> findByUserEmail(String email);
+
+    void delete(Category category);
+
+    void deleteAllInBatch();
+}

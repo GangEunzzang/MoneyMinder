@@ -1,7 +1,7 @@
 package com.moneyminder.global.initialize;
 
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.category.domain.Category;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
 import com.moneyminder.domain.category.domain.type.DefaultCategory;
 import jakarta.annotation.PostConstruct;
 import java.util.Arrays;

@@ -4,7 +4,6 @@ import com.moneyminder.domain.budget.adapter.out.persistence.entity.BudgetEntity
 import com.moneyminder.domain.budget.application.port.out.BudgetRepository;
 import com.moneyminder.domain.budget.domain.Budget;
 import com.moneyminder.domain.budget.domain.BudgetSearchCond;
-import com.moneyminder.domain.budget.domain.BudgetWithCategory;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.List;
@@ -44,9 +43,10 @@ public class BudgetRepositoryImpl implements BudgetRepository {
     }
 
     @Override
-    public List<BudgetWithCategory> findByEmailAndSearch(String email, BudgetSearchCond cond) {
-        return budgetJpaRepository.findWithCategoryByEmailAndSearch(email, cond);
+    public List<Budget> findByEmailAndSearch(String email, BudgetSearchCond cond) {
+        return budgetJpaRepository.findRowsByEmailAndSearch(email, cond).stream()
+                .map(BudgetEntity::toDomain)
+                .toList();
     }
-
 
 }

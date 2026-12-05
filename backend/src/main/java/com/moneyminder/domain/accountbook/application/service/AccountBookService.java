@@ -11,13 +11,12 @@ import com.moneyminder.domain.accountbook.application.port.in.dto.response.Accou
 import com.moneyminder.domain.accountbook.application.port.in.dto.response.AccountBookMonthSummaryRes;
 import com.moneyminder.domain.accountbook.application.port.in.dto.response.AccountBookYearSummaryRes;
 import com.moneyminder.domain.accountbook.application.port.out.AccountBookRepository;
+import com.moneyminder.domain.accountbook.application.port.out.CategoryReader;
 import com.moneyminder.domain.accountbook.domain.AccountBook;
-import com.moneyminder.domain.accountbook.domain.AccountBookWithCategory;
+import com.moneyminder.domain.accountbook.domain.AccountBookCategory;
 import com.moneyminder.domain.accountbook.domain.AmountByDate;
 import com.moneyminder.domain.accountbook.domain.AmountByMonth;
-import com.moneyminder.domain.category.domain.Category;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
-import com.moneyminder.domain.category.domain.type.CategoryType;
+import com.moneyminder.domain.accountbook.domain.type.TransactionType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import com.moneyminder.global.util.TimeUtils;
@@ -27,6 +26,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,15 +39,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountBookService implements AccountBookUseCase, AccountBookQuery {
 
     private final AccountBookRepository accountBookRepository;
-    private final CategoryRepository categoryRepository;
+    private final CategoryReader categoryReader;
 
     @Override
     @Transactional
     public AccountBookDefaultRes create(AccountBookServiceCreateReq createRequest) {
         validateCategoryCode(createRequest.categoryCode());
-        AccountBook accountBook = accountBookRepository.save(createRequest.toDomain());
 
-        return mapToServiceResponse(accountBook);
+        AccountBookCategory category = categoryOf(createRequest.categoryCode());
+        AccountBook accountBook = accountBookRepository.save(createRequest.toDomain(category.transactionType()));
+
+        return AccountBookDefaultRes.fromDomain(accountBook, category);
     }
 
     @Override
@@ -55,20 +58,22 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         validateCategoryCode(updateRequest.categoryCode());
 
         AccountBook accountBook = accountBookRepository.getById(updateRequest.accountId());
+        AccountBookCategory category = categoryOf(updateRequest.categoryCode());
 
         accountBook.validateOwner(updateRequest.userEmail());
-        accountBook.update(updateRequest.categoryCode(), updateRequest.amount(), updateRequest.transactionDate(),
-                updateRequest.memo(), updateRequest.paymentMethodId(), updateRequest.merchant());
+        accountBook.update(updateRequest.categoryCode(), category.transactionType(), updateRequest.amount(),
+                updateRequest.transactionDate(), updateRequest.memo(), updateRequest.paymentMethodId(),
+                updateRequest.merchant());
 
         accountBookRepository.save(accountBook);
 
-        return mapToServiceResponse(accountBook);
+        return AccountBookDefaultRes.fromDomain(accountBook, category);
     }
 
     @Override
     @Transactional
     public void autoRecord(AccountBookServiceAutoRecordReq request) {
-        accountBookRepository.save(request.toDomain());
+        accountBookRepository.save(request.toDomain(categoryOf(request.categoryCode()).transactionType()));
     }
 
     @Override
@@ -84,25 +89,21 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Override
     @Transactional(readOnly = true)
     public AccountBookDefaultRes getById(Long accountId) {
-        return accountBookRepository.findWithCategoryById(accountId)
-                .map(AccountBookDefaultRes::from)
-                .orElseThrow(() -> new BaseException(ResultCode.ACCOUNT_BOOK_NOT_FOUND));
+        AccountBook accountBook = accountBookRepository.getById(accountId);
+
+        return AccountBookDefaultRes.fromDomain(accountBook, categoryOf(accountBook.getCategoryCode()));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AccountBookDefaultRes> getByUserEmail(String email) {
-        return accountBookRepository.findWithCategoryByEmail(email).stream()
-                .map(AccountBookDefaultRes::from)
-                .toList();
+        return mapToServiceResponses(accountBookRepository.findByEmail(email));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AccountBookDefaultRes> getByUserEmailAndSearch(String email, AccountBookServiceSearchReq searchReq) {
-        return accountBookRepository.findWithCategoryByEmailAndSearch(email, searchReq.toCond()).stream()
-                .map(AccountBookDefaultRes::from)
-                .toList();
+        return mapToServiceResponses(accountBookRepository.findByEmailAndSearch(email, searchReq.toCond()));
     }
 
     @Override
@@ -123,9 +124,9 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
             LocalDate[] firstAndLastDayOfWeek = TimeUtils.getFirstAndLastDayOfWeek(year, month, week);
 
             BigInteger weekTotalIncome = sumBetween(dailyTotals, firstAndLastDayOfWeek[0], firstAndLastDayOfWeek[1],
-                    CategoryType.INCOME);
+                    TransactionType.INCOME);
             BigInteger weekTotalExpense = sumBetween(dailyTotals, firstAndLastDayOfWeek[0], firstAndLastDayOfWeek[1],
-                    CategoryType.EXPENSE);
+                    TransactionType.EXPENSE);
 
             weeklySummary.put(week, AccountBookMonthSummaryRes.WeekSummary.from(weekTotalIncome, weekTotalExpense));
             monthTotalIncome = monthTotalIncome.add(weekTotalIncome);
@@ -151,8 +152,8 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         BigInteger yearTotalExpense = BigInteger.ZERO;
 
         for (int month = 1; month <= 12; month++) {
-            BigInteger monthTotalIncome = totalOfMonth(monthlyTotals, month, CategoryType.INCOME);
-            BigInteger monthTotalExpense = totalOfMonth(monthlyTotals, month, CategoryType.EXPENSE);
+            BigInteger monthTotalIncome = totalOfMonth(monthlyTotals, month, TransactionType.INCOME);
+            BigInteger monthTotalExpense = totalOfMonth(monthlyTotals, month, TransactionType.EXPENSE);
 
             monthlySummary.put(month,
                     AccountBookYearSummaryRes.MonthSummary.from(monthTotalIncome, monthTotalExpense));
@@ -174,12 +175,16 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
             LocalDate endDate) {
         Map<String, AccountBookCategorySummaryRes> summaryByCategoryCode = new LinkedHashMap<>();
 
-        for (AccountBookWithCategory row : accountBookRepository.findWithCategoryByDate(email, startDate, endDate)) {
-            String categoryCode = row.categoryCode() == null ? Category.DEFAULT_CATEGORY_CODE : row.categoryCode();
-            String categoryName = row.categoryName() == null ? Category.DEFAULT_CATEGORY_NAME : row.categoryName();
+        List<AccountBook> accountBooks = accountBookRepository.findByDate(email, startDate, endDate);
+        Map<String, AccountBookCategory> categories = categoriesOf(accountBooks);
 
-            summaryByCategoryCode.merge(categoryCode,
-                    AccountBookCategorySummaryRes.from(categoryName, categoryCode, row.amount()),
+        for (AccountBook accountBook : accountBooks) {
+            AccountBookCategory category = categories.getOrDefault(accountBook.getCategoryCode(),
+                    AccountBookCategory.unclassified());
+
+            summaryByCategoryCode.merge(category.categoryCode(),
+                    AccountBookCategorySummaryRes.from(category.categoryName(), category.categoryCode(),
+                            accountBook.getAmount()),
                     (accumulated, added) -> AccountBookCategorySummaryRes.from(
                             accumulated.categoryName(),
                             accumulated.categoryCode(),
@@ -190,32 +195,48 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     }
 
     private BigInteger sumBetween(List<AmountByDate> dailyTotals, LocalDate startDate, LocalDate endDate,
-            CategoryType categoryType) {
+            TransactionType transactionType) {
         return dailyTotals.stream()
-                .filter(daily -> categoryType.equals(daily.categoryType()))
+                .filter(daily -> transactionType.equals(daily.transactionType()))
                 .filter(daily -> !daily.transactionDate().isBefore(startDate)
                         && !daily.transactionDate().isAfter(endDate))
                 .map(AmountByDate::total)
                 .reduce(BigInteger.ZERO, BigInteger::add);
     }
 
-    private BigInteger totalOfMonth(List<AmountByMonth> monthlyTotals, int month, CategoryType categoryType) {
+    private BigInteger totalOfMonth(List<AmountByMonth> monthlyTotals, int month,
+            TransactionType transactionType) {
         return monthlyTotals.stream()
                 .filter(monthly -> monthly.month() != null && monthly.month() == month)
-                .filter(monthly -> categoryType.equals(monthly.categoryType()))
+                .filter(monthly -> transactionType.equals(monthly.transactionType()))
                 .map(AmountByMonth::total)
                 .reduce(BigInteger.ZERO, BigInteger::add);
     }
 
-    private AccountBookDefaultRes mapToServiceResponse(AccountBook accountBook) {
-        Category category = categoryRepository.findByCategoryCode(accountBook.getCategoryCode())
-                .orElseGet(Category::defaultCategory);
+    private List<AccountBookDefaultRes> mapToServiceResponses(List<AccountBook> accountBooks) {
+        Map<String, AccountBookCategory> categories = categoriesOf(accountBooks);
 
-        return AccountBookDefaultRes.fromDomain(accountBook, category);
+        return accountBooks.stream()
+                .map(accountBook -> AccountBookDefaultRes.fromDomain(accountBook,
+                        categories.getOrDefault(accountBook.getCategoryCode(), AccountBookCategory.unclassified())))
+                .toList();
+    }
+
+    private Map<String, AccountBookCategory> categoriesOf(List<AccountBook> accountBooks) {
+        Set<String> categoryCodes = accountBooks.stream()
+                .map(AccountBook::getCategoryCode)
+                .collect(Collectors.toSet());
+
+        return categoryReader.findByCodes(categoryCodes);
+    }
+
+    private AccountBookCategory categoryOf(String categoryCode) {
+        return categoryReader.findByCodes(List.of(categoryCode))
+                .getOrDefault(categoryCode, AccountBookCategory.unclassified());
     }
 
     private void validateCategoryCode(String categoryCode) {
-        if (!categoryRepository.existsByCategoryCode(categoryCode)) {
+        if (!categoryReader.existsByCode(categoryCode)) {
             throw new BaseException(ResultCode.CATEGORY_NOT_FOUND);
         }
     }

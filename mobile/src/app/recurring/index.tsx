@@ -17,19 +17,19 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { relativeDay, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
+  ActionArea,
+  Band,
   Button,
   CategoryIcon,
-  Divider,
   EmptyState,
   IconChevronRight,
   IconRepeat,
   ListRow,
   NumText,
-  Row,
   ScreenHeader,
   SectionHeader,
-  Spring,
   Stack,
+  Summary,
   Text,
   ToggleRow,
 } from '@/shared/ui';
@@ -65,7 +65,7 @@ export default function RecurringScreen() {
   const setAllRemind = (on: boolean) =>
     items.forEach((r) => update(r.id, { remindBeforeDays: on ? 3 : 0 }));
 
-  const renderRow = (r: Recurring, index: number, settled: boolean) => {
+  const renderRow = (r: Recurring, settled: boolean) => {
     const cat = findCategory(categories, r.categoryId);
     const method = r.paymentMethodId ? view.methodName.get(r.paymentMethodId) : null;
     const when = settled
@@ -82,111 +82,111 @@ export default function RecurringScreen() {
         subtitle={method ? `${when} · ${method}` : when}
         value={wonUnit(r.amount)}
         dimmed={settled}
-        divider={index > 0}
-        trailing={<IconChevronRight size={16} color={c.mist} />}
+        trailing={<IconChevronRight size={16} color={c.inkFaint} />}
         onPress={() => router.push(`/recurring/${r.id}`)}
       />
     );
   };
 
+  if (items.length === 0) {
+    return (
+      <>
+        <ScreenHeader title="고정 지출" />
+        <EmptyState
+          icon={<IconRepeat size={28} color={c.inkMuted} />}
+          title="등록한 고정 지출이 없어요"
+          body={'넷플릭스·통신비처럼 매월 나가는 돈을 등록하면\n결제일에 알아서 기록돼요'}
+          actionLabel="고정 지출 추가"
+          onAction={() => router.push('/recurring/new')}
+        />
+      </>
+    );
+  }
+
   return (
     <>
-      <ScreenHeader title={'고정 지출'} />
+      <ScreenHeader title="고정 지출" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {items.length === 0 ? (
-          <EmptyState
-            icon={<IconRepeat size={26} color={c.mist} />}
-            title="등록한 고정 지출이 없어요"
-            body="넷플릭스·통신비처럼 매월 나가는 돈을 등록하면 결제일에 알아서 기록돼요"
-            actionLabel="고정 지출 추가"
-            onAction={() => router.push('/recurring/new')}
-          />
-        ) : (
-          <>
-            <Row between style={styles.summary}>
-              <Stack gap="xs">
-                <Text variant="caption" color="smoke">
-                  매월 고정 지출
-                </Text>
-                <NumText variant="title2" weight="bold">{won(view.total)}원</NumText>
-              </Stack>
-              <Stack gap="xs" style={styles.right}>
-                <Text variant="micro" color="mist">
-                  이번 달 남은
-                </Text>
-                <NumText variant="subheadFlat" color="violetDeep">
-                  {won(view.remaining)}원
-                </NumText>
-              </Stack>
-            </Row>
-
-            {view.next ? (
-              <Text variant="captionSoft" color="smoke" style={styles.lede}>
-                {view.next.name}가 {relativeDay(daysUntilBilling(view.next, view.today))}에 빠져나가요
+        <Summary
+          label="매월 고정 지출"
+          value={won(view.total)}
+          caption={
+            view.next
+              ? `${view.next.name}가 ${relativeDay(daysUntilBilling(view.next, view.today))}에 빠져나가요`
+              : undefined
+          }
+          trailing={
+            <Stack style={styles.right}>
+              <Text variant="caption1" color="inkMuted">
+                이번 달 남은
               </Text>
-            ) : null}
+              <NumText variant="label1" weight="bold" color="accentViolet">
+                {won(view.remaining)}원
+              </NumText>
+            </Stack>
+          }
+        />
 
-            {view.upcoming.length > 0 ? (
-              <>
-                <SectionHeader
-                  title="곧 결제"
-                  meta={`${view.upcoming.length}건 · ${wonUnit(view.remaining)}`}
-                  accent
-                />
-                {view.upcoming.map((r, i) => renderRow(r, i, false))}
-              </>
-            ) : null}
-
-            {view.settled.length > 0 ? (
-              <>
-                <SectionHeader
-                  title="이번 달 완료"
-                  meta={`${view.settled.length}건 · ${wonUnit(view.total - view.remaining)}`}
-                />
-                {view.settled.map((r, i) => renderRow(r, i, true))}
-              </>
-            ) : null}
-
-            <Divider style={styles.split} />
-            <ToggleRow
-              label="결제일에 자동으로 기록"
-              hint="기록 안 해도 내역에 쌓여요"
-              on={allAuto}
-              onChange={setAllAuto}
-            />
-            <ToggleRow
-              label="결제 3일 전 알림"
-              hint="잔액 확인하라고 알려드려요"
-              on={allRemind}
-              onChange={setAllRemind}
-              divider
-            />
-
-            <Spring />
-            <Button
-              label="고정 지출 추가"
-              variant="secondary"
-              size="sm"
-              style={styles.cta}
-              onPress={() => router.push('/recurring/new')}
-            />
+        {view.upcoming.length > 0 ? (
+          <>
+            <Band />
+            <Stack style={styles.group}>
+              <SectionHeader
+                title="곧 결제"
+                meta={`${view.upcoming.length}건 · ${wonUnit(view.remaining)}`}
+                accent
+                first
+              />
+              {view.upcoming.map((r) => renderRow(r, false))}
+            </Stack>
           </>
-        )}
+        ) : null}
+
+        {view.settled.length > 0 ? (
+          <>
+            <Band />
+            <Stack style={styles.group}>
+              <SectionHeader
+                title="이번 달 완료"
+                meta={`${view.settled.length}건 · ${wonUnit(view.total - view.remaining)}`}
+                first
+              />
+              {view.settled.map((r) => renderRow(r, true))}
+            </Stack>
+          </>
+        ) : null}
+
+        <Band />
+        <Stack style={styles.toggles}>
+          <ToggleRow
+            label="결제일에 자동으로 기록"
+            hint="기록 안 해도 내역에 쌓여요"
+            on={allAuto}
+            onChange={setAllAuto}
+          />
+          <ToggleRow
+            label="결제 3일 전 알림"
+            hint="잔액 확인하라고 알려드려요"
+            on={allRemind}
+            onChange={setAllRemind}
+          />
+        </Stack>
       </ScrollView>
+
+      <ActionArea>
+        <Button
+          label="고정 지출 추가"
+          variant="secondary"
+          onPress={() => router.push('/recurring/new')}
+        />
+      </ActionArea>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: screenPadding,
-    paddingTop: space.md,
-    paddingBottom: space['5xl'],
-  },
-  summary: { alignItems: 'flex-start' },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
   right: { alignItems: 'flex-end' },
-  lede: { paddingTop: space['3xl'] },
-  split: { marginTop: space['5xl'] },
-  cta: { marginTop: space['4xl'] },
+  group: { paddingBottom: space.md },
+  toggles: { paddingVertical: space.md },
 });

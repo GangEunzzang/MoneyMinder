@@ -9,12 +9,13 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useLedger } from '@/entities/transaction/store';
 import { screenPadding, space } from '@/shared/theme';
 import {
-  Card,
+  Band,
   ConfirmDialog,
+  Note,
   ScreenHeader,
   SectionHeader,
   SettingRow,
-  Text,
+  Stack,
 } from '@/shared/ui';
 
 /** 엑셀이 쉼표를 열 구분으로 먹으므로 값 안의 쉼표·따옴표는 감싸서 내보낸다. */
@@ -53,31 +54,33 @@ export default function DataScreen() {
     <>
       <ScreenHeader title="데이터 관리" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <SectionHeader title="내보내기" first />
-        <Card list>
+        <Stack style={styles.group}>
+          <SectionHeader size="xsmall" title="내보내기" first />
           <SettingRow
             label="CSV로 내보내기"
             value={`${transactions.length}건`}
             onPress={transactions.length > 0 ? exportCsv : undefined}
             dimmed={transactions.length === 0}
           />
-          <SettingRow label="전체 데이터 백업" value="준비 중" divider dimmed />
-        </Card>
+          <SettingRow label="전체 데이터 백업" value="준비 중" dimmed />
+        </Stack>
 
-        <SectionHeader title="가져오기" />
-        <Card list>
+        <Band />
+
+        <Stack style={styles.group}>
+          <SectionHeader size="xsmall" title="가져오기" first />
           <SettingRow label="백업에서 복원" value="준비 중" dimmed />
-        </Card>
+        </Stack>
 
-        <SectionHeader title="계정" />
-        <Card list>
+        <Band />
+
+        <Stack style={styles.group}>
+          <SectionHeader size="xsmall" title="계정" first />
           <SettingRow label="로그아웃" dimmed />
-          <SettingRow label="회원 탈퇴" divider danger onPress={() => setLeaving(true)} />
-        </Card>
+          <SettingRow label="회원 탈퇴" danger onPress={() => setLeaving(true)} />
+        </Stack>
 
-        <Text variant="captionMutedLead" color="smoke" style={styles.note}>
-          내보내기는 기기의 공유 시트를 엽니다. 메일·메모 등 원하는 곳으로 보내면 돼요.
-        </Text>
+        <Note>내보내기는 기기의 공유 시트를 열어요. 메일·메모 등 원하는 곳으로 보내면 돼요.</Note>
       </ScrollView>
 
       <ConfirmDialog
@@ -97,6 +100,6 @@ export default function DataScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  note: { paddingTop: space['5xl'] },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['7xl'] },
+  group: { paddingTop: space.md, paddingBottom: space.md },
 });

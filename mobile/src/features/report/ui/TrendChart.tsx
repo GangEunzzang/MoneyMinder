@@ -25,12 +25,12 @@ export function TrendChart({ points }: { points: readonly TrendPoint[] }) {
                 styles.bar,
                 {
                   height: Math.max(3, (p.expense / peak) * HEIGHT),
-                  backgroundColor: p.current ? c.violet : c.hairStrong,
+                  backgroundColor: p.current ? c.brand : c.fillStrong,
                 },
               ]}
             />
           </View>
-          <Text variant={p.current ? 'nano' : 'nanoSoft'} color={p.current ? 'violetDeep' : 'mist'}>
+          <Text variant="caption2" weight={p.current ? 'bold' : 'regular'} color={p.current ? 'brand' : 'inkFaint'}>
             {Number(p.ym.slice(5))}월
           </Text>
         </Stack>

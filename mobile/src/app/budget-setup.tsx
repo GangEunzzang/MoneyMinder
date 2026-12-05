@@ -6,13 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppState } from '@/entities/app/store';
 import { useLedger } from '@/entities/transaction/store';
 import { won } from '@/shared/lib/format';
-import { radius, screenPadding, space, useColors } from '@/shared/theme';
+import { screenPadding, space, useColors } from '@/shared/theme';
 import {
+  ActionArea,
   AmountText,
   Button,
   Chip,
-  IconCheck,
   Keypad,
+  Note,
   Row,
   Spring,
   Stack,
@@ -49,56 +50,53 @@ export default function BudgetSetup() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.surface, paddingTop: insets.top }]}>
-      <Stack gap="lg" style={styles.head}>
-        <Text variant="title3" weight="bold">한 달 예산을 정해볼까요?</Text>
-        <Text variant="bodySoft" color="smoke">
+    <View style={[styles.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
+      <Stack gap="xs" style={styles.head}>
+        <Text variant="heading1" weight="bold" color="inkStrong">
+          한 달 예산을 정해볼까요?
+        </Text>
+        <Text variant="body2" color="inkMuted">
           무지출 미션과 지출 관리의 기준이 돼요
         </Text>
       </Stack>
 
-      <Stack gap="sm" center style={styles.amountWrap}>
-        <Text variant="callout" color="smoke">
+      <Stack center style={styles.amount}>
+        <Text variant="label1" weight="medium" color="inkMuted">
           한 달에 이만큼
         </Text>
         <AmountText
           value={canSave ? won(parsed) : '0'}
-          size="display"
-          color={canSave ? 'ink' : 'mist'}
+          size="title1"
+          color={canSave ? 'ink' : 'inkFaint'}
         />
+        {canSave ? (
+          <Text variant="label2" color="inkMuted">
+            하루 평균 {won(Math.round(parsed / 30))}원까지 쓸 수 있어요
+          </Text>
+        ) : null}
       </Stack>
 
-      <Row gap="sm" style={styles.presets}>
-        {PRESETS.map((value) => (
-          <Chip
-            key={value}
-            label={`${value / 10_000}만원`}
-            selected={value === parsed}
-            onPress={() => setAmount(String(value))}
-          />
-        ))}
-      </Row>
-
-      <Row gap="md" center style={[styles.note, { backgroundColor: c.violetSoft }]}>
-        <IconCheck size={16} color={c.violetDeep} />
-        <Text variant="captionSoft" color="violetDeep" style={styles.noteText}>
-          카테고리별 예산은 나중에 설정할 수 있어요
-        </Text>
-      </Row>
+      <View style={styles.padded}>
+        <Row gap="md" style={styles.presets}>
+          {PRESETS.map((value) => (
+            <Chip
+              key={value}
+              label={`${value / 10_000}만원`}
+              selected={value === parsed}
+              onPress={() => setAmount(String(value))}
+            />
+          ))}
+        </Row>
+        <Note>카테고리별 예산은 나중에 설정할 수 있어요</Note>
+      </View>
 
       <Spring />
 
-      {canSave ? (
-        <Text variant="micro" color="mist" style={styles.hint}>
-          하루 평균 {won(Math.round(parsed / 30))}원까지 쓸 수 있어요
-        </Text>
-      ) : null}
-
       <Keypad value={amount} onChange={setAmount} />
 
-      <Stack style={[styles.footer, { paddingBottom: insets.bottom + space['3xl'] }]}>
+      <ActionArea>
         <Button label={onboarded ? '저장하기' : '시작하기'} muted={!canSave} onPress={start} />
-      </Stack>
+      </ActionArea>
     </View>
   );
 }
@@ -106,16 +104,7 @@ export default function BudgetSetup() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   head: { paddingHorizontal: screenPadding, paddingTop: space['5xl'] },
-  amountWrap: { paddingVertical: space['5xl'] },
-  amountRow: { alignItems: 'baseline' },
-  presets: { flexWrap: 'wrap', rowGap: space.sm, paddingHorizontal: screenPadding },
-  note: {
-    marginHorizontal: screenPadding,
-    marginTop: space['4xl'],
-    padding: space['2xl'],
-    borderRadius: radius.xl,
-  },
-  noteText: { flex: 1 },
-  footer: { paddingHorizontal: screenPadding },
-  hint: { textAlign: 'center' },
+  amount: { paddingVertical: space['5xl'] },
+  padded: { paddingHorizontal: screenPadding },
+  presets: { flexWrap: 'wrap' },
 });

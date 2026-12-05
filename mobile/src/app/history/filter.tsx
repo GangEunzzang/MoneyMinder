@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { expenseCategories } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
@@ -14,7 +14,15 @@ import {
 } from '@/entities/filter/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { screenPadding, space } from '@/shared/theme';
-import { Button, Chip, Row, ScreenHeader, Stack, Text } from '@/shared/ui';
+import {
+  ActionArea,
+  Button,
+  Chip,
+  FormField,
+  Row,
+  ScreenHeader,
+  TextButton,
+} from '@/shared/ui';
 
 const RANGES: Range[] = ['month', 'prevMonth', 'quarter', 'all'];
 const TYPES: { value: TypeFilter; label: string }[] = [
@@ -42,16 +50,16 @@ export default function HistoryFilter() {
       <ScreenHeader
         title="필터"
         right={
-          <Pressable onPress={() => setDraft(EMPTY)} hitSlop={10}>
-            <Text variant="callout" color="smoke">
-              초기화
-            </Text>
-          </Pressable>
+          <TextButton
+            label="초기화"
+            size="small"
+            color="inkMuted"
+            onPress={() => setDraft(EMPTY)}
+          />
         }
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack gap="xl">
-          <Text variant="calloutBold">기간</Text>
+        <FormField label="기간">
           <Row gap="md" style={styles.wrap}>
             {RANGES.map((r) => (
               <Chip
@@ -62,10 +70,9 @@ export default function HistoryFilter() {
               />
             ))}
           </Row>
-        </Stack>
+        </FormField>
 
-        <Stack gap="xl">
-          <Text variant="calloutBold">유형</Text>
+        <FormField label="유형">
           <Row gap="md" style={styles.wrap}>
             {TYPES.map((t) => (
               <Chip
@@ -76,10 +83,9 @@ export default function HistoryFilter() {
               />
             ))}
           </Row>
-        </Stack>
+        </FormField>
 
-        <Stack gap="xl">
-          <Text variant="calloutBold">카테고리</Text>
+        <FormField label="카테고리">
           <Row gap="md" style={styles.wrap}>
             {expenseCategories(categories).map((cat) => (
               <Chip
@@ -90,10 +96,9 @@ export default function HistoryFilter() {
               />
             ))}
           </Row>
-        </Stack>
+        </FormField>
 
-        <Stack gap="xl">
-          <Text variant="calloutBold">결제수단</Text>
+        <FormField label="결제수단">
           <Row gap="md" style={styles.wrap}>
             {methods.map((m) => (
               <Chip
@@ -104,17 +109,17 @@ export default function HistoryFilter() {
               />
             ))}
           </Row>
-        </Stack>
-
+        </FormField>
+      </ScrollView>
+      <ActionArea>
         <Button
           label="적용하기"
-          style={styles.cta}
           onPress={() => {
             apply(draft);
             router.back();
           }}
         />
-      </ScrollView>
+      </ActionArea>
     </>
   );
 }
@@ -125,8 +130,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     paddingTop: space.xl,
     paddingBottom: space['5xl'],
-    gap: space['6xl'],
+    gap: space['5xl'],
   },
-  wrap: { flexWrap: 'wrap', rowGap: space.md },
-  cta: { marginTop: space['4xl'] },
+  wrap: { flexWrap: 'wrap' },
 });

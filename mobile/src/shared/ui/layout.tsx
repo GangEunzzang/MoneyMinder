@@ -1,8 +1,10 @@
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewProps, type ViewStyle } from 'react-native';
 
-import { radius, screenPadding, space, useColors } from '../theme';
-import { Text } from './Text';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { type ColorName, radius, screenPadding, space, useColors } from '../theme';
+import { AmountText, Text } from './Text';
 
 type Gap = keyof typeof space;
 
@@ -156,7 +158,87 @@ export function HeroCard({
   );
 }
 
+/** 화면 맨 위 요약. 면 없이 이름표 · 금액 · 보조 문구를 쌓는다. */
+export function Summary({
+  label,
+  value,
+  unit = '원',
+  size = 'title2Soft',
+  color,
+  caption,
+  captionColor = 'inkMuted',
+  trailing,
+  children,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  size?: 'title1' | 'title2Soft' | 'title3';
+  color?: ColorName;
+  caption?: string;
+  captionColor?: ColorName;
+  trailing?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <Stack gap="md" style={styles.summary}>
+      <Row between gap="xl" style={styles.summaryTop}>
+        <Stack style={styles.sectionTitle}>
+          <Text variant="label1" weight="medium" color="inkMuted">
+            {label}
+          </Text>
+          <AmountText value={value} unit={unit} size={size} color={color} />
+        </Stack>
+        {trailing}
+      </Row>
+      {caption ? (
+        <Text variant="label2" color={captionColor}>
+          {caption}
+        </Text>
+      ) : null}
+      {children ? (
+        <Stack gap="md" style={styles.summaryBody}>
+          {children}
+        </Stack>
+      ) : null}
+    </Stack>
+  );
+}
+
+/** 화면이나 섹션 끝의 보조 설명. */
+export function Note({ children }: { children: string }) {
+  return (
+    <Text variant="caption1" color="inkMuted" style={styles.note}>
+      {children}
+    </Text>
+  );
+}
+
+/** 스크롤 영역 아래에 고정되는 주 행동 영역. ScrollView 의 형제로 둔다. */
+export function ActionArea({ children, row }: { children: ReactNode; row?: boolean }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View
+      style={[
+        styles.action,
+        row && styles.actionRow,
+        { backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, space['3xl']) },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  summary: { paddingTop: space.md, paddingBottom: space['4xl'] },
+  summaryTop: { alignItems: 'flex-end' },
+  summaryBody: { paddingTop: space.md },
+  note: { paddingTop: space['3xl'] },
+  action: { paddingHorizontal: screenPadding, paddingTop: space.xl, gap: space.md },
+  actionRow: { flexDirection: 'row' },
   row: { flexDirection: 'row', alignItems: 'center' },
   stack: { flexDirection: 'column' },
   between: { justifyContent: 'space-between' },

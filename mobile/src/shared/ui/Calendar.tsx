@@ -28,7 +28,7 @@ export function Calendar({
   onPressDay,
   footer,
 }: {
-  title: string;
+  title?: string;
   cells: DayCell[];
   onPressDay?: (key: string) => void;
   footer?: ReactNode;
@@ -39,9 +39,11 @@ export function Calendar({
 
   return (
     <Stack gap="xl">
-      <Text variant="headline2" weight="bold">
-        {title}
-      </Text>
+      {title ? (
+        <Text variant="headline2" weight="bold">
+          {title}
+        </Text>
+      ) : null}
 
       <Row between>
         {HEADS.map((h, i) => (

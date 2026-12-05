@@ -26,6 +26,8 @@ type Props = {
   leading?: ReactNode;
   title: string;
   subtitle?: string;
+  subtitleColor?: ColorName;
+  below?: ReactNode;
   value?: string;
   valueColor?: ColorName;
   trailing?: ReactNode;
@@ -39,6 +41,8 @@ export function ListRow({
   leading,
   title,
   subtitle,
+  subtitleColor = 'inkMuted',
+  below,
   value,
   valueColor = 'ink',
   trailing,
@@ -55,10 +59,11 @@ export function ListRow({
             {title}
           </Text>
           {subtitle ? (
-            <Text variant="label2" color="inkMuted" numberOfLines={1}>
+            <Text variant="label2" color={subtitleColor} numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
+          {below ? <View style={styles.below}>{below}</View> : null}
         </Stack>
         {value ? (
           <NumText variant="body2" weight="bold" color={dimmed ? 'inkMuted' : valueColor}>
@@ -157,6 +162,7 @@ const styles = StyleSheet.create({
   leading: { paddingRight: space.md },
   setting: { minHeight: 48 },
   mid: { flex: 1, minWidth: 0 },
+  below: { paddingTop: space.sm },
   badge: { alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 36, height: 24, borderRadius: radius.sm },
 });

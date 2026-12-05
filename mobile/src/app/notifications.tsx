@@ -1,8 +1,9 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Fragment } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { type NotifyKey, useAppState } from '@/entities/app/store';
 import { screenPadding, space } from '@/shared/theme';
-import { Card, ScreenHeader, SectionHeader, SettingRow, Text, Toggle } from '@/shared/ui';
+import { Band, Note, ScreenHeader, SectionHeader, Stack, ToggleRow } from '@/shared/ui';
 
 const GROUPS: { title: string; rows: { key: NotifyKey; label: string }[] }[] = [
   {
@@ -33,32 +34,32 @@ export default function NotificationSettings() {
       <ScreenHeader title="알림 설정" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {GROUPS.map((group, gi) => (
-          <View key={group.title}>
-            <SectionHeader title={group.title} first={gi === 0} />
-            <Card list>
+          <Fragment key={group.title}>
+            {gi > 0 ? <Band /> : null}
+            <Stack style={styles.group}>
+              <SectionHeader size="xsmall" title={group.title} first />
               {group.rows.map((row, i) => (
-                <SettingRow
+                <ToggleRow
                   key={row.key}
                   label={row.label}
                   divider={i > 0}
-                  trailing={
-                    <Toggle on={notify[row.key]} onChange={(on) => setNotify(row.key, on)} />
-                  }
+                  on={notify[row.key]}
+                  onChange={(on) => setNotify(row.key, on)}
                 />
               ))}
-            </Card>
-          </View>
+            </Stack>
+          </Fragment>
         ))}
 
-        <Text variant="captionMutedLead" color="smoke" style={styles.note}>
-          알림은 아직 기기에 실제로 오지 않아요. 여기서 정해둔 값은 푸시를 붙일 때 그대로 씁니다.
-        </Text>
+        <Note>
+          알림은 아직 기기에 실제로 오지 않아요. 여기서 정해둔 값은 푸시를 붙일 때 그대로 써요.
+        </Note>
       </ScrollView>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  note: { paddingTop: space['5xl'] },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['7xl'] },
+  group: { paddingTop: space.md, paddingBottom: space.md },
 });

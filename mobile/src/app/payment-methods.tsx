@@ -16,7 +16,8 @@ import { StackBar } from '@/features/payment-method';
 import { percent, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
-  AmountText,
+  ActionArea,
+  Band,
   Button,
   ColorSwatch,
   EmptyState,
@@ -25,9 +26,8 @@ import {
   ListRow,
   ScreenHeader,
   SectionHeader,
-  Spring,
   Stack,
-  Text,
+  Summary,
 } from '@/shared/ui';
 
 export default function PaymentMethodsScreen() {
@@ -50,15 +50,14 @@ export default function PaymentMethodsScreen() {
     };
   }, [methods, transactions]);
 
-  const renderRow = (pm: PaymentMethod, index: number) => (
+  const renderRow = (pm: PaymentMethod) => (
     <ListRow
       key={pm.id}
       leading={<ColorSwatch color={pm.color} />}
       title={pm.name}
       subtitle={describe(pm)}
       value={wonUnit(view.spendById.get(pm.id) ?? 0)}
-      trailing={<IconChevronRight size={16} color={c.mist} />}
-      divider={index > 0}
+      trailing={<IconChevronRight size={16} color={c.inkFaint} />}
       onPress={() => router.push(`/payment-method/${pm.id}`)}
     />
   );
@@ -68,7 +67,7 @@ export default function PaymentMethodsScreen() {
       <>
         <ScreenHeader title="결제수단" />
         <EmptyState
-          icon={<IconCard size={30} color={c.mist} />}
+          icon={<IconCard size={28} color={c.inkMuted} />}
           title="등록한 결제수단이 없어요"
           body={'카드·현금·계좌를 등록하면 기록할 때 고르고,\n이번 달 카드값도 한눈에 볼 수 있어요'}
           actionLabel="결제수단 추가"
@@ -80,52 +79,59 @@ export default function PaymentMethodsScreen() {
 
   return (
     <>
-      <ScreenHeader title={'결제수단'} />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text variant="caption" color="smoke">
-          이번 달 카드 사용액
-        </Text>
-        <Stack gap="xs" style={styles.amount}>
-          <AmountText value={won(view.cardTotal)} />
-          <Text variant="micro" color="mist">
-            전체 지출 {won(view.totalSpend)}원의 {percent(view.cardTotal, view.totalSpend)}%
-          </Text>
-        </Stack>
+      <ScreenHeader title="결제수단" />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Summary
+          label="이번 달 카드 사용액"
+          value={won(view.cardTotal)}
+          caption={`전체 지출 ${won(view.totalSpend)}원의 ${percent(view.cardTotal, view.totalSpend)}%`}
+        >
+          <StackBar segments={view.segments} labels={view.labels} />
+        </Summary>
 
-        <StackBar segments={view.segments} labels={view.labels} />
+        {view.cards.length > 0 ? (
+          <>
+            <Band />
+            <Stack style={styles.group}>
+              <SectionHeader
+                title="카드"
+                meta={`${view.cards.length}장 · ${wonUnit(view.cardTotal)}`}
+                first
+              />
+              {view.cards.map(renderRow)}
+            </Stack>
+          </>
+        ) : null}
 
-        <SectionHeader
-          title="카드"
-          meta={`${view.cards.length}장 · ${wonUnit(view.cardTotal)}`}
-        />
-        {view.cards.map(renderRow)}
+        {view.others.length > 0 ? (
+          <>
+            <Band />
+            <Stack style={styles.group}>
+              <SectionHeader
+                title="현금 · 계좌"
+                meta={`${view.others.length}개 · ${wonUnit(
+                  view.others.reduce((s, m) => s + (view.spendById.get(m.id) ?? 0), 0),
+                )}`}
+                first
+              />
+              {view.others.map(renderRow)}
+            </Stack>
+          </>
+        ) : null}
+      </ScrollView>
 
-        <SectionHeader
-          title="현금 · 계좌"
-          meta={`${view.others.length}개 · ${wonUnit(
-            view.others.reduce((s, m) => s + (view.spendById.get(m.id) ?? 0), 0),
-          )}`}
-        />
-        {view.others.map(renderRow)}
-
-        <Spring />
+      <ActionArea>
         <Button
           label="결제수단 추가"
           variant="secondary"
-          size="sm"
-          style={styles.cta}
           onPress={() => router.push('/payment-method/new')}
         />
-      </ScrollView>
+      </ActionArea>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingTop: space.md, paddingBottom: space['5xl'] },
-  amount: { paddingTop: space.xs },
-  cta: { marginTop: space['4xl'] },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
+  group: { paddingBottom: space.md },
 });

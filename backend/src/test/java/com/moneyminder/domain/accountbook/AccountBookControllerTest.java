@@ -2,7 +2,6 @@ package com.moneyminder.domain.accountbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.mockito.Mockito.when;
 
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookCreateReq;
@@ -30,7 +29,12 @@ class AccountBookControllerTest extends ControllerTest {
 
     @BeforeEach
     void setupMocks() {
-        when(categoryRepository.existsByCategoryCode(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        org.mockito.Mockito.doAnswer(call -> {
+            @SuppressWarnings("unchecked")
+            java.util.List<com.moneyminder.domain.category.domain.Category> real = (java.util.List<com.moneyminder.domain.category.domain.Category>) call.callRealMethod();
+            java.util.Set<String> found = real.stream().map(com.moneyminder.domain.category.domain.Category::getCategoryCode).collect(java.util.stream.Collectors.toSet());
+            return java.util.stream.Stream.concat(real.stream(), call.<java.util.Collection<String>>getArgument(0).stream().filter(code -> !found.contains(code)).map(code -> com.moneyminder.domain.category.domain.Category.builder().categoryName("테스트").categoryCode(code).categoryType(com.moneyminder.domain.category.domain.type.CategoryType.EXPENSE).isCustom(false).userId(0L).description("설명").build())).toList();
+        }).when(categoryRepository).findByCategoryCodes(org.mockito.ArgumentMatchers.any());
     }
 
 

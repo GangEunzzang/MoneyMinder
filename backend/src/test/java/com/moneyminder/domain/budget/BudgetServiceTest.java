@@ -2,7 +2,9 @@ package com.moneyminder.domain.budget;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.BDDMockito.given;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.willReturn;
 
 import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceCreateReq;
 import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceSearchReq;
@@ -76,7 +78,7 @@ public class BudgetServiceTest {
 
         categoryRepository.save(category);
 
-        given(categoryReader.existsByCode("카테고리코드")).willReturn(true);
+        willReturn(true).given(categoryReader).isUsableBy(eq("카테고리코드"), any());
     }
 
     @Nested

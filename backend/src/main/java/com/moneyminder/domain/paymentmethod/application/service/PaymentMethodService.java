@@ -78,4 +78,10 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
                 .max()
                 .orElse(-1) + 1;
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isOwnedBy(Long paymentMethodId, Long userId) {
+        return paymentMethodRepository.existsByIdAndUserId(paymentMethodId, userId);
+    }
 }

@@ -68,6 +68,27 @@ public enum ResultCode {
     // notification
     DEVICE_TOKEN_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
 
+    // surplus
+    SURPLUS_INVALID_MONTHS(400, HttpStatus.BAD_REQUEST, "조회 기간은 1개월에서 12개월 사이여야 합니다."),
+
+    // investProfile
+    INVEST_PROFILE_INVALID_BIRTH_YEAR(400, HttpStatus.BAD_REQUEST, "태어난 해는 1900년에서 올해 사이여야 합니다."),
+    INVEST_PROFILE_INVALID_SALARY(400, HttpStatus.BAD_REQUEST, "연 소득은 0원에서 100억원 사이여야 합니다."),
+
+    // savingsPlan
+    SAVINGS_PLAN_INVALID_EMERGENCY_MONTHS(400, HttpStatus.BAD_REQUEST, "비상금 목표는 3개월에서 6개월 사이여야 합니다."),
+    SAVINGS_PLAN_INVALID_EMERGENCY_SAVED(400, HttpStatus.BAD_REQUEST, "모아 둔 비상금은 0원 이상이어야 합니다."),
+    SAVINGS_PLAN_INVALID_PENSION_PAID(400, HttpStatus.BAD_REQUEST, "연금 납입액은 0원에서 1,800만원 사이여야 합니다."),
+    SAVINGS_PLAN_INVALID_ALLOCATION(400, HttpStatus.BAD_REQUEST, "배분 항목의 상품 코드·이름은 40자 이하, 금액은 0원 이상이어야 합니다."),
+    SAVINGS_PLAN_TOO_MANY_ALLOCATIONS(400, HttpStatus.BAD_REQUEST, "배분 항목은 20개까지 둘 수 있습니다."),
+    SAVINGS_PLAN_DUPLICATED_PRODUCT(400, HttpStatus.BAD_REQUEST, "같은 상품을 두 번 배분할 수 없습니다."),
+
+    // investProduct
+    INVEST_PRODUCT_NOT_FOUND(404, HttpStatus.NOT_FOUND, "투자 상품을 찾을 수 없습니다."),
+
+    // policyProduct
+    POLICY_PRODUCT_NOT_FOUND(404, HttpStatus.NOT_FOUND, "정책 상품을 찾을 수 없습니다."),
+
     INVALID_PASSWORD(401, HttpStatus.UNAUTHORIZED, "비밀번호가 일치하지 않습니다."),
     ;
     private final Integer code;

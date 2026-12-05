@@ -178,6 +178,24 @@ class AccountBookCaptureTest extends ControllerTest {
         assertThat(목록(USER_ID, "").jsonPath().getList("data")).hasSize(1);
     }
 
+    @DisplayName("같은 키가 동시에 들어와도 행은 하나고, 500 은 나오지 않는다.")
+    @Test
+    void whenSameKeyConcurrently_thenSingleRowAndNoServerError() throws Exception {
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            results.add(pool.submit(() -> 기록(USER_ID, categoryCode, 캡처("race-key", "동시가게", 7000)).statusCode()));
+        }
+        java.util.List<Integer> statuses = new java.util.ArrayList<>();
+        for (java.util.concurrent.Future<Integer> result : results) {
+            statuses.add(result.get());
+        }
+        pool.shutdown();
+
+        assertThat(statuses).contains(200).containsOnly(200, 409);
+        assertThat(목록(USER_ID, "").jsonPath().getList("data.findAll { it.merchant == '동시가게' }")).hasSize(1);
+    }
+
     private Map<String, Object> 캡처(String captureKey, String merchant, int amount) {
         Map<String, Object> body = new HashMap<>(수기(amount));
         body.put("merchant", merchant);

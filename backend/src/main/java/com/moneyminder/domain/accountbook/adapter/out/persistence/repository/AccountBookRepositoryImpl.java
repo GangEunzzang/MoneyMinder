@@ -4,7 +4,6 @@ import com.moneyminder.domain.accountbook.adapter.out.persistence.entity.Account
 import com.moneyminder.domain.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.accountbook.domain.AccountBook;
 import com.moneyminder.domain.accountbook.domain.AccountBookSearchCond;
-import com.moneyminder.domain.accountbook.domain.AccountBookWithCategory;
 import com.moneyminder.domain.accountbook.domain.AmountByDate;
 import com.moneyminder.domain.accountbook.domain.AmountByMonth;
 import com.moneyminder.global.exception.BaseException;
@@ -48,23 +47,18 @@ public class AccountBookRepositoryImpl implements AccountBookRepository {
     }
 
     @Override
-    public Optional<AccountBookWithCategory> findWithCategoryById(Long id) {
-        return Optional.ofNullable(jpaRepository.findWithCategoryById(id));
+    public List<AccountBook> findByEmail(String email) {
+        return toDomains(jpaRepository.findRowsByEmail(email));
     }
 
     @Override
-    public List<AccountBookWithCategory> findWithCategoryByEmail(String email) {
-        return jpaRepository.findWithCategoryByEmail(email);
+    public List<AccountBook> findByEmailAndSearch(String email, AccountBookSearchCond cond) {
+        return toDomains(jpaRepository.findRowsByEmailAndSearch(email, cond));
     }
 
     @Override
-    public List<AccountBookWithCategory> findWithCategoryByEmailAndSearch(String email, AccountBookSearchCond cond) {
-        return jpaRepository.findWithCategoryByEmailAndSearch(email, cond);
-    }
-
-    @Override
-    public List<AccountBookWithCategory> findWithCategoryByDate(String email, LocalDate startDate, LocalDate endDate) {
-        return jpaRepository.findWithCategoryByDate(email, startDate, endDate);
+    public List<AccountBook> findByDate(String email, LocalDate startDate, LocalDate endDate) {
+        return toDomains(jpaRepository.findRowsByDate(email, startDate, endDate));
     }
 
     @Override
@@ -75,5 +69,11 @@ public class AccountBookRepositoryImpl implements AccountBookRepository {
     @Override
     public List<AmountByDate> findDailyTotals(String email, LocalDate startDate, LocalDate endDate) {
         return jpaRepository.findDailyTotals(email, startDate, endDate);
+    }
+
+    private List<AccountBook> toDomains(List<AccountBookEntity> entities) {
+        return entities.stream()
+                .map(AccountBookEntity::toDomain)
+                .toList();
     }
 }

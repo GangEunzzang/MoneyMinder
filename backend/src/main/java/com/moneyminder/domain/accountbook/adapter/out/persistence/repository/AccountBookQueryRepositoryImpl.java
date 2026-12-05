@@ -1,13 +1,11 @@
 package com.moneyminder.domain.accountbook.adapter.out.persistence.repository;
 
 import static com.moneyminder.domain.accountbook.adapter.out.persistence.entity.QAccountBookEntity.accountBookEntity;
-import static com.moneyminder.domain.category.infrastructure.jpa.entity.QCategoryEntity.categoryEntity;
 
+import com.moneyminder.domain.accountbook.adapter.out.persistence.entity.AccountBookEntity;
 import com.moneyminder.domain.accountbook.domain.AccountBookSearchCond;
-import com.moneyminder.domain.accountbook.domain.AccountBookWithCategory;
 import com.moneyminder.domain.accountbook.domain.AmountByDate;
 import com.moneyminder.domain.accountbook.domain.AmountByMonth;
-import com.querydsl.core.types.ConstructorExpression;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -22,22 +20,15 @@ public class AccountBookQueryRepositoryImpl implements AccountBookQueryRepositor
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public AccountBookWithCategory findWithCategoryById(Long id) {
-        return selectWithCategory()
-                .where(accountBookEntity.id.eq(id))
-                .fetchOne();
-    }
-
-    @Override
-    public List<AccountBookWithCategory> findWithCategoryByEmail(String email) {
-        return selectWithCategory()
+    public List<AccountBookEntity> findRowsByEmail(String email) {
+        return queryFactory.selectFrom(accountBookEntity)
                 .where(accountBookEntity.userEmail.eq(email))
                 .fetch();
     }
 
     @Override
-    public List<AccountBookWithCategory> findWithCategoryByEmailAndSearch(String email, AccountBookSearchCond cond) {
-        return selectWithCategory()
+    public List<AccountBookEntity> findRowsByEmailAndSearch(String email, AccountBookSearchCond cond) {
+        return queryFactory.selectFrom(accountBookEntity)
                 .where(accountBookEntity.userEmail.eq(email),
                         greaterThanEqualDate(cond.startDate()),
                         lessThanEqualDate(cond.endDate()),
@@ -50,8 +41,8 @@ public class AccountBookQueryRepositoryImpl implements AccountBookQueryRepositor
     }
 
     @Override
-    public List<AccountBookWithCategory> findWithCategoryByDate(String email, LocalDate startDate, LocalDate endDate) {
-        return selectWithCategory()
+    public List<AccountBookEntity> findRowsByDate(String email, LocalDate startDate, LocalDate endDate) {
+        return queryFactory.selectFrom(accountBookEntity)
                 .where(accountBookEntity.userEmail.eq(email),
                         accountBookEntity.transactionDate.between(startDate, endDate))
                 .fetch();
@@ -61,13 +52,12 @@ public class AccountBookQueryRepositoryImpl implements AccountBookQueryRepositor
     public List<AmountByMonth> findMonthlyTotals(String email, int year) {
         return queryFactory.select(Projections.constructor(AmountByMonth.class,
                         accountBookEntity.transactionDate.month(),
-                        categoryEntity.categoryType,
+                        accountBookEntity.transactionType,
                         accountBookEntity.amount.sum()))
                 .from(accountBookEntity)
-                .leftJoin(categoryEntity).on(accountBookEntity.categoryCode.eq(categoryEntity.categoryCode))
                 .where(accountBookEntity.userEmail.eq(email),
                         accountBookEntity.transactionDate.year().eq(year))
-                .groupBy(accountBookEntity.transactionDate.month(), categoryEntity.categoryType)
+                .groupBy(accountBookEntity.transactionDate.month(), accountBookEntity.transactionType)
                 .fetch();
     }
 
@@ -75,34 +65,13 @@ public class AccountBookQueryRepositoryImpl implements AccountBookQueryRepositor
     public List<AmountByDate> findDailyTotals(String email, LocalDate startDate, LocalDate endDate) {
         return queryFactory.select(Projections.constructor(AmountByDate.class,
                         accountBookEntity.transactionDate,
-                        categoryEntity.categoryType,
+                        accountBookEntity.transactionType,
                         accountBookEntity.amount.sum()))
                 .from(accountBookEntity)
-                .leftJoin(categoryEntity).on(accountBookEntity.categoryCode.eq(categoryEntity.categoryCode))
                 .where(accountBookEntity.userEmail.eq(email),
                         accountBookEntity.transactionDate.between(startDate, endDate))
-                .groupBy(accountBookEntity.transactionDate, categoryEntity.categoryType)
+                .groupBy(accountBookEntity.transactionDate, accountBookEntity.transactionType)
                 .fetch();
-    }
-
-    private com.querydsl.jpa.impl.JPAQuery<AccountBookWithCategory> selectWithCategory() {
-        return queryFactory.select(withCategoryProjection())
-                .from(accountBookEntity)
-                .leftJoin(categoryEntity).on(accountBookEntity.categoryCode.eq(categoryEntity.categoryCode));
-    }
-
-    private ConstructorExpression<AccountBookWithCategory> withCategoryProjection() {
-        return Projections.constructor(AccountBookWithCategory.class,
-                accountBookEntity.id,
-                accountBookEntity.amount,
-                accountBookEntity.transactionDate,
-                accountBookEntity.memo,
-                accountBookEntity.paymentMethodId,
-                accountBookEntity.merchant,
-                accountBookEntity.autoRecorded,
-                categoryEntity.categoryCode,
-                categoryEntity.categoryName,
-                categoryEntity.categoryType);
     }
 
     private BooleanExpression eqCategoryCode(String categoryCode) {

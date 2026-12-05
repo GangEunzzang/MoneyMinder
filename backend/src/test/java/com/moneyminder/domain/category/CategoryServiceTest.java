@@ -3,12 +3,12 @@ package com.moneyminder.domain.category;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.moneyminder.domain.category.application.CategoryService;
-import com.moneyminder.domain.category.application.dto.request.CategoryServiceCreateReq;
-import com.moneyminder.domain.category.application.dto.request.CategoryServiceUpdateReq;
-import com.moneyminder.domain.category.application.dto.response.CategoryServiceRes;
+import com.moneyminder.domain.category.application.port.in.dto.request.CategoryServiceCreateReq;
+import com.moneyminder.domain.category.application.port.in.dto.request.CategoryServiceUpdateReq;
+import com.moneyminder.domain.category.application.port.in.dto.response.CategoryServiceRes;
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
+import com.moneyminder.domain.category.application.service.CategoryService;
 import com.moneyminder.domain.category.domain.Category;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
 import com.moneyminder.domain.category.domain.type.CategoryType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;

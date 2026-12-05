@@ -9,10 +9,11 @@ import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServi
 import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceUpdateReq;
 import com.moneyminder.domain.budget.application.port.in.dto.response.BudgetServiceRes;
 import com.moneyminder.domain.budget.application.port.out.BudgetRepository;
+import com.moneyminder.domain.budget.application.port.out.CategoryReader;
 import com.moneyminder.domain.budget.application.service.BudgetService;
 import com.moneyminder.domain.budget.domain.Budget;
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.category.domain.Category;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
 import com.moneyminder.domain.category.domain.type.CategoryType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -39,8 +40,11 @@ public class BudgetServiceTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    @SpyBean
+    @Autowired
     private CategoryRepository categoryRepository;
+
+    @SpyBean
+    private CategoryReader categoryReader;
 
     private final Budget setupBudget = Budget.builder()
             .year(2021)
@@ -72,7 +76,7 @@ public class BudgetServiceTest {
 
         categoryRepository.save(category);
 
-        given(categoryRepository.existsByCategoryCode("카테고리코드")).willReturn(true);
+        given(categoryReader.existsByCode("카테고리코드")).willReturn(true);
     }
 
     @Nested

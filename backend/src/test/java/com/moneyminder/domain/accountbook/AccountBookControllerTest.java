@@ -7,10 +7,12 @@ import static org.mockito.Mockito.when;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.accountbook.adapter.in.web.dto.AccountBookCreateReq;
 import com.moneyminder.domain.accountbook.application.port.out.AccountBookRepository;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
+import com.moneyminder.domain.category.CategoryTestHelper;
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import java.math.BigInteger;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -114,6 +116,32 @@ class AccountBookControllerTest extends ControllerTest {
                 () -> assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value()),
                 () -> assertThat(response.jsonPath().getList("data")).hasSize(2),
                 () -> assertThat(response.jsonPath().getString("data[0].amount")).isEqualTo("1000")
+        );
+    }
+
+    @DisplayName("가계부 조회 - 목록 응답에 카테고리 이름과 유형이 담긴다")
+    @Test
+    void givenCategory_whenGetAccountBooks_thenCategoryNameIncluded() {
+        // given
+        String categoryCode = CategoryTestHelper.카테고리_등록_요청(CategoryTestHelper.카테고리_등록_요청_생성())
+                .jsonPath().getString("data.categoryCode");
+
+        AccountTestHelper.가계부_등록_요청(AccountBookCreateReq.builder()
+                .amount(new BigInteger("1000"))
+                .categoryCode(categoryCode)
+                .transactionDate(LocalDate.now())
+                .memo("Sample memo")
+                .build());
+
+        // when
+        ExtractableResponse<Response> response = AccountTestHelper.가계부_조회_요청_이메일();
+
+        // then
+        assertAll(
+                () -> assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value()),
+                () -> assertThat(response.jsonPath().getString("data[0].categoryCode")).isEqualTo(categoryCode),
+                () -> assertThat(response.jsonPath().getString("data[0].categoryName")).isEqualTo("카테고리 이름"),
+                () -> assertThat(response.jsonPath().getString("data[0].categoryType")).isEqualTo("EXPENSE")
         );
     }
 

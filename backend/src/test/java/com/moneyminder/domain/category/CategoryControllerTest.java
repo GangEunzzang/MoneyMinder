@@ -4,8 +4,8 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.moneyminder.ControllerTest;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
-import com.moneyminder.domain.category.presentation.dto.CategoryCreateReq;
+import com.moneyminder.domain.category.adapter.in.web.dto.CategoryCreateReq;
+import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;

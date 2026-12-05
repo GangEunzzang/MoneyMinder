@@ -9,10 +9,11 @@ import com.moneyminder.domain.accountbook.application.port.in.dto.request.Accoun
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceUpdateReq;
 import com.moneyminder.domain.accountbook.application.port.in.dto.response.AccountBookDefaultRes;
 import com.moneyminder.domain.accountbook.application.port.out.AccountBookRepository;
+import com.moneyminder.domain.accountbook.application.port.out.CategoryReader;
 import com.moneyminder.domain.accountbook.application.service.AccountBookService;
 import com.moneyminder.domain.accountbook.domain.AccountBook;
-import com.moneyminder.domain.category.domain.Category;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
+import com.moneyminder.domain.accountbook.domain.AccountBookCategory;
+import com.moneyminder.domain.accountbook.domain.type.TransactionType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.math.BigInteger;
@@ -40,7 +41,7 @@ public class AccountBookServiceTest {
     private JdbcTemplate jdbcTemplate;
 
     @SpyBean
-    private CategoryRepository categoryRepository;
+    private CategoryReader categoryReader;
 
     @BeforeEach
     void setUp() {
@@ -50,12 +51,13 @@ public class AccountBookServiceTest {
         accountBookRepository.save(AccountBook.builder()
                 .userEmail("테스트이메일")
                 .categoryCode("카테고리코드")
+                .transactionType(TransactionType.EXPENSE)
                 .memo("메모")
                 .transactionDate(LocalDate.now())
                 .amount(BigInteger.valueOf(10000))
                 .build());
 
-        given(categoryRepository.existsByCategoryCode("카테고리코드")).willReturn(true);
+        given(categoryReader.existsByCode("카테고리코드")).willReturn(true);
     }
 
     @Nested
@@ -98,7 +100,7 @@ public class AccountBookServiceTest {
                     .amount(BigInteger.valueOf(100000))
                     .build();
 
-            given(categoryRepository.existsByCategoryCode(request.categoryCode())).willReturn(true);
+            given(categoryReader.existsByCode(request.categoryCode())).willReturn(true);
 
             // when
             accountBookService.update(request);
@@ -142,6 +144,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("조회되지않는이메일")
                     .categoryCode("카테고리코드2")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -161,6 +164,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("테스트이메일")
                     .categoryCode("")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -171,7 +175,7 @@ public class AccountBookServiceTest {
 
             // then
             assertThat(accountBookDefaultResList).hasSize(2);
-            assertThat(accountBookDefaultResList.get(1).categoryCode()).isEqualTo(Category.DEFAULT_CATEGORY_CODE);
+            assertThat(accountBookDefaultResList.get(1).categoryCode()).isEqualTo(AccountBookCategory.UNCLASSIFIED_CODE);
         }
 
         @DisplayName("조회 - 이메일로 가계부 조회시 결과가 없으면 빈 리스트를 반환한다.")
@@ -191,6 +195,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("테스트이메일")
                     .categoryCode("카테고리코드2")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -213,6 +218,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("테스트이메일")
                     .categoryCode("카테고리코드2")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -233,6 +239,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("테스트이메일")
                     .categoryCode("카테고리코드2")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -253,6 +260,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("테스트이메일")
                     .categoryCode("카테고리코드2")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -275,6 +283,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("테스트이메일")
                     .categoryCode("카테고리코드2")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -296,6 +305,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("테스트이메일")
                     .categoryCode("카테고리코드2")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -318,6 +328,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("테스트이메일")
                     .categoryCode("카테고리코드2")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -338,6 +349,7 @@ public class AccountBookServiceTest {
             accountBookRepository.save(AccountBook.builder()
                     .userEmail("테스트이메일")
                     .categoryCode("카테고리코드2")
+                    .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
                     .transactionDate(LocalDate.now())
                     .amount(BigInteger.valueOf(10000))
@@ -388,7 +400,7 @@ public class AccountBookServiceTest {
                     .amount(BigInteger.valueOf(100000))
                     .build();
 
-            given(categoryRepository.existsByCategoryCode(request.categoryCode())).willReturn(true);
+            given(categoryReader.existsByCode(request.categoryCode())).willReturn(true);
 
             // when & then
             assertThatThrownBy(() -> accountBookService.update(request))

@@ -7,14 +7,16 @@ import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServi
 import com.moneyminder.domain.budget.application.port.in.dto.request.BudgetServiceUpdateReq;
 import com.moneyminder.domain.budget.application.port.in.dto.response.BudgetServiceRes;
 import com.moneyminder.domain.budget.application.port.out.BudgetRepository;
+import com.moneyminder.domain.budget.application.port.out.CategoryReader;
 import com.moneyminder.domain.budget.domain.Budget;
-import com.moneyminder.domain.budget.domain.BudgetWithCategory;
-import com.moneyminder.domain.category.domain.Category;
-import com.moneyminder.domain.category.domain.repository.CategoryRepository;
+import com.moneyminder.domain.budget.domain.BudgetCategory;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BudgetService implements BudgetUseCase, BudgetQuery {
 
-    private final CategoryRepository categoryRepository;
+    private final CategoryReader categoryReader;
     private final BudgetRepository budgetRepository;
 
     @Override
@@ -35,12 +37,11 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
         BudgetServiceSearchReq search = BudgetServiceSearchReq.from(request.categoryCode(), request.year(),
                 request.month());
-        List<BudgetWithCategory> sameMonth = budgetRepository.findByEmailAndSearch(request.userEmail(),
-                search.toCond());
+        List<Budget> sameMonth = budgetRepository.findByEmailAndSearch(request.userEmail(), search.toCond());
 
         // categoryCode 가 null(총액)이면 조회 조건에서 빠져 그 달 전체가 걸린다. 같은 대상만 본다.
         boolean duplicated = sameMonth.stream()
-                .anyMatch(budget -> Objects.equals(budget.categoryCode(), request.categoryCode()));
+                .anyMatch(budget -> Objects.equals(budget.getCategoryCode(), request.categoryCode()));
 
         if (duplicated) {
             throw new BaseException(ResultCode.BUDGET_ALREADY_EXISTS);
@@ -84,18 +85,39 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
     @Override
     @Transactional(readOnly = true)
     public List<BudgetServiceRes> getByEmailAndSearch(String email, BudgetServiceSearchReq searchReq) {
-        return budgetRepository.findByEmailAndSearch(email, searchReq.toCond()).stream()
-                .map(BudgetServiceRes::from)
+        List<Budget> budgets = budgetRepository.findByEmailAndSearch(email, searchReq.toCond());
+        Map<String, BudgetCategory> categories = categoriesOf(budgets);
+
+        return budgets.stream()
+                .map(budget -> mapToListResponse(budget, categories.get(budget.getCategoryCode())))
                 .toList();
+    }
+
+    /** 카테고리가 지워진 예산은 목록에서 총액 예산처럼 카테고리 없이 나간다. */
+    private BudgetServiceRes mapToListResponse(Budget budget, BudgetCategory category) {
+        if (category == null) {
+            return BudgetServiceRes.withoutCategory(budget);
+        }
+
+        return BudgetServiceRes.fromDomain(budget, category);
+    }
+
+    private Map<String, BudgetCategory> categoriesOf(List<Budget> budgets) {
+        Set<String> categoryCodes = budgets.stream()
+                .filter(budget -> !budget.isTotal())
+                .map(Budget::getCategoryCode)
+                .collect(Collectors.toSet());
+
+        return categoryReader.findByCodes(categoryCodes);
     }
 
     private BudgetServiceRes mapToServiceResponse(Budget budget) {
         if (budget.isTotal()) {
-            return BudgetServiceRes.forTotal(budget);
+            return BudgetServiceRes.withoutCategory(budget);
         }
 
-        Category category = categoryRepository.findByCategoryCode(budget.getCategoryCode())
-                .orElseGet(Category::defaultCategory);
+        BudgetCategory category = categoryReader.findByCodes(List.of(budget.getCategoryCode()))
+                .getOrDefault(budget.getCategoryCode(), BudgetCategory.unclassified());
 
         return BudgetServiceRes.fromDomain(budget, category);
     }
@@ -106,7 +128,7 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
             return;
         }
 
-        if (!categoryRepository.existsByCategoryCode(categoryCode)) {
+        if (!categoryReader.existsByCode(categoryCode)) {
             throw new BaseException(ResultCode.CATEGORY_NOT_FOUND);
         }
     }

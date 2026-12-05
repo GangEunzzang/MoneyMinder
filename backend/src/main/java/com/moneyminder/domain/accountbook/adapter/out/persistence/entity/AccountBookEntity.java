@@ -1,7 +1,11 @@
 package com.moneyminder.domain.accountbook.adapter.out.persistence.entity;
 
+import com.moneyminder.domain.accountbook.adapter.out.persistence.converter.TransactionTypeConverter;
 import com.moneyminder.domain.accountbook.domain.AccountBook;
+import com.moneyminder.domain.accountbook.domain.type.TransactionType;
 import com.moneyminder.global.base.BaseTimeEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -39,6 +43,12 @@ public class AccountBookEntity extends BaseTimeEntity {
     @Comment("카테고리 코드")
     private String categoryCode;
 
+    @Convert(converter = TransactionTypeConverter.class)
+    @Column(nullable = false, length = 10)
+    @ColumnDefault("'999'")
+    @Comment("거래 유형 (수입 또는 지출). 기록할 때의 카테고리 유형을 그대로 담는다")
+    private TransactionType transactionType;
+
     @Comment("유저 이메일")
     private String userEmail;
 
@@ -66,11 +76,12 @@ public class AccountBookEntity extends BaseTimeEntity {
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
-    private AccountBookEntity(Long id, String categoryCode, String userEmail, BigInteger amount,
-            LocalDate transactionDate, String memo, Long paymentMethodId, String merchant, boolean autoRecorded,
-            boolean isDeleted) {
+    private AccountBookEntity(Long id, String categoryCode, TransactionType transactionType, String userEmail,
+            BigInteger amount, LocalDate transactionDate, String memo, Long paymentMethodId, String merchant,
+            boolean autoRecorded, boolean isDeleted) {
         this.id = id;
         this.categoryCode = categoryCode;
+        this.transactionType = transactionType;
         this.userEmail = userEmail;
         this.amount = amount;
         this.transactionDate = transactionDate;
@@ -85,6 +96,7 @@ public class AccountBookEntity extends BaseTimeEntity {
         return AccountBookEntity.builder()
                 .id(accountBook.getAccountId())
                 .categoryCode(accountBook.getCategoryCode())
+                .transactionType(accountBook.getTransactionType())
                 .userEmail(accountBook.getUserEmail())
                 .amount(accountBook.getAmount())
                 .transactionDate(accountBook.getTransactionDate())
@@ -99,6 +111,7 @@ public class AccountBookEntity extends BaseTimeEntity {
         return AccountBook.builder()
                 .accountId(id)
                 .categoryCode(categoryCode)
+                .transactionType(transactionType)
                 .userEmail(userEmail)
                 .amount(amount)
                 .transactionDate(transactionDate)

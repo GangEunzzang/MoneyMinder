@@ -1,3 +1,4 @@
+export { Accordion } from './Accordion';
 export { ContentBadge } from './Badge';
 export { Button, IconButton, TextButton } from './Button';
 export { Calendar, type DayCell, monthCells } from './Calendar';
@@ -32,12 +33,17 @@ export {
 } from './layout';
 export { ColorSwatch, IconBadge, ListRow, SettingRow } from './ListRow';
 export { ProgressBar } from './ProgressBar';
+export { ProgressTracker, type TrackerStep } from './ProgressTracker';
 export { ScreenHeader } from './ScreenHeader';
 export { ErrorState, Loading, Splash } from './ScreenState';
+export { SectionMessage } from './SectionMessage';
 export { Segmented, type SegmentItem } from './Segmented';
 export { BottomSheet } from './Sheet';
+export { Slider } from './Slider';
 export { Snackbar } from './Snackbar';
 export { FAB, TabBar } from './TabBar';
+export { Table } from './Table';
+export { type TabItem, Tabs } from './Tabs';
 export { AmountText, NumText, Text } from './Text';
 export { Toast } from './Toast';
 export { Toggle, ToggleRow } from './Toggle';

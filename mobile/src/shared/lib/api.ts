@@ -152,6 +152,83 @@ export type MissionInput = {
   period: 'WEEK' | 'MONTH' | 'FOREVER';
 };
 
+export type ServerSurplus = {
+  average: number;
+  income: number;
+  expense: number;
+  enough: boolean;
+  months: { year: number; month: number; income: number; expense: number; surplus: number }[];
+};
+
+export type ServerWorkType = 'EMPLOYEE' | 'SME' | 'SELF' | 'NONE';
+
+export type ServerInvestProfile = {
+  birthYear: number;
+  annualSalary: number;
+  workType: ServerWorkType;
+  homeless: boolean;
+  age: number;
+};
+
+export type InvestProfileInput = Omit<ServerInvestProfile, 'age'>;
+
+export type ServerSavingsPlan = {
+  emergencyMonths: number;
+  emergencySaved: number;
+  portfolioType: 'STABLE' | 'BALANCED' | 'GROWTH';
+  pensionPaid: number;
+  pensionYear: number;
+  allocations: { productCode: string; label: string; amount: number }[];
+};
+
+export type ServerInvestProduct = {
+  code: string;
+  group: 'SAFE' | 'POLICY' | 'TAX' | 'MARKET';
+  name: string;
+  icon: string;
+  summary: string;
+  riskGrade: '1' | '2' | '3' | '4' | '5' | '6' | 'NONE' | 'VARIES' | 'UNGRADED';
+  lockText: string;
+  detailType: 'GENERIC' | 'POLICY';
+};
+
+export type ServerInvestProductDetail = ServerInvestProduct & {
+  facts: { label: string; value: string }[];
+  goods: string[];
+  cautions: string[];
+  faqs: { question: string; answer: string }[];
+  source: string;
+  asOf: string;
+  calcType: 'NONE' | 'ACCUMULATE' | 'REFUND';
+  rangeLow: number | null;
+  rangeHigh: number | null;
+};
+
+export type ServerPolicyVerdict = 'MET' | 'NOT_MET' | 'NEED_INPUT' | 'SELF_CHECK';
+
+export type ServerPolicyEligibility = {
+  code: string;
+  name: string;
+  monthlyLimit: number;
+  months: number;
+  recruiting: boolean;
+  roundNote: string;
+  asOf: string;
+  source: string;
+  profileEntered: boolean;
+  conditions: { key: 'AGE' | 'INCOME' | 'HOUSEHOLD'; verdict: ServerPolicyVerdict }[];
+  contributionType: 'GENERAL' | 'PREFERRED' | 'NONE' | 'INELIGIBLE' | 'UNKNOWN';
+  contributionRate: number;
+  generalRate: number;
+  preferredRate: number;
+};
+
+export type ServerMarket = {
+  rates: { code: string; label: string; value: number; asOf: string }[];
+  quotes: { code: string; name: string; group: string; value: number; changePercent: number }[];
+  quotesAvailable: boolean;
+};
+
 export const api = {
   signup: (email: string, name: string, password: string) =>
     request<void>('/api/v1/users/signup', {
@@ -271,4 +348,28 @@ export const api = {
     request<{ monthTotalIncome: number; monthTotalExpense: number }>(
       `/api/v1/account-books/summaries/monthly?year=${year}&month=${month}`,
     ),
+
+  invest: {
+    surplus: (months = 3) => request<ServerSurplus>(`/api/v1/surpluses?months=${months}`),
+    profile: () => request<ServerInvestProfile | null>('/api/v1/invest-profiles'),
+    saveProfile: (input: InvestProfileInput) =>
+      request<ServerInvestProfile>('/api/v1/invest-profiles', {
+        method: 'PUT',
+        body: JSON.stringify(input),
+      }),
+    plan: () => request<ServerSavingsPlan>('/api/v1/savings-plans'),
+    savePlan: (input: ServerSavingsPlan) =>
+      request<ServerSavingsPlan>('/api/v1/savings-plans', {
+        method: 'PUT',
+        body: JSON.stringify(input),
+      }),
+    products: () => request<ServerInvestProduct[]>('/api/v1/invest-products'),
+    product: (code: string) =>
+      request<ServerInvestProductDetail>(`/api/v1/invest-products/${encodeURIComponent(code)}`),
+    policy: (code: string) =>
+      request<ServerPolicyEligibility>(
+        `/api/v1/policy-products/${encodeURIComponent(code)}/eligibility`,
+      ),
+    market: () => request<ServerMarket>('/api/v1/market-indicators'),
+  },
 };

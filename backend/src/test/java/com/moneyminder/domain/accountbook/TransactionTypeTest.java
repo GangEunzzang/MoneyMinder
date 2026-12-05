@@ -41,7 +41,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @SpringBootTest
 class TransactionTypeTest {
 
-    private static final String EMAIL = "transaction-type-test@moneyminder.com";
+    private static final Long USER_ID = 9003L;
     private static final LocalDate DATE = LocalDate.of(2026, 8, 15);
     private static final BigInteger AMOUNT = BigInteger.valueOf(30_000);
 
@@ -67,8 +67,8 @@ class TransactionTypeTest {
 
     @BeforeEach
     void setUp() {
-        jdbcTemplate.update("DELETE FROM account_book WHERE user_email = ?", EMAIL);
-        jdbcTemplate.update("DELETE FROM category WHERE user_email = ?", EMAIL);
+        jdbcTemplate.update("DELETE FROM account_book WHERE user_id = ?", USER_ID);
+        jdbcTemplate.update("DELETE FROM category WHERE user_id = ?", USER_ID);
 
         expenseCategory = 카테고리("식비", CategoryType.EXPENSE);
     }
@@ -78,13 +78,13 @@ class TransactionTypeTest {
                 .categoryName(name)
                 .categoryType(type)
                 .description("설명")
-                .userEmail(EMAIL)
+                .userId(USER_ID)
                 .build());
     }
 
     private AccountBookDefaultRes 거래_기록(String categoryCode) {
         return accountBookUseCase.create(AccountBookServiceCreateReq.builder()
-                .userEmail(EMAIL)
+                .userId(USER_ID)
                 .categoryCode(categoryCode)
                 .amount(AMOUNT)
                 .transactionDate(DATE)
@@ -98,14 +98,14 @@ class TransactionTypeTest {
                 .categoryName(category.categoryName())
                 .categoryType(type)
                 .description(category.description())
-                .userEmail(EMAIL)
+                .userId(USER_ID)
                 .build());
     }
 
     private AccountBookServiceUpdateReq 수정_요청(Long accountId, String categoryCode) {
         return AccountBookServiceUpdateReq.builder()
                 .accountId(accountId)
-                .userEmail(EMAIL)
+                .userId(USER_ID)
                 .categoryCode(categoryCode)
                 .amount(AMOUNT)
                 .transactionDate(DATE)
@@ -114,8 +114,8 @@ class TransactionTypeTest {
     }
 
     private void 지출_합계가_그대로다() {
-        AccountBookMonthSummaryRes month = accountBookQuery.getMonthSummary(EMAIL, DATE.getYear(), DATE.getMonthValue());
-        AccountBookYearSummaryRes year = accountBookQuery.getYearSummary(EMAIL, DATE.getYear());
+        AccountBookMonthSummaryRes month = accountBookQuery.getMonthSummary(USER_ID, DATE.getYear(), DATE.getMonthValue());
+        AccountBookYearSummaryRes year = accountBookQuery.getYearSummary(USER_ID, DATE.getYear());
 
         assertThat(month.monthTotalExpense()).isEqualTo(AMOUNT);
         assertThat(month.monthTotalIncome()).isEqualTo(BigInteger.ZERO);
@@ -149,7 +149,7 @@ class TransactionTypeTest {
     void whenCategoryDeleted_thenPastTotalsStay() {
         거래_기록(expenseCategory.categoryCode());
 
-        categoryUseCase.delete(expenseCategory.categoryId(), EMAIL);
+        categoryUseCase.delete(expenseCategory.categoryId(), USER_ID);
 
         지출_합계가_그대로다();
     }
@@ -174,7 +174,7 @@ class TransactionTypeTest {
 
         accountBookUseCase.update(수정_요청(created.accountId(), incomeCategory.categoryCode()));
 
-        AccountBookMonthSummaryRes month = accountBookQuery.getMonthSummary(EMAIL, DATE.getYear(), DATE.getMonthValue());
+        AccountBookMonthSummaryRes month = accountBookQuery.getMonthSummary(USER_ID, DATE.getYear(), DATE.getMonthValue());
 
         assertThat(accountBookRepository.getById(created.accountId()).getTransactionType())
                 .isEqualTo(TransactionType.INCOME);
@@ -185,12 +185,12 @@ class TransactionTypeTest {
     @DisplayName("자동기록은 카테고리 유형을 따르고, 카테고리가 없으면 기타로 남는다.")
     @Test
     void whenAutoRecord_thenTypeFromCategoryOrEtc() {
-        accountBookUseCase.autoRecord(new AccountBookServiceAutoRecordReq(EMAIL, expenseCategory.categoryCode(),
+        accountBookUseCase.autoRecord(new AccountBookServiceAutoRecordReq(USER_ID, expenseCategory.categoryCode(),
                 AMOUNT, DATE, "넷플릭스", null));
-        accountBookUseCase.autoRecord(new AccountBookServiceAutoRecordReq(EMAIL, "없는카테고리", AMOUNT, DATE,
+        accountBookUseCase.autoRecord(new AccountBookServiceAutoRecordReq(USER_ID, "없는카테고리", AMOUNT, DATE,
                 "넷플릭스", null));
 
-        assertThat(accountBookRepository.findByEmail(EMAIL))
+        assertThat(accountBookRepository.findByUserId(USER_ID))
                 .extracting("transactionType")
                 .containsExactlyInAnyOrder(TransactionType.EXPENSE, TransactionType.ETC);
     }
@@ -204,7 +204,7 @@ class TransactionTypeTest {
         거래_기록(incomeCategory.categoryCode());
         clearInvocations(categoryReader);
 
-        List<AccountBookDefaultRes> found = accountBookQuery.getByUserEmailAndSearch(EMAIL,
+        List<AccountBookDefaultRes> found = accountBookQuery.getByUserIdAndSearch(USER_ID,
                 AccountBookServiceSearchReq.builder().build());
 
         assertThat(found).extracting("categoryName").containsExactlyInAnyOrder("식비", "식비", "급여");
@@ -217,9 +217,9 @@ class TransactionTypeTest {
     @Test
     void whenCategoryDeleted_thenListedAsUnclassified() {
         거래_기록(expenseCategory.categoryCode());
-        categoryUseCase.delete(expenseCategory.categoryId(), EMAIL);
+        categoryUseCase.delete(expenseCategory.categoryId(), USER_ID);
 
-        List<AccountBookDefaultRes> found = accountBookQuery.getByUserEmail(EMAIL);
+        List<AccountBookDefaultRes> found = accountBookQuery.getByUserId(USER_ID);
 
         assertThat(found).hasSize(1);
         assertThat(found.get(0).categoryCode()).isEqualTo(AccountBookCategory.UNCLASSIFIED_CODE);

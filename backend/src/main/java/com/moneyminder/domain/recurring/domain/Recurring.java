@@ -16,7 +16,7 @@ public class Recurring {
     private static final int MAX_REMIND_BEFORE_DAYS = 14;
 
     private final Long id;
-    private final String userEmail;
+    private final Long userId;
     private String name;
     private BigInteger amount;
     private int cycleDay;
@@ -27,15 +27,15 @@ public class Recurring {
     private YearMonth lastRecordedMonth;
 
     @Builder
-    private Recurring(Long id, String userEmail, String name, BigInteger amount, int cycleDay, String categoryCode,
+    private Recurring(Long id, Long userId, String name, BigInteger amount, int cycleDay, String categoryCode,
             Long paymentMethodId, boolean autoRecord, int remindBeforeDays, YearMonth lastRecordedMonth) {
-        Assert.hasText(userEmail, "userEmail must not be empty");
+        Assert.notNull(userId, "userId must not be null");
         Assert.hasText(name, "name must not be empty");
         Assert.notNull(amount, "amount must not be null");
         Assert.hasText(categoryCode, "categoryCode must not be empty");
 
         this.id = id;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.name = name;
         this.amount = amount;
         this.cycleDay = validateCycleDay(cycleDay);
@@ -46,10 +46,10 @@ public class Recurring {
         this.lastRecordedMonth = lastRecordedMonth;
     }
 
-    public static Recurring create(String userEmail, String name, BigInteger amount, int cycleDay, String categoryCode,
+    public static Recurring create(Long userId, String name, BigInteger amount, int cycleDay, String categoryCode,
             Long paymentMethodId, boolean autoRecord, int remindBeforeDays) {
         return Recurring.builder()
-                .userEmail(userEmail)
+                .userId(userId)
                 .name(name)
                 .amount(amount)
                 .cycleDay(cycleDay)
@@ -75,12 +75,12 @@ public class Recurring {
         this.remindBeforeDays = validateRemindBeforeDays(remindBeforeDays);
     }
 
-    public boolean isOwnedBy(String email) {
-        return userEmail.equals(email);
+    public boolean isOwnedBy(Long userId) {
+        return this.userId.equals(userId);
     }
 
-    public void validateOwner(String email) {
-        if (!isOwnedBy(email)) {
+    public void validateOwner(Long userId) {
+        if (!isOwnedBy(userId)) {
             throw new BaseException(ResultCode.RECURRING_FORBIDDEN);
         }
     }

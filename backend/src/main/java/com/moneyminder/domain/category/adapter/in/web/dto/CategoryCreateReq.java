@@ -21,12 +21,12 @@ public record CategoryCreateReq(
         String description
 ) {
 
-    public CategoryServiceCreateReq toService(String email) {
+    public CategoryServiceCreateReq toService(Long userId) {
         return CategoryServiceCreateReq.builder()
                 .categoryName(categoryName)
                 .categoryType(CategoryType.fromValue(categoryType))
                 .description(description)
-                .userEmail(email)
+                .userId(userId)
                 .build();
     }
 }

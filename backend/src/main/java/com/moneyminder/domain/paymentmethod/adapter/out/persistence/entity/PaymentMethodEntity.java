@@ -27,7 +27,7 @@ import org.hibernate.annotations.SQLRestriction;
 @SQLRestriction("is_deleted = false")
 @Entity
 @Table(name = "payment_method", indexes = {
-        @Index(name = "idx_payment_method_user_email", columnList = "user_email")
+        @Index(name = "idx_payment_method_user_id", columnList = "user_id")
 })
 public class PaymentMethodEntity extends BaseTimeEntity {
 
@@ -37,8 +37,8 @@ public class PaymentMethodEntity extends BaseTimeEntity {
     private Long id;
 
     @Column(nullable = false)
-    @Comment("유저 이메일")
-    private String userEmail;
+    @Comment("유저 식별자")
+    private Long userId;
 
     @Column(nullable = false, length = 30)
     @Comment("결제수단 이름")
@@ -65,10 +65,10 @@ public class PaymentMethodEntity extends BaseTimeEntity {
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
-    private PaymentMethodEntity(Long id, String userEmail, String name, PaymentKind kind, String color,
+    private PaymentMethodEntity(Long id, Long userId, String name, PaymentKind kind, String color,
             Integer billingDay, int sortOrder, boolean isDeleted) {
         this.id = id;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.name = name;
         this.kind = kind;
         this.color = color;
@@ -80,7 +80,7 @@ public class PaymentMethodEntity extends BaseTimeEntity {
     public static PaymentMethodEntity from(PaymentMethod paymentMethod) {
         return PaymentMethodEntity.builder()
                 .id(paymentMethod.getId())
-                .userEmail(paymentMethod.getUserEmail())
+                .userId(paymentMethod.getUserId())
                 .name(paymentMethod.getName())
                 .kind(paymentMethod.getKind())
                 .color(paymentMethod.getColor())
@@ -92,7 +92,7 @@ public class PaymentMethodEntity extends BaseTimeEntity {
     public PaymentMethod toDomain() {
         return PaymentMethod.builder()
                 .id(id)
-                .userEmail(userEmail)
+                .userId(userId)
                 .name(name)
                 .kind(kind)
                 .color(color)

@@ -6,7 +6,7 @@ import java.math.BigInteger;
 import java.time.LocalDate;
 
 public record AccountBookServiceAutoRecordReq(
-        String userEmail,
+        Long userId,
         String categoryCode,
         BigInteger amount,
         LocalDate transactionDate,
@@ -15,7 +15,7 @@ public record AccountBookServiceAutoRecordReq(
 ) {
 
     public AccountBook toDomain(TransactionType transactionType) {
-        return AccountBook.autoRecordOf(userEmail, categoryCode, transactionType, amount, transactionDate, merchant,
+        return AccountBook.autoRecordOf(userId, categoryCode, transactionType, amount, transactionDate, merchant,
                 paymentMethodId);
     }
 }

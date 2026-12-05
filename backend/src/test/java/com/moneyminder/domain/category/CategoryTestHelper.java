@@ -79,7 +79,7 @@ public class CategoryTestHelper {
                 .log().all().extract();
     }
 
-    public static ExtractableResponse<Response> 카테고리_조회_요청_이메일() {
+    public static ExtractableResponse<Response> 카테고리_조회_요청_사용자() {
         String accessToken = AuthHelper.getAccessToken();
 
         return RestAssured.given().log().all()

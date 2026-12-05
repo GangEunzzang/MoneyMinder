@@ -20,9 +20,9 @@ public record MissionStartReq(
         MissionPeriod period
 ) {
 
-    public MissionServiceStartReq toService(String email) {
+    public MissionServiceStartReq toService(Long userId) {
         return MissionServiceStartReq.builder()
-                .userEmail(email)
+                .userId(userId)
                 .missionCode(missionCode)
                 .target(target)
                 .period(period)

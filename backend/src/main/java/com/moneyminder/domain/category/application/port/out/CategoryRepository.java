@@ -27,7 +27,7 @@ public interface CategoryRepository {
 
     List<Category> findByDefaultCategory();
 
-    List<Category> findByUserEmail(String email);
+    List<Category> findByUserId(Long userId);
 
     void delete(Category category);
 

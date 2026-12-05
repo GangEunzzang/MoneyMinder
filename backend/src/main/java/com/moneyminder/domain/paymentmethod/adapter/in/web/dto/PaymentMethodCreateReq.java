@@ -24,9 +24,9 @@ public record PaymentMethodCreateReq(
         Integer billingDay
 ) {
 
-    public PaymentMethodServiceCreateReq toService(String email) {
+    public PaymentMethodServiceCreateReq toService(Long userId) {
         return PaymentMethodServiceCreateReq.builder()
-                .userEmail(email)
+                .userId(userId)
                 .name(name)
                 .kind(kind)
                 .color(color)

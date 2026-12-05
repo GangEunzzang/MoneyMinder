@@ -27,12 +27,12 @@ public record BudgetCreateReq(
         String categoryCode
 ) {
 
-    public BudgetServiceCreateReq toService(String email) {
+    public BudgetServiceCreateReq toService(Long userId) {
         return BudgetServiceCreateReq.builder()
                 .amount(amount)
                 .year(Integer.valueOf(year))
                 .month(Integer.valueOf(month))
-                .userEmail(email)
+                .userId(userId)
                 .categoryCode(categoryCode)
                 .build();
     }

@@ -6,7 +6,7 @@ import lombok.Builder;
 
 @Builder
 public record RecurringServiceCreateReq(
-        String userEmail,
+        Long userId,
         String name,
         BigInteger amount,
         int cycleDay,
@@ -17,7 +17,7 @@ public record RecurringServiceCreateReq(
 ) {
 
     public Recurring toDomain() {
-        return Recurring.create(userEmail, name, amount, cycleDay, categoryCode, paymentMethodId, autoRecord,
+        return Recurring.create(userId, name, amount, cycleDay, categoryCode, paymentMethodId, autoRecord,
                 remindBeforeDays);
     }
 }

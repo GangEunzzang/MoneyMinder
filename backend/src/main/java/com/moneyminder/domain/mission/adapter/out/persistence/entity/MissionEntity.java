@@ -24,7 +24,7 @@ import org.hibernate.annotations.Comment;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "mission", indexes = {
-        @Index(name = "idx_mission_user_email", columnList = "user_email")
+        @Index(name = "idx_mission_user_id", columnList = "user_id")
 })
 public class MissionEntity extends BaseTimeEntity {
 
@@ -34,8 +34,8 @@ public class MissionEntity extends BaseTimeEntity {
     private Long id;
 
     @Column(nullable = false)
-    @Comment("유저 이메일")
-    private String userEmail;
+    @Comment("유저 식별자")
+    private Long userId;
 
     @Column(nullable = false, length = 30)
     @Comment("미션 종류 (앱이 가진 스펙의 식별자)")
@@ -58,10 +58,10 @@ public class MissionEntity extends BaseTimeEntity {
     private MissionStatus status;
 
     @Builder
-    private MissionEntity(Long id, String userEmail, String missionCode, int target, MissionPeriod period,
+    private MissionEntity(Long id, Long userId, String missionCode, int target, MissionPeriod period,
             LocalDate startedOn, MissionStatus status) {
         this.id = id;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.missionCode = missionCode;
         this.target = target;
         this.period = period;
@@ -72,7 +72,7 @@ public class MissionEntity extends BaseTimeEntity {
     public static MissionEntity from(Mission mission) {
         return MissionEntity.builder()
                 .id(mission.getId())
-                .userEmail(mission.getUserEmail())
+                .userId(mission.getUserId())
                 .missionCode(mission.getMissionCode())
                 .target(mission.getTarget())
                 .period(mission.getPeriod())
@@ -84,7 +84,7 @@ public class MissionEntity extends BaseTimeEntity {
     public Mission toDomain() {
         return Mission.builder()
                 .id(id)
-                .userEmail(userEmail)
+                .userId(userId)
                 .missionCode(missionCode)
                 .target(target)
                 .period(period)

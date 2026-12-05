@@ -17,7 +17,7 @@ public record AccountBookServiceUpdateReq(
 
         String memo,
 
-        String userEmail,
+        Long userId,
 
         Long paymentMethodId,
 

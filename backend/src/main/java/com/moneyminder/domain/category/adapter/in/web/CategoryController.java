@@ -5,7 +5,7 @@ import com.moneyminder.domain.category.adapter.in.web.dto.CategoryUpdateReq;
 import com.moneyminder.domain.category.application.port.in.CategoryQuery;
 import com.moneyminder.domain.category.application.port.in.CategoryUseCase;
 import com.moneyminder.domain.category.application.port.in.dto.response.CategoryServiceRes;
-import com.moneyminder.global.annotation.CurrentUserEmail;
+import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -28,20 +28,20 @@ public class CategoryController {
     private final CategoryQuery categoryQuery;
 
     @PostMapping
-    public DataResponse<CategoryServiceRes> create(@CurrentUserEmail String email,
+    public DataResponse<CategoryServiceRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody CategoryCreateReq request) {
-        return DataResponse.of(categoryUseCase.create(request.toService(email)));
+        return DataResponse.of(categoryUseCase.create(request.toService(userId)));
     }
 
     @PutMapping("/{categoryId}")
-    public DataResponse<CategoryServiceRes> update(@CurrentUserEmail String email, @PathVariable Long categoryId,
+    public DataResponse<CategoryServiceRes> update(@CurrentUserId Long userId, @PathVariable Long categoryId,
             @Valid @RequestBody CategoryUpdateReq request) {
-        return DataResponse.of(categoryUseCase.update(request.toService(categoryId, email)));
+        return DataResponse.of(categoryUseCase.update(request.toService(categoryId, userId)));
     }
 
     @DeleteMapping("/{categoryId}")
-    public DataResponse<Void> delete(@CurrentUserEmail String email, @PathVariable Long categoryId) {
-        categoryUseCase.delete(categoryId, email);
+    public DataResponse<Void> delete(@CurrentUserId Long userId, @PathVariable Long categoryId) {
+        categoryUseCase.delete(categoryId, userId);
 
         return DataResponse.empty();
     }
@@ -55,7 +55,7 @@ public class CategoryController {
      * 내가 만든 카테고리와 기본 카테고리를 함께 준다.
      */
     @GetMapping
-    public DataResponse<List<CategoryServiceRes>> getMine(@CurrentUserEmail String email) {
-        return DataResponse.of(categoryQuery.getByUserEmailAndDefaultCategories(email));
+    public DataResponse<List<CategoryServiceRes>> getMine(@CurrentUserId Long userId) {
+        return DataResponse.of(categoryQuery.getByUserIdAndDefaultCategories(userId));
     }
 }

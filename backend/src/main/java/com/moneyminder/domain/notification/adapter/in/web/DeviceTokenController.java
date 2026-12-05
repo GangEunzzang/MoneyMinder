@@ -2,7 +2,7 @@ package com.moneyminder.domain.notification.adapter.in.web;
 
 import com.moneyminder.domain.notification.adapter.in.web.dto.DeviceTokenRegisterReq;
 import com.moneyminder.domain.notification.application.port.in.DeviceTokenUseCase;
-import com.moneyminder.global.annotation.CurrentUserEmail;
+import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,16 +23,16 @@ public class DeviceTokenController {
     private final DeviceTokenUseCase deviceTokenUseCase;
 
     @PostMapping
-    public DataResponse<Void> register(@CurrentUserEmail String email,
+    public DataResponse<Void> register(@CurrentUserId Long userId,
             @Valid @RequestBody DeviceTokenRegisterReq request) {
-        deviceTokenUseCase.register(email, request.token(), request.platform());
+        deviceTokenUseCase.register(userId, request.token(), request.platform());
 
         return DataResponse.empty();
     }
 
     @DeleteMapping("/{token}")
-    public DataResponse<Void> unregister(@CurrentUserEmail String email, @PathVariable String token) {
-        deviceTokenUseCase.unregister(email, token);
+    public DataResponse<Void> unregister(@CurrentUserId Long userId, @PathVariable String token) {
+        deviceTokenUseCase.unregister(userId, token);
 
         return DataResponse.empty();
     }

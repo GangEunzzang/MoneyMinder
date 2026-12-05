@@ -14,5 +14,5 @@ public interface DeviceTokenRepository {
 
     Optional<DeviceToken> findByToken(String token);
 
-    List<DeviceToken> findByUserEmail(String email);
+    List<DeviceToken> findByUserId(Long userId);
 }

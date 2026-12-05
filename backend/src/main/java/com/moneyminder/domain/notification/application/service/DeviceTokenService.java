@@ -22,26 +22,26 @@ public class DeviceTokenService implements DeviceTokenUseCase {
      * 계정이 바뀌었다면 그 토큰은 이제 새 계정의 것이다 — 기기를 넘겨준 경우다.
      */
     @Transactional
-    public void register(String email, String token, DevicePlatform platform) {
+    public void register(Long userId, String token, DevicePlatform platform) {
         deviceTokenRepository.findByToken(token)
                 .ifPresentOrElse(
                         existing -> {
-                            if (existing.isOwnedBy(email)) {
+                            if (existing.isOwnedBy(userId)) {
                                 existing.refresh(platform);
                             } else {
-                                existing.transferTo(email, platform);
+                                existing.transferTo(userId, platform);
                             }
 
                             deviceTokenRepository.save(existing);
                         },
-                        () -> deviceTokenRepository.save(DeviceToken.register(email, token, platform)));
+                        () -> deviceTokenRepository.save(DeviceToken.register(userId, token, platform)));
     }
 
     @Override
     @Transactional
-    public void unregister(String email, String token) {
+    public void unregister(Long userId, String token) {
         deviceTokenRepository.findByToken(token)
-                .filter(deviceToken -> deviceToken.isOwnedBy(email))
+                .filter(deviceToken -> deviceToken.isOwnedBy(userId))
                 .ifPresent(deviceTokenRepository::delete);
     }
 }

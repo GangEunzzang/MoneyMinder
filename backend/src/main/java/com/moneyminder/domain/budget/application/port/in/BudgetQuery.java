@@ -8,5 +8,5 @@ public interface BudgetQuery {
 
     BudgetServiceRes getById(Long budgetId);
 
-    List<BudgetServiceRes> getByEmailAndSearch(String email, BudgetServiceSearchReq searchReq);
+    List<BudgetServiceRes> getByUserIdAndSearch(Long userId, BudgetServiceSearchReq searchReq);
 }

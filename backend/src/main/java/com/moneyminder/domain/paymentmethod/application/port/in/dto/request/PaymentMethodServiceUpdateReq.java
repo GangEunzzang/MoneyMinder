@@ -6,7 +6,7 @@ import lombok.Builder;
 @Builder
 public record PaymentMethodServiceUpdateReq(
         Long paymentMethodId,
-        String userEmail,
+        Long userId,
         String name,
         PaymentKind kind,
         String color,

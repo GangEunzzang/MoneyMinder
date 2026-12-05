@@ -6,7 +6,7 @@ import lombok.Builder;
 @Builder
 public record RecurringServiceUpdateReq(
         Long recurringId,
-        String userEmail,
+        Long userId,
         String name,
         BigInteger amount,
         int cycleDay,

@@ -35,8 +35,8 @@ public class DeviceTokenRepositoryImpl implements DeviceTokenRepository {
     }
 
     @Override
-    public List<DeviceToken> findByUserEmail(String email) {
-        return jpaRepository.findByUserEmail(email).stream()
+    public List<DeviceToken> findByUserId(Long userId) {
+        return jpaRepository.findByUserId(userId).stream()
                 .map(DeviceTokenEntity::toDomain)
                 .toList();
     }

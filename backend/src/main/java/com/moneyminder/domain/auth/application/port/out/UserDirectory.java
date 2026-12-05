@@ -8,6 +8,8 @@ public interface UserDirectory {
 
     AuthUser authenticate(String email, String rawPassword);
 
+    Optional<AuthUser> findById(Long id);
+
     Optional<AuthUser> findByEmail(String email);
 
     AuthUser registerSocial(String email, String name, OAuthProvider provider);

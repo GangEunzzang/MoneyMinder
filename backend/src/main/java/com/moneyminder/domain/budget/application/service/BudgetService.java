@@ -37,7 +37,7 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
         BudgetServiceSearchReq search = BudgetServiceSearchReq.from(request.categoryCode(), request.year(),
                 request.month());
-        List<Budget> sameMonth = budgetRepository.findByEmailAndSearch(request.userEmail(), search.toCond());
+        List<Budget> sameMonth = budgetRepository.findByUserIdAndSearch(request.userId(), search.toCond());
 
         // categoryCode 가 null(총액)이면 조회 조건에서 빠져 그 달 전체가 걸린다. 같은 대상만 본다.
         boolean duplicated = sameMonth.stream()
@@ -56,7 +56,7 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
     public BudgetServiceRes update(BudgetServiceUpdateReq request) {
         Budget budget = budgetRepository.getById(request.budgetId());
 
-        budget.validateOwner(request.userEmail());
+        budget.validateOwner(request.userId());
         budget.changeAmount(request.amount());
 
         budgetRepository.save(budget);
@@ -66,10 +66,10 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
     @Override
     @Transactional
-    public void delete(Long budgetId, String email) {
+    public void delete(Long budgetId, Long userId) {
         Budget budget = budgetRepository.getById(budgetId);
 
-        budget.validateOwner(email);
+        budget.validateOwner(userId);
 
         budgetRepository.delete(budget);
     }
@@ -84,8 +84,8 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public List<BudgetServiceRes> getByEmailAndSearch(String email, BudgetServiceSearchReq searchReq) {
-        List<Budget> budgets = budgetRepository.findByEmailAndSearch(email, searchReq.toCond());
+    public List<BudgetServiceRes> getByUserIdAndSearch(Long userId, BudgetServiceSearchReq searchReq) {
+        List<Budget> budgets = budgetRepository.findByUserIdAndSearch(userId, searchReq.toCond());
         Map<String, BudgetCategory> categories = categoriesOf(budgets);
 
         return budgets.stream()

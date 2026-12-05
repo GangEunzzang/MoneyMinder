@@ -39,7 +39,7 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
     public RecurringServiceRes update(RecurringServiceUpdateReq request) {
         Recurring recurring = recurringRepository.getById(request.recurringId());
 
-        recurring.validateOwner(request.userEmail());
+        recurring.validateOwner(request.userId());
         recurring.update(request.name(), request.amount(), request.cycleDay(), request.categoryCode(),
                 request.paymentMethodId(), request.autoRecord(), request.remindBeforeDays());
 
@@ -50,30 +50,30 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
 
     @Override
     @Transactional
-    public void delete(Long recurringId, String email) {
+    public void delete(Long recurringId, Long userId) {
         Recurring recurring = recurringRepository.getById(recurringId);
 
-        recurring.validateOwner(email);
+        recurring.validateOwner(userId);
 
         recurringRepository.delete(recurring);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<RecurringServiceRes> getByUserEmail(String email) {
+    public List<RecurringServiceRes> getByUserId(Long userId) {
         LocalDate today = today();
 
-        return recurringRepository.findByUserEmail(email).stream()
+        return recurringRepository.findByUserId(userId).stream()
                 .map(recurring -> RecurringServiceRes.fromDomain(recurring, today))
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public RecurringServiceRes getById(Long recurringId, String email) {
+    public RecurringServiceRes getById(Long recurringId, Long userId) {
         Recurring recurring = recurringRepository.getById(recurringId);
 
-        recurring.validateOwner(email);
+        recurring.validateOwner(userId);
 
         return RecurringServiceRes.fromDomain(recurring, today());
     }
@@ -84,15 +84,15 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
      * 멱등성은 도메인의 lastRecordedMonth 가 지킨다 — 하루에 여러 번 불려도 한 번만 기록된다.
      */
     @Transactional
-    public List<RecurringServiceRes> runAutoRecord(String email) {
+    public List<RecurringServiceRes> runAutoRecord(Long userId) {
         LocalDate today = today();
         YearMonth thisMonth = YearMonth.from(today);
 
-        List<Recurring> recorded = recurringRepository.findByUserEmail(email).stream()
+        List<Recurring> recorded = recurringRepository.findByUserId(userId).stream()
                 .filter(recurring -> recurring.shouldAutoRecord(today))
                 .peek(recurring -> {
                     expenseRecorder.record(
-                            recurring.getUserEmail(),
+                            recurring.getUserId(),
                             recurring.getCategoryCode(),
                             recurring.getAmount(),
                             recurring.billingDateOf(thisMonth),

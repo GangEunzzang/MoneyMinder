@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class RecurringTest {
 
     private Recurring 매월(int cycleDay) {
-        return Recurring.create("테스트이메일", "넷플릭스", BigInteger.valueOf(13_500), cycleDay, "카테고리코드", null, true, 3);
+        return Recurring.create(1L, "넷플릭스", BigInteger.valueOf(13_500), cycleDay, "카테고리코드", null, true, 3);
     }
 
     @Nested
@@ -87,7 +87,7 @@ class RecurringTest {
         @DisplayName("자동기록을 꺼두면 결제일이 지나도 기록하지 않는다.")
         @Test
         void whenAutoRecordOff_thenSkip() {
-            Recurring recurring = Recurring.create("테스트이메일", "넷플릭스", BigInteger.valueOf(13_500), 5, "카테고리코드",
+            Recurring recurring = Recurring.create(1L, "넷플릭스", BigInteger.valueOf(13_500), 5, "카테고리코드",
                     null, false, 3);
 
             assertThat(recurring.shouldAutoRecord(LocalDate.of(2026, 3, 6))).isFalse();
@@ -115,7 +115,7 @@ class RecurringTest {
         @DisplayName("0일로 두면 알리지 않는다.")
         @Test
         void whenZero_thenNeverDue() {
-            Recurring recurring = Recurring.create("테스트이메일", "넷플릭스", BigInteger.valueOf(13_500), 10, "카테고리코드",
+            Recurring recurring = Recurring.create(1L, "넷플릭스", BigInteger.valueOf(13_500), 10, "카테고리코드",
                     null, true, 0);
 
             assertThat(recurring.dueForReminder(LocalDate.of(2026, 3, 8))).isFalse();
@@ -135,7 +135,7 @@ class RecurringTest {
         @DisplayName("남의 고정지출은 건드릴 수 없다.")
         @Test
         void whenNotOwner_thenThrow() {
-            assertThatThrownBy(() -> 매월(5).validateOwner("다른이메일")).isInstanceOf(BaseException.class);
+            assertThatThrownBy(() -> 매월(5).validateOwner(2L)).isInstanceOf(BaseException.class);
         }
     }
 }

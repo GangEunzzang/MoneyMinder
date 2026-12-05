@@ -49,7 +49,7 @@ public class AccountBookServiceTest {
         jdbcTemplate.update("ALTER TABLE account_book ALTER COLUMN id RESTART WITH 1");
 
         accountBookRepository.save(AccountBook.builder()
-                .userEmail("테스트이메일")
+                .userId(1L)
                 .categoryCode("카테고리코드")
                 .transactionType(TransactionType.EXPENSE)
                 .memo("메모")
@@ -68,7 +68,7 @@ public class AccountBookServiceTest {
         void whenCreateAccountBook_thenSuccess() {
             // given
             AccountBookServiceCreateReq request = AccountBookServiceCreateReq.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .memo("메모")
                     .categoryCode("카테고리코드")
                     .transactionDate(LocalDate.now())
@@ -80,7 +80,7 @@ public class AccountBookServiceTest {
             AccountBook accountBook = accountBookRepository.getById(2L);
 
             // then
-            assertThat(accountBook.getUserEmail()).isEqualTo("테스트이메일");
+            assertThat(accountBook.getUserId()).isEqualTo(1L);
             assertThat(accountBook.getCategoryCode()).isEqualTo("카테고리코드");
             assertThat(accountBook.getMemo()).isEqualTo("메모");
             assertThat(accountBook.getAmount()).isEqualTo(BigInteger.valueOf(99999));
@@ -93,7 +93,7 @@ public class AccountBookServiceTest {
             // given
             AccountBookServiceUpdateReq request = AccountBookServiceUpdateReq.builder()
                     .accountId(1L)
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("수정 카테고리")
                     .memo("수정된 메모")
                     .transactionDate(LocalDate.now())
@@ -107,7 +107,7 @@ public class AccountBookServiceTest {
             AccountBook accountBook = accountBookRepository.getById(1L);
 
             // then
-            assertThat(accountBook.getUserEmail()).isEqualTo("테스트이메일");
+            assertThat(accountBook.getUserId()).isEqualTo(1L);
             assertThat(accountBook.getCategoryCode()).isEqualTo("수정 카테고리");
             assertThat(accountBook.getMemo()).isEqualTo("수정된 메모");
             assertThat(accountBook.getAmount()).isEqualTo(BigInteger.valueOf(100000));
@@ -120,7 +120,7 @@ public class AccountBookServiceTest {
             AccountBook accountBook = accountBookRepository.getById(1L);
 
             // when
-            accountBookService.delete(accountBook.getAccountId(), "테스트이메일");
+            accountBookService.delete(accountBook.getAccountId(), 1L);
 
             // then
             assertThat(accountBookRepository.findById(1L)).isEmpty();
@@ -137,12 +137,12 @@ public class AccountBookServiceTest {
             assertThat(accountBook.memo()).isEqualTo("메모");
         }
 
-        @DisplayName("조회 - 이메일로 가계부를 성공적으로 조회한다.")
+        @DisplayName("조회 - 사용자 식별자로 가계부를 성공적으로 조회한다.")
         @Test
-        void whenGetAccountBookByEmail_thenSuccess() {
+        void whenGetAccountBookByUserId_thenSuccess() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("조회되지않는이메일")
+                    .userId(9L)
                     .categoryCode("카테고리코드2")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
@@ -151,7 +151,7 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmail("테스트이메일");
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserId(1L);
 
             // then
             assertThat(accountBookDefaultResList).hasSize(1);
@@ -162,7 +162,7 @@ public class AccountBookServiceTest {
         void whenGetAccountBookByCategoryIsNull_thenSuccess() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모")
@@ -171,18 +171,18 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmail("테스트이메일");
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserId(1L);
 
             // then
             assertThat(accountBookDefaultResList).hasSize(2);
             assertThat(accountBookDefaultResList.get(1).categoryCode()).isEqualTo(AccountBookCategory.UNCLASSIFIED_CODE);
         }
 
-        @DisplayName("조회 - 이메일로 가계부 조회시 결과가 없으면 빈 리스트를 반환한다.")
+        @DisplayName("조회 - 사용자 식별자로 가계부 조회시 결과가 없으면 빈 리스트를 반환한다.")
         @Test
-        void whenGetAccountBookByEmail_thenEmptyList() {
+        void whenGetAccountBookByUserId_thenEmptyList() {
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmail("다른이메일");
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserId(2L);
 
             // then
             assertThat(accountBookDefaultResList).isEmpty();
@@ -193,7 +193,7 @@ public class AccountBookServiceTest {
         void whenGetAccountBookBySearchCategoryIsNull_thenSuccess() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("카테고리코드2")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
@@ -202,8 +202,8 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmailAndSearch(
-                    "테스트이메일",
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+                    1L,
                     AccountBookServiceSearchReq.builder().build()
             );
 
@@ -216,7 +216,7 @@ public class AccountBookServiceTest {
         void whenGetAccountBookBySearchCategoryIsNotNull_thenSuccess() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("카테고리코드2")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
@@ -225,8 +225,8 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmailAndSearch(
-                    "테스트이메일", AccountBookServiceSearchReq.builder().categoryCode("카테고리코드2").build());
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+                    1L, AccountBookServiceSearchReq.builder().categoryCode("카테고리코드2").build());
 
             // then
             assertThat(accountBookDefaultResList).hasSize(1);
@@ -237,7 +237,7 @@ public class AccountBookServiceTest {
         void whenGetAccountBookBySearchMemoIsNotNull_thenSuccess() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("카테고리코드2")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
@@ -246,8 +246,8 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmailAndSearch(
-                    "테스트이메일", AccountBookServiceSearchReq.builder().memo("메모2").build());
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+                    1L, AccountBookServiceSearchReq.builder().memo("메모2").build());
 
             // then
             assertThat(accountBookDefaultResList).hasSize(1);
@@ -258,7 +258,7 @@ public class AccountBookServiceTest {
         void whenGetAccountBookBySearchDateIsNotNull_thenSuccess() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("카테고리코드2")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
@@ -267,8 +267,8 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmailAndSearch(
-                    "테스트이메일",
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+                    1L,
                     AccountBookServiceSearchReq.builder().startDate(LocalDate.now().minusDays(1))
                             .endDate(LocalDate.now().plusDays(1)).build());
 
@@ -281,7 +281,7 @@ public class AccountBookServiceTest {
         void whenGetAccountBookBySearchDateIsNull_thenSuccess() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("카테고리코드2")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
@@ -290,8 +290,8 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmailAndSearch(
-                    "테스트이메일",
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+                    1L,
                     AccountBookServiceSearchReq.builder().startDate(null).endDate(null).build());
 
             // then
@@ -303,7 +303,7 @@ public class AccountBookServiceTest {
         void whenGetAccountBookBySearchDateIsInvalid_thenEmptyList() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("카테고리코드2")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
@@ -312,8 +312,8 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmailAndSearch(
-                    "테스트이메일",
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+                    1L,
                     AccountBookServiceSearchReq.builder().startDate(LocalDate.now().plusDays(1))
                             .endDate(LocalDate.now()).build());
 
@@ -326,7 +326,7 @@ public class AccountBookServiceTest {
         void whenGetAccountBookBySearchStartDateIsNull_thenSuccess() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("카테고리코드2")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
@@ -335,8 +335,8 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmailAndSearch(
-                    "테스트이메일", AccountBookServiceSearchReq.builder().endDate(LocalDate.now()).build());
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+                    1L, AccountBookServiceSearchReq.builder().endDate(LocalDate.now()).build());
 
             // then
             assertThat(accountBookDefaultResList).hasSize(2);
@@ -347,7 +347,7 @@ public class AccountBookServiceTest {
         void whenGetAccountBookBySearchEndDateIsNull_thenSuccess() {
             //given
             accountBookRepository.save(AccountBook.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryCode("카테고리코드2")
                     .transactionType(TransactionType.EXPENSE)
                     .memo("메모2")
@@ -356,8 +356,8 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserEmailAndSearch(
-                    "테스트이메일",
+            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+                    1L,
                     AccountBookServiceSearchReq.builder().startDate(LocalDate.now()).build());
 
             // then
@@ -374,7 +374,7 @@ public class AccountBookServiceTest {
         void whenCreateAccountBook_thenThrowException() {
             // given
             AccountBookServiceCreateReq request = AccountBookServiceCreateReq.builder()
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .memo("메모")
                     .categoryCode("존재하지 않는 카테고리")
                     .transactionDate(LocalDate.now())
@@ -387,13 +387,13 @@ public class AccountBookServiceTest {
                     .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
         }
 
-        @DisplayName("수정 - 가계부 수정시 사용자 이메일이 다른 경우 예외를 발생시킨다.")
+        @DisplayName("수정 - 가계부 수정시 사용자가 다른 경우 예외를 발생시킨다.")
         @Test
         void whenUpdateAccountBook_thenThrowException() {
             // given
             AccountBookServiceUpdateReq request = AccountBookServiceUpdateReq.builder()
                     .accountId(1L)
-                    .userEmail("다른이메일")
+                    .userId(2L)
                     .categoryCode("수정 카테고리")
                     .memo("수정된 메모")
                     .transactionDate(LocalDate.now())
@@ -408,14 +408,14 @@ public class AccountBookServiceTest {
                     .hasMessage(ResultCode.ACCOUNT_BOOK_FORBIDDEN.getMessage());
         }
 
-        @DisplayName("삭제 - 가계부 삭제시 사용자 이메일이 다른 경우 예외를 발생시킨다.")
+        @DisplayName("삭제 - 가계부 삭제시 사용자가 다른 경우 예외를 발생시킨다.")
         @Test
         void whenDeleteAccountBook_thenThrowException() {
             // given
             AccountBook accountBook = accountBookRepository.getById(1L);
 
             // when & then
-            assertThatThrownBy(() -> accountBookService.delete(accountBook.getAccountId(), "다른이메일"))
+            assertThatThrownBy(() -> accountBookService.delete(accountBook.getAccountId(), 2L))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.ACCOUNT_BOOK_FORBIDDEN.getMessage());
         }

@@ -9,13 +9,13 @@ import java.util.List;
 
 public interface AccountBookQueryRepository {
 
-    List<AccountBookEntity> findRowsByEmail(String email);
+    List<AccountBookEntity> findRowsByUserId(Long userId);
 
-    List<AccountBookEntity> findRowsByEmailAndSearch(String email, AccountBookSearchCond cond);
+    List<AccountBookEntity> findRowsByUserIdAndSearch(Long userId, AccountBookSearchCond cond);
 
-    List<AccountBookEntity> findRowsByDate(String email, LocalDate startDate, LocalDate endDate);
+    List<AccountBookEntity> findRowsByDate(Long userId, LocalDate startDate, LocalDate endDate);
 
-    List<AmountByMonth> findMonthlyTotals(String email, int year);
+    List<AmountByMonth> findMonthlyTotals(Long userId, int year);
 
-    List<AmountByDate> findDailyTotals(String email, LocalDate startDate, LocalDate endDate);
+    List<AmountByDate> findDailyTotals(Long userId, LocalDate startDate, LocalDate endDate);
 }

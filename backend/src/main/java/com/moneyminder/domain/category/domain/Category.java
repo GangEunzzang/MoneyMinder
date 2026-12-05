@@ -13,13 +13,13 @@ public class Category {
 
     public static final String CUSTOM_CATEGORY_CODE_PREFIX = "CC";
     public static final String DEFAULT_CATEGORY_CODE = "DEFAULT_CODE";
-    public static final String DEFAULT_USER_EMAIL = "DEFAULT_CATEGORY";
+    public static final Long DEFAULT_USER_ID = 0L;
     public static final String DEFAULT_CATEGORY_NAME = "기본 카테고리";
     public static final SnowflakeIdUtil SNOWFLAKE_ID_UTIL = new SnowflakeIdUtil(1, 1);
 
     private final Long id;
     private final String categoryCode;
-    private final String userEmail;
+    private final Long userId;
     private final boolean isCustom;
     private String categoryName;
     private CategoryType categoryType;
@@ -27,11 +27,11 @@ public class Category {
 
     @Builder
     private Category(Long id, String categoryName, String categoryCode, CategoryType categoryType, boolean isCustom,
-            String userEmail, String description) {
+            Long userId, String description) {
         Assert.hasText(categoryName, "categoryName must not be empty");
         Assert.hasText(categoryCode, "categoryCode must not be empty");
         Assert.notNull(categoryType, "categoryType must not be empty");
-        Assert.hasText(userEmail, "userEmail must not be empty");
+        Assert.notNull(userId, "userId must not be null");
         Assert.notNull(description, "description must not be empty");
 
         this.id = id;
@@ -39,7 +39,7 @@ public class Category {
         this.categoryCode = categoryCode;
         this.categoryType = categoryType;
         this.isCustom = isCustom;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.description = description;
     }
 
@@ -54,19 +54,19 @@ public class Category {
                 .description("기본 카테고리입니다.")
                 .categoryCode(DEFAULT_CATEGORY_CODE)
                 .isCustom(false)
-                .userEmail(DEFAULT_USER_EMAIL)
+                .userId(DEFAULT_USER_ID)
                 .build();
     }
 
     public static Category create(String categoryName, CategoryType categoryType, String description,
-            String userEmail) {
+            Long userId) {
         return Category.builder()
                 .categoryName(categoryName)
                 .categoryType(categoryType)
                 .description(description)
                 .categoryCode(generateCategoryCode())
                 .isCustom(true)
-                .userEmail(userEmail)
+                .userId(userId)
                 .build();
     }
 
@@ -80,12 +80,12 @@ public class Category {
         this.description = description;
     }
 
-    public boolean isOwnedBy(String email) {
-        return userEmail.equals(email);
+    public boolean isOwnedBy(Long userId) {
+        return this.userId.equals(userId);
     }
 
-    public void validateOwner(String email) {
-        if (!isOwnedBy(email)) {
+    public void validateOwner(Long userId) {
+        if (!isOwnedBy(userId)) {
             throw new BaseException(ResultCode.CATEGORY_BOOK_FORBIDDEN);
         }
     }

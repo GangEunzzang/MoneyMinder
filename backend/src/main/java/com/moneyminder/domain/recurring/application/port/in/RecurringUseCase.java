@@ -11,7 +11,7 @@ public interface RecurringUseCase {
 
     RecurringServiceRes update(RecurringServiceUpdateReq request);
 
-    void delete(Long recurringId, String email);
+    void delete(Long recurringId, Long userId);
 
-    List<RecurringServiceRes> runAutoRecord(String email);
+    List<RecurringServiceRes> runAutoRecord(Long userId);
 }

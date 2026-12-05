@@ -5,7 +5,7 @@ import java.util.List;
 
 public interface MissionQuery {
 
-    List<MissionServiceRes> getByUserEmail(String email);
+    List<MissionServiceRes> getByUserId(Long userId);
 
-    MissionServiceRes getById(Long missionId, String email);
+    MissionServiceRes getById(Long missionId, Long userId);
 }

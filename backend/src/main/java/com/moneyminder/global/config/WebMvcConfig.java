@@ -1,7 +1,7 @@
 package com.moneyminder.global.config;
 
 import com.moneyminder.domain.auth.properties.CorsProperties;
-import com.moneyminder.global.resolver.CurrentUserEmailResolver;
+import com.moneyminder.global.resolver.CurrentUserIdResolver;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
@@ -17,7 +17,7 @@ public class WebMvcConfig  implements WebMvcConfigurer {
 
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
-        resolvers.add(new CurrentUserEmailResolver());
+        resolvers.add(new CurrentUserIdResolver());
     }
 
     @Override

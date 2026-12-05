@@ -22,6 +22,10 @@ public class PrincipalDetails implements UserDetails, OAuth2User {
         this.attributes = attributes;
     }
 
+    public AuthUser getUser() {
+        return user;
+    }
+
     @Override
     public String getName() {
         return user.name();

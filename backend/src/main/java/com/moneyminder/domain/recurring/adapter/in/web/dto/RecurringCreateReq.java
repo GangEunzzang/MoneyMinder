@@ -33,9 +33,9 @@ public record RecurringCreateReq(
         int remindBeforeDays
 ) {
 
-    public RecurringServiceCreateReq toService(String email) {
+    public RecurringServiceCreateReq toService(Long userId) {
         return RecurringServiceCreateReq.builder()
-                .userEmail(email)
+                .userId(userId)
                 .name(name)
                 .amount(amount)
                 .cycleDay(cycleDay)

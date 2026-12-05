@@ -43,8 +43,8 @@ public class BudgetRepositoryImpl implements BudgetRepository {
     }
 
     @Override
-    public List<Budget> findByEmailAndSearch(String email, BudgetSearchCond cond) {
-        return budgetJpaRepository.findRowsByEmailAndSearch(email, cond).stream()
+    public List<Budget> findByUserIdAndSearch(Long userId, BudgetSearchCond cond) {
+        return budgetJpaRepository.findRowsByUserIdAndSearch(userId, cond).stream()
                 .map(BudgetEntity::toDomain)
                 .toList();
     }

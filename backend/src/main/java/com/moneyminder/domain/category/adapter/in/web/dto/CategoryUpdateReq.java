@@ -23,13 +23,13 @@ public record CategoryUpdateReq(
 
 ) {
 
-    public CategoryServiceUpdateReq toService(Long categoryId, String email) {
+    public CategoryServiceUpdateReq toService(Long categoryId, Long userId) {
         return CategoryServiceUpdateReq.builder()
                 .categoryName(categoryName)
                 .categoryType(CategoryType.fromValue(categoryType))
                 .description(description)
                 .categoryId(categoryId)
-                .userEmail(email)
+                .userId(userId)
                 .build();
     }
 }

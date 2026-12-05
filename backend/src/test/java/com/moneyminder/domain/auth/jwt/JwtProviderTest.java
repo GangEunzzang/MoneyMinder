@@ -9,8 +9,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.moneyminder.AuthUsers;
+import com.moneyminder.domain.auth.adapter.out.persistence.redis.repository.RefreshTokenRedisRepository;
 import com.moneyminder.domain.auth.application.port.out.RefreshTokenRepository;
 import com.moneyminder.domain.auth.application.service.JwtProvider;
+import com.moneyminder.domain.auth.domain.AuthUser;
 import com.moneyminder.domain.auth.domain.TokenInfo;
 import com.moneyminder.domain.auth.properties.TokenProperties;
 import com.moneyminder.domain.user.application.port.out.UserRepository;
@@ -19,6 +21,7 @@ import com.moneyminder.domain.user.domain.type.SocialType;
 import com.moneyminder.domain.user.domain.type.UserRole;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
@@ -45,6 +48,9 @@ class JwtProviderTest {
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private RefreshTokenRedisRepository refreshTokenRedisRepository;
 
     @Autowired
     private JwtProvider jwtProvider;
@@ -83,6 +89,34 @@ class JwtProviderTest {
             // then
             assertDoesNotThrow(() -> jwtProvider.validateToken(tokenInfo.accessToken()));
             assertDoesNotThrow(() -> jwtProvider.validateToken(tokenInfo.refreshToken()));
+        }
+
+        @DisplayName("액세스 토큰의 주체는 사용자 식별자이고 권한과 이름을 함께 담는다")
+        @Test
+        void given_user_when_generateToken_then_subjectIsUserId() {
+            // given && when
+            TokenInfo tokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
+
+            // then
+            Claims claims = Jwts.parserBuilder().setSigningKey(key).build()
+                    .parseClaimsJws(tokenInfo.accessToken()).getBody();
+
+            assertThat(claims.getSubject()).isEqualTo(String.valueOf(setUpUser.getId()));
+            assertThat(claims.get(JwtProvider.AUTHORITIES_KEY)).isEqualTo(UserRole.USER.getKey());
+            assertThat(claims.get("name")).isEqualTo(setUpUser.getName());
+        }
+
+        @DisplayName("토큰에서 꺼낸 인증 주체는 사용자 식별자다")
+        @Test
+        void given_validAccessToken_when_getAuthentication_then_principalIsUserId() {
+            // given
+            TokenInfo tokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
+
+            // when
+            Authentication authentication = jwtProvider.getAuthentication(tokenInfo.accessToken());
+
+            // then
+            assertThat(authentication.getPrincipal()).isEqualTo(setUpUser.getId());
         }
 
         @DisplayName("리프레시 토큰이 유효하면 엑세스 토큰을 재발급한다")
@@ -274,6 +308,35 @@ class JwtProviderTest {
             assertThatThrownBy(() -> jwtProvider.getAuthentication(expiredToken))
                     .isInstanceOf(BaseException.class)
                     .hasMessageContaining(ResultCode.JWT_EXPIRED.getMessage());
+        }
+
+        @DisplayName("식별자가 없는 사용자에게는 토큰을 발급하지 않고 리프레시 토큰도 남기지 않는다")
+        @Test
+        void given_userWithoutId_when_generateToken_then_throwException() {
+            // given
+            AuthUser userWithoutId = new AuthUser(null, "no-id@moneyminder.com", "name", UserRole.USER.getKey());
+
+            // when && then
+            assertThatThrownBy(() -> jwtProvider.generateToken(userWithoutId))
+                    .isInstanceOf(BaseException.class);
+            assertThat(refreshTokenRedisRepository.count()).isZero();
+        }
+
+        @DisplayName("주체가 사용자 식별자가 아닌 토큰으로는 인증 객체를 만들지 않는다")
+        @Test
+        void given_nonNumericSubject_when_getAuthentication_then_throwException() {
+            // given
+            String emailSubjectToken = Jwts.builder()
+                    .setSubject("testUser@moneyminder.com")
+                    .claim(JwtProvider.AUTHORITIES_KEY, UserRole.USER.getKey())
+                    .setExpiration(Date.from(Instant.now().plusMillis(tokenProperties.getAccessTokenExpiry())))
+                    .signWith(key, SignatureAlgorithm.HS256)
+                    .compact();
+
+            // when && then
+            assertThatThrownBy(() -> jwtProvider.getAuthentication(emailSubjectToken))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.JWT_INVALID.getMessage());
         }
 
         @DisplayName("인증 객체를 가져올 때 claims에 Authorization 키가 없으면 예외를 발생시킨다")

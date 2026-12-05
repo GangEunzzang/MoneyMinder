@@ -15,7 +15,9 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
 
     @Override
     public Optional<RefreshToken> findByTokenValue(String tokenValue) {
-        return refreshTokenRedisRepository.findById(tokenValue).map(RefreshTokenRedis::toDomain);
+        return refreshTokenRedisRepository.findById(tokenValue)
+                .filter(stored -> stored.getUserId() != null)
+                .map(RefreshTokenRedis::toDomain);
     }
 
     @Override

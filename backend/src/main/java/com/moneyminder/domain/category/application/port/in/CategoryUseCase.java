@@ -10,5 +10,5 @@ public interface CategoryUseCase {
 
     CategoryServiceRes update(CategoryServiceUpdateReq request);
 
-    void delete(Long categoryId, String userEmail);
+    void delete(Long categoryId, Long userId);
 }

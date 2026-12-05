@@ -16,10 +16,10 @@ public record MissionUpdateReq(
         MissionPeriod period
 ) {
 
-    public MissionServiceUpdateReq toService(Long missionId, String email) {
+    public MissionServiceUpdateReq toService(Long missionId, Long userId) {
         return MissionServiceUpdateReq.builder()
                 .missionId(missionId)
-                .userEmail(email)
+                .userId(userId)
                 .target(target)
                 .period(period)
                 .build();

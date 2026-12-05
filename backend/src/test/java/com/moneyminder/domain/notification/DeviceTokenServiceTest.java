@@ -18,7 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 @SpringBootTest
 class DeviceTokenServiceTest {
 
-    private static final String EMAIL = "device-test@moneyminder.com";
+    private static final Long USER_ID = 9001L;
     private static final String TOKEN = "ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]";
 
     @Autowired
@@ -38,11 +38,11 @@ class DeviceTokenServiceTest {
         @DisplayName("토큰을 등록하면 조회할 수 있다.")
         @Test
         void whenRegister_thenFindable() {
-            deviceTokenService.register(EMAIL, TOKEN, DevicePlatform.IOS);
+            deviceTokenService.register(USER_ID, TOKEN, DevicePlatform.IOS);
 
             DeviceToken saved = deviceTokenRepository.findByToken(TOKEN).orElseThrow();
 
-            assertThat(saved.getUserEmail()).isEqualTo(EMAIL);
+            assertThat(saved.getUserId()).isEqualTo(USER_ID);
             assertThat(saved.getPlatform()).isEqualTo(DevicePlatform.IOS);
         }
 
@@ -50,21 +50,21 @@ class DeviceTokenServiceTest {
         @DisplayName("같은 토큰을 다시 등록해도 행이 늘지 않는다.")
         @Test
         void whenRegisterTwice_thenSingleRow() {
-            deviceTokenService.register(EMAIL, TOKEN, DevicePlatform.IOS);
-            deviceTokenService.register(EMAIL, TOKEN, DevicePlatform.IOS);
+            deviceTokenService.register(USER_ID, TOKEN, DevicePlatform.IOS);
+            deviceTokenService.register(USER_ID, TOKEN, DevicePlatform.IOS);
 
-            assertThat(deviceTokenRepository.findByUserEmail(EMAIL)).hasSize(1);
+            assertThat(deviceTokenRepository.findByUserId(USER_ID)).hasSize(1);
         }
 
         @DisplayName("기기를 넘겨받으면 그 토큰은 새 주인의 것이 된다.")
         @Test
         void whenOtherUserRegistersSameToken_thenOwnerChanges() {
-            deviceTokenService.register(EMAIL, TOKEN, DevicePlatform.IOS);
-            deviceTokenService.register("new-owner@moneyminder.com", TOKEN, DevicePlatform.IOS);
+            deviceTokenService.register(USER_ID, TOKEN, DevicePlatform.IOS);
+            deviceTokenService.register(9101L, TOKEN, DevicePlatform.IOS);
 
-            assertThat(deviceTokenRepository.findByUserEmail(EMAIL)).isEmpty();
-            assertThat(deviceTokenRepository.findByToken(TOKEN).orElseThrow().getUserEmail())
-                    .isEqualTo("new-owner@moneyminder.com");
+            assertThat(deviceTokenRepository.findByUserId(USER_ID)).isEmpty();
+            assertThat(deviceTokenRepository.findByToken(TOKEN).orElseThrow().getUserId())
+                    .isEqualTo(9101L);
         }
     }
 
@@ -74,8 +74,8 @@ class DeviceTokenServiceTest {
         @DisplayName("등록을 해제하면 사라진다.")
         @Test
         void whenUnregister_thenGone() {
-            deviceTokenService.register(EMAIL, TOKEN, DevicePlatform.IOS);
-            deviceTokenService.unregister(EMAIL, TOKEN);
+            deviceTokenService.register(USER_ID, TOKEN, DevicePlatform.IOS);
+            deviceTokenService.unregister(USER_ID, TOKEN);
 
             assertThat(deviceTokenRepository.findByToken(TOKEN)).isEmpty();
         }
@@ -83,8 +83,8 @@ class DeviceTokenServiceTest {
         @DisplayName("남의 토큰은 해제하지 못한다.")
         @Test
         void whenOtherUser_thenKept() {
-            deviceTokenService.register(EMAIL, TOKEN, DevicePlatform.IOS);
-            deviceTokenService.unregister("stranger@moneyminder.com", TOKEN);
+            deviceTokenService.register(USER_ID, TOKEN, DevicePlatform.IOS);
+            deviceTokenService.unregister(9102L, TOKEN);
 
             assertThat(deviceTokenRepository.findByToken(TOKEN)).isPresent();
         }
@@ -96,9 +96,9 @@ class DeviceTokenServiceTest {
         @DisplayName("남의 기기 토큰은 건드릴 수 없다.")
         @Test
         void whenNotOwner_thenThrow() {
-            DeviceToken token = DeviceToken.register(EMAIL, TOKEN, DevicePlatform.IOS);
+            DeviceToken token = DeviceToken.register(USER_ID, TOKEN, DevicePlatform.IOS);
 
-            assertThatThrownBy(() -> token.validateOwner("stranger@moneyminder.com"))
+            assertThatThrownBy(() -> token.validateOwner(9102L))
                     .isInstanceOf(BaseException.class);
         }
     }

@@ -42,14 +42,14 @@ public class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
     }
 
     @Override
-    public List<PaymentMethod> findByUserEmail(String email) {
-        return jpaRepository.findByUserEmailOrderBySortOrderAscIdAsc(email).stream()
+    public List<PaymentMethod> findByUserId(Long userId) {
+        return jpaRepository.findByUserIdOrderBySortOrderAscIdAsc(userId).stream()
                 .map(PaymentMethodEntity::toDomain)
                 .toList();
     }
 
     @Override
-    public boolean existsByIdAndUserEmail(Long id, String email) {
-        return jpaRepository.existsByIdAndUserEmail(id, email);
+    public boolean existsByIdAndUserId(Long id, Long userId) {
+        return jpaRepository.existsByIdAndUserId(id, userId);
     }
 }

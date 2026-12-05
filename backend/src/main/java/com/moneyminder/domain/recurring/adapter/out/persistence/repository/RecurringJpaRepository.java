@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface RecurringJpaRepository extends JpaRepository<RecurringEntity, Long> {
 
-    List<RecurringEntity> findByUserEmailOrderByCycleDayAscIdAsc(String userEmail);
+    List<RecurringEntity> findByUserIdOrderByCycleDayAscIdAsc(Long userId);
 }

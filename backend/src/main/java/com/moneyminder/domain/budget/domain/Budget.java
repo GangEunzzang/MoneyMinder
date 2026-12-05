@@ -13,22 +13,22 @@ public class Budget {
     private final Long id;
     private final Integer year;
     private final Integer month;
-    private final String userEmail;
+    private final Long userId;
     private final String categoryCode;
     private BigInteger amount;
 
     @Builder
-    private Budget(Long id, Integer year, Integer month, BigInteger amount, String userEmail, String categoryCode) {
+    private Budget(Long id, Integer year, Integer month, BigInteger amount, Long userId, String categoryCode) {
         Assert.isTrue(year != null && year.toString().length() == 4, "year must be 4 digits");
         Assert.isTrue(month != null && month >= 1 && month <= 12, "month must be between 1 and 12");
         Assert.notNull(amount, "amount must not be null");
-        Assert.notNull(userEmail, "userEmail must not be null");
+        Assert.notNull(userId, "userId must not be null");
 
         this.id = id;
         this.year = year;
         this.month = month;
         this.amount = amount;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.categoryCode = categoryCode;
     }
 
@@ -46,12 +46,12 @@ public class Budget {
         this.amount = amount;
     }
 
-    public boolean isOwnedBy(String email) {
-        return userEmail.equals(email);
+    public boolean isOwnedBy(Long userId) {
+        return this.userId.equals(userId);
     }
 
-    public void validateOwner(String email) {
-        if (!isOwnedBy(email)) {
+    public void validateOwner(Long userId) {
+        if (!isOwnedBy(userId)) {
             throw new BaseException(ResultCode.BUDGET_FORBIDDEN);
         }
     }

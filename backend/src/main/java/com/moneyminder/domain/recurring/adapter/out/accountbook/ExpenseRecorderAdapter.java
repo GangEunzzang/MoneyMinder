@@ -15,9 +15,9 @@ public class ExpenseRecorderAdapter implements ExpenseRecorder {
     private final AccountBookUseCase accountBookUseCase;
 
     @Override
-    public void record(String userEmail, String categoryCode, BigInteger amount, LocalDate date, String merchant,
+    public void record(Long userId, String categoryCode, BigInteger amount, LocalDate date, String merchant,
             Long paymentMethodId) {
         accountBookUseCase.autoRecord(
-                new AccountBookServiceAutoRecordReq(userEmail, categoryCode, amount, date, merchant, paymentMethodId));
+                new AccountBookServiceAutoRecordReq(userId, categoryCode, amount, date, merchant, paymentMethodId));
     }
 }

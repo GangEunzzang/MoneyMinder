@@ -62,7 +62,7 @@ public class JwtProvider implements TokenUseCase {
         String newAccessToken = generateAccessToken(user);
         String newRefreshToken = generateRefreshToken();
 
-        RefreshToken refreshToken = RefreshToken.create(user.email(), newRefreshToken);
+        RefreshToken refreshToken = RefreshToken.create(user.id(), newRefreshToken);
 
         refreshTokenRepository.save(refreshToken);
 
@@ -76,14 +76,14 @@ public class JwtProvider implements TokenUseCase {
         RefreshToken currentRefreshToken = refreshTokenRepository.findByTokenValue(refreshToken)
                 .orElseThrow(() -> new BaseException(ResultCode.JWT_INVALID));
 
-        AuthUser user = userDirectory.findByEmail(currentRefreshToken.getEmail())
+        AuthUser user = userDirectory.findById(currentRefreshToken.getUserId())
                 .orElseThrow(() -> new BaseException(ResultCode.USER_NOT_FOUND));
 
         String newAccessToken = generateAccessToken(user);
         String newRefreshToken = generateRefreshToken();
 
         refreshTokenRepository.delete(currentRefreshToken);
-        refreshTokenRepository.save(RefreshToken.create(user.email(), newRefreshToken));
+        refreshTokenRepository.save(RefreshToken.create(user.id(), newRefreshToken));
 
         return TokenInfo.create(newAccessToken, newRefreshToken);
     }
@@ -100,7 +100,7 @@ public class JwtProvider implements TokenUseCase {
         String role = String.valueOf(claims.get(AUTHORITIES_KEY));
 
         return new UsernamePasswordAuthenticationToken(
-                claims.getSubject(),
+                parseUserId(claims.getSubject()),
                 null,
                 Collections.singletonList(new SimpleGrantedAuthority(role))
         );
@@ -139,15 +139,6 @@ public class JwtProvider implements TokenUseCase {
                 Optional.empty();
     }
 
-    public String getEmailByRequest(HttpServletRequest request) {
-        String bearerToken = extractAccessToken(request)
-                .orElseThrow(() -> new BaseException(ResultCode.JWT_NOT_FOUND));
-
-        validateToken(bearerToken);
-
-        return parseClaims(bearerToken).getSubject();
-    }
-
     private Claims parseClaims(String token) {
         try {
             return Jwts.parserBuilder()
@@ -160,9 +151,21 @@ public class JwtProvider implements TokenUseCase {
         }
     }
 
+    private Long parseUserId(String subject) {
+        try {
+            return Long.valueOf(subject);
+        } catch (NumberFormatException e) {
+            throw new BaseException(ResultCode.JWT_INVALID);
+        }
+    }
+
     private String generateAccessToken(AuthUser user) {
+        if (user.id() == null) {
+            throw new BaseException(ResultCode.JWT_PROCESS_ERROR, "토큰 주체가 될 사용자 식별자가 없습니다.");
+        }
+
         return Jwts.builder()
-                .setSubject(user.email())
+                .setSubject(String.valueOf(user.id()))
                 .claim(AUTHORITIES_KEY, user.role())
                 .claim("name", user.name())
                 .setExpiration(Date.from(Instant.now().plusMillis(tokenProperties.getAccessTokenExpiry())))

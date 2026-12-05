@@ -16,9 +16,9 @@ public class BudgetQueryRepositoryImpl implements BudgetQueryRepository {
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public List<BudgetEntity> findRowsByEmailAndSearch(String email, BudgetSearchCond cond) {
+    public List<BudgetEntity> findRowsByUserIdAndSearch(Long userId, BudgetSearchCond cond) {
         return queryFactory.selectFrom(budgetEntity)
-                .where(budgetEntity.userEmail.eq(email),
+                .where(budgetEntity.userId.eq(userId),
                         eqCategoryCode(cond.categoryCode()),
                         eqYear(cond.year()),
                         eqMonth(cond.month()))

@@ -18,5 +18,5 @@ public interface CategoryJpaRepository extends JpaRepository<CategoryEntity, Lon
 
     List<CategoryEntity> findByIsCustom(boolean isCustom);
 
-    List<CategoryEntity> findByUserEmail(String email);
+    List<CategoryEntity> findByUserId(Long userId);
 }

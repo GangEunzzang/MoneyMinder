@@ -3,6 +3,7 @@ package com.moneyminder.domain.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.moneyminder.ControllerTest;
+import com.moneyminder.domain.auth.application.service.JwtProvider;
 import com.moneyminder.domain.auth.properties.TokenProperties;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -72,6 +73,19 @@ class JwtAuthenticationFilterTest extends ControllerTest {
             assertThat(response.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
         }
 
+        @DisplayName("주체가 사용자 식별자가 아닌 토큰이면 500 이 아니라 401 을 준다.")
+        @Test
+        void whenSubjectIsNotUserId_thenUnauthorized() {
+            ExtractableResponse<Response> response = RestAssured.given().log().all()
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + emailSubjectToken())
+                    .contentType(MediaType.APPLICATION_JSON_VALUE)
+                    .when().get("/api/v1/account-books")
+                    .then().log().all()
+                    .extract();
+
+            assertThat(response.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        }
+
         @DisplayName("인증 실패 응답도 공통 에러 규격을 따른다.")
         @Test
         void whenUnauthorized_thenErrorResponseShape() {
@@ -115,11 +129,22 @@ class JwtAuthenticationFilterTest extends ControllerTest {
         }
     }
 
+    private String emailSubjectToken() {
+        Key key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(tokenProperties.getSecretKey()));
+
+        return Jwts.builder()
+                .setSubject("legacy@moneyminder.com")
+                .claim(JwtProvider.AUTHORITIES_KEY, "ROLE_USER")
+                .setExpiration(Date.from(Instant.now().plusSeconds(60)))
+                .signWith(key, SignatureAlgorithm.HS256)
+                .compact();
+    }
+
     private String expiredToken() {
         Key key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(tokenProperties.getSecretKey()));
 
         return Jwts.builder()
-                .setSubject("expired@moneyminder.com")
+                .setSubject("1")
                 .setExpiration(Date.from(Instant.now().minusSeconds(60)))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();

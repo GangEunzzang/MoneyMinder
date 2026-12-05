@@ -6,7 +6,7 @@ import lombok.Builder;
 @Builder
 public record BudgetServiceUpdateReq(
         Long budgetId,
-        String userEmail,
+        Long userId,
         BigInteger amount
 ) {
 

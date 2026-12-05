@@ -16,7 +16,7 @@ public interface PaymentMethodRepository {
 
     Optional<PaymentMethod> findById(Long id);
 
-    List<PaymentMethod> findByUserEmail(String email);
+    List<PaymentMethod> findByUserId(Long userId);
 
-    boolean existsByIdAndUserEmail(Long id, String email);
+    boolean existsByIdAndUserId(Long id, Long userId);
 }

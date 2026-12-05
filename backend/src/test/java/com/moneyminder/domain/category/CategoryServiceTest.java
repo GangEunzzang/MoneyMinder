@@ -43,7 +43,7 @@ class CategoryServiceTest {
                 .categoryName("테스트이름")
                 .categoryType(CategoryType.EXPENSE)
                 .description("테스트설명")
-                .userEmail("테스트이메일")
+                .userId(1L)
                 .categoryCode("테스트코드")
                 .isCustom(true)
                 .build());
@@ -60,7 +60,7 @@ class CategoryServiceTest {
                     .categoryName("카테고리")
                     .categoryType(CategoryType.EXPENSE)
                     .description("카테고리 설명")
-                    .userEmail("이메일")
+                    .userId(3L)
                     .build();
 
             // when
@@ -82,7 +82,7 @@ class CategoryServiceTest {
                     .categoryName("수정된 카테고리")
                     .categoryType(CategoryType.INCOME)
                     .description("수정된 카테고리 설명")
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryId(setupCategory.getId())
                     .build();
 
@@ -99,10 +99,10 @@ class CategoryServiceTest {
         void whenDeleteCategory_thenCategoryIsDeleted() {
             // given
             Long categoryId = setupCategory.getId();
-            String userEmail = "테스트이메일";
+            Long userId = 1L;
 
             // when
-            categoryService.delete(categoryId, userEmail);
+            categoryService.delete(categoryId, userId);
 
             // then
             assertThat(categoryRepository.findById(categoryId)).isEmpty();
@@ -144,7 +144,7 @@ class CategoryServiceTest {
                     .categoryName("기본카테고리")
                     .categoryType(CategoryType.EXPENSE)
                     .description("기본카테고리 설명")
-                    .userEmail("이메일")
+                    .userId(3L)
                     .categoryCode("기본코드")
                     .isCustom(false)
                     .build());
@@ -153,21 +153,21 @@ class CategoryServiceTest {
             assertThat(categoryService.getDefaultCategories()).hasSize(1);
         }
 
-        @DisplayName("조회 - 사용자 이메일로 카테고리를 성공적으로 조회한다")
+        @DisplayName("조회 - 사용자 식별자로 카테고리를 성공적으로 조회한다")
         @Test
-        void whenGetCategoryListByUserEmail_thenCategoriesAreFound() {
+        void whenGetCategoryListByUserId_thenCategoriesAreFound() {
             //given
             categoryRepository.save(Category.builder()
                     .categoryName("유저카테고리")
                     .categoryType(CategoryType.EXPENSE)
                     .description("유저카테고리 설명")
-                    .userEmail("이메일")
+                    .userId(3L)
                     .categoryCode("유저코드")
                     .isCustom(true)
                     .build());
 
             // when && then
-            assertThat(categoryService.getCategoriesByEmail("이메일")).hasSize(1);
+            assertThat(categoryService.getCategoriesByUserId(3L)).hasSize(1);
         }
 
         @DisplayName("조회 - 기본 카테고리 + 사용자가 생성한 카테고리를 성공적으로 조회한다")
@@ -178,7 +178,7 @@ class CategoryServiceTest {
                     .categoryName("유저카테고리")
                     .categoryType(CategoryType.EXPENSE)
                     .description("유저카테고리 설명")
-                    .userEmail("이메일")
+                    .userId(3L)
                     .categoryCode("유저코드")
                     .isCustom(true)
                     .build());
@@ -187,14 +187,14 @@ class CategoryServiceTest {
                     .categoryName("유저카테고리2")
                     .categoryType(CategoryType.EXPENSE)
                     .description("유저카테고리 설명")
-                    .userEmail("DEFAULT_CATEGORY")
+                    .userId(Category.DEFAULT_USER_ID)
                     .categoryCode("유저코드2")
                     .isCustom(false)
                     .build());
 
 
             // when && then
-            assertThat(categoryService.getByUserEmailAndDefaultCategories("이메일")).hasSize(2);
+            assertThat(categoryService.getByUserIdAndDefaultCategories(3L)).hasSize(2);
         }
     }
 
@@ -209,7 +209,7 @@ class CategoryServiceTest {
                     .categoryName("")
                     .categoryType(CategoryType.EXPENSE)
                     .description("카테고리 설명")
-                    .userEmail("이메일")
+                    .userId(3L)
                     .build();
 
             // when && then
@@ -225,7 +225,7 @@ class CategoryServiceTest {
             CategoryServiceCreateReq request = CategoryServiceCreateReq.builder()
                     .categoryName("카테고리")
                     .description("카테고리 설명")
-                    .userEmail("이메일")
+                    .userId(3L)
                     .build();
 
             // when && then
@@ -234,9 +234,9 @@ class CategoryServiceTest {
                     .hasMessage("categoryType must not be empty");
         }
 
-        @DisplayName("생성 - 카테고리 생성 시 userEmail이 비어있으면 예외가 발생한다")
+        @DisplayName("생성 - 카테고리 생성 시 userId 가 없으면 예외가 발생한다")
         @Test
-        void whenCreateCategoryWithEmptyUserEmail_thenThrowException() {
+        void whenCreateCategoryWithEmptyUserId_thenThrowException() {
             // given
             CategoryServiceCreateReq request = CategoryServiceCreateReq.builder()
                     .categoryName("카테고리")
@@ -247,7 +247,7 @@ class CategoryServiceTest {
             // when && then
             assertThatThrownBy(() -> categoryService.create(request))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("userEmail must not be empty");
+                    .hasMessage("userId must not be null");
         }
 
         @DisplayName("생성 - 카테고리 생성 시 설명이 비어있으면 예외가 발생한다")
@@ -257,7 +257,7 @@ class CategoryServiceTest {
             CategoryServiceCreateReq request = CategoryServiceCreateReq.builder()
                     .categoryName("카테고리")
                     .categoryType(CategoryType.EXPENSE)
-                    .userEmail("이메일")
+                    .userId(3L)
                     .build();
 
             // when && then
@@ -274,7 +274,7 @@ class CategoryServiceTest {
                     .categoryName("수정된 카테고리")
                     .categoryType(CategoryType.INCOME)
                     .description("수정된 카테고리 설명")
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .build();
 
             // when && then
@@ -291,7 +291,7 @@ class CategoryServiceTest {
                     .categoryName("수정된 카테고리")
                     .categoryType(CategoryType.INCOME)
                     .description("수정된 카테고리 설명")
-                    .userEmail("테스트이메일")
+                    .userId(1L)
                     .categoryId(9999999L)
                     .build();
 
@@ -301,15 +301,15 @@ class CategoryServiceTest {
                     .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
         }
 
-        @DisplayName("수정 - 카테고리 수정 시 사용자 이메일이 다르면 예외가 발생한다")
+        @DisplayName("수정 - 카테고리 수정 시 사용자가 다르면 예외가 발생한다")
         @Test
-        void whenUpdateCategoryWithDifferentUserEmail_thenThrowException() {
+        void whenUpdateCategoryWithDifferentUserId_thenThrowException() {
             // given
             CategoryServiceUpdateReq request = CategoryServiceUpdateReq.builder()
                     .categoryName("수정된 카테고리")
                     .categoryType(CategoryType.INCOME)
                     .description("수정된 카테고리 설명")
-                    .userEmail("다른이메일")
+                    .userId(2L)
                     .categoryId(setupCategory.getId())
                     .build();
 
@@ -324,23 +324,23 @@ class CategoryServiceTest {
         void whenDeleteCategoryWithNotFoundCategory_thenThrowException() {
             // given
             Long categoryId = 9999999L;
-            String userEmail = "테스트이메일";
+            Long userId = 1L;
 
             // when && then
-            assertThatThrownBy(() -> categoryService.delete(categoryId, userEmail))
+            assertThatThrownBy(() -> categoryService.delete(categoryId, userId))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
         }
 
-        @DisplayName("삭제 - 카테고리 삭제 시 사용자 이메일이 다르면 예외가 발생한다")
+        @DisplayName("삭제 - 카테고리 삭제 시 사용자가 다르면 예외가 발생한다")
         @Test
-        void whenDeleteCategoryWithDifferentUserEmail_thenThrowException() {
+        void whenDeleteCategoryWithDifferentUserId_thenThrowException() {
             // given
             Long categoryId = setupCategory.getId();
-            String userEmail = "다른이메일";
+            Long userId = 2L;
 
             // when && then
-            assertThatThrownBy(() -> categoryService.delete(categoryId, userEmail))
+            assertThatThrownBy(() -> categoryService.delete(categoryId, userId))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.CATEGORY_BOOK_FORBIDDEN.getMessage());
         }

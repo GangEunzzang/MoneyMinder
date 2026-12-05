@@ -47,28 +47,28 @@ public class AccountBookRepositoryImpl implements AccountBookRepository {
     }
 
     @Override
-    public List<AccountBook> findByEmail(String email) {
-        return toDomains(jpaRepository.findRowsByEmail(email));
+    public List<AccountBook> findByUserId(Long userId) {
+        return toDomains(jpaRepository.findRowsByUserId(userId));
     }
 
     @Override
-    public List<AccountBook> findByEmailAndSearch(String email, AccountBookSearchCond cond) {
-        return toDomains(jpaRepository.findRowsByEmailAndSearch(email, cond));
+    public List<AccountBook> findByUserIdAndSearch(Long userId, AccountBookSearchCond cond) {
+        return toDomains(jpaRepository.findRowsByUserIdAndSearch(userId, cond));
     }
 
     @Override
-    public List<AccountBook> findByDate(String email, LocalDate startDate, LocalDate endDate) {
-        return toDomains(jpaRepository.findRowsByDate(email, startDate, endDate));
+    public List<AccountBook> findByDate(Long userId, LocalDate startDate, LocalDate endDate) {
+        return toDomains(jpaRepository.findRowsByDate(userId, startDate, endDate));
     }
 
     @Override
-    public List<AmountByMonth> findMonthlyTotals(String email, int year) {
-        return jpaRepository.findMonthlyTotals(email, year);
+    public List<AmountByMonth> findMonthlyTotals(Long userId, int year) {
+        return jpaRepository.findMonthlyTotals(userId, year);
     }
 
     @Override
-    public List<AmountByDate> findDailyTotals(String email, LocalDate startDate, LocalDate endDate) {
-        return jpaRepository.findDailyTotals(email, startDate, endDate);
+    public List<AmountByDate> findDailyTotals(Long userId, LocalDate startDate, LocalDate endDate) {
+        return jpaRepository.findDailyTotals(userId, startDate, endDate);
     }
 
     private List<AccountBook> toDomains(List<AccountBookEntity> entities) {

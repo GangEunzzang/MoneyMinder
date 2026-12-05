@@ -26,7 +26,7 @@ import org.hibernate.annotations.SQLRestriction;
 @SQLRestriction("is_deleted = false")
 @Entity
 @Table(name = "recurring", indexes = {
-        @Index(name = "idx_recurring_user_email", columnList = "user_email")
+        @Index(name = "idx_recurring_user_id", columnList = "user_id")
 })
 public class RecurringEntity extends BaseTimeEntity {
 
@@ -36,8 +36,8 @@ public class RecurringEntity extends BaseTimeEntity {
     private Long id;
 
     @Column(nullable = false)
-    @Comment("유저 이메일")
-    private String userEmail;
+    @Comment("유저 식별자")
+    private Long userId;
 
     @Column(nullable = false, length = 50)
     @Comment("고정지출 이름")
@@ -73,11 +73,11 @@ public class RecurringEntity extends BaseTimeEntity {
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
-    private RecurringEntity(Long id, String userEmail, String name, BigInteger amount, int cycleDay,
+    private RecurringEntity(Long id, Long userId, String name, BigInteger amount, int cycleDay,
             String categoryCode, Long paymentMethodId, boolean autoRecord, int remindBeforeDays,
             String lastRecordedMonth, boolean isDeleted) {
         this.id = id;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.name = name;
         this.amount = amount;
         this.cycleDay = cycleDay;
@@ -92,7 +92,7 @@ public class RecurringEntity extends BaseTimeEntity {
     public static RecurringEntity from(Recurring recurring) {
         return RecurringEntity.builder()
                 .id(recurring.getId())
-                .userEmail(recurring.getUserEmail())
+                .userId(recurring.getUserId())
                 .name(recurring.getName())
                 .amount(recurring.getAmount())
                 .cycleDay(recurring.getCycleDay())
@@ -109,7 +109,7 @@ public class RecurringEntity extends BaseTimeEntity {
     public Recurring toDomain() {
         return Recurring.builder()
                 .id(id)
-                .userEmail(userEmail)
+                .userId(userId)
                 .name(name)
                 .amount(amount)
                 .cycleDay(cycleDay)

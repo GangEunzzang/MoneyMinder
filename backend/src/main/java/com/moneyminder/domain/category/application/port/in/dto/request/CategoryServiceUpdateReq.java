@@ -11,7 +11,7 @@ public record CategoryServiceUpdateReq(
 
         Long categoryId,
 
-        String userEmail
+        Long userId
 ) {
 
 }

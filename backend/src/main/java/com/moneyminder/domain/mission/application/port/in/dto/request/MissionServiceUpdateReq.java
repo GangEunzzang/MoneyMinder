@@ -6,7 +6,7 @@ import lombok.Builder;
 @Builder
 public record MissionServiceUpdateReq(
         Long missionId,
-        String userEmail,
+        Long userId,
         int target,
         MissionPeriod period
 ) {

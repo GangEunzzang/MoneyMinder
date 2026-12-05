@@ -7,21 +7,21 @@ import org.springframework.util.Assert;
 @Getter
 public class RefreshToken {
 
-    private final String email;
+    private final Long userId;
     private String tokenValue;
 
     @Builder
-    private RefreshToken(String email, String tokenValue) {
-        Assert.hasText(email, "email must not be empty");
+    private RefreshToken(Long userId, String tokenValue) {
+        Assert.notNull(userId, "userId must not be null");
         Assert.hasText(tokenValue, "tokenValue must not be empty");
 
-        this.email = email;
+        this.userId = userId;
         this.tokenValue = tokenValue;
     }
 
-    public static RefreshToken create(String email, String tokenValue) {
+    public static RefreshToken create(Long userId, String tokenValue) {
         return RefreshToken.builder()
-                .email(email)
+                .userId(userId)
                 .tokenValue(tokenValue)
                 .build();
     }
@@ -36,7 +36,7 @@ public class RefreshToken {
         return this.tokenValue.equals(tokenValue);
     }
 
-    public boolean belongsTo(String email) {
-        return this.email.equals(email);
+    public boolean belongsTo(Long userId) {
+        return this.userId.equals(userId);
     }
 }

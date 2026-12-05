@@ -11,7 +11,7 @@ import org.springframework.util.Assert;
 public class PaymentMethod {
 
     private final Long id;
-    private final String userEmail;
+    private final Long userId;
     private String name;
     private PaymentKind kind;
     private String color;
@@ -19,14 +19,14 @@ public class PaymentMethod {
     private int sortOrder;
 
     @Builder
-    private PaymentMethod(Long id, String userEmail, String name, PaymentKind kind, String color, Integer billingDay,
+    private PaymentMethod(Long id, Long userId, String name, PaymentKind kind, String color, Integer billingDay,
             int sortOrder) {
-        Assert.hasText(userEmail, "userEmail must not be empty");
+        Assert.notNull(userId, "userId must not be null");
         Assert.hasText(name, "name must not be empty");
         Assert.notNull(kind, "kind must not be null");
 
         this.id = id;
-        this.userEmail = userEmail;
+        this.userId = userId;
         this.name = name;
         this.kind = kind;
         this.color = color;
@@ -34,10 +34,10 @@ public class PaymentMethod {
         this.sortOrder = sortOrder;
     }
 
-    public static PaymentMethod create(String userEmail, String name, PaymentKind kind, String color,
+    public static PaymentMethod create(Long userId, String name, PaymentKind kind, String color,
             Integer billingDay, int sortOrder) {
         return PaymentMethod.builder()
-                .userEmail(userEmail)
+                .userId(userId)
                 .name(name)
                 .kind(kind)
                 .color(color)
@@ -60,12 +60,12 @@ public class PaymentMethod {
         this.sortOrder = sortOrder;
     }
 
-    public boolean isOwnedBy(String email) {
-        return userEmail.equals(email);
+    public boolean isOwnedBy(Long userId) {
+        return this.userId.equals(userId);
     }
 
-    public void validateOwner(String email) {
-        if (!isOwnedBy(email)) {
+    public void validateOwner(Long userId) {
+        if (!isOwnedBy(userId)) {
             throw new BaseException(ResultCode.PAYMENT_METHOD_FORBIDDEN);
         }
     }

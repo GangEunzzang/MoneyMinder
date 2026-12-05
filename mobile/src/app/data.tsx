@@ -7,11 +7,10 @@ import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useLedger } from '@/entities/transaction/store';
-import { screenPadding, space, useColors } from '@/shared/theme';
+import { screenPadding, space } from '@/shared/theme';
 import {
   Card,
   ConfirmDialog,
-  IconWarning,
   ScreenHeader,
   SectionHeader,
   SettingRow,
@@ -24,7 +23,6 @@ function csvCell(value: string): string {
 }
 
 export default function DataScreen() {
-  const c = useColors();
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
@@ -84,7 +82,6 @@ export default function DataScreen() {
 
       <ConfirmDialog
         visible={leaving}
-        icon={<IconWarning size={24} color={c.red} />}
         title="정말 탈퇴하시겠어요?"
         message={'모든 기록과 무지출 스트릭이\n영구 삭제되며 복구할 수 없어요'}
         confirmLabel="탈퇴하기"

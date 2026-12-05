@@ -69,7 +69,7 @@ export default function ShareScreen() {
             <Text variant="micro" style={{ color: c.onColor, opacity: 0.8 }}>
               {view.report.prevExpense > 0 ? '지난달보다' : '이번 달'}
             </Text>
-            <Text variant="title2" style={{ color: c.onColor }}>
+            <Text variant="title2" weight="bold" style={{ color: c.onColor }}>
               {view.report.saved > 0
                 ? `${won(view.report.saved)}원 아꼈어요`
                 : `${won(view.report.expense)}원 썼어요`}

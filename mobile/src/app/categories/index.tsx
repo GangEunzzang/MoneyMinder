@@ -14,7 +14,6 @@ import {
   CategoryIcon,
   ConfirmDialog,
   IconChevronRight,
-  IconTrash,
   ListRow,
   ScreenHeader,
   SectionHeader,
@@ -69,7 +68,6 @@ export default function CategoryManage() {
 
       <ConfirmDialog
         visible={removing != null}
-        icon={<IconTrash size={24} color={c.red} />}
         title={`${removing?.label ?? ''}을 지울까요?`}
         message={
           used > 0

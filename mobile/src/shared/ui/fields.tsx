@@ -1,17 +1,15 @@
-import { type ReactNode } from 'react';
-import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { won } from '../lib/format';
-import { type ColorName, fontFamilyFor, space, type as typeScale, useColors } from '../theme';
+import { type ColorName, radius, space, useColors } from '../theme';
 import { Row, Stack } from './layout';
-import { Text } from './Text';
+import { Text, textStyle } from './Text';
 
 const DIGITS = /\D/g;
 
 type AmountProps = {
-  /** "얼마를 쓰셨나요?" — 질문형. 라벨이 아니라 말을 건다. */
   eyebrow: string;
-  /** 저장을 막은 이유를 여기서 말한다 (펜슬 Add-Error). */
   eyebrowColor?: ColorName;
   value: string;
   onChange: (next: string) => void;
@@ -19,10 +17,9 @@ type AmountProps = {
   color?: ColorName;
 };
 
-/** 기록·고정지출이 공유하는 큰 금액 입력. 화면에서 가장 큰 글자라 시선이 여기 먼저 온다. */
 export function AmountField({
   eyebrow,
-  eyebrowColor = 'smoke',
+  eyebrowColor = 'inkMuted',
   value,
   onChange,
   sign,
@@ -33,8 +30,8 @@ export function AmountField({
   const digits = value.replace(DIGITS, '');
 
   return (
-    <Stack gap="sm" center style={styles.amountWrap}>
-      <Text variant="caption" color={eyebrowColor}>
+    <Stack gap="xs" center style={styles.amountWrap}>
+      <Text variant="label1" weight="medium" color={eyebrowColor}>
         {eyebrow}
       </Text>
       <Row gap="xxs" center>
@@ -45,15 +42,12 @@ export function AmountField({
           maxLength={12}
           selectTextOnFocus
           placeholder="0"
-          placeholderTextColor={c.mist}
+          placeholderTextColor={c.inkFaint}
+          selectionColor={c.brand}
           accessibilityLabel="금액"
-          style={[
-            styles.amountInput,
-            typeScale.display,
-            { fontFamily: fontFamilyFor(typeScale.display.fontWeight), color: c[color] },
-          ]}
+          style={[styles.amountInput, textStyle('display3', 'bold'), styles.input, { color: c[color] }]}
         />
-        <Text variant="title3Soft" color="smoke">
+        <Text variant="display3" weight="bold" color={digits ? color : 'inkFaint'}>
           원
         </Text>
       </Row>
@@ -63,7 +57,6 @@ export function AmountField({
 
 type FieldProps = {
   label: string;
-  /** 값 표시만 할 때. 입력이 필요하면 input을 넘긴다. */
   value?: string;
   input?: ReactNode;
   divider?: boolean;
@@ -72,12 +65,12 @@ type FieldProps = {
 
 export function FieldRow({ label, value, input, divider }: FieldProps) {
   return (
-    <Row between py="xl" divider={divider}>
-      <Text variant="callout" color="inkSoft">
+    <Row between gap="3xl" py="xl" divider={divider} style={styles.fieldRow}>
+      <Text variant="body2" weight="medium">
         {label}
       </Text>
       {input ?? (
-        <Text variant="callout" color={value ? 'ink' : 'mist'}>
+        <Text variant="body2" color={value ? 'ink' : 'inkMuted'}>
           {value || '입력'}
         </Text>
       )}
@@ -85,10 +78,6 @@ export function FieldRow({ label, value, input, divider }: FieldProps) {
   );
 }
 
-/**
- * 읽기 전용 라벨-값 행. `FieldRow` 는 폼(13)이고 이건 읽으러 온 화면(14) —
- * 펜슬이 두 크기를 따로 정해 뒀다. 값이 주인공이므로 라벨을 흐리게 둔다.
- */
 export function DetailRow({
   label,
   value,
@@ -99,38 +88,136 @@ export function DetailRow({
   divider?: boolean;
 }) {
   return (
-    <Row between py="xl" divider={divider}>
-      <Text variant="bodySoft" color="smoke">
+    <Row between gap="3xl" py="xl" divider={divider} style={styles.fieldRow}>
+      <Text variant="body2" color="inkMuted">
         {label}
       </Text>
-      <Text variant="body" numberOfLines={1} style={styles.detailValue}>
+      <Text variant="body2" weight="medium" numberOfLines={1} style={styles.detailValue}>
         {value}
       </Text>
     </Row>
   );
 }
 
-/** FieldRow 안에 들어가는 우측 정렬 입력. 라벨과 값이 한 줄에서 균형을 잡는다. */
 export function FieldInput(props: TextInputProps) {
   const c = useColors();
 
   return (
     <TextInput
-      placeholderTextColor={c.mist}
+      placeholderTextColor={c.inkMuted}
+      selectionColor={c.brand}
       {...props}
-      style={[
-        styles.fieldInput,
-        typeScale.callout,
-        { fontFamily: fontFamilyFor(typeScale.callout.fontWeight), color: c.ink },
-        props.style,
-      ]}
+      style={[styles.fieldInput, textStyle('body2'), styles.input, { color: c.ink }, props.style]}
     />
   );
 }
 
+export function TextField({
+  leading,
+  invalid,
+  onFocus,
+  onBlur,
+  style,
+  ...rest
+}: TextInputProps & { leading?: ReactNode; invalid?: boolean }) {
+  const c = useColors();
+  const [focused, setFocused] = useState(false);
+  const border = invalid ? c.negativeLine : focused ? c.brandLine : c.lineStrong;
+
+  return (
+    <View style={[styles.ring, focused && { borderColor: invalid ? c.negativeSoft : c.brandFocus }]}>
+      <Row gap="xs" style={[styles.textField, { borderColor: border }]}>
+        {leading}
+        <TextInput
+          placeholderTextColor={c.inkMuted}
+          selectionColor={c.brand}
+          {...rest}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[styles.textInput, textStyle('body2'), styles.input, { color: c.ink }, style]}
+        />
+      </Row>
+    </View>
+  );
+}
+
+/** TextField 모양의 누르는 칸. 입력은 눌러서 여는 시트에서 받는다. */
+export function FieldButton({
+  leading,
+  value,
+  placeholder,
+  onPress,
+}: {
+  leading?: ReactNode;
+  value?: string;
+  placeholder: string;
+  onPress?: () => void;
+}) {
+  const c = useColors();
+
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress}>
+      <Row gap="xs" style={[styles.textField, { borderColor: c.lineStrong }]}>
+        {leading}
+        <Text
+          variant="body2"
+          color={value ? 'ink' : 'inkMuted'}
+          numberOfLines={1}
+          style={styles.textInput}
+        >
+          {value || placeholder}
+        </Text>
+      </Row>
+    </Pressable>
+  );
+}
+
+/** 라벨 + 입력 묶음. */
+export function FormField({
+  label,
+  trailing,
+  children,
+}: {
+  label: string;
+  trailing?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Stack gap="md">
+      <Row between style={styles.formLabel}>
+        <Text variant="label1" weight="bold" color="inkSoft">
+          {label}
+        </Text>
+        {trailing}
+      </Row>
+      {children}
+    </Stack>
+  );
+}
+
+const RING = 4;
+
 const styles = StyleSheet.create({
   amountWrap: { paddingVertical: space['5xl'] },
-  amountInput: { minWidth: 40, maxWidth: 220, padding: 0, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  fieldInput: { minWidth: 140, padding: 0, textAlign: 'right' },
-  detailValue: { flexShrink: 1, paddingLeft: space['3xl'] },
+  // lineHeight 를 주면 iOS TextInput 글자가 아래로 밀린다.
+  input: { lineHeight: undefined, padding: 0 },
+  amountInput: { minWidth: 28, maxWidth: 240, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  fieldRow: { minHeight: 48 },
+  fieldInput: { flex: 1, minWidth: 140, textAlign: 'right' },
+  detailValue: { flexShrink: 1 },
+  ring: { margin: -RING, borderWidth: RING, borderColor: 'transparent', borderRadius: radius.xl + RING },
+  textField: {
+    height: 48,
+    paddingHorizontal: space.xl,
+    borderWidth: 1,
+    borderRadius: radius.xl,
+  },
+  textInput: { flex: 1, paddingHorizontal: space.xs },
+  formLabel: { paddingHorizontal: space.xxs },
 });

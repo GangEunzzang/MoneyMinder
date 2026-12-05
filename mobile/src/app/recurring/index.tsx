@@ -108,7 +108,7 @@ export default function RecurringScreen() {
                 <Text variant="caption" color="smoke">
                   매월 고정 지출
                 </Text>
-                <NumText variant="title2">{won(view.total)}원</NumText>
+                <NumText variant="title2" weight="bold">{won(view.total)}원</NumText>
               </Stack>
               <Stack gap="xs" style={styles.right}>
                 <Text variant="micro" color="mist">

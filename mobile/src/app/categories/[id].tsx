@@ -20,7 +20,6 @@ import {
   FieldInput,
   FieldRow,
   IconCheck,
-  IconTrash,
   Row,
   ScreenHeader,
   Stack,
@@ -134,7 +133,6 @@ export default function CategoryEdit() {
 
       <ConfirmDialog
         visible={removing}
-        icon={<IconTrash size={24} color={c.red} />}
         title={`${withParticle(existing.label, '을', '를')} 지울까요?`}
         message={
           used > 0

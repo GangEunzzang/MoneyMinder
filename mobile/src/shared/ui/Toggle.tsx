@@ -12,17 +12,16 @@ export function Toggle({ on, onChange }: { on: boolean; onChange?: (next: boolea
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
       onPress={() => onChange?.(!on)}
-      style={[styles.track, { backgroundColor: on ? c.violet : c.hairStrong }]}
+      style={[
+        styles.track,
+        { backgroundColor: on ? c.brandFill : c.fillStrong, alignItems: on ? 'flex-end' : 'flex-start' },
+      ]}
     >
-      <View style={[styles.knob, { backgroundColor: c.onColor }, on ? styles.knobOn : styles.knobOff]} />
+      <View style={[styles.thumb, { backgroundColor: c.onColor }]} />
     </Pressable>
   );
 }
 
-/**
- * 라벨 + 설명 + 스위치. 설정·고정지출·미션이 전부 같은 형태를 쓴다.
- * 설명은 스위치를 켰을 때 무슨 일이 일어나는지를 쓴다 — 기능 이름을 반복하지 않는다.
- */
 export function ToggleRow({
   label,
   hint,
@@ -38,10 +37,12 @@ export function ToggleRow({
 }) {
   return (
     <Row gap="xl" py="xl" divider={divider}>
-      <Stack gap="xxs" style={styles.mid}>
-        <Text variant="callout">{label}</Text>
+      <Stack style={styles.mid}>
+        <Text variant="body2" weight="medium">
+          {label}
+        </Text>
         {hint ? (
-          <Text variant="microSoft" color="mist">
+          <Text variant="label2" color="inkMuted">
             {hint}
           </Text>
         ) : null}
@@ -52,9 +53,7 @@ export function ToggleRow({
 }
 
 const styles = StyleSheet.create({
-  track: { width: 46, height: 28, borderRadius: radius.pill, justifyContent: 'center' },
-  knob: { position: 'absolute', width: 22, height: 22, borderRadius: radius.pill },
-  knobOn: { right: space.xxs },
-  knobOff: { left: space.xxs },
+  track: { width: 52, height: 32, padding: space.xs, borderRadius: radius.pill, justifyContent: 'center' },
+  thumb: { width: 24, height: 24, borderRadius: radius.pill },
   mid: { flex: 1, minWidth: 0 },
 });

@@ -51,7 +51,7 @@ export default function BudgetSetup() {
   return (
     <View style={[styles.screen, { backgroundColor: c.surface, paddingTop: insets.top }]}>
       <Stack gap="lg" style={styles.head}>
-        <Text variant="title3">한 달 예산을 정해볼까요?</Text>
+        <Text variant="title3" weight="bold">한 달 예산을 정해볼까요?</Text>
         <Text variant="bodySoft" color="smoke">
           무지출 미션과 지출 관리의 기준이 돼요
         </Text>

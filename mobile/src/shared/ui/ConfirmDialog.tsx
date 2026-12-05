@@ -1,19 +1,13 @@
-import { type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { addHexOpacity } from '@montage-ui/theme';
+import { Modal, Pressable, StyleSheet } from 'react-native';
 
-import { radius, shadow, space, useColors } from '../theme';
-import { Button } from './Button';
-import { Row } from './layout';
+import { radius, space, useColors } from '../theme';
+import { TextButton } from './Button';
+import { Row, Stack } from './layout';
 import { Text } from './Text';
 
 type Props = {
   visible: boolean;
-  /**
-   * 아이콘을 주면 축하·경고처럼 "무슨 일인지 먼저 보이는" 형태가 되고,
-   * 없으면 문장만 있는 담백한 형태가 된다 (펜슬 DeleteConfirm vs PaymentMethod-DeleteConfirm).
-   */
-  icon?: ReactNode;
-  iconTone?: 'redSoft' | 'violetSoft' | 'mintSoft';
   title: string;
   message: string;
   cancelLabel?: string;
@@ -25,8 +19,6 @@ type Props = {
 
 export function ConfirmDialog({
   visible,
-  icon,
-  iconTone = 'redSoft',
   title,
   message,
   cancelLabel = '취소',
@@ -45,43 +37,24 @@ export function ConfirmDialog({
       statusBarTranslucent
       onRequestClose={onCancel}
     >
-      <Pressable style={[styles.scrim, { backgroundColor: c.scrim }]} onPress={onCancel}>
-        {/* 다이얼로그 위를 눌렀을 때 스크림의 닫기가 따라 도는 것을 막는다. */}
-        <Pressable
-          style={[
-            styles.dialog,
-            shadow.dialog,
-            { backgroundColor: c.surface, gap: icon ? space['2xl'] : space.lg },
-          ]}
-          onPress={() => {}}
-        >
-          {icon ? (
-            <View style={[styles.badge, { backgroundColor: c[iconTone] }]}>{icon}</View>
-          ) : null}
-
-          <Text variant={icon ? 'headlineFlat' : 'headlineStrong'} style={styles.center}>
-            {title}
-          </Text>
-          <Text
-            variant={icon ? 'calloutSoftLead' : 'captionMutedLead'}
-            color="smoke"
-            style={styles.center}
-          >
-            {message}
-          </Text>
-
-          <Row gap="lg" style={[styles.actions, { paddingTop: icon ? space.sm : space.lg }]}>
-            <Button
-              label={cancelLabel}
-              variant="secondary"
-              size="sm"
-              style={styles.action}
-              onPress={onCancel}
-            />
-            <Button
+      <Pressable
+        style={[styles.dimmer, { backgroundColor: addHexOpacity(c.dimmer, 0.43) }]}
+        onPress={onCancel}
+      >
+        <Pressable style={[styles.alert, { backgroundColor: c.surface }]} onPress={() => {}}>
+          <Stack gap="sm" style={styles.content}>
+            <Text variant="headline1" weight="bold">
+              {title}
+            </Text>
+            <Text variant="body2" color="inkMuted">
+              {message}
+            </Text>
+          </Stack>
+          <Row gap="5xl" style={styles.actions}>
+            <TextButton label={cancelLabel} color="inkMuted" onPress={onCancel} />
+            <TextButton
               label={confirmLabel}
-              size="sm"
-              style={[styles.action, { backgroundColor: tone === 'danger' ? c.redFill : c.violetFill }]}
+              color={tone === 'danger' ? 'negative' : 'brand'}
               onPress={onConfirm}
             />
           </Row>
@@ -92,18 +65,12 @@ export function ConfirmDialog({
 }
 
 const styles = StyleSheet.create({
-  scrim: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: space['6xl'],
+  dimmer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space['4xl'] },
+  alert: { alignSelf: 'stretch', maxWidth: 400, borderRadius: radius.lg },
+  content: { padding: space['4xl'] },
+  actions: {
+    justifyContent: 'flex-end',
+    paddingHorizontal: space['4xl'],
+    paddingBottom: space.xl,
   },
-  dialog: {
-    padding: space['5xl'],
-    borderRadius: radius['3xl'],
-    alignItems: 'center',
-  },
-  badge: { width: 52, height: 52, borderRadius: radius['4xl'], alignItems: 'center', justifyContent: 'center' },
-  center: { textAlign: 'center' },
-  actions: { alignSelf: 'stretch' },
-  action: { flex: 1 },
 });

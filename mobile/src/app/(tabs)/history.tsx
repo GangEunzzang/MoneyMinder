@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
+import { activeCount, applyFilter, isDefault, useFilter } from '@/entities/filter/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import {
   groupByDate,
@@ -15,38 +15,37 @@ import {
   txnTitle,
   type Transaction,
 } from '@/entities/transaction/model';
-import { activeCount, applyFilter, isDefault, useFilter } from '@/entities/filter/store';
 import { useLedger } from '@/entities/transaction/store';
 import { isNoSpendDay, noSpendDaysInMonth } from '@/features/mission';
 import { monthPace } from '@/features/report';
-import {
-  dateFull,
-  monthHeading,
-  monthLabel,
-  shiftMonth,
-  signedWon,
-  won,
-  wonUnit,
-} from '@/shared/lib/format';
-import { radius, screenPadding, shadow, space, useColors } from '@/shared/theme';
+import { dateFull, monthHeading, shiftMonth, signedWon, won, wonUnit } from '@/shared/lib/format';
+import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   AmountText,
-  Card,
+  Band,
+  BottomSheet,
   CategoryIcon,
-  Divider,
+  Chip,
+  ContentBadge,
   EmptyState,
+  FAB,
+  IconButton,
   IconCalendar,
-  IconChevronDown,
+  IconCaretDown,
+  IconCheck,
   IconFilter,
-  IconSearch,
   IconReceipt,
+  IconSearch,
+  ListRow,
   NumText,
   Row,
+  ScreenHeader,
+  SectionHeader,
+  SettingRow,
   Stack,
   Text,
 } from '@/shared/ui';
 
-const TAB_CLEARANCE = 96;
 /** 월 선택기에 띄울 과거 범위. 이보다 옛날은 기록도 거의 없다. */
 const PICKER_MONTHS = 12;
 
@@ -56,7 +55,6 @@ type Entry =
 
 export default function HistoryScreen() {
   const c = useColors();
-  const insets = useSafeAreaInsets();
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
@@ -93,192 +91,141 @@ export default function HistoryScreen() {
     return Array.from({ length: PICKER_MONTHS }, (_, i) => shiftMonth(now, -i));
   }, []);
 
-  const renderRow = (t: Transaction, index: number) => {
+  const renderRow = (t: Transaction) => {
     const cat = findCategory(categories, t.categoryId);
     const method = t.paymentMethodId ? view.methodName.get(t.paymentMethodId) : null;
 
     return (
-      <Pressable
+      <ListRow
         key={t.id}
+        leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+        title={txnTitle(t, cat.label)}
+        subtitle={txnMeta(t, cat.label, method)}
+        value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}
+        valueColor={t.type === 'income' ? 'positive' : 'ink'}
         onPress={() => router.push(`/transaction/${t.id}`)}
-        style={({ pressed }) => (pressed ? styles.pressed : undefined)}
-      >
-        <Row gap="xl" py="xl" divider={index > 0}>
-          <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />
-          <Stack gap="xxs" style={styles.mid}>
-            <Text variant="body" numberOfLines={1}>
-              {txnTitle(t, cat.label)}
-            </Text>
-            <Text variant="microSoft" color="smoke" numberOfLines={1}>
-              {txnMeta(t, cat.label, method)}
-            </Text>
-          </Stack>
-          <NumText variant="subheadBold" color={t.type === 'income' ? 'mintText' : 'ink'}>
-            {signedWon(t.type === 'expense' ? -t.amount : t.amount)}
-          </NumText>
-        </Row>
-      </Pressable>
+      />
     );
   };
 
   return (
     <>
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + TAB_CLEARANCE },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <Row between center>
-          <Text variant="title3">내역</Text>
-          <Row gap="md" center>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="검색"
-              onPress={() => router.push('/history/search')}
-              style={[styles.iconPill, shadow.pill, { backgroundColor: c.surface }]}
-            >
-              <IconSearch size={17} color={c.ink} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="필터"
+      <ScreenHeader
+        variant="display"
+        title="내역"
+        right={
+          <>
+            <IconButton label="검색" onPress={() => router.push('/history/search')}>
+              <IconSearch size={24} color={c.ink} />
+            </IconButton>
+            <IconButton
+              label="필터"
+              active={filters > 0}
               onPress={() => router.push('/history/filter')}
-              style={[
-                styles.iconPill,
-                shadow.pill,
-                { backgroundColor: filters > 0 ? c.violet : c.surface },
-              ]}
             >
-              <IconFilter size={17} color={filters > 0 ? c.onColor : c.ink} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="달력으로 보기"
-              onPress={() => router.push('/history/calendar')}
-              style={[styles.iconPill, shadow.pill, { backgroundColor: c.surface }]}
-            >
-              <IconCalendar size={17} color={c.ink} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
+              <IconFilter size={24} color={filters > 0 ? c.brand : c.ink} />
+            </IconButton>
+            <IconButton label="달력으로 보기" onPress={() => router.push('/history/calendar')}>
+              <IconCalendar size={24} color={c.ink} />
+            </IconButton>
+          </>
+        }
+      />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Stack gap="xl" style={styles.summary}>
+          <Row>
+            <Chip
+              label={monthHeading(ym)}
               accessibilityLabel="월 선택"
+              trailing={<IconCaretDown size={16} color={c.ink} />}
               onPress={() => setPicking(true)}
-              style={[styles.monthPill, shadow.pill, { backgroundColor: c.surface }]}
-            >
-              <Text variant="calloutBold">{monthLabel(new Date(`${ym}-01T00:00:00`))}</Text>
-              <IconChevronDown size={15} color={c.ink} />
-            </Pressable>
+            />
           </Row>
-        </Row>
-
-        <Card>
-          <Stack gap="xl">
-            {/* 내역에 들어온 이유는 "이 달에 얼마 썼나"다. 그 숫자 하나가 주인공이어야 한다. */}
-            <Stack gap="xxs">
-              {/* 부호가 아니라 라벨이 맥락을 진다 — 히어로 앞의 마이너스는 숫자의 정렬축을 밀어낸다. */}
-              <Text variant="microBold" color="smoke">
-                지출
+          {/* 내역에 들어온 이유는 "이 달에 얼마 썼나"다. 그 숫자 하나가 주인공이어야 한다. */}
+          <Stack>
+            <Text variant="label1" weight="medium" color="inkMuted">
+              지출
+            </Text>
+            <AmountText value={won(view.expense)} size="title2Soft" />
+            {pace.previous > 0 ? (
+              <Text variant="label2" weight="medium" color={pace.saved >= 0 ? 'positive' : 'negative'}>
+                지난달 같은 기간보다 {wonUnit(pace.saved)} {pace.saved >= 0 ? '덜' : '더'} 쓰는 중
               </Text>
-              <AmountText value={won(view.expense)} />
-              {pace.previous > 0 ? (
-                <Text variant="captionSoft" color={pace.saved >= 0 ? 'mintText' : 'red'}>
-                  지난달 같은 기간보다 {wonUnit(pace.saved)} {pace.saved >= 0 ? '덜' : '더'} 쓰는 중
-                </Text>
-              ) : null}
-            </Stack>
-            <Divider />
-            <Row gap="5xl">
-              <SummaryStat label="수입" value={`+${won(view.income)}`} tone="mintText" />
-              <SummaryStat label="무지출" value={`${view.noSpendCount}일`} tone="violet" />
-            </Row>
+            ) : null}
           </Stack>
-        </Card>
+          <Row gap="3xl">
+            <SummaryStat label="수입" value={`+${won(view.income)}`} tone="positive" />
+            <SummaryStat label="무지출" value={`${view.noSpendCount}일`} tone="brand" />
+          </Row>
+        </Stack>
+
+        <Band />
 
         {view.entries.length === 0 ? (
           <EmptyState
             inline
-            icon={<IconReceipt size={30} color={c.mist} />}
+            icon={<IconReceipt size={28} color={c.inkMuted} />}
             title={`${monthHeading(ym)} 내역이 없어요`}
             body={'지출이나 수입을 기록하면\n여기에 차곡차곡 쌓여요'}
           />
         ) : (
-          /*
-           * 한 달치를 카드 한 장에 담는다. 일자마다 카드를 열면 하루 1건인 날이
-           * 카드 껍데기만큼 자리를 먹어 목록이 성글어진다. 일자는 리듬, 카드는 그릇.
-           */
-          <Card list>
-            {view.entries.map((entry, index) =>
-              entry.kind === 'noSpend' ? (
-                <Row
-                  key={entry.date}
-                  gap="md"
-                  center
-                  py="lg"
-                  style={index > 0 ? [styles.topLine, { borderTopColor: c.hairStrong }] : undefined}
-                >
-                  <View style={[styles.noSpendDot, { backgroundColor: c.violet }]} />
-                  <Text variant="micro" color="violetDeep">
-                    {entry.days === 1
-                      ? `${shortDate(entry.date)} · 무지출 성공`
-                      : `${shortDate(entry.date)}~${shortDate(entry.until)} · 무지출 ${entry.days}일`}
-                  </Text>
-                </Row>
-              ) : (
-                <View key={entry.date}>
-                  <Row
-                    between
-                    center
-                    style={[
-                      styles.dayHead,
-                      index > 0 ? [styles.topLine, { borderTopColor: c.hairStrong }] : undefined,
-                    ]}
-                  >
-                    <Text variant="microBold" color="smoke">
-                      {dateFull(entry.date)}
-                    </Text>
-                    {/* 일자 줄에 그날 합계를 얹는다. 라벨만 있으면 빈 줄이 하루마다 생긴다. */}
-                    <NumText variant="microBold" color="inkSoft">
+          view.entries.map((entry) =>
+            entry.kind === 'noSpend' ? (
+              <View key={entry.date} style={[styles.day, { borderBottomColor: c.line }]}>
+                <SectionHeader
+                  size="xsmall"
+                  first
+                  title={
+                    entry.days === 1
+                      ? shortDate(entry.date)
+                      : `${shortDate(entry.date)} ~ ${shortDate(entry.until)}`
+                  }
+                  trailing={
+                    <ContentBadge
+                      label={entry.days === 1 ? '무지출' : `무지출 ${entry.days}일`}
+                      tone="violet"
+                    />
+                  }
+                />
+              </View>
+            ) : (
+              <View key={entry.date} style={[styles.day, { borderBottomColor: c.line }]}>
+                {/* 일자 줄에 그날 합계를 얹는다. 라벨만 있으면 빈 줄이 하루마다 생긴다. */}
+                <SectionHeader
+                  size="xsmall"
+                  first
+                  title={dateFull(entry.date)}
+                  trailing={
+                    <NumText variant="label1" color="inkMuted">
                       {sumExpense(entry.rows) > 0 ? `-${won(sumExpense(entry.rows))}` : ''}
                     </NumText>
-                  </Row>
-                  {entry.rows.map(renderRow)}
-                </View>
-              ),
-            )}
-          </Card>
+                  }
+                />
+                {entry.rows.map((t) => renderRow(t))}
+              </View>
+            ),
+          )
         )}
       </ScrollView>
 
-      <Modal visible={picking} transparent animationType="fade" onRequestClose={() => setPicking(false)}>
-        <Pressable style={[styles.scrim, { backgroundColor: c.scrim }]} onPress={() => setPicking(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: c.surface }]} onPress={() => {}}>
-            {months.map((m, i) => (
-              <Pressable
-                key={m}
-                onPress={() => {
-                  setYm(m);
-                  setPicking(false);
-                }}
-                style={({ pressed }) => (pressed ? styles.pressed : undefined)}
-              >
-                <Row between center py="xl" divider={i > 0}>
-                  <Text variant={m === ym ? 'bodyBold' : 'body'} color={m === ym ? 'violet' : 'ink'}>
-                    {monthHeading(m)}
-                  </Text>
-                </Row>
-              </Pressable>
-            ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={picking} title="월 선택" onClose={() => setPicking(false)}>
+        {months.map((m) => (
+          <SettingRow
+            key={m}
+            label={monthHeading(m)}
+            trailing={m === ym ? <IconCheck size={22} color={c.brand} /> : <View />}
+            onPress={() => {
+              setYm(m);
+              setPicking(false);
+            }}
+          />
+        ))}
+      </BottomSheet>
     </>
   );
 }
 
-/** 히어로 아래 보조 지표. 라벨은 값의 이름표지 색 코드가 아니다 — 색은 값에만 얹는다. */
+/** 라벨은 값의 이름표지 색 코드가 아니다. 색은 값에만 얹는다. */
 function SummaryStat({
   label,
   value,
@@ -286,14 +233,14 @@ function SummaryStat({
 }: {
   label: string;
   value: string;
-  tone: 'mintText' | 'violet';
+  tone: 'positive' | 'brand';
 }) {
   return (
-    <Row gap="sm" center>
-      <Text variant="microBold" color="smoke">
+    <Row gap="xs">
+      <Text variant="label1" color="inkMuted">
         {label}
       </Text>
-      <NumText variant="captionSoft" color={tone}>
+      <NumText variant="label1" weight="bold" color={tone}>
         {value}
       </NumText>
     </Row>
@@ -349,33 +296,7 @@ function shortDate(dateKey: string): string {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: screenPadding, gap: space['3xl'] },
-  iconPill: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  monthPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 36,
-    gap: space.xxs,
-    paddingHorizontal: space.xl,
-    borderRadius: radius.pill,
-  },
-  noSpendDot: { width: 8, height: 8, borderRadius: radius.xs },
-  dayHead: { paddingTop: space['2xl'], paddingBottom: space.xs },
-  topLine: { borderTopWidth: StyleSheet.hairlineWidth },
-  mid: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.6 },
-  scrim: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    paddingHorizontal: space['4xl'],
-    paddingBottom: space['6xl'],
-    borderTopLeftRadius: radius['4xl'],
-    borderTopRightRadius: radius['4xl'],
-  },
+  content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
+  summary: { paddingBottom: space['4xl'] },
+  day: { paddingTop: space.xs, borderBottomWidth: 1 },
 });

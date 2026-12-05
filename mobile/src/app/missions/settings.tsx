@@ -8,7 +8,6 @@ import {
   Card,
   Chip,
   ConfirmDialog,
-  IconWarning,
   Row,
   ScreenHeader,
   SectionHeader,
@@ -109,7 +108,6 @@ export default function MissionSettings() {
 
       <ConfirmDialog
         visible={resetting}
-        icon={<IconWarning size={24} color={c.red} />}
         title="스트릭 기록을 지울까요?"
         message={'축하 기록만 지워집니다.\n거래 내역과 무지출 판정은 그대로예요'}
         confirmLabel="초기화"

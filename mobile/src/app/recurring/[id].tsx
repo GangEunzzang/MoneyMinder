@@ -83,7 +83,7 @@ export default function RecurringDetail() {
         <Row gap="xl" center style={styles.head}>
           <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} size={44} />
           <Stack gap="xxs">
-            <NumText variant="title2">{won(item.amount)}원</NumText>
+            <NumText variant="title2" weight="bold">{won(item.amount)}원</NumText>
             <Text variant="micro" color="mist">
               매월 {item.cycleDay}일 · {cat.label}
               {method ? ` · ${method.name}` : ''}

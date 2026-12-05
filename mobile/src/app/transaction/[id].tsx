@@ -111,7 +111,6 @@ export default function TransactionDetail() {
 
       <ConfirmDialog
         visible={confirming}
-        icon={<IconTrash size={24} color={c.red} />}
         title="이 거래를 삭제할까요?"
         message="삭제하면 되돌릴 수 없어요"
         confirmLabel="삭제"

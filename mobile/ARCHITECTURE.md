@@ -36,8 +36,8 @@ src/
 
 ## 디자인 토큰
 
-`src/shared/theme/tokens.ts` = 펜슬 `moneyminder.pen`의 코드 사본. **펜슬이 SSoT**이므로
-값을 바꾸려면 펜슬 → 여기 순서다.
+`src/shared/theme/tokens.ts` 는 원티드 Montage 토큰(`@montage-ui/theme`)을 직접 읽는다.
+색·타이포 값을 코드에 다시 적지 않는다. 컴포넌트 규격도 Montage 기본값을 따른다 (옵시디언 DECISIONS D65).
 
 - `type` 11단계 (D23) — 자유 fontSize 금지. `<Text variant="body">` 로만 쓴다.
 - `space` / `radius` (D24)

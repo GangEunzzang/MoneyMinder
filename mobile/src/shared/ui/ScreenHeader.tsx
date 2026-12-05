@@ -1,56 +1,73 @@
 import { router } from 'expo-router';
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { screenPadding, space, useColors } from '../theme';
-import { IconChevronLeft } from './icons';
+import { space, useColors } from '../theme';
+import { IconButton } from './Button';
 import { Row } from './layout';
+import { IconChevronLeft } from './montage-icons';
 import { Text } from './Text';
 
 /**
- * 화면 제목 줄. 네이티브 내비게이션 바를 쓰지 않는 이유는 두 가지다.
- *  - 펜슬 시안에 내비 바가 없다. 상태바 다음이 바로 콘텐츠다.
- *  - iOS 26은 back 버튼을 큼직한 유리 캡슐로 그려서 시안과 완전히 다른 크롬이 얹힌다.
+ * 네이티브 내비게이션 바를 쓰지 않는다. iOS 26 은 back 버튼을 유리 캡슐로 그려
+ * 디자인 시스템과 다른 크롬이 얹힌다.
  */
 export function ScreenHeader({
   title,
   right,
   onBack,
+  variant = 'normal',
 }: {
   title: string;
   right?: ReactNode;
   onBack?: () => void;
+  /** display 는 탭 최상위 화면. 왼쪽 제목, 뒤로 가기 없음. */
+  variant?: 'normal' | 'display';
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
 
-  return (
-    <Row between center style={[styles.bar, { paddingTop: insets.top + space.xs }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="뒤로"
-        hitSlop={12}
-        onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))}
-        style={styles.back}
-      >
-        <IconChevronLeft size={22} color={c.ink} strokeWidth={2.1} />
-      </Pressable>
+  if (variant === 'display') {
+    return (
+      <Row between gap="4xl" style={[styles.bar, styles.compact, { paddingTop: insets.top + space.lg }]}>
+        <Text variant="headline1" weight="bold" color="inkStrong" numberOfLines={1} style={styles.display}>
+          {title}
+        </Text>
+        <Row gap="3xl">{right}</Row>
+      </Row>
+    );
+  }
 
-      <Text variant="headlineStrong" numberOfLines={1} style={styles.title}>
+  return (
+    <View style={[styles.bar, styles.normal, { paddingTop: insets.top + space['3xl'] }]}>
+      <Text variant="headline2" weight="bold" color="inkStrong" numberOfLines={1} style={styles.title}>
         {title}
       </Text>
-
-      <View style={styles.right}>{right}</View>
-    </Row>
+      <View style={[styles.side, styles.left, { top: insets.top + space.lg }]}>
+        <IconButton
+          label="뒤로"
+          onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))}
+        >
+          <IconChevronLeft size={24} color={c.ink} />
+        </IconButton>
+      </View>
+      {right ? (
+        <Row gap="3xl" style={[styles.side, styles.right, { top: insets.top + space.lg }]}>
+          {right}
+        </Row>
+      ) : null}
+    </View>
   );
 }
 
-const SIDE = 30;
-
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: screenPadding, paddingBottom: space.lg },
-  back: { width: SIDE, marginLeft: -space.sm },
-  title: { flex: 1, textAlign: 'center' },
-  right: { minWidth: SIDE, alignItems: 'flex-end' },
+  bar: { paddingHorizontal: space['3xl'], paddingBottom: space['3xl'] },
+  compact: { paddingBottom: space.lg },
+  normal: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  display: { flex: 1, paddingHorizontal: space.xs },
+  title: { width: '64%', textAlign: 'center' },
+  side: { position: 'absolute', height: 36, alignItems: 'center', justifyContent: 'center' },
+  left: { left: space.lg },
+  right: { right: space['3xl'] },
 });

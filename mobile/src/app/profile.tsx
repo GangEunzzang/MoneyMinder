@@ -43,7 +43,7 @@ export default function ProfileEdit() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Stack gap="xl" center style={styles.head}>
           <View style={[styles.avatar, { backgroundColor: c.violet }]}>
-            <Text variant="title1" color="onColor">
+            <Text variant="title1" weight="bold" color="onColor">
               {(draftName.trim() || '?').slice(0, 1)}
             </Text>
           </View>

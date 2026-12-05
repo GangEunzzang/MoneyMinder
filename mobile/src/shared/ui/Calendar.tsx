@@ -22,10 +22,6 @@ export type DayCell = {
   note?: string;
 };
 
-/**
- * 월 달력 그리드. 요일 머리글은 주말만 색이 다르다 —
- * 일곱 개가 전부 회색이면 주가 어디서 끊기는지 안 보인다.
- */
 export function Calendar({
   title,
   cells,
@@ -42,13 +38,15 @@ export function Calendar({
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
 
   return (
-    <Stack gap="3xl">
-      <Text variant="subheadFlat">{title}</Text>
+    <Stack gap="xl">
+      <Text variant="headline2" weight="bold">
+        {title}
+      </Text>
 
       <Row between>
         {HEADS.map((h, i) => (
           <Stack key={h} center style={styles.cell}>
-            <Text variant="microBold" color={i === 0 ? 'red' : i === 6 ? 'violet' : 'smoke'}>
+            <Text variant="caption2" weight="medium" color="inkMuted">
               {h}
             </Text>
           </Stack>
@@ -70,18 +68,19 @@ export function Calendar({
                     style={[
                       styles.disc,
                       cell.filled
-                        ? { backgroundColor: cell.tone === 'mint' ? c.mint : c.violet }
+                        ? { backgroundColor: cell.tone === 'mint' ? c.positive : c.brandFill }
                         : null,
                     ]}
                   >
                     <Text
-                      variant={cell.filled ? 'caption' : 'captionSoft'}
-                      color={cell.filled ? 'onColor' : cell.muted ? 'mist' : 'inkSoft'}
+                      variant="label2"
+                      weight="medium"
+                      color={cell.filled ? 'onColor' : cell.muted ? 'inkFaint' : 'ink'}
                     >
                       {cell.day > 0 ? cell.day : ''}
                     </Text>
                   </View>
-                  <Text variant="nano" color="inkSoft" numberOfLines={1}>
+                  <Text variant="caption2" color="inkMuted" numberOfLines={1}>
                     {cell.note ?? ' '}
                   </Text>
                 </Stack>
@@ -123,8 +122,8 @@ export function monthCells(
 const styles = StyleSheet.create({
   cell: { flex: 1, alignItems: 'center' },
   disc: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 32,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

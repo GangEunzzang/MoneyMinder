@@ -177,6 +177,25 @@ class FlywayBaselineTest {
         };
     }
 
+    @DisplayName("앱 버전 정책은 플랫폼마다 한 행으로 들어가고, 지금 버전에서는 아무것도 띄우지 않는다.")
+    @Test
+    void appVersionPolicySeededPerPlatform() throws Exception {
+        String url = "jdbc:h2:mem:flyway_app_version;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            assertThat(rows(statement, "select platform, min_supported_version from app_version_policy order by platform"))
+                    .containsExactly("ANDROID=1.0.0", "IOS=1.0.0");
+            assertThat(rows(statement, "select platform, latest_version from app_version_policy order by platform"))
+                    .containsExactly("ANDROID=1.0.0", "IOS=1.0.0");
+            assertThatThrownBy(() -> statement.execute("insert into app_version_policy (platform, "
+                    + "min_supported_version, latest_version, create_time, update_time) "
+                    + "values ('IOS', '1.0.0', '1.0.0', now(), now())")).isInstanceOf(java.sql.SQLException.class);
+        }
+    }
+
     private List<String> rows(Statement statement, String sql) throws Exception {
         List<String> rows = new ArrayList<>();
 

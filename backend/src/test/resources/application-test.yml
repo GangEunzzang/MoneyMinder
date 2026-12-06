@@ -21,7 +21,7 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: tester
+    username:
     password: tester
     properties:
       mail:
@@ -41,3 +41,8 @@ slack:
 auth:
   token:
     secretKey: test-only-signing-key-test-only-signing-key-test-only-signing-key-0123456789
+
+management:
+  health:
+    mail:
+      enabled: false

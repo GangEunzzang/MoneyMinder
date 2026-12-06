@@ -6,7 +6,7 @@ import jakarta.mail.internet.MimeMessage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -16,16 +16,25 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
-@RequiredArgsConstructor
 public class WelcomeMailListener {
 
     private static final String TEMPLATE_PATH = "static/join.html";
 
     private final JavaMailSender mailSender;
+    private final String mailUsername;
+
+    public WelcomeMailListener(JavaMailSender mailSender, @Value("${spring.mail.username:}") String mailUsername) {
+        this.mailSender = mailSender;
+        this.mailUsername = mailUsername;
+    }
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void on(UserRegistered event) throws MessagingException, IOException {
+        if (mailUsername.isBlank()) {
+            return;
+        }
+
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 

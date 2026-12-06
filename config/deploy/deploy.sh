@@ -1,7 +1,18 @@
 #!/bin/bash
 
-LOG_FILE="/home/ec2-user/moneyminder/log/deploy.log"
-DOCKER_COMPOSE_FILE="docker-compose-deploy.yml"
+DEPLOY_DIR="$(cd "$(dirname "$0")" && pwd)"
+BASE_DIR="$(cd "$DEPLOY_DIR/../.." && pwd)"
+LOG_FILE="$BASE_DIR/log/deploy.log"
+DOCKER_COMPOSE_FILE="$DEPLOY_DIR/docker-compose-deploy.yml"
+NGINX_CONF="$DEPLOY_DIR/nginx.conf"
+
+cd "$DEPLOY_DIR" || exit 1
+
+if docker compose version > /dev/null 2>&1; then
+  COMPOSE="docker compose"
+else
+  COMPOSE="docker-compose"
+fi
 
 # 로그 파일이 없으면 생성
 if [ ! -f "$LOG_FILE" ]; then
@@ -18,7 +29,7 @@ log() {
 docker_compose_cmd() {
   local action=$1  # pull, up 등
   local service=$2  # nginx, moneyMinder-backend-blue 등
-  docker-compose -f ${DOCKER_COMPOSE_FILE} $action $service
+  $COMPOSE -f ${DOCKER_COMPOSE_FILE} $action $service
 }
 
 # Health Check
@@ -26,9 +37,9 @@ health_check() {
   local container_name=$1
   local port=$2
 
-  for i in {1..10}; do
+  for i in {1..18}; do
     response=$(curl -s http://localhost:${port}/actuator/health)
-    success=$(echo $response | jq '.status' | grep 'UP')
+    success=$(echo "$response" | grep -o '"status":"UP"' | head -1)
 
     if [[ -n $success ]]; then
       log "   - Health Check 성공\n"
@@ -37,7 +48,7 @@ health_check() {
       log "  - Health Check 실패.. Response: ${response}"
     fi
 
-    if [[ $i -eq 10 ]]; then
+    if [[ $i -eq 18 ]]; then
       log "-----------------------------------------------"
       log "Health Check 실패"
       log "Nginx에 연결하지 않고 배포를 종료합니다."
@@ -56,18 +67,27 @@ health_check() {
 change_nginx_config() {
   local target=$1  # Blue 또는 Green으로 배포할 대상
 
-  NGINX_CONF="/home/ec2-user/moneyminder/config/deploy/nginx.conf"
+  local from="green"
+  [[ "$target" == "green" ]] && from="blue"
 
-  if [[ "$target" == "blue" ]]; then
-    sed -i 's#green#blue#g' $NGINX_CONF
-    log "Nginx 설정이 Blue로 변경되었습니다."
+  # 파일을 새로 만들지 않고 내용만 바꾼다. 새 파일이 되면 컨테이너에 물린 마운트가 끊긴다.
+  local switched
+  switched=$(sed "s#${from}#${target}#g" "$NGINX_CONF")
+  printf '%s\n' "$switched" > "$NGINX_CONF"
+  log "Nginx 설정이 ${target} 으로 변경되었습니다."
+
+  # 업스트림 컨테이너가 떠 있어야 nginx 가 시작된다. 첫 배포에서는 여기서 처음 띄운다.
+  if [[ -z $(docker ps -q -f name='^nginx$') ]]; then
+    docker rm -f nginx > /dev/null 2>&1
+    docker_compose_cmd "pull" "nginx"
+    docker_compose_cmd "up -d" "nginx"
+    sleep 3
+    [[ -n $(docker ps -q -f name='^nginx$') ]]
   else
-    sed -i 's#blue#green#g' $NGINX_CONF
-    log "Nginx 설정이 Green으로 변경되었습니다."
+    # 배포 때 파일이 통째로 바뀌면 컨테이너는 옛 파일을 물고 있다. 컨테이너 안에도 직접 써 준다.
+    printf '%s\n' "$switched" | docker exec -i nginx tee /etc/nginx/nginx.conf > /dev/null
+    docker exec nginx nginx -t && docker exec nginx nginx -s reload
   fi
-
-  cat /home/ec2-user/moneyminder/config/deploy/nginx.conf | docker exec -i nginx tee /etc/nginx/nginx.conf > /dev/null
-  docker exec nginx nginx -t && docker exec nginx nginx -s reload
 
   if [[ $? -eq 0 ]]; then
     log "Nginx 설정이 성공적으로 적용되고 재시작되었습니다.\n"
@@ -85,12 +105,7 @@ log "시작시간 : $(date +"%Y.%m.%d - %H:%M:%S")"
 log "-----------------------------------------------"
 
 # Green 컨테이너 실행 중인지 확인
-IS_GREEN=$(docker ps | grep green)
-
-DEFAULT_CONF="/etc/nginx/nginx.conf"
-docker_compose_cmd "pull" "nginx"
-docker_compose_cmd "up -d" "nginx"
-log "Nginx 컨테이너 실행 완료 \n\n"
+IS_GREEN=$(docker ps -q -f name='^moneyMinder-backend-green$')
 
 # Green 컨테이너가 실행 중일 경우 Blue로 배포
 if [[ -n $IS_GREEN ]]; then
@@ -109,7 +124,7 @@ if [[ -n $IS_GREEN ]]; then
   change_nginx_config "blue"
 
   log "5. Green 컨테이너 종료 \n"
-  docker stop moneyMinder-backend-green
+  docker stop moneyMinder-backend-green > /dev/null 2>&1
 
 # Blue 컨테이너가 실행중이거나 둘 다 실행 중이 아닐 경우 Green으로 배포
 else
@@ -128,7 +143,7 @@ else
   change_nginx_config "green"
 
   log "5. Blue 컨테이너 종료 \n"
-  docker stop moneyMinder-backend-blue
+  docker stop moneyMinder-backend-blue > /dev/null 2>&1
 fi
 
 log "-----------------------------------------------"

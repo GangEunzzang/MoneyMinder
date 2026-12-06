@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - master
+  # 머지 커밋은 [BE] 로 시작하지 않아 자동으로는 배포되지 않는다. 그때는 손으로 돌린다.
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
-    if: startsWith(github.event.head_commit.message, '[BE]')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[BE]')
     runs-on: ubuntu-latest
 
     steps:
@@ -70,11 +72,11 @@ jobs:
                     },
                     {
                       "type": "mrkdwn",
-                      "text": "*Commit:*\n`${{ github.event.head_commit.id }}`"
+                      "text": "*Commit:*\n`${{ github.sha }}`"
                     },
                     {
                       "type": "mrkdwn",
-                      "text": ${{ toJSON(github.event.head_commit.message) }}
+                      "text": ${{ toJSON(github.event.head_commit.message || '(수동 실행)') }}
                     },
                     {
                       "type": "mrkdwn",
@@ -201,11 +203,11 @@ jobs:
                     },
                     {
                       "type": "mrkdwn",
-                      "text": "*Commit:*\n`${{ github.event.head_commit.id }}`"
+                      "text": "*Commit:*\n`${{ github.sha }}`"
                     },
                     {
                       "type": "mrkdwn",
-                      "text": ${{ toJSON(github.event.head_commit.message) }}
+                      "text": ${{ toJSON(github.event.head_commit.message || '(수동 실행)') }}
                     },
                     {
                       "type": "mrkdwn",
@@ -268,11 +270,11 @@ jobs:
                     },
                     {
                       "type": "mrkdwn",
-                      "text": "*Commit:*\n`${{ github.event.head_commit.id }}`"
+                      "text": "*Commit:*\n`${{ github.sha }}`"
                     },
                     {
                       "type": "mrkdwn",
-                      "text": ${{ toJSON(github.event.head_commit.message) }}
+                      "text": ${{ toJSON(github.event.head_commit.message || '(수동 실행)') }}
                     },
                     {
                       "type": "mrkdwn",

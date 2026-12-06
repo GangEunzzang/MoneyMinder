@@ -7,10 +7,11 @@ import com.moneyminder.domain.auth.application.port.in.TokenUseCase;
 import com.moneyminder.domain.auth.domain.AuthUser;
 import com.moneyminder.domain.auth.domain.TokenInfo;
 import com.moneyminder.domain.auth.properties.OAuth2Properties;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
@@ -46,8 +47,8 @@ public class Oauth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         String frontendRedirectUri = (String) request.getSession()
                 .getAttribute(CustomOAuth2RedirectFilter.FRONTEND_REDIRECT_URI);
 
-        if (frontendRedirectUri == null || !isAuthorizedRedirectUri(frontendRedirectUri)) {
-            throw new IllegalArgumentException("Unauthorized Redirect URI");
+        if (!oAuth2Properties.isAuthorized(frontendRedirectUri)) {
+            throw new BaseException(ResultCode.OAUTH2_REDIRECT_NOT_ALLOWED);
         }
 
         AuthUser user = oAuth2UserInfoService.extractUser(authentication);
@@ -58,17 +59,5 @@ public class Oauth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 .queryParam("accessToken", tokenInfo.accessToken())
                 .queryParam("refreshToken", tokenInfo.refreshToken())
                 .build().toUriString();
-    }
-
-    private boolean isAuthorizedRedirectUri(String uri) {
-        URI redirectUrlOfClientRequest = URI.create(uri);
-
-        return oAuth2Properties.getAuthorizedRedirectUris()
-                .stream()
-                .anyMatch(authorizedRedirectUri -> {
-                    URI authorizedURI = URI.create(authorizedRedirectUri);
-                    return authorizedURI.getHost().equalsIgnoreCase(redirectUrlOfClientRequest.getHost())
-                            && authorizedURI.getPort() == redirectUrlOfClientRequest.getPort();
-                });
     }
 }

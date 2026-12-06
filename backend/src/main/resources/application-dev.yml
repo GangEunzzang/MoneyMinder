@@ -30,4 +30,4 @@ spring:
       port: ${SPRING_REDIS_PORT}
 
 slack:
-  webhook-url: ${SLACK_WEBHOOK_URL}
+  webhook-url: ${SLACK_WEBHOOK_URL:}

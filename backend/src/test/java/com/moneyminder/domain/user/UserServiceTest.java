@@ -9,6 +9,7 @@ import com.moneyminder.domain.user.application.port.in.dto.request.UserServiceSi
 import com.moneyminder.domain.user.application.port.out.UserRepository;
 import com.moneyminder.domain.user.application.service.UserService;
 import com.moneyminder.domain.user.domain.User;
+import com.moneyminder.domain.user.domain.event.UserRegistered;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +18,10 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 
+@RecordApplicationEvents
 @SpringBootTest
 class UserServiceTest {
 
@@ -32,6 +36,9 @@ class UserServiceTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private ApplicationEvents events;
 
     @BeforeEach
     void setUp() {
@@ -58,6 +65,25 @@ class UserServiceTest {
 
             assertThat(saved.getName()).isEqualTo("테스터");
             assertThat(saved.isEmailVerified()).isFalse();
+        }
+
+        @DisplayName("이메일로 가입해도 소셜 가입처럼 가입 이벤트가 한 번 나간다.")
+        @Test
+        void whenSignup_thenUserRegisteredPublished() {
+            가입해둔다();
+
+            assertThat(events.stream(UserRegistered.class))
+                    .containsExactly(new UserRegistered(EMAIL, "테스터"));
+        }
+
+        @DisplayName("이미 가입한 이메일이면 가입 이벤트가 나가지 않는다.")
+        @Test
+        void whenSignupTwice_thenNoSecondEvent() {
+            가입해둔다();
+
+            assertThatThrownBy(() -> 가입해둔다()).isInstanceOf(BaseException.class);
+
+            assertThat(events.stream(UserRegistered.class)).hasSize(1);
         }
 
         @DisplayName("비밀번호는 평문으로 저장되지 않는다.")

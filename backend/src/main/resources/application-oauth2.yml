@@ -27,15 +27,9 @@ auth:
     accessTokenExpiry: 9900000
     refreshTokenExpiry: 604800000
   oauth2:
-    authorizedRedirectUris:
-      - http://localhost:8080
-      - http://localhost:3000
-      - http://localhost:3001
-      - https://www.moneyminder.co.kr
+    authorizedRedirectUris: ${AUTH_AUTHORIZED_REDIRECT_URIS:moneyminder://oauth,http://localhost:8080,http://localhost:3000,http://localhost:3001,https://www.moneyminder.co.kr}
   cors:
-    allowed-origins:
-      - http://localhost:3001
-      - https://www.moneyminder.co.kr
+    allowed-origins: ${AUTH_CORS_ALLOWED_ORIGINS:http://localhost:3001,https://www.moneyminder.co.kr}
     allowed-methods:
       - GET
       - POST

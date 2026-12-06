@@ -22,6 +22,7 @@ public enum ResultCode {
     NOT_FOUND_ROLE(404, HttpStatus.NOT_FOUND, "일치하는 유저 권한을 찾을 수 없습니다"),
     UNSUPPORTED_LOGIN_TYPE(400, HttpStatus.BAD_REQUEST, "지원하지 않는 로그인 방식입니다."),
     OAUTH2_LOGIN_FAILED(401, HttpStatus.UNAUTHORIZED, "소셜 로그인에 실패했습니다."),
+    OAUTH2_REDIRECT_NOT_ALLOWED(400, HttpStatus.BAD_REQUEST, "허용되지 않은 로그인 복귀 주소입니다."),
 
 
     // jwt

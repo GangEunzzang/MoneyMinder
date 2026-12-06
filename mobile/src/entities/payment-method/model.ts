@@ -66,3 +66,19 @@ export function stackSegments(
 
   return rows.map((r) => ({ ...r, ratio: total > 0 ? r.amount / total : 0 }));
 }
+
+/** 띄어쓰기와 대소문자만 다른 표시는 같은 카드다. */
+export function sameAlias(a: string | null | undefined, b: string): boolean {
+  return a != null && a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase();
+}
+
+/** 이 표시를 이미 쥐고 있는 다른 수단. 표시는 한 수단에만 붙으므로 묶기 전에 물어야 한다. */
+export function aliasHolder<T extends Pick<PaymentMethod, 'id' | 'captureAlias'>>(
+  methods: readonly T[],
+  alias: string,
+  exceptId?: string,
+): T | undefined {
+  const value = alias.trim();
+
+  return value ? methods.find((m) => m.id !== exceptId && sameAlias(m.captureAlias, value)) : undefined;
+}

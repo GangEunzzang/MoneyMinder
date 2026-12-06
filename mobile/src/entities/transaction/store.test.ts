@@ -1,4 +1,4 @@
-import { api, type ServerTransaction } from '@/shared/lib/api';
+import { api, ApiError, type ServerTransaction } from '@/shared/lib/api';
 
 import type { NewTransaction } from './model';
 import { migrateLedger, TOTAL_BUDGET_KEY, useLedger } from './store';
@@ -78,6 +78,18 @@ describe('서버 id 를 기다리는 사이', () => {
     expect(useLedger.getState().transactions.map((t) => t.id)).toEqual(['41']);
     expect(transactions.update).not.toHaveBeenCalled();
     expect(transactions.remove).not.toHaveBeenCalled();
+  });
+
+  it('서버에서 이미 지운 자동기록(410)은 기기에서도 사라지고, 닿지 못한 것은 남는다', async () => {
+    transactions.create
+      .mockRejectedValueOnce(new ApiError(410, 'gone'))
+      .mockRejectedValueOnce(new Error('network'));
+
+    useLedger.getState().add({ ...lunch, source: 'notification', captureKey: 'gone-key' });
+    useLedger.getState().add({ ...lunch, merchant: '오프라인' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(useLedger.getState().transactions.map((t) => t.merchant)).toEqual(['오프라인']);
   });
 
   it('지운 행은 서버에서도 지운다', async () => {

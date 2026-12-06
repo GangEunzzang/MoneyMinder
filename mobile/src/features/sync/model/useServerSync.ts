@@ -32,9 +32,12 @@ import { monthKey } from '@/shared/lib/format';
 /**
  * 앱을 열 때 서버와 한 번 맞춘다. 서버가 없으면 로컬 데이터로 계속 간다 —
  * 연결 실패가 화면을 막지 않는 것이 지금 구조의 전제다.
+ * 막혀 있다가 풀리면 그때 맞춘다.
  */
-export function useServerSync(): void {
+export function useServerSync(allowed = true): void {
   useEffect(() => {
+    if (!allowed) return undefined;
+
     let cancelled = false;
 
     (async () => {
@@ -142,7 +145,7 @@ export function useServerSync(): void {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [allowed]);
 }
 
 /**

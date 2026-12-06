@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
-import { KIND_LABEL, type PaymentKind } from '@/entities/payment-method/model';
+import { aliasHolder, KIND_LABEL, type PaymentKind } from '@/entities/payment-method/model';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { linkCard } from '@/features/capture';
 import type { ColorName } from '@/shared/theme';
@@ -10,6 +10,7 @@ import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
   Button,
+  ConfirmDialog,
   FormField,
   IconCheck,
   Note,
@@ -31,6 +32,8 @@ const SWATCHES: ColorName[] = ['violet', 'violetDeep', 'mint', 'peach', 'red', '
 export default function NewPaymentMethod() {
   const c = useColors();
   const add = usePaymentMethods((s) => s.add);
+  const methods = usePaymentMethods((s) => s.methods);
+  const [movingFrom, setMovingFrom] = useState<string | null>(null);
   const [kind, setKind] = useState<PaymentKind>('card');
   const [name, setName] = useState('');
   const [color, setColor] = useState<ColorName>('violet');
@@ -39,13 +42,22 @@ export default function NewPaymentMethod() {
 
   const canSave = name.trim().length > 0;
 
+  const captureAlias = kind === 'cash' ? null : alias.trim() || null;
+
   const onSave = () => {
     if (!canSave) return;
+
+    const holder = captureAlias ? aliasHolder(methods, captureAlias) : undefined;
+
+    if (holder) setMovingFrom(holder.name);
+    else save();
+  };
+
+  const save = () => {
     const id = `pm-${Date.now().toString(36)}`;
-    const captureAlias = kind === 'cash' ? null : alias.trim() || null;
 
     add({ id, name: name.trim(), kind, color, billingDay: null, captureAlias: null });
-    // 표시는 한 수단에만 붙는다. 다른 수단이 쥐고 있으면 풀고, 이 카드로 들어온 기록도 채운다.
+    // 표시는 한 수단에만 붙는다. 다른 수단이 쥐고 있으면 물어본 뒤 풀고, 이 카드로 들어온 기록도 채운다.
     if (captureAlias) linkCard(captureAlias, id);
     router.back();
   };
@@ -107,6 +119,21 @@ export default function NewPaymentMethod() {
       <ActionArea>
         <Button label="저장" muted={!canSave} onPress={onSave} />
       </ActionArea>
+
+      <ConfirmDialog
+        visible={movingFrom != null}
+        title={`'${captureAlias ?? ''}' 연결을 옮길까요?`}
+        message={
+          movingFrom ? `지금 ${movingFrom}에 연결된 이름이에요.\n옮기면 ${movingFrom}의 연결이 끊겨요` : ''
+        }
+        confirmLabel="옮기기"
+        tone="primary"
+        onCancel={() => setMovingFrom(null)}
+        onConfirm={() => {
+          setMovingFrom(null);
+          save();
+        }}
+      />
     </>
   );
 }

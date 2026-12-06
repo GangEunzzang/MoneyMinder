@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
-import { describe, KIND_LABEL } from '@/entities/payment-method/model';
+import { aliasHolder, describe, KIND_LABEL } from '@/entities/payment-method/model';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { linkCard } from '@/features/capture';
@@ -30,7 +30,8 @@ import {
 
 export default function PaymentMethodDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const method = usePaymentMethods((s) => s.methods.find((m) => m.id === id));
+  const methods = usePaymentMethods((s) => s.methods);
+  const method = methods.find((m) => m.id === id);
   const remove = usePaymentMethods((s) => s.remove);
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
@@ -38,6 +39,7 @@ export default function PaymentMethodDetail() {
   const [confirming, setConfirming] = useState(false);
   const [aliasOpen, setAliasOpen] = useState(false);
   const [alias, setAlias] = useState('');
+  const [moving, setMoving] = useState<{ alias: string; from: string } | null>(null);
 
   const view = useMemo(() => {
     const mine = filterMonth(transactions, monthKey(new Date())).filter(
@@ -71,11 +73,13 @@ export default function PaymentMethodDetail() {
 
   const saveAlias = () => {
     const next = alias.trim();
-
-    if (next) linkCard(next, method.id);
-    else linkAlias(method.id, null);
+    const holder = aliasHolder(methods, next, method.id);
 
     setAliasOpen(false);
+
+    if (holder) setMoving({ alias: next, from: holder.name });
+    else if (next) linkCard(next, method.id);
+    else linkAlias(method.id, null);
   };
 
   return (
@@ -151,6 +155,19 @@ export default function PaymentMethodDetail() {
           <Button label={alias.trim() ? '저장' : '연결 끊기'} onPress={saveAlias} />
         </Stack>
       </BottomSheet>
+
+      <ConfirmDialog
+        visible={moving != null}
+        title={moving ? `'${moving.alias}' 연결을 옮길까요?` : ''}
+        message={moving ? `지금 ${moving.from}에 연결된 이름이에요.\n옮기면 ${moving.from}의 연결이 끊겨요` : ''}
+        confirmLabel="옮기기"
+        tone="primary"
+        onCancel={() => setMoving(null)}
+        onConfirm={() => {
+          if (moving) linkCard(moving.alias, method.id);
+          setMoving(null);
+        }}
+      />
 
       <ConfirmDialog
         visible={confirming}

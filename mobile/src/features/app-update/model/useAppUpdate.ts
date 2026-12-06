@@ -4,7 +4,7 @@ import { AppState, Platform } from 'react-native';
 
 import { api } from '@/shared/lib/api';
 
-import { decide, parseCheck, shouldCheck, type UpdatePrompt } from './decide';
+import { decide, parseCheck, shouldCheck, syncAllowed, type UpdatePrompt } from './decide';
 import { useAppUpdateState } from './store';
 
 let asking = false;
@@ -14,8 +14,13 @@ async function ask(): Promise<void> {
   const version = Constants.expoConfig?.version;
   const { lastCheckedAt, check } = useAppUpdateState.getState();
 
-  if (Platform.OS === 'web' || !version || asking) return;
-  if (!shouldCheck(lastCheckedAt, Date.now(), check)) return;
+  if (asking) return;
+
+  if (Platform.OS === 'web' || !version || !shouldCheck(lastCheckedAt, Date.now(), check)) {
+    useAppUpdateState.getState().settle();
+
+    return;
+  }
 
   asking = true;
 
@@ -27,7 +32,16 @@ async function ask(): Promise<void> {
     // 다음에 앞으로 돌아올 때 다시 묻는다.
   } finally {
     asking = false;
+    useAppUpdateState.getState().settle();
   }
+}
+
+/** 강제 업데이트가 걸린 동안과 첫 버전 확인 전에는 거짓이다. */
+export function useSyncAllowed(): boolean {
+  const check = useAppUpdateState((s) => s.check);
+  const asked = useAppUpdateState((s) => s.asked);
+
+  return syncAllowed(check, asked);
 }
 
 export function useAppUpdate(): { prompt: UpdatePrompt; dismiss: () => void } {

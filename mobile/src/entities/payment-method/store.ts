@@ -5,7 +5,7 @@ import { api } from '@/shared/lib/api';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
-import type { PaymentMethod } from './model';
+import { sameAlias, type PaymentMethod } from './model';
 import { toAppPaymentMethod } from './serverAdapter';
 
 /** 첫 실행 시드. 빈 목록으로 시작하면 기록 화면에서 고를 게 없다. */
@@ -113,10 +113,6 @@ export const usePaymentMethods = create<State & Actions>()(
     { name: 'moneyminder.payment-methods.v1', storage: persistStorage },
   ),
 );
-
-function sameAlias(a: string | null | undefined, b: string): boolean {
-  return a != null && a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase();
-}
 
 export function usePaymentMethod(id: string | null): PaymentMethod | undefined {
   return usePaymentMethods((s) => (id ? s.methods.find((m) => m.id === id) : undefined));

@@ -15,7 +15,7 @@ function drain(): void {
  * Android 에서 쌓인 결제 알림을 내역으로 옮긴다. 앱이 꺼져 있던 동안의 알림은
  * 네이티브 쪽에 쌓여 있다가 앱을 열 때 들어온다.
  */
-export function usePaymentCapture(): void {
+export function usePaymentCapture(allowed = true): void {
   const enabled = useCapture((s) => s.enabled);
 
   useEffect(() => {
@@ -23,7 +23,8 @@ export function usePaymentCapture(): void {
 
     notificationCapture.setAllowedPackages(ALLOWED_PACKAGES);
     notificationCapture.setEnabled(enabled);
-    if (!enabled) return undefined;
+    // 막힌 동안 알림은 네이티브 쪽에 쌓여 있다가 풀리면 들어온다.
+    if (!enabled || !allowed) return undefined;
 
     drain();
 
@@ -36,5 +37,5 @@ export function usePaymentCapture(): void {
       captured.remove();
       resumed.remove();
     };
-  }, [enabled]);
+  }, [enabled, allowed]);
 }

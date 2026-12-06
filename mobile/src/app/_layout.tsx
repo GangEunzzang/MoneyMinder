@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
-import { AppUpdateGate } from '@/features/app-update';
+import { AppUpdateGate, useSyncAllowed } from '@/features/app-update';
 import { usePaymentCapture } from '@/features/capture';
 import { useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
@@ -31,10 +31,13 @@ export default function RootLayout() {
   const hydrated = useAppState((s) => s.hydrated);
 
   // 서버가 없어도 로컬 데이터로 계속 그린다. 붙으면 서버 데이터로 덮는다.
-  useServerSync();
-  useInvestSync();
+  // 강제 업데이트가 걸린 버전은 서버에 올리지도 받지도 않는다.
+  const syncAllowed = useSyncAllowed();
+
+  useServerSync(syncAllowed);
+  useInvestSync(syncAllowed);
   useNotifications();
-  usePaymentCapture();
+  usePaymentCapture(syncAllowed);
 
   // 폰트 없이 먼저 그리면 시스템 폰트로 한 프레임 찍혔다가 바뀌어 글자가 튄다.
   // 복원 전에 라우팅하면 온보딩을 끝낸 사람에게 온보딩이 한 번 더 스친다.

@@ -7,6 +7,8 @@ export type CapturedNotification = {
   text: string;
   /** 알림이 뜬 시각(ms). */
   postedAt: number;
+  /** Android 가 내용을 가리고 넘긴 알림. 제목과 본문은 시스템 문구다. */
+  redacted: boolean;
 };
 
 type NativeCapture = {

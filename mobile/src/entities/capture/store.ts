@@ -19,6 +19,8 @@ type State = {
   reviewReasons: Record<string, ReviewReason>;
   /** 결제수단에 묶이지 않은 카드 표시 → 그 카드로 들어온 기록의 captureKey. */
   unlinked: Record<string, string[]>;
+  /** Android 가 내용을 가려서 읽지 못한 결제 앱 알림 수. */
+  hiddenCount: number;
 };
 
 type Actions = {
@@ -31,6 +33,7 @@ type Actions = {
   clearReviewReason: (key: string) => void;
   noteUnlinked: (cardLabel: string, key: string) => void;
   forgetUnlinked: (cardLabel: string) => void;
+  noteHidden: () => void;
   wipe: () => void;
 };
 
@@ -41,6 +44,7 @@ const initial: State = {
   pending: [],
   reviewReasons: {},
   unlinked: {},
+  hiddenCount: 0,
 };
 
 export const useCapture = create<State & Actions>()(
@@ -85,6 +89,8 @@ export const useCapture = create<State & Actions>()(
 
           return { unlinked: rest };
         }),
+
+      noteHidden: () => set((s) => ({ hiddenCount: s.hiddenCount + 1 })),
 
       wipe: () => set(initial),
     }),

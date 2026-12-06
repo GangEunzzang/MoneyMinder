@@ -6,6 +6,7 @@ import { useLedger } from '@/entities/transaction/store';
 
 import { type ParsedPayment, type ParseFailure, parsePayment, type RawMessage } from '../model/parse';
 import { type CapturePlan, pendingToTransaction, planCapture } from '../model/plan';
+import type { CapturedNotification } from './native';
 
 export type Reading =
   | { ok: false; reason: ParseFailure }
@@ -50,6 +51,20 @@ export function ingest(raw: RawMessage, source: CaptureSource): Reading {
   if (reading.ok) applyPlan(reading.payment, reading.plan);
 
   return reading;
+}
+
+/** 가려진 알림은 읽을 내용이 없다. 못 읽었다는 것만 세어 둔다. */
+export function ingestNotification(n: CapturedNotification): Reading | null {
+  if (n.redacted) {
+    useCapture.getState().noteHidden();
+
+    return null;
+  }
+
+  return ingest(
+    { sender: n.packageName, title: n.title, body: n.text, receivedAt: new Date(n.postedAt), receivedAtExact: true },
+    'notification',
+  );
 }
 
 /** 내역 밖에 둔 것을 사용자가 넣기로 했다. 해외 결제는 사용자가 적은 원화 금액으로 넣는다. */

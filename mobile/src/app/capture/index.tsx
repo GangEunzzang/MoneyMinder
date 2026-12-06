@@ -24,6 +24,7 @@ export default function CaptureSettings() {
   const disclosed = useCapture((s) => s.disclosed);
   const setEnabled = useCapture((s) => s.setEnabled);
   const agree = useCapture((s) => s.agree);
+  const hiddenCount = useCapture((s) => s.hiddenCount);
   const count = useReviewCount();
   const [asking, setAsking] = useState(false);
   const [granted, setGranted] = useState(notificationCapture.isAccessGranted());
@@ -69,7 +70,7 @@ export default function CaptureSettings() {
           <SectionHeader size="xsmall" title="자동으로 읽기" first />
           {notificationCapture.supported ? (
             <>
-              <ToggleRow label="결제 알림 읽기" on={enabled} onChange={onToggle} />
+              <ToggleRow label="결제 알림 읽기" on={enabled && granted} onChange={onToggle} />
               <SettingRow
                 label="알림 접근 권한"
                 value={granted ? '허용됨' : '허용 필요'}
@@ -80,6 +81,11 @@ export default function CaptureSettings() {
                 카드 · 은행 · 간편결제 앱의 결제 알림만 읽어요. 문자와 메신저 알림은 읽지 않아요. 읽은
                 알림의 원문은 저장하지 않고 금액 · 가맹점 · 시각 · 카드 끝자리만 기록으로 남겨요.
               </Note>
+              {hiddenCount > 0 ? (
+                <Note>
+                  {`Android 가 내용을 가려서 읽지 못한 알림이 ${hiddenCount}건 있어요. Android 15 부터 카드 번호나 인증번호처럼 보이는 숫자가 든 알림은 다른 앱에 내용이 넘어오지 않아요. 빠진 결제는 「결제 문자 붙여넣기」로 넣을 수 있어요.`}
+                </Note>
+              ) : null}
             </>
           ) : Platform.OS === 'ios' ? (
             <Note>

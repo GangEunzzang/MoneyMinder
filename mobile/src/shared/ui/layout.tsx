@@ -61,7 +61,7 @@ export function Divider({ style }: { style?: ViewStyle }) {
 export function Band() {
   const c = useColors();
 
-  return <View style={[styles.band, { backgroundColor: c.bgAlt }]} />;
+  return <View style={[styles.band, { backgroundColor: c.band }]} />;
 }
 
 const HEADING = {

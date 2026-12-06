@@ -12,6 +12,8 @@ function colors(t: Origin) {
   const montage = {
     bg: bg.neutral.primary,
     bgAlt: bg.neutral.secondary,
+    // 다크에서 bgAlt 는 바탕보다 어둡다. 구획 띠는 두 테마 모두 바탕보다 옅은 회색이어야 한다.
+    band: sf.neutral.tertiary,
     surface: sf.elevated.primary,
     fill: sf.neutral.secondary,
     fillSoft: sf.neutral.tertiary,

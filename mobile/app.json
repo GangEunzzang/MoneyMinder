@@ -13,22 +13,23 @@
     "android": {
       "package": "com.gangeunzzang.moneyminder",
       "adaptiveIcon": {
-        "backgroundColor": "#7C5CFF",
-        "foregroundImage": "./assets/images/moneyminder-icon.png"
+        "backgroundColor": "#0066FF",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/moneyminder-icon.png"
+      "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#7C5CFF",
-          "image": "./assets/images/moneyminder-icon.png",
+          "backgroundColor": "#0066FF",
+          "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
       ],
@@ -36,7 +37,7 @@
       [
         "expo-notifications",
         {
-          "color": "#7C5CFF"
+          "color": "#0066FF"
         }
       ]
     ],

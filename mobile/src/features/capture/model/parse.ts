@@ -4,6 +4,7 @@ import {
   DEBIT_CARD_WITHDRAWAL,
   FOOTER_NOISE,
   FOREIGN_CURRENCIES,
+  ISSUER_ATTACHED,
   ISSUER_SUFFIX,
   ISSUER_TAIL,
   ISSUERS,
@@ -83,7 +84,13 @@ function normalize(raw: RawMessage): string {
 }
 
 function issuerRegex(issuer: IssuerPattern, flags: string): RegExp {
-  return new RegExp(`(?:${issuer.names.join('|')})${ISSUER_SUFFIX}${ISSUER_TAIL}`, flags);
+  const names = `(?:${issuer.names.join('|')})`;
+
+  // 붙여 쓴 `삼성카드` 뒤가 띄어쓰기면 거기까지가 카드사다. 이 갈래가 없으면 뒤 낱말이 ISSUER_TAIL 에 없을 때 `카드` 가 가맹점에 남는다.
+  return new RegExp(
+    `(?:${names}${ISSUER_ATTACHED}(?:[ \\t]+${ISSUER_ATTACHED})*(?=\\s|$)|${names}${ISSUER_SUFFIX}${ISSUER_TAIL})`,
+    flags,
+  );
 }
 
 /** 가장 먼저 나온 카드사를 고른다. `농협BC` 는 농협이다. */
@@ -285,7 +292,7 @@ export function parsePayment(raw: RawMessage): ParseResult {
     .replace(/\(?\s*일시불\s*\)?/g, GAP)
     .replace(/할부/g, GAP)
     .replace(NAME_TOKEN, `$1${GAP}`)
-    .replace(/(?:해외\s*)?승인\s*취소|결제\s*취소|매출\s*취소|(?:해외\s*)?승인|취소(?=되|됐|됨|완료|처리|[^가-힣]|$)|체크카드\s*출금/g, GAP)
+    .replace(new RegExp(`(?:해외[ \\t]*)?(?:${CANCEL_WORDS})|(?:해외[ \\t]*)?승인(?=[^가-힣]|$)|체크카드[ \\t]*출금`, 'g'), GAP)
     .replace(/(^|\s)(?:결제|체크)(?=$|\s)/gm, `$1${GAP}`)
     .replace(/\s사용\s*$/gm, GAP);
 

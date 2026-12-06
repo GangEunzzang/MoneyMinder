@@ -55,7 +55,7 @@ class AuthServiceTest {
         userRepository.deleteAllInBatch();
         refreshTokenRepository.deleteAllInBatch();
 
-        user = userRepository.save(User.socialCreate(EMAIL, "테스터", SocialType.GOOGLE));
+        user = userRepository.save(User.socialCreate(EMAIL, "테스터", SocialType.GOOGLE, "provider-id"));
         issued = jwtProvider.generateToken(AuthUsers.from(user));
     }
 
@@ -75,7 +75,7 @@ class AuthServiceTest {
         @Test
         void whenReissue_thenSameUserId() {
             User other = userRepository.save(
-                    User.socialCreate("other@moneyminder.com", "다른사람", SocialType.KAKAO));
+                    User.socialCreate("other@moneyminder.com", "다른사람", SocialType.KAKAO, "provider-id"));
             jwtProvider.generateToken(AuthUsers.from(other));
 
             TokenInfo reissued = authService.reissueToken(issued.refreshToken());
@@ -112,7 +112,7 @@ class AuthServiceTest {
         @Test
         void whenUnknownToken_thenRejected() {
             String strayToken = jwtProvider.generateToken(AuthUsers.from(userRepository.save(
-                            User.socialCreate("stranger@moneyminder.com", "낯선이", SocialType.NAVER))))
+                            User.socialCreate("stranger@moneyminder.com", "낯선이", SocialType.NAVER, "provider-id"))))
                     .refreshToken();
             refreshTokenRepository.findByTokenValue(strayToken).ifPresent(refreshTokenRepository::delete);
 
@@ -139,7 +139,7 @@ class AuthServiceTest {
         @Test
         void whenDifferentUsersAtSameMoment_thenTokensDiffer() {
             User other = userRepository.save(
-                    User.socialCreate("other@moneyminder.com", "다른사람", SocialType.KAKAO));
+                    User.socialCreate("other@moneyminder.com", "다른사람", SocialType.KAKAO, "provider-id"));
 
             TokenInfo otherToken = jwtProvider.generateToken(AuthUsers.from(other));
 

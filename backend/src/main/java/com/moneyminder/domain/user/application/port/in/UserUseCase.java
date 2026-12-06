@@ -7,5 +7,5 @@ public interface UserUseCase {
 
     void signup(UserServiceSignupReq request);
 
-    UserResult registerSocial(String email, String name, String provider);
+    UserResult registerSocial(String email, String name, String provider, String providerId);
 }

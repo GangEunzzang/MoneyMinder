@@ -3,10 +3,13 @@ package com.moneyminder.domain.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.moneyminder.ControllerTest;
+import com.moneyminder.domain.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.auth.application.service.JwtProvider;
+import com.moneyminder.domain.auth.domain.AuthUser;
 import com.moneyminder.domain.paymentmethod.application.port.out.PaymentMethodRepository;
 import com.moneyminder.domain.paymentmethod.domain.PaymentMethod;
 import com.moneyminder.domain.user.application.port.out.UserRepository;
+import com.moneyminder.global.exception.ResultCode;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
@@ -27,6 +30,9 @@ class AuthControllerTest extends ControllerTest {
 
     @Autowired
     private JwtProvider jwtProvider;
+
+    @Autowired
+    private AuthUseCase authUseCase;
 
     @Autowired
     private PaymentMethodRepository paymentMethodRepository;
@@ -157,6 +163,41 @@ class AuthControllerTest extends ControllerTest {
         return RestAssured.given().contentType(ContentType.JSON)
                 .body(Map.of("email", EMAIL, "password", password))
                 .when().post("/api/v1/users/login")
+                .then().extract();
+    }
+
+    @DisplayName("일회용 로그인 코드는 토큰과 한 번만 바뀐다. 틀린 코드와 두 번째 시도는 401 이다.")
+    @Test
+    void whenExchangeLoginCode_thenTokensOnce() {
+        가입();
+        Long userId = userRepository.findByEmail(EMAIL).orElseThrow().getId();
+        String code = authUseCase.issueLoginCode(new AuthUser(userId, EMAIL, "테스터", "ROLE_USER"));
+
+        ExtractableResponse<Response> wrong = 코드_교환("not-a-code");
+        ExtractableResponse<Response> first = 코드_교환(code);
+        ExtractableResponse<Response> second = 코드_교환(code);
+
+        assertThat(wrong.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(first.statusCode()).isEqualTo(HttpStatus.OK.value());
+        assertThat(first.jsonPath().getString("data.refreshToken")).isNotBlank();
+        assertThat(jwtProvider.getAuthentication(first.jsonPath().getString("data.accessToken")).getName())
+                .isEqualTo(String.valueOf(userId));
+        assertThat(second.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(second.jsonPath().getString("message")).isEqualTo(ResultCode.LOGIN_CODE_INVALID.getMessage());
+    }
+
+    @DisplayName("코드가 비었으면 400 이고, 코드의 주인이 탈퇴했으면 401 이다.")
+    @Test
+    void whenBlankOrOwnerGone_thenRejected() {
+        String orphan = authUseCase.issueLoginCode(new AuthUser(987_654L, EMAIL, "없는사람", "ROLE_USER"));
+
+        assertThat(코드_교환(" ").statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(코드_교환(orphan).statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+    }
+
+    private ExtractableResponse<Response> 코드_교환(String code) {
+        return RestAssured.given().contentType(ContentType.JSON).body(Map.of("code", code))
+                .when().post("/api/v1/auth/exchange")
                 .then().extract();
     }
 }

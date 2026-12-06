@@ -34,7 +34,7 @@ class UserTest {
         @DisplayName("소셜 가입은 이메일이 이미 확인된 것으로 본다.")
         @Test
         void whenSocialSignup_thenEmailVerified() {
-            User user = User.socialCreate("test@moneyminder.com", "테스터", SocialType.GOOGLE);
+            User user = User.socialCreate("test@moneyminder.com", "테스터", SocialType.GOOGLE, "provider-id");
 
             assertThat(user.isEmailVerified()).isTrue();
             assertThat(user.isSocial()).isTrue();
@@ -74,7 +74,7 @@ class UserTest {
         @DisplayName("소셜 가입자는 비밀번호가 없어 어떤 입력으로도 통과하지 않는다.")
         @Test
         void whenSocialUser_thenNeverPass() {
-            User user = User.socialCreate("test@moneyminder.com", "테스터", SocialType.KAKAO);
+            User user = User.socialCreate("test@moneyminder.com", "테스터", SocialType.KAKAO, "provider-id");
 
             assertThatThrownBy(() -> user.validatePassword("아무거나", 평문대조))
                     .isInstanceOf(BaseException.class);

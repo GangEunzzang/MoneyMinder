@@ -10,7 +10,5 @@ public interface UserDirectory {
 
     Optional<AuthUser> findById(Long id);
 
-    Optional<AuthUser> findByEmail(String email);
-
-    AuthUser registerSocial(String email, String name, OAuthProvider provider);
+    AuthUser registerSocial(String email, String name, OAuthProvider provider, String providerId);
 }

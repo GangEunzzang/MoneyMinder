@@ -12,15 +12,12 @@ import com.moneyminder.domain.auth.adapter.in.oauth2.domain.PrincipalDetails;
 import com.moneyminder.domain.auth.adapter.in.oauth2.handler.Oauth2SuccessHandler;
 import com.moneyminder.domain.auth.adapter.in.oauth2.service.OAuth2UserInfoService;
 import com.moneyminder.domain.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
-import com.moneyminder.domain.auth.application.port.in.TokenUseCase;
-import com.moneyminder.domain.auth.application.port.out.UserDirectory;
+import com.moneyminder.domain.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.auth.domain.AuthUser;
-import com.moneyminder.domain.auth.domain.TokenInfo;
 import com.moneyminder.domain.auth.properties.OAuth2Properties;
 import com.moneyminder.global.exception.BaseException;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,74 +36,61 @@ class Oauth2SuccessHandlerTest {
     private static final String ROLE = "ROLE_USER";
     private static final String REDIRECT_URI = "http://localhost:3000/oauth/callback";
 
-    private TokenUseCase tokenUseCase;
-    private UserDirectory userDirectory;
+    private AuthUseCase authUseCase;
     private Oauth2SuccessHandler handler;
 
     @BeforeEach
     void setUp() {
-        tokenUseCase = mock(TokenUseCase.class);
-        userDirectory = mock(UserDirectory.class);
+        authUseCase = mock(AuthUseCase.class);
 
         OAuth2Properties properties = new OAuth2Properties();
         properties.setAuthorizedRedirectUris(List.of("http://localhost:3000"));
 
-        handler = new Oauth2SuccessHandler(tokenUseCase, properties, new OAuth2UserInfoService(userDirectory));
+        handler = new Oauth2SuccessHandler(authUseCase, properties, new OAuth2UserInfoService());
 
-        when(tokenUseCase.generateToken(any())).thenReturn(TokenInfo.create("access", "refresh"));
+        when(authUseCase.issueLoginCode(any())).thenReturn("one-time-code");
     }
 
-    @DisplayName("가입 처리된 회원으로 로그인하면 그 회원의 식별자로 토큰을 발급한다.")
+    @DisplayName("가입 처리된 회원으로 로그인하면 그 회원 앞으로 일회용 코드를 내고, 복귀 주소에는 코드만 싣는다.")
     @Test
-    void whenPrincipalIsRegisteredUser_thenTokenIssuedForItsId() throws Exception {
+    void whenPrincipalIsRegisteredUser_thenCodeIssuedForItsId() throws Exception {
         PrincipalDetails principal = new PrincipalDetails(new AuthUser(7L, EMAIL, "소셜", ROLE), Map.of());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         handler.onAuthenticationSuccess(request(), response, authentication(principal));
 
         assertThat(issuedFor().id()).isEqualTo(7L);
-        assertThat(response.getRedirectedUrl()).startsWith(REDIRECT_URI).contains("accessToken=access");
+        assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URI + "?code=one-time-code");
     }
 
-    @DisplayName("주체가 회원 정보를 들고 있지 않으면 이메일로 가입된 회원을 찾아 그 식별자로 발급한다.")
+    @DisplayName("식별자가 없는 회원으로는 코드를 내지 않는다.")
     @Test
-    void whenPrincipalIsPlainOAuth2User_thenResolvedThroughUserDirectory() throws Exception {
-        when(userDirectory.findByEmail(EMAIL)).thenReturn(Optional.of(new AuthUser(5L, EMAIL, "소셜", ROLE)));
-
-        handler.onAuthenticationSuccess(request(), new MockHttpServletResponse(), authentication(plainUser()));
-
-        assertThat(issuedFor().id()).isEqualTo(5L);
-    }
-
-    @DisplayName("식별자가 없는 회원으로는 토큰을 발급하지 않는다.")
-    @Test
-    void whenPrincipalHasNoId_thenNoToken() {
+    void whenPrincipalHasNoId_thenNoCode() {
         PrincipalDetails principal = new PrincipalDetails(new AuthUser(null, EMAIL, "소셜", ROLE), Map.of());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         assertThatThrownBy(() -> handler.onAuthenticationSuccess(request(), response, authentication(principal)))
                 .isInstanceOf(BaseException.class);
 
-        verify(tokenUseCase, never()).generateToken(any());
+        verify(authUseCase, never()).issueLoginCode(any());
         assertThat(response.getRedirectedUrl()).isNull();
     }
 
-    @DisplayName("가입되지 않은 이메일이면 토큰을 발급하지 않는다.")
+    @DisplayName("제공자가 준 이메일만으로는 회원을 찾아 주지 않는다.")
     @Test
-    void whenEmailNotRegistered_thenNoToken() {
-        when(userDirectory.findByEmail(EMAIL)).thenReturn(Optional.empty());
+    void whenPrincipalIsPlainOAuth2User_thenNoCode() {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         assertThatThrownBy(() -> handler.onAuthenticationSuccess(request(), response, authentication(plainUser())))
                 .isInstanceOf(BaseException.class);
 
-        verify(tokenUseCase, never()).generateToken(any());
+        verify(authUseCase, never()).issueLoginCode(any());
         assertThat(response.getRedirectedUrl()).isNull();
     }
 
     private AuthUser issuedFor() {
         ArgumentCaptor<AuthUser> captor = ArgumentCaptor.forClass(AuthUser.class);
-        verify(tokenUseCase).generateToken(captor.capture());
+        verify(authUseCase).issueLoginCode(captor.capture());
 
         return captor.getValue();
     }

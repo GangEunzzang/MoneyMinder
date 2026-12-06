@@ -3,6 +3,7 @@ package com.moneyminder.domain.user.adapter.out.persistence.repository;
 import com.moneyminder.domain.user.adapter.out.persistence.entity.UserEntity;
 import com.moneyminder.domain.user.application.port.out.UserRepository;
 import com.moneyminder.domain.user.domain.User;
+import com.moneyminder.domain.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.Optional;
@@ -34,6 +35,12 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public Optional<User> findByEmail(String email) {
         return jpaRepository.findByEmail(email)
+                .map(UserEntity::toDomain);
+    }
+
+    @Override
+    public Optional<User> findBySocialAccount(SocialType socialType, String providerId) {
+        return jpaRepository.findBySocialTypeAndProviderId(socialType, providerId)
                 .map(UserEntity::toDomain);
     }
 

@@ -10,7 +10,8 @@ import lombok.Builder;
 public record OAuth2UserInfo(
         String email,
         String name,
-        OAuthProvider provider
+        OAuthProvider provider,
+        String providerId
 ) {
 
     public static OAuth2UserInfo of(OAuthProvider provider, Map<String, Object> attributes) {
@@ -26,6 +27,7 @@ public record OAuth2UserInfo(
                 .email((String) attributes.get("email"))
                 .name((String) attributes.get("name"))
                 .provider(OAuthProvider.NAVER)
+                .providerId(textOf(attributes.get("id")))
                 .build();
     }
 
@@ -34,6 +36,11 @@ public record OAuth2UserInfo(
                 .email((String) attributes.get("email"))
                 .name((String) attributes.get("name"))
                 .provider(OAuthProvider.GOOGLE)
+                .providerId(textOf(attributes.get("sub")))
                 .build();
+    }
+
+    private static String textOf(Object value) {
+        return value == null ? null : value.toString();
     }
 }

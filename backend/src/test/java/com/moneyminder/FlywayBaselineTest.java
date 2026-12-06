@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +80,35 @@ class FlywayBaselineTest {
         }
     }
 
+    @DisplayName("제공자 식별자 컬럼이 붙어도 있던 회원은 남고, 같은 제공자 계정은 한 회원만 가질 수 있다.")
+    @Test
+    void providerIdKeepsExistingUsers() throws Exception {
+        String url = "jdbc:h2:mem:flyway_provider_id;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").target("13").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.execute("insert into users (id, email, name, social_type, create_time, update_time) values "
+                    + "(11, 'mail@moneyminder.com', 'A', 'NORMAL', now(), now()), "
+                    + "(22, 'google@moneyminder.com', 'B', 'GOOGLE', now(), now()), "
+                    + "(33, 'google2@moneyminder.com', 'C', 'GOOGLE', now(), now())");
+        }
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            assertThat(rows(statement, "select email, provider_id from users order by id"))
+                    .containsExactly("mail@moneyminder.com=null", "google@moneyminder.com=null",
+                            "google2@moneyminder.com=null");
+
+            statement.execute("update users set provider_id = 'g-1' where id = 22");
+            assertThatThrownBy(() -> statement.execute("update users set provider_id = 'g-1' where id = 33"))
+                    .isInstanceOf(SQLException.class);
+        }
+    }
+
     @DisplayName("캡처 컬럼이 붙어도 있던 거래는 남고, 고정지출 자동기록은 출처가 RECURRING 으로 채워진다.")
     @Test
     void captureColumnsKeepExistingRows() throws Exception {
@@ -109,10 +139,10 @@ class FlywayBaselineTest {
             statement.execute("update account_book set capture_key = 'k' where memo = 'hand'");
             statement.execute("update account_book set capture_key = 'k' where memo = 'other'");
             assertThatThrownBy(() -> statement.execute("update account_book set capture_key = 'k' where memo = 'auto'"))
-                    .isInstanceOf(java.sql.SQLException.class);
+                    .isInstanceOf(SQLException.class);
             statement.execute("update payment_method set capture_alias = 'a' where name = 'card'");
             assertThatThrownBy(() -> statement.execute("update payment_method set capture_alias = 'a' where name = 'cash'"))
-                    .isInstanceOf(java.sql.SQLException.class);
+                    .isInstanceOf(SQLException.class);
         }
     }
 
@@ -150,13 +180,13 @@ class FlywayBaselineTest {
 
             assertThatThrownBy(() -> statement.execute("insert into budget (user_id, budget_year, budget_month, "
                     + "amount, category_code, create_time, update_time) values (11, 2026, 8, 1, null, now(), now())"))
-                    .isInstanceOf(java.sql.SQLException.class);
+                    .isInstanceOf(SQLException.class);
             assertThatThrownBy(() -> statement.execute("insert into budget (user_id, budget_year, budget_month, "
                     + "amount, category_code, create_time, update_time) values (11, 2026, 8, 1, 'C2', now(), now())"))
-                    .isInstanceOf(java.sql.SQLException.class);
+                    .isInstanceOf(SQLException.class);
             assertThatThrownBy(() -> statement.execute("insert into mission (user_id, mission_code, target, period, "
                     + "status, create_time, update_time) values (11, 'coffee', 1, 'WEEK', 'ACTIVE', now(), now())"))
-                    .isInstanceOf(java.sql.SQLException.class);
+                    .isInstanceOf(SQLException.class);
             statement.execute("insert into budget (user_id, budget_year, budget_month, amount, category_code, "
                     + "create_time, update_time) values (11, 2026, 10, 1, null, now(), now())");
         }
@@ -192,7 +222,7 @@ class FlywayBaselineTest {
                     .containsExactly("ANDROID=1.0.0", "IOS=1.0.0");
             assertThatThrownBy(() -> statement.execute("insert into app_version_policy (platform, "
                     + "min_supported_version, latest_version, create_time, update_time) "
-                    + "values ('IOS', '1.0.0', '1.0.0', now(), now())")).isInstanceOf(java.sql.SQLException.class);
+                    + "values ('IOS', '1.0.0', '1.0.0', now(), now())")).isInstanceOf(SQLException.class);
         }
     }
 

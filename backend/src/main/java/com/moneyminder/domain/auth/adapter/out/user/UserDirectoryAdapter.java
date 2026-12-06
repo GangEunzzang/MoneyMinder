@@ -28,13 +28,8 @@ public class UserDirectoryAdapter implements UserDirectory {
     }
 
     @Override
-    public Optional<AuthUser> findByEmail(String email) {
-        return userQuery.findByEmail(email).map(this::toAuthUser);
-    }
-
-    @Override
-    public AuthUser registerSocial(String email, String name, OAuthProvider provider) {
-        return toAuthUser(userUseCase.registerSocial(email, name, provider.name()));
+    public AuthUser registerSocial(String email, String name, OAuthProvider provider, String providerId) {
+        return toAuthUser(userUseCase.registerSocial(email, name, provider.name(), providerId));
     }
 
     private AuthUser toAuthUser(UserResult user) {

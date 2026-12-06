@@ -25,6 +25,9 @@ public enum ResultCode {
     UNSUPPORTED_LOGIN_TYPE(400, HttpStatus.BAD_REQUEST, "지원하지 않는 로그인 방식입니다."),
     OAUTH2_LOGIN_FAILED(401, HttpStatus.UNAUTHORIZED, "소셜 로그인에 실패했습니다."),
     OAUTH2_REDIRECT_NOT_ALLOWED(400, HttpStatus.BAD_REQUEST, "허용되지 않은 로그인 복귀 주소입니다."),
+    OAUTH2_PROFILE_INCOMPLETE(400, HttpStatus.BAD_REQUEST, "로그인 제공자가 이메일이나 계정 식별자를 주지 않았습니다."),
+    EMAIL_REGISTERED_WITH_OTHER_LOGIN(409, HttpStatus.CONFLICT, "이미 다른 방법으로 가입한 이메일입니다."),
+    LOGIN_CODE_INVALID(401, HttpStatus.UNAUTHORIZED, "로그인 코드가 틀렸거나 이미 썼거나 시간이 지났습니다."),
 
 
     // jwt

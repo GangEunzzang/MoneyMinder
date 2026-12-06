@@ -5,11 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.auth.domain.TokenInfo;
+import com.moneyminder.domain.user.application.port.in.UserWithdrawUseCase;
 import com.moneyminder.domain.user.application.port.in.dto.request.UserServiceSignupReq;
+import com.moneyminder.domain.user.application.port.in.dto.response.UserResult;
 import com.moneyminder.domain.user.application.port.out.UserRepository;
 import com.moneyminder.domain.user.application.service.UserService;
 import com.moneyminder.domain.user.domain.User;
 import com.moneyminder.domain.user.domain.event.UserRegistered;
+import com.moneyminder.domain.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -156,6 +159,80 @@ class UserServiceTest {
             assertThatThrownBy(() -> authUseCase.login("nobody@moneyminder.com", PASSWORD))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.USER_NOT_FOUND.getMessage());
+        }
+    }
+
+    @Nested
+    class 소셜_가입 {
+
+        private static final String SOCIAL_EMAIL = "social@moneyminder.com";
+
+        @Autowired
+        private UserWithdrawUseCase userWithdrawUseCase;
+
+        @DisplayName("같은 제공자 계정으로 다시 들어오면 같은 회원이고, 제공자 쪽 이메일이 바뀌어도 그렇다.")
+        @Test
+        void whenSameProviderAccount_thenSameUser() {
+            UserResult first = userService.registerSocial(SOCIAL_EMAIL, "소셜", "google", "g-1");
+            UserResult again = userService.registerSocial("changed@moneyminder.com", "소셜", "google", "g-1");
+
+            assertThat(again.id()).isEqualTo(first.id());
+            assertThat(again.email()).isEqualTo(SOCIAL_EMAIL);
+            assertThat(events.stream(UserRegistered.class)).hasSize(1);
+        }
+
+        @DisplayName("식별자를 받아 두기 전에 가입한 소셜 회원은 같은 제공자 · 같은 이메일로 들어올 때 한 번 묶인다.")
+        @Test
+        void whenLegacySocialRow_thenBoundOnce() {
+            User legacy = userRepository.save(User.builder()
+                    .email(SOCIAL_EMAIL).name("예전").socialType(SocialType.GOOGLE).isEmailVerified(true).build());
+
+            UserResult bound = userService.registerSocial(SOCIAL_EMAIL, "예전", "google", "g-1");
+
+            assertThat(bound.id()).isEqualTo(legacy.getId());
+            assertThat(userRepository.getById(legacy.getId()).getProviderId()).isEqualTo("g-1");
+            assertThatThrownBy(() -> userService.registerSocial(SOCIAL_EMAIL, "남", "google", "g-2"))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.EMAIL_REGISTERED_WITH_OTHER_LOGIN.getMessage());
+        }
+
+        @DisplayName("이메일로 가입한 계정이나 다른 제공자로 가입한 계정을 소셜 로그인이 넘겨받지 못한다.")
+        @Test
+        void whenEmailBelongsToOtherLogin_thenRejected() {
+            가입해둔다();
+            userService.registerSocial(SOCIAL_EMAIL, "소셜", "naver", "n-1");
+
+            assertThatThrownBy(() -> userService.registerSocial(EMAIL, "남", "google", "g-9"))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.EMAIL_REGISTERED_WITH_OTHER_LOGIN.getMessage());
+            assertThatThrownBy(() -> userService.registerSocial(SOCIAL_EMAIL, "남", "google", "g-9"))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.EMAIL_REGISTERED_WITH_OTHER_LOGIN.getMessage());
+            assertThat(userRepository.findByEmail(EMAIL).orElseThrow().getProviderId()).isNull();
+        }
+
+        @DisplayName("제공자가 이메일이나 계정 식별자를 주지 않으면 가입시키지 않는다.")
+        @Test
+        void whenProfileIncomplete_thenRejected() {
+            assertThatThrownBy(() -> userService.registerSocial(null, "소셜", "google", "g-1"))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.OAUTH2_PROFILE_INCOMPLETE.getMessage());
+            assertThatThrownBy(() -> userService.registerSocial(SOCIAL_EMAIL, "소셜", "google", " "))
+                    .isInstanceOf(BaseException.class)
+                    .hasMessage(ResultCode.OAUTH2_PROFILE_INCOMPLETE.getMessage());
+            assertThat(userRepository.findByEmail(SOCIAL_EMAIL)).isEmpty();
+        }
+
+        @DisplayName("탈퇴한 뒤 같은 제공자 계정으로 들어오면 새 회원으로 가입된다.")
+        @Test
+        void whenWithdrawnThenLoginAgain_thenNewUser() {
+            UserResult first = userService.registerSocial(SOCIAL_EMAIL, "소셜", "google", "g-1");
+            userWithdrawUseCase.withdraw(first.id());
+
+            UserResult again = userService.registerSocial(SOCIAL_EMAIL, "소셜", "google", "g-1");
+
+            assertThat(again.id()).isNotEqualTo(first.id());
+            assertThat(userRepository.findById(first.id())).isEmpty();
         }
     }
 }

@@ -159,7 +159,10 @@ export default function HistoryScreen() {
             tight={tight}
           />
           <SummaryStat label="수입" value={`+${won(view.income)}`} tone="positive" tight={tight} divided />
-          <SummaryStat label="무지출" value={`${view.noSpendCount}일`} tone="brand" tight={tight} divided />
+          {/* 무지출은 한 달 전체로 센다. 걸러 보는 동안은 옆의 걸러진 합계와 기준이 달라 내린다. */}
+          {filters === 0 ? (
+            <SummaryStat label="무지출" value={`${view.noSpendCount}일`} tone="brand" tight={tight} divided />
+          ) : null}
         </Row>
         {/* 지난달 비교는 한 달 전체 이야기다. 걸러 보는 동안은 옆의 합계와 어긋나니 내린다. */}
         {filters === 0 && pace.previous > 0 ? (

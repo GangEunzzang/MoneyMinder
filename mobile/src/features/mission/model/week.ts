@@ -1,4 +1,5 @@
 import { isExpense, toDateKey, type Transaction } from '@/entities/transaction/model';
+import { won } from '@/shared/lib/format';
 
 import { firstRecordDate, startOfWeek } from './no-spend';
 
@@ -111,4 +112,19 @@ export function weekView(
     cells,
     total: cells.reduce((sum, cell) => sum + cell.expense, 0),
   };
+}
+
+/**
+ * 한 주 띠의 칸 금액. 칸이 좁아 만원부터는 만 단위 한 가지 꼴로 쓴다 — 소수 한 자리, 끝의 .0 은 뗀다.
+ * 백만원부터는 소수까지 넣으면 칸을 넘어서 정수 만만 쓴다.
+ */
+export function weekCellAmount(expense: number): string {
+  if (expense < 10_000) return `-${won(expense)}`;
+  if (expense >= 1_000_000) return `-${won(Math.round(expense / 10_000))}만`;
+
+  const tenths = Math.round(expense / 1_000);
+  const whole = Math.floor(tenths / 10);
+  const rest = tenths % 10;
+
+  return rest === 0 ? `-${won(whole)}만` : `-${won(whole)}.${rest}만`;
 }

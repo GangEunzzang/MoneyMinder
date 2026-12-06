@@ -1,21 +1,14 @@
 import { useMemo } from 'react';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
-import { dateFull, KOREAN_WEEKDAYS, won, wonUnit } from '@/shared/lib/format';
+import { dateFull, KOREAN_WEEKDAYS, wonUnit } from '@/shared/lib/format';
 import { radius, space, useColors } from '@/shared/theme';
 import { IconCheck, NumText, Text } from '@/shared/ui';
 
-import type { WeekCell, WeekView } from '../model/week';
+import { type WeekCell, weekCellAmount, type WeekView } from '../model/week';
 
 const SWIPE = 40;
 const MARK = 16;
-/** 칸 폭에 다섯 자리까지만 들어간다. 그 위는 만 단위로 줄인다. */
-const SHORTEN_FROM = 100_000;
-
-function cellAmount(expense: number): string {
-  return expense >= SHORTEN_FROM ? `-${won(expense / 10000)}만` : `-${won(expense)}`;
-}
-
 function cellLabel(cell: WeekCell): string {
   const day = dateFull(cell.date);
   if (cell.state === 'spent') return `${day}, ${wonUnit(cell.expense)} 지출`;
@@ -82,7 +75,7 @@ export function WeekStrip({
             <View style={styles.foot}>
               {cell.state === 'spent' ? (
                 <NumText variant="caption2" color="inkMuted" numberOfLines={1}>
-                  {cellAmount(cell.expense)}
+                  {weekCellAmount(cell.expense)}
                 </NumText>
               ) : cell.state === 'noSpend' ? (
                 <View style={[styles.mark, { backgroundColor: c.brandFill }]}>

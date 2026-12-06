@@ -1,6 +1,6 @@
 import type { Transaction } from '@/entities/transaction/model';
 
-import { defaultWeek, monthWeeks, weekView } from './week';
+import { defaultWeek, monthWeeks, weekCellAmount, weekView } from './week';
 
 function txn(date: string, amount = 1000, type: Transaction['type'] = 'expense'): Transaction {
   return {
@@ -116,5 +116,22 @@ describe('weekView', () => {
     expect(week.total).toBe(86400);
     expect(week.cells[1].state).toBe('none');
     expect(week.cells[3].state).toBe('none');
+  });
+});
+
+describe('weekCellAmount', () => {
+  it.each([
+    [5600, '-5,600'],
+    [9999, '-9,999'],
+    [10000, '-1만'],
+    [12000, '-1.2만'],
+    [92000, '-9.2만'],
+    [99960, '-10만'],
+    [120000, '-12만'],
+    [125500, '-12.6만'],
+    [9800000, '-980만'],
+    [12345600, '-1,235만'],
+  ])('%i → %s', (amount, text) => {
+    expect(weekCellAmount(amount)).toBe(text);
   });
 });

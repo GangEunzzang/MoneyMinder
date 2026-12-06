@@ -26,6 +26,9 @@ export function getAccessToken(): string | null {
 
 type ApiEnvelope<T> = { code: number; message: string; data: T };
 
+/** 응답 없는 서버를 기다리다 화면이 멈추지 않게 끊는다. */
+export const REQUEST_TIMEOUT_MS = 10_000;
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -34,13 +37,28 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-  const response = await fetch(`${BASE_URL}${path}`, { ...init, headers });
-  const text = await response.text();
-  const body = text ? (JSON.parse(text) as ApiEnvelope<T>) : ({} as ApiEnvelope<T>);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  if (!response.ok) throw new ApiError(response.status, body.message ?? response.statusText);
+  try {
+    const response = await fetch(`${BASE_URL}${path}`, {
+      ...init,
+      headers,
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    const body = text ? (JSON.parse(text) as ApiEnvelope<T>) : ({} as ApiEnvelope<T>);
 
-  return body.data;
+    if (!response.ok) throw new ApiError(response.status, body.message ?? response.statusText);
+
+    return body.data;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('서버 응답이 늦어요');
+
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /* 서버 응답 모양 — 앱 모델과 다르므로 그대로 두고 어댑터에서 옮긴다. */
@@ -240,6 +258,12 @@ export type ServerPolicyEligibility = {
   contributionRate: number;
   generalRate: number;
   preferredRate: number;
+  /** 아래 다섯은 기준 숫자를 내려 주는 서버부터 온다. */
+  ageMin?: number;
+  ageMax?: number;
+  incomeMax?: number;
+  generalIncomeMax?: number;
+  preferredIncomeMax?: number;
 };
 
 export type ServerMarket = {

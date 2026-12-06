@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet } from "react-native";
 import {
   EdgeBackOnly,
   EMERGENCY_SLICE,
-  emergencyTarget,
+  emergencyProgress,
   manwon,
   putSlice,
   sliceAmount,
@@ -50,9 +50,16 @@ export default function EmergencyScreen() {
     Math.min(cap, sliceAmount(plan.allocation, EMERGENCY_SLICE)),
   );
   const [emergencySaved, setSaved] = useState(plan.emergencySaved);
-  const target = emergencyTarget(expense, Number(months));
-  const left = Math.max(0, target - emergencySaved);
-  const eta = monthly > 0 ? Math.ceil(left / monthly) : null;
+  const {
+    target,
+    left,
+    monthsToFill: eta,
+  } = emergencyProgress({
+    expense,
+    months: Number(months),
+    saved: emergencySaved,
+    monthly,
+  });
 
   return (
     <>
@@ -157,11 +164,12 @@ export default function EmergencyScreen() {
             void savePlan({
               emergencyMonths: Number(months),
               emergencySaved,
-              allocation: putSlice(plan.allocation, {
-                id: EMERGENCY_SLICE,
-                label: "비상금",
-                amount: monthly,
-              }),
+              allocation:
+                putSlice(plan.allocation, {
+                  id: EMERGENCY_SLICE,
+                  label: "비상금",
+                  amount: monthly,
+                }) ?? plan.allocation,
             });
             router.back();
           }}

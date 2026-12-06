@@ -74,9 +74,11 @@ export default function PolicyScreen() {
     ? "가입 조건에 맞지 않아요"
     : prefer
       ? `우대형 ${percentOf(policy.preferredRate)}%`
-      : rate > 0
-        ? `일반형 ${percentOf(policy.generalRate)}%`
-        : "기여금 없음 · 비과세만";
+      : policy.type === "unknown"
+        ? `일반형 ${percentOf(policy.generalRate)}% 기준 · 조건 입력 전`
+        : rate > 0
+          ? `일반형 ${percentOf(policy.generalRate)}%`
+          : "기여금 없음 · 비과세만";
   const years = policy.months / 12;
   const pay = (m: number) => contribution(m, policy.months, rate);
 
@@ -123,12 +125,12 @@ export default function PolicyScreen() {
           />
           <ListRow
             title="나이"
-            subtitle="만 19~34세 · 병역 기간은 빼고 세요"
+            subtitle={`만 ${policy.ageMin}~${policy.ageMax}세 · 병역 기간은 빼고 세요`}
             trailing={<Badge verdict={age} />}
           />
           <ListRow
             title="개인 소득"
-            subtitle="총급여 7,500만원 이하"
+            subtitle={`총급여 ${manwon(policy.incomeMax)} 이하`}
             trailing={<Badge verdict={income} />}
           />
           <ListRow
@@ -153,7 +155,7 @@ export default function PolicyScreen() {
           <SectionHeader first title="정부가 보태는 비율" />
           <ListRow
             title={`일반형 ${percentOf(policy.generalRate)}%`}
-            subtitle="총급여 6,000만원 이하 · 연매출 3억원 이하 소상공인"
+            subtitle={`총급여 ${manwon(policy.generalIncomeMax)} 이하 · 연매출 3억원 이하 소상공인`}
             trailing={
               general ? (
                 <ContentBadge label="내 유형" tone="positive" />
@@ -162,14 +164,14 @@ export default function PolicyScreen() {
           />
           <ListRow
             title={`우대형 ${percentOf(policy.preferredRate)}%`}
-            subtitle="중소기업 새 재직자 · 총급여 3,600만원 이하"
+            subtitle={`중소기업 새 재직자 · 총급여 ${manwon(policy.preferredIncomeMax)} 이하`}
             trailing={
               prefer ? <ContentBadge label="내 유형" tone="positive" /> : null
             }
           />
           <ListRow
             title="기여금 없음"
-            subtitle="총급여 6,000만원 초과 ~ 7,500만원 · 비과세만"
+            subtitle={`총급여 ${manwon(policy.generalIncomeMax)} 초과 ~ ${manwon(policy.incomeMax)} · 비과세만`}
           />
         </Stack>
 

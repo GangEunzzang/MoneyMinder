@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 import { persistStorage } from "@/shared/lib/storage";
 
 import type { Market } from "../model/market";
-import { EMPTY_PLAN, type Plan } from "../model/plan";
+import { EMPTY_PLAN, forYear, type Plan, restorePlan } from "../model/plan";
 import type { Policy } from "../model/policy";
 import type { InvestType, ProductSummary } from "../model/product";
 import type { Profile } from "../model/profile";
@@ -17,6 +17,7 @@ export type InvestPorts = {
   server: InvestReference;
   device: InvestReference;
   account: InvestAccount;
+  today?: () => Date;
 };
 
 type State = {
@@ -35,6 +36,8 @@ type State = {
 };
 
 type Actions = {
+  /** 서버를 기다리지 않고 기기 안 자료로 먼저 그린다. */
+  loadDevice: () => Promise<void>;
   load: () => Promise<void>;
   loadProduct: (id: string) => Promise<void>;
   loadMarket: () => Promise<void>;
@@ -42,7 +45,14 @@ type Actions = {
   savePlan: (patch: Partial<Plan>) => Promise<void>;
 };
 
-export function createInvestStore({ server, device, account }: InvestPorts) {
+export function createInvestStore({
+  server,
+  device,
+  account,
+  today = () => new Date(),
+}: InvestPorts) {
+  const year = () => today().getFullYear();
+
   async function prefer<T>(
     pick: (from: InvestReference) => Promise<T>,
   ): Promise<{ value: T; source: State["source"] }> {
@@ -54,6 +64,7 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
   }
 
   let revision = 0;
+  let upgraded = false;
   let queue: Promise<void> = Promise.resolve();
 
   return create<State & Actions>()(
@@ -67,6 +78,25 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
             : (await prefer((r) => r.policy(POLICY_CODE, profile))).value;
 
           set({ policy });
+        }
+
+        async function showDevice() {
+          const [surplus, products, policy] = await Promise.all([
+            device.surplus(),
+            device.products(),
+            device.policy(POLICY_CODE, get().profile),
+          ]);
+
+          // 서버 값이 먼저 자리 잡았으면 기기 값으로 되돌리지 않는다.
+          if (upgraded) return;
+
+          set((s) => ({
+            status: s.status === "idle" ? "loading" : s.status,
+            source: "device",
+            surplus,
+            products,
+            policy,
+          }));
         }
 
         // 올리기는 한 줄로 세운다. 겹쳐서 나가면 늦게 끝난 옛 값이 서버에 남는다.
@@ -109,7 +139,9 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
             ]);
 
             // 받아 오는 사이 고친 값이 있으면 그쪽이 새것이다.
-            if (before === revision) set({ profile, plan });
+            if (before === revision) {
+              set({ profile, plan: forYear(plan, year()) });
+            }
           } catch {
             // 기기에 있는 값으로 계속 간다.
           }
@@ -127,10 +159,15 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
           plan: EMPTY_PLAN,
           unsynced: false,
 
+          loadDevice: showDevice,
+
           load: async () => {
             if (get().status === "idle") set({ status: "loading" });
 
-            await syncAccount();
+            await Promise.all([
+              get().surplus ? undefined : showDevice(),
+              syncAccount(),
+            ]);
 
             const [surplus, products] = await Promise.all([
               prefer((r) => r.surplus()),
@@ -138,6 +175,7 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
             ]);
 
             await refreshPolicy();
+            upgraded = true;
             set({
               status: "ready",
               source: surplus.source,
@@ -161,7 +199,8 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
             await refreshPolicy();
           },
 
-          savePlan: (patch) => edit({ plan: { ...get().plan, ...patch } }),
+          savePlan: (patch) =>
+            edit({ plan: { ...forYear(get().plan, year()), ...patch } }),
         };
       },
       {
@@ -172,6 +211,15 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
           plan: s.plan,
           unsynced: s.unsynced,
         }),
+        merge: (persisted, current) => {
+          const stored = persisted as Partial<State> | undefined;
+
+          return {
+            ...current,
+            ...stored,
+            plan: restorePlan(stored?.plan, year()),
+          };
+        },
       },
     ),
   );

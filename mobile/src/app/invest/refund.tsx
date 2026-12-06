@@ -42,7 +42,7 @@ export default function RefundScreen() {
   const [band, setBand] = useState<Band2>(
     profile && profile.salary > PENSION.lowIncome ? "high" : "low",
   );
-  const [yearly, setYearly] = useState(pensionPaid || 3600000);
+  const [yearly, setYearly] = useState(pensionPaid);
   const [saved, setSaved] = useState(false);
   const salary = band === "low" ? PENSION.lowIncome : PENSION.lowIncome + 1;
   const back = refund(yearly, salary);

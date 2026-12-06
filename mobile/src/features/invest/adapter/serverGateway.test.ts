@@ -1,0 +1,295 @@
+import {
+  api,
+  ApiError,
+  type ServerInvestProduct,
+  type ServerInvestProductDetail,
+  type ServerInvestProfile,
+  type ServerPolicyEligibility,
+  type ServerSavingsPlan,
+} from "@/shared/lib/api";
+
+import { EMPTY_PLAN } from "../model/plan";
+import { serverAccount, serverReference } from "./serverGateway";
+
+jest.mock("@/shared/lib/api", () => ({
+  ...jest.requireActual("@/shared/lib/api"),
+  api: {
+    invest: {
+      surplus: jest.fn(),
+      profile: jest.fn(),
+      saveProfile: jest.fn(),
+      plan: jest.fn(),
+      savePlan: jest.fn(),
+      products: jest.fn(),
+      product: jest.fn(),
+      policy: jest.fn(),
+      market: jest.fn(),
+    },
+  },
+}));
+
+const invest = jest.mocked(api.invest);
+
+const product = (patch: object = {}) =>
+  ({
+    code: "parking",
+    group: "SAFE",
+    name: "파킹통장",
+    icon: "wallet",
+    summary: "",
+    riskGrade: "NONE",
+    lockText: "",
+    detailType: "GENERIC",
+    ...patch,
+  }) as ServerInvestProduct;
+
+const plan = (patch: object = {}) =>
+  ({
+    emergencyMonths: 3,
+    emergencySaved: 0,
+    portfolioType: "GROWTH",
+    pensionPaid: 1200000,
+    pensionYear: 2026,
+    allocations: [{ productCode: "isa", label: "ISA", amount: 100000 }],
+    ...patch,
+  }) as ServerSavingsPlan;
+
+const eligibility = (patch: object = {}) =>
+  ({
+    code: "youth",
+    name: "청년미래적금",
+    monthlyLimit: 500000,
+    months: 36,
+    recruiting: false,
+    roundNote: "",
+    asOf: "2026-12-06",
+    source: "",
+    profileEntered: true,
+    conditions: [
+      { key: "AGE", verdict: "MET" },
+      { key: "INCOME", verdict: "NOT_MET" },
+    ],
+    contributionType: "PREFERRED",
+    contributionRate: 0.12,
+    generalRate: 0.06,
+    preferredRate: 0.12,
+    ...patch,
+  }) as ServerPolicyEligibility;
+
+describe("상품", () => {
+  it("서버 값을 앱 모양으로 옮긴다", async () => {
+    invest.products.mockResolvedValue([
+      product({ riskGrade: "4", detailType: "POLICY" }),
+    ]);
+
+    expect(await serverReference.products()).toEqual([
+      {
+        id: "parking",
+        group: "safe",
+        name: "파킹통장",
+        icon: "wallet",
+        summary: "",
+        risk: 4,
+        lock: "",
+        route: "/invest/policy",
+      },
+    ]);
+  });
+
+  it("모르는 아이콘 · 위험등급은 기본값으로 바꾼다", async () => {
+    invest.products.mockResolvedValue([
+      product({ icon: "rocket", riskGrade: "9" }),
+    ]);
+
+    expect(await serverReference.products()).toEqual([
+      expect.objectContaining({ icon: "tag", risk: "ungraded" }),
+    ]);
+  });
+
+  it("모르는 묶음의 상품은 목록에서 뺀다", async () => {
+    invest.products.mockResolvedValue([
+      product({ code: "nft", group: "CRYPTO" }),
+      product(),
+    ]);
+
+    expect((await serverReference.products()).map((p) => p.id)).toEqual([
+      "parking",
+    ]);
+  });
+
+  it("모르는 묶음의 상품 설명은 없는 것으로 친다", async () => {
+    invest.product.mockResolvedValue({
+      ...product({ group: "CRYPTO" }),
+      facts: [],
+      goods: [],
+      cautions: [],
+      faqs: [],
+      source: "",
+      asOf: "2026-12-06",
+      calcType: "NONE",
+      rangeLow: null,
+      rangeHigh: null,
+    } as ServerInvestProductDetail);
+
+    expect(await serverReference.product("nft")).toBeNull();
+  });
+
+  it("서버에 없는 상품(404)은 없는 것으로 친다", async () => {
+    invest.product.mockRejectedValue(new ApiError(404, "not found"));
+
+    expect(await serverReference.product("gone")).toBeNull();
+  });
+});
+
+describe("여유자금", () => {
+  it("기록이 있는 달 수를 달별 값에서 센다", async () => {
+    invest.surplus.mockResolvedValue({
+      average: 800000,
+      income: 3000000,
+      expense: 2200000,
+      enough: true,
+      months: [
+        { year: 2026, month: 9, income: 0, expense: 0, surplus: 0 },
+        {
+          year: 2026,
+          month: 10,
+          income: 3000000,
+          expense: 2000000,
+          surplus: 1000000,
+        },
+        {
+          year: 2026,
+          month: 11,
+          income: 3000000,
+          expense: 2400000,
+          surplus: 600000,
+        },
+      ],
+    });
+
+    expect((await serverReference.surplus()).recorded).toBe(2);
+  });
+});
+
+describe("정책 판정", () => {
+  it("서버가 준 기준 숫자를 쓴다", async () => {
+    invest.policy.mockResolvedValue(
+      eligibility({
+        ageMin: 19,
+        ageMax: 39,
+        incomeMax: 80000000,
+        generalIncomeMax: 65000000,
+        preferredIncomeMax: 40000000,
+      }),
+    );
+
+    expect(await serverReference.policy("youth", null)).toMatchObject({
+      ageMax: 39,
+      incomeMax: 80000000,
+      generalIncomeMax: 65000000,
+      preferredIncomeMax: 40000000,
+      age: "met",
+      income: "notMet",
+      household: "selfCheck",
+      type: "preferred",
+      rate: 0.12,
+    });
+  });
+
+  it("기준 숫자가 없는 옛 서버면 앱에 담긴 값을 쓴다", async () => {
+    invest.policy.mockResolvedValue(eligibility());
+
+    expect(await serverReference.policy("youth", null)).toMatchObject({
+      ageMin: 19,
+      ageMax: 34,
+      incomeMax: 75000000,
+      generalIncomeMax: 60000000,
+      preferredIncomeMax: 36000000,
+    });
+  });
+
+  it("모르는 판정 · 유형은 확인 전으로 둔다", async () => {
+    invest.policy.mockResolvedValue(
+      eligibility({
+        conditions: [{ key: "AGE", verdict: "PENDING" }],
+        contributionType: "SPECIAL",
+      }),
+    );
+
+    expect(await serverReference.policy("youth", null)).toMatchObject({
+      age: "selfCheck",
+      income: "selfCheck",
+      type: "unknown",
+    });
+  });
+});
+
+describe("내 조건 · 계획", () => {
+  const profile = (workType: string) =>
+    ({
+      birthYear: 1998,
+      annualSalary: 33600000,
+      workType,
+      homeless: true,
+      age: 28,
+    }) as ServerInvestProfile;
+
+  it("모르는 근무 형태는 직장인으로 본다", async () => {
+    invest.profile.mockResolvedValue(profile("FREELANCER"));
+
+    expect((await serverAccount.profile())?.work).toBe("employee");
+  });
+
+  it("근무 형태를 서버 이름으로 올린다", async () => {
+    invest.saveProfile.mockResolvedValue(profile("SME"));
+
+    await serverAccount.saveProfile({
+      age: 28,
+      salary: 33600000,
+      work: "sme",
+      homeless: true,
+    });
+
+    expect(invest.saveProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ workType: "SME" }),
+    );
+  });
+
+  it("연금을 넣은 해를 읽어 온다", async () => {
+    invest.plan.mockResolvedValue(plan({ pensionYear: 2025 }));
+
+    expect(await serverAccount.plan()).toEqual({
+      emergencyMonths: 3,
+      emergencySaved: 0,
+      portfolio: "growth",
+      pensionPaid: 1200000,
+      pensionYear: 2025,
+      allocation: [{ id: "isa", label: "ISA", amount: 100000 }],
+    });
+  });
+
+  it("모르는 포트폴리오는 균형형으로 본다", async () => {
+    invest.plan.mockResolvedValue(plan({ portfolioType: "AGGRESSIVE" }));
+
+    expect((await serverAccount.plan()).portfolio).toBe("balanced");
+  });
+
+  it("계획에 적힌 해를 그대로 올린다", async () => {
+    invest.savePlan.mockResolvedValue(plan());
+
+    await serverAccount.savePlan({
+      ...EMPTY_PLAN,
+      portfolio: "stable",
+      pensionPaid: 1200000,
+      pensionYear: 2025,
+    });
+
+    expect(invest.savePlan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        portfolioType: "STABLE",
+        pensionPaid: 1200000,
+        pensionYear: 2025,
+      }),
+    );
+  });
+});

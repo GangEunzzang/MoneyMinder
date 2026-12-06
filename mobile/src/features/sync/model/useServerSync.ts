@@ -11,8 +11,14 @@ import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { useRecurring } from '@/entities/recurring/store';
 import { useSession } from '@/entities/session/store';
 import { mergeServerTransactions, serverMethodId } from '@/entities/transaction/serverAdapter';
-import { useLedger } from '@/entities/transaction/store';
-import { pushCaptured, withPushed } from '@/features/sync/model/captured';
+import { TOTAL_BUDGET_KEY, useLedger } from '@/entities/transaction/store';
+import {
+  pushRows,
+  replaceWithServer,
+  unsaved,
+  withPushed,
+} from '@/features/sync/model/captured';
+import { deviceAccount } from '@/features/sync/model/deviceAccount';
 import { uploadLocalData } from '@/features/sync/model/upload';
 import {
   api,
@@ -21,9 +27,7 @@ import {
   type ServerBudget,
   type ServerCategory,
 } from '@/shared/lib/api';
-
-/** 데모 계정. 로그인 화면이 실제 인증을 하게 되면 여기는 사라진다. */
-const DEMO = { email: 'demo@moneyminder.com', name: '데모', password: 'demo1234' };
+import { monthKey } from '@/shared/lib/format';
 
 /**
  * 앱을 열 때 서버와 한 번 맞춘다. 서버가 없으면 로컬 데이터로 계속 간다 —
@@ -37,10 +41,13 @@ export function useServerSync(): void {
       useSession.getState().setConnecting();
 
       try {
-        // 이미 있는 계정이면 무엇이 오든 무시하고 로그인으로 간다.
-        await api.signup(DEMO.email, DEMO.name, DEMO.password).catch(() => undefined);
+        // 로그인 화면이 실제 인증을 하게 되면 기기 계정은 사라진다.
+        const account = await deviceAccount();
 
-        const { accessToken } = await api.login(DEMO.email, DEMO.password);
+        // 이미 있는 계정이면 무엇이 오든 무시하고 로그인으로 간다.
+        await api.signup(account.email, account.name, account.password).catch(() => undefined);
+
+        const { accessToken } = await api.login(account.email, account.password);
         if (cancelled) return;
 
         setAccessToken(accessToken);
@@ -73,7 +80,7 @@ export function useServerSync(): void {
           await uploadLocalData();
           if (cancelled) return;
 
-          useSession.getState().setConnected(DEMO.email, new Date().toISOString());
+          useSession.getState().setConnected(account.email, new Date().toISOString());
 
           return;
         }
@@ -81,17 +88,24 @@ export function useServerSync(): void {
         // 거래보다 먼저다. 거래의 categoryCode 를 여기서 등록한 코드로 되찾는다.
         applyCategories(categories);
 
-        // 서버에 닿지 못한 채 쌓인 자동기록을 먼저 올린다. 안 하면 아래에서 서버 목록으로 덮여 사라진다.
+        // 서버 id 가 없는 행을 먼저 올린다. 안 하면 아래에서 서버 목록으로 덮여 사라진다.
         const local = useLedger.getState().transactions;
-        const pushed = await pushCaptured(local, api.transactions.create, serverMethodId);
+        const pushed = await pushRows(
+          unsaved(local, monthKey(now)),
+          api.transactions.create,
+          serverMethodId,
+        );
         if (cancelled) return;
 
-        useLedger.setState({
-          transactions: [
-            ...pushed.kept,
-            ...mergeServerTransactions(local, withPushed(transactions, pushed.saved), pushed.keyById),
-          ],
-        });
+        const server = mergeServerTransactions(
+          local,
+          withPushed(transactions, pushed.saved),
+          pushed.keyById,
+        );
+
+        useLedger.setState((s) => ({
+          transactions: replaceWithServer(s.transactions, local, pushed.kept, server),
+        }));
 
         if (paymentMethods.length > 0) {
           usePaymentMethods.setState({ methods: paymentMethods.map(toAppPaymentMethod) });
@@ -108,9 +122,9 @@ export function useServerSync(): void {
           });
         }
 
-        applyBudgets(budgets);
+        applyBudgets(budgets, monthKey(now));
 
-        useSession.getState().setConnected(DEMO.email, new Date().toISOString());
+        useSession.getState().setConnected(account.email, new Date().toISOString());
       } catch (error) {
         if (cancelled) return;
 
@@ -157,7 +171,7 @@ function applyCategories(server: ServerCategory[]): void {
 }
 
 /** 카테고리 없는 행이 그 달 총액이고, 나머지가 카테고리별 한도다. */
-function applyBudgets(budgets: ServerBudget[]): void {
+function applyBudgets(budgets: ServerBudget[], ym: string): void {
   if (budgets.length === 0) return;
 
   const total = budgets.find((b) => b.categoryCode == null);
@@ -165,9 +179,11 @@ function applyBudgets(budgets: ServerBudget[]): void {
 
   useLedger.setState((s) => ({
     budget: total ? total.amount : s.budget,
-    budgetIds: Object.fromEntries([
-      ...(total ? [['__total__', total.budgetId] as const] : []),
-      ...byCategory.map((b) => [b.categoryCode as string, b.budgetId] as const),
-    ]),
+    budgetIds: {
+      [ym]: Object.fromEntries([
+        ...(total ? [[TOTAL_BUDGET_KEY, total.budgetId] as const] : []),
+        ...byCategory.map((b) => [b.categoryCode as string, b.budgetId] as const),
+      ]),
+    },
   }));
 }

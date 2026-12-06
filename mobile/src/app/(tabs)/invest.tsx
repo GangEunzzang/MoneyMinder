@@ -2,10 +2,13 @@ import { router } from "expo-router";
 import { ScrollView, StyleSheet } from "react-native";
 
 import {
-  allocated as sumOf,
+  averageLabel,
+  balance,
+  eligibility,
   EMERGENCY_SLICE,
-  emergencyTarget,
+  emergencyProgress,
   manwon,
+  room,
   SliceBar,
   sliceAmount,
   sliceColor,
@@ -37,6 +40,12 @@ import {
   TextButton,
   type TrackerStep,
 } from "@/shared/ui";
+
+const ELIGIBILITY = {
+  eligible: { label: "가입 조건에 맞아요", tone: "positive" },
+  ineligible: { label: "조건에 맞지 않아요", tone: "negative" },
+  needInput: { label: "조건 입력 필요", tone: "neutral" },
+} as const;
 
 function Caption({ children }: { children: string }) {
   return (
@@ -75,12 +84,16 @@ export default function InvestScreen() {
     );
   }
 
-  const target = emergencyTarget(surplus.expense, emergencyMonths);
-  const left = Math.max(0, target - emergencySaved);
   const monthly = sliceAmount(allocation, EMERGENCY_SLICE);
-  const monthsLeft = monthly > 0 ? Math.ceil(left / monthly) : null;
-  const allocated = sumOf(allocation);
-  const filled = target > 0 && left === 0;
+  const { target, left, filled, monthsToFill } = emergencyProgress({
+    expense: surplus.expense,
+    months: emergencyMonths,
+    saved: emergencySaved,
+    monthly,
+  });
+  const { kind, amount, spendable } = balance(surplus.average);
+  const unassigned = room(surplus.average, allocation).left;
+  const joinable = ELIGIBILITY[eligibility(policy)];
   const buffered = surplus.expense > 0 && emergencySaved >= surplus.expense;
   const ratePercent = (rate: number) => Math.round(rate * 100);
 
@@ -129,11 +142,7 @@ export default function InvestScreen() {
       id: "policy",
       label: "정부가 보태 주는 상품",
       state: "todo",
-      trailing: profile ? (
-        <ContentBadge label="조건 확인됨" tone="positive" />
-      ) : (
-        <ContentBadge label="조건 입력 필요" tone="neutral" />
-      ),
+      trailing: <ContentBadge label={joinable.label} tone={joinable.tone} />,
       children: (
         <Caption>
           {policy
@@ -168,9 +177,10 @@ export default function InvestScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Summary
-          label="매달 남는 돈"
-          value={won(surplus.average)}
-          caption={`최근 ${surplus.months.length}개월 평균 · 수입 ${won(surplus.income)} − 지출 ${won(surplus.expense)}`}
+          label={kind === "deficit" ? "매달 모자라는 돈" : "매달 남는 돈"}
+          value={won(amount)}
+          color={kind === "deficit" ? "negative" : undefined}
+          caption={`${averageLabel(surplus)} · 수입 ${won(surplus.income)} − 지출 ${won(surplus.expense)}`}
         >
           <Row gap="xl">
             {surplus.months.map((m) => (
@@ -186,20 +196,32 @@ export default function InvestScreen() {
           </Row>
         </Summary>
 
-        <SectionMessage
-          title={
-            filled
-              ? "비상금을 다 채웠어요"
-              : `비상금 ${emergencyMonths}개월치까지 ${manwon(left)} 남았어요`
-          }
-          description={
-            filled
-              ? "다음 단계는 조건이 맞는 정부 지원 상품을 확인하는 거예요"
-              : monthsLeft
-                ? `지금처럼 매달 ${manwon(monthly)}씩 넣으면 ${monthsLeft}개월 뒤 채워요`
-                : "매달 넣을 금액을 정해 보세요"
-          }
-        />
+        {spendable > 0 ? (
+          <SectionMessage
+            title={
+              filled
+                ? "비상금을 다 채웠어요"
+                : `비상금 ${emergencyMonths}개월치까지 ${manwon(left)} 남았어요`
+            }
+            description={
+              filled
+                ? "다음 단계는 조건이 맞는 정부 지원 상품을 확인하는 거예요"
+                : monthsToFill
+                  ? `지금처럼 매달 ${manwon(monthly)}씩 넣으면 ${monthsToFill}개월 뒤 채워요`
+                  : "매달 넣을 금액을 정해 보세요"
+            }
+          />
+        ) : (
+          <SectionMessage
+            variant="cautionary"
+            title="지출부터 살펴봐요"
+            description={
+              kind === "deficit"
+                ? "수입보다 많이 쓰고 있어요. 남는 돈이 생기면 비상금부터 채워요"
+                : "수입만큼 쓰고 있어요. 남는 돈이 생기면 비상금부터 채워요"
+            }
+          />
+        )}
 
         <Stack style={styles.block}>
           <SectionHeader
@@ -234,7 +256,7 @@ export default function InvestScreen() {
               })),
               {
                 id: "rest",
-                ratio: Math.max(0, surplus.average - allocated),
+                ratio: unassigned,
                 color: "fillStrong" as const,
               },
             ]}
@@ -250,7 +272,7 @@ export default function InvestScreen() {
           <ListRow
             leading={<SliceDot color="fillStrong" />}
             title="정하지 않은 돈"
-            value={wonUnit(Math.max(0, surplus.average - allocated))}
+            value={wonUnit(unassigned)}
             dimmed
           />
         </Stack>

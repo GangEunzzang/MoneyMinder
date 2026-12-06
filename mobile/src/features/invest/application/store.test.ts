@@ -1,3 +1,5 @@
+import { persistStorage } from "@/shared/lib/storage";
+
 import { EMPTY_PLAN } from "../model/plan";
 import type { Policy } from "../model/policy";
 import type { Profile } from "../model/profile";
@@ -28,6 +30,11 @@ const policy = (from: string): Policy => ({
   source: "",
   generalRate: 0.06,
   preferredRate: 0.12,
+  ageMin: 19,
+  ageMax: 34,
+  incomeMax: 75000000,
+  generalIncomeMax: 60000000,
+  preferredIncomeMax: 36000000,
   age: "met",
   income: "met",
   household: "selfCheck",
@@ -41,6 +48,7 @@ const reference = (from: string, average: number): InvestReference => ({
     income: average,
     expense: 0,
     enough: true,
+    recorded: 0,
     months: [],
   }),
   products: async () => [],
@@ -56,6 +64,8 @@ const down: InvestReference = {
   policy: () => Promise.reject(new Error("down")),
   market: () => Promise.reject(new Error("down")),
 };
+
+const TODAY = () => new Date(2026, 11, 6);
 
 const me: Profile = {
   age: 28,
@@ -105,7 +115,10 @@ describe("invest store", () => {
 
     expect(store.getState().source).toBe("device");
     expect(store.getState().surplus?.average).toBe(100000);
-    expect(store.getState().plan).toEqual(EMPTY_PLAN);
+    expect(store.getState().plan).toEqual({
+      ...EMPTY_PLAN,
+      pensionYear: new Date().getFullYear(),
+    });
   });
 
   it("못 올린 내 조건이 있으면 기기에서 판정하고, 다음에 열 때 올린다", async () => {
@@ -139,12 +152,14 @@ describe("invest store", () => {
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: acc,
+      today: TODAY,
     });
 
     await store.getState().savePlan({ emergencyMonths: 6 });
 
     expect(acc.savePlan).toHaveBeenCalledWith({
       ...EMPTY_PLAN,
+      pensionYear: 2026,
       emergencyMonths: 6,
     });
     expect(store.getState().unsynced).toBe(false);
@@ -226,5 +241,126 @@ describe("invest store", () => {
     await Promise.all([loading, saving]);
 
     expect(store.getState().plan.emergencyMonths).toBe(5);
+  });
+
+  it("서버를 기다리는 동안 기기 자료를 먼저 보여 주고, 닿으면 서버 값으로 바꾼다", async () => {
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => (release = resolve));
+    const server = reference("server", 500000);
+    const store = createInvestStore({
+      server: {
+        ...server,
+        surplus: async () => {
+          await slow;
+
+          return server.surplus();
+        },
+      },
+      device: reference("device", 100000),
+      account: account(),
+    });
+
+    const loading = store.getState().load();
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(store.getState()).toMatchObject({
+      status: "loading",
+      source: "device",
+    });
+    expect(store.getState().surplus?.average).toBe(100000);
+    expect(store.getState().policy?.name).toBe("device");
+
+    release();
+    await loading;
+
+    expect(store.getState()).toMatchObject({
+      status: "ready",
+      source: "server",
+    });
+    expect(store.getState().surplus?.average).toBe(500000);
+  });
+
+  it("서버 값이 자리 잡은 뒤에는 기기 자료로 되돌리지 않는다", async () => {
+    const store = createInvestStore({
+      server: reference("server", 500000),
+      device: reference("device", 100000),
+      account: account(),
+    });
+
+    await store.getState().loadDevice();
+    expect(store.getState().surplus?.average).toBe(100000);
+
+    await store.getState().load();
+    await store.getState().loadDevice();
+
+    expect(store.getState().source).toBe("server");
+    expect(store.getState().surplus?.average).toBe(500000);
+  });
+
+  it("서버 계획이 지난해 것이면 올해 넣은 돈은 0 이다", async () => {
+    const store = createInvestStore({
+      server: reference("server", 500000),
+      device: reference("device", 100000),
+      account: account({
+        plan: jest.fn(async () => ({
+          ...EMPTY_PLAN,
+          pensionPaid: 6000000,
+          pensionYear: 2025,
+        })),
+      }),
+      today: TODAY,
+    });
+
+    store.setState({ unsynced: false });
+    await store.getState().load();
+
+    expect(store.getState().plan).toMatchObject({
+      pensionPaid: 0,
+      pensionYear: 2026,
+    });
+  });
+
+  it("올해 넣은 돈을 저장하면 올해로 적어 올린다", async () => {
+    const acc = account();
+    const store = createInvestStore({
+      server: reference("server", 500000),
+      device: reference("device", 100000),
+      account: acc,
+      today: TODAY,
+    });
+
+    store.setState({
+      plan: { ...EMPTY_PLAN, pensionPaid: 6000000, pensionYear: 2025 },
+    });
+    await store.getState().savePlan({ pensionPaid: 3000000 });
+
+    expect(acc.savePlan).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pensionPaid: 3000000, pensionYear: 2026 }),
+    );
+  });
+
+  it("해가 없는 옛 저장분은 올해 것으로 되살린다", async () => {
+    const { pensionYear: _dropped, ...old } = {
+      ...EMPTY_PLAN,
+      pensionPaid: 1200000,
+    };
+
+    await persistStorage?.setItem("moneyminder.invest.v1", {
+      state: { profile: null, plan: old, unsynced: false },
+      version: 0,
+    });
+
+    const store = createInvestStore({
+      server: reference("server", 500000),
+      device: reference("device", 100000),
+      account: account(),
+      today: TODAY,
+    });
+
+    expect(store.getState().plan).toMatchObject({
+      pensionPaid: 1200000,
+      pensionYear: 2026,
+    });
   });
 });

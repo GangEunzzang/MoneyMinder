@@ -77,7 +77,7 @@ export default function MarketScreen() {
                         {q.value.toLocaleString("ko-KR")}
                       </NumText>
                       <NumText variant="label2" weight="bold" color={tone}>
-                        {up ? "▲" : "▼"} {Math.abs(q.changePercent)}%
+                        {up ? "▲" : "▼"} {Math.abs(q.changePercent).toFixed(2)}%
                       </NumText>
                     </Stack>
                   }

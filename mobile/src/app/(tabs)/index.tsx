@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { type ReactNode, useMemo } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { findCategory } from '@/entities/category/model';
@@ -11,6 +11,7 @@ import {
   filterMonth,
   monthKey,
   sumExpense,
+  toDateKey,
   txnMeta,
   txnTitle,
 } from '@/entities/transaction/model';
@@ -20,11 +21,11 @@ import {
   currentStreak,
   longestStreak,
   startOfWeek,
-  StreakCard,
+  WeekDots,
   weekProgress,
 } from '@/features/mission';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
-import { monthPace } from '@/features/report';
+import { dailyAllowance, daysLeftInMonth, monthPace } from '@/features/report';
 import { ServerBanner } from '@/features/sync';
 import {
   dateHeading,
@@ -32,26 +33,29 @@ import {
   percent,
   signedWon,
   weekdayIndex,
-  won,
   wonUnit,
 } from '@/shared/lib/format';
-import { screenPadding, space, useColors } from '@/shared/theme';
+import { type ColorName, radius, space, useColors } from '@/shared/theme';
 import {
-  AmountText,
-  Band,
+  Button,
+  Card,
   CategoryIcon,
   FAB,
   IconBell,
   IconButton,
+  IconClock,
+  IconFlame,
+  IconReceipt,
+  IconWallet,
   ListRow,
   NumText,
   ProgressBar,
   Row,
   ScreenHeader,
-  SectionHeader,
   Snackbar,
   Stack,
   Text,
+  TextButton,
 } from '@/shared/ui';
 
 /** "오늘/내일"은 날짜보다 먼저 읽힌다. 3일 밖은 날짜가 더 쓸모 있다. */
@@ -61,6 +65,30 @@ function chargeLabel(u: Upcoming): string {
   if (u.daysLeft <= 3) return `${u.daysLeft}일 뒤`;
 
   return dateHeading(u.date);
+}
+
+function BudgetLine({
+  icon,
+  label,
+  value,
+  color = 'ink',
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  color?: ColorName;
+}) {
+  return (
+    <Row gap="xl" py="lg">
+      {icon}
+      <Text variant="body2" color="inkSoft" style={styles.fill}>
+        {label}
+      </Text>
+      <NumText variant="body2" weight="bold" color={color}>
+        {value}
+      </NumText>
+    </Row>
+  );
 }
 
 export default function HomeScreen() {
@@ -78,13 +106,18 @@ export default function HomeScreen() {
   const view = useMemo(() => {
     const today = new Date();
     const ym = monthKey(today);
+    const todayKey = toDateKey(today);
     const spent = sumExpense(filterMonth(transactions, ym));
+    const spentToday = sumExpense(transactions.filter((t) => t.date === todayKey));
     const { done } = weekProgress(transactions, startOfWeek(today), today);
 
     return {
       spent,
+      spentToday,
       left: budget - spent,
       ratio: budget > 0 ? spent / budget : 0,
+      allowance: dailyAllowance({ budget, spent, spentToday, today }),
+      daysLeft: daysLeftInMonth(today),
       pace: monthPace(transactions, ym, today),
       streak: currentStreak(transactions, today),
       longest: longestStreak(transactions, today),
@@ -98,11 +131,13 @@ export default function HomeScreen() {
     };
   }, [transactions, budget, methods, recurring]);
 
+  const hasBudget = budget > 0;
   const over = view.left < 0;
-  const warnBudget = over && budget > 0 && !alerted.includes(view.ym);
+  const warnBudget = over && hasBudget && !alerted.includes(view.ym);
+  const keeping = view.spentToday === 0;
 
   return (
-    <>
+    <View style={[styles.fill, { backgroundColor: c.bgAlt }]}>
       <ScreenHeader
         variant="display"
         title={`${nickname}님`}
@@ -113,12 +148,90 @@ export default function HomeScreen() {
         }
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack gap="xl" style={styles.block}>
-          <Stack>
-            <Text variant="label1" weight="medium" color="inkMuted">
-              {view.month} 지출
+        <ServerBanner />
+
+        <Card raised>
+          <Stack gap="3xl">
+            <Row gap="md">
+              <IconFlame size={24} color={c.brand} />
+              <Text variant="headline2" weight="bold" color="inkStrong" style={styles.fill}>
+                무지출{' '}
+                <Text variant="headline2" weight="bold" color="brand">
+                  {view.streak}일째
+                </Text>
+              </Text>
+              <Text variant="label1" color="inkMuted">
+                최장 {view.longest}일
+              </Text>
+            </Row>
+            <WeekDots week={view.week} todayIndex={view.todayIndex} />
+            <Row
+              between
+              gap="xl"
+              style={[styles.strip, { backgroundColor: keeping ? c.brandSoft : c.fillSoft }]}
+            >
+              <Text variant="label1" color="inkSoft" style={styles.fill}>
+                {keeping ? '오늘 안 쓰면 하루 더 쌓여요' : '오늘은 지출이 있어요'}
+              </Text>
+              <Button
+                label={keeping ? '오늘 인증하기' : '미션 보기'}
+                variant={keeping ? 'primary' : 'secondary'}
+                size="small"
+                onPress={() => router.push('/mission')}
+              />
+            </Row>
+          </Stack>
+        </Card>
+
+        <Card raised>
+          <Row between gap="xl">
+            <Text variant="headline2" weight="bold" color="inkStrong">
+              {view.month} {hasBudget ? '예산' : '지출'}
             </Text>
-            <AmountText value={won(view.spent)} size="title2Soft" />
+            {hasBudget ? (
+              <Text variant="label1" color="inkMuted">
+                {view.daysLeft}일 남음
+              </Text>
+            ) : (
+              <TextButton label="예산 정하기" size="small" onPress={() => router.push('/budget')} />
+            )}
+          </Row>
+          {hasBudget ? (
+            <Stack gap="md" style={styles.bar}>
+              <ProgressBar
+                value={view.ratio}
+                height={space.sm}
+                color={over ? 'negative' : 'brandFill'}
+              />
+              <Text variant="label2" color="inkMuted">
+                예산 {wonUnit(budget)}의 {percent(view.spent, budget)}%
+              </Text>
+            </Stack>
+          ) : null}
+          <Stack style={styles.lines}>
+            <BudgetLine
+              icon={<IconReceipt size={20} color={c.inkSoft} />}
+              label="쓴 돈"
+              value={wonUnit(view.spent)}
+            />
+            {hasBudget ? (
+              <BudgetLine
+                icon={<IconWallet size={20} color={c.inkSoft} />}
+                label={over ? '넘긴 예산' : '남은 예산'}
+                value={wonUnit(view.left)}
+                color={over ? 'negative' : 'ink'}
+              />
+            ) : null}
+            {view.allowance != null ? (
+              <BudgetLine
+                icon={<IconClock size={20} color={c.inkSoft} />}
+                label="오늘 쓸 수 있는 돈"
+                value={wonUnit(view.allowance)}
+                color="brand"
+              />
+            ) : null}
+          </Stack>
+          <Stack gap="sm">
             {view.pace.previous > 0 ? (
               <Text
                 variant="label2"
@@ -129,80 +242,60 @@ export default function HomeScreen() {
                 {view.pace.saved >= 0 ? '덜' : '더'} 쓰는 중
               </Text>
             ) : null}
+            {/* 자동기록은 아무것도 안 사도 지출을 남기고 그날 무지출을 깬다. 끊기기 전에 말한다. */}
+            {view.charge ? (
+              <Text variant="label2" color="inkMuted" numberOfLines={1}>
+                {chargeLabel(view.charge)} · {view.charge.recurring.name}{' '}
+                {wonUnit(view.charge.recurring.amount)} 자동기록
+              </Text>
+            ) : null}
+            {captureCount > 0 ? (
+              <Text
+                variant="label2"
+                weight="medium"
+                color="brand"
+                accessibilityRole="link"
+                onPress={() => router.push('/capture/inbox')}
+              >
+                자동기록 {captureCount}건을 확인해주세요
+              </Text>
+            ) : null}
           </Stack>
-          <ProgressBar value={view.ratio} color={over ? 'negative' : 'brandFill'} />
-          <Row between>
-            <Text variant="label2" color="inkMuted">
-              예산 {wonUnit(budget)}의 {percent(view.spent, budget)}%
+        </Card>
+
+        <Card raised>
+          <Row between gap="xl">
+            <Text variant="headline2" weight="bold" color="inkStrong">
+              최근 기록
             </Text>
-            <NumText variant="label2" weight="bold" color={over ? 'negative' : 'ink'}>
-              {over ? `${wonUnit(view.left)} 초과` : `${wonUnit(view.left)} 남음`}
-            </NumText>
+            <TextButton label="전체" size="small" color="inkMuted" onPress={() => router.push('/history')} />
           </Row>
-          {/* 자동기록은 아무것도 안 사도 지출을 남기고 그날 무지출을 깬다. 끊기기 전에 말한다. */}
-          {view.charge ? (
-            <Text variant="label2" color="inkMuted" numberOfLines={1}>
-              {chargeLabel(view.charge)} · {view.charge.recurring.name}{' '}
-              {wonUnit(view.charge.recurring.amount)} 자동기록
-            </Text>
-          ) : null}
-          {captureCount > 0 ? (
-            <Text
-              variant="label2"
-              weight="medium"
-              color="brand"
-              accessibilityRole="link"
-              onPress={() => router.push('/capture/inbox')}
-            >
-              자동기록 {captureCount}건을 확인해주세요
-            </Text>
-          ) : null}
-          <ServerBanner />
-        </Stack>
-
-        <Band />
-
-        <Stack style={styles.block}>
-          <StreakCard
-            streak={view.streak}
-            longest={view.longest}
-            week={view.week}
-            todayIndex={view.todayIndex}
-            onVerify={() => router.push('/mission')}
-          />
-        </Stack>
-
-        <Band />
-
-        <Stack style={styles.list}>
-          <SectionHeader
-            title="최근 기록"
-            meta="전체"
-            first
-            onPressMeta={() => router.push('/history')}
-          />
           {view.recent.length === 0 ? (
             <Text variant="body2" color="inkMuted" style={styles.empty}>
               아직 기록이 없어요. 아래 ＋로 3초 만에 남겨보세요.
             </Text>
           ) : (
-            view.recent.map((t) => {
-              const cat = findCategory(categories, t.categoryId);
+            <Stack style={styles.rows}>
+              {view.recent.map((t) => {
+                const cat = findCategory(categories, t.categoryId);
 
-              return (
-                <ListRow
-                  key={t.id}
-                  leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
-                  title={txnTitle(t, cat.label)}
-                  subtitle={txnMeta(t, cat.label, view.methodName.get(t.paymentMethodId ?? ''))}
-                  value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}
-                  valueColor={t.type === 'income' ? 'positive' : 'ink'}
-                  onPress={() => router.push(`/transaction/${t.id}`)}
-                />
-              );
-            })
+                return (
+                  <ListRow
+                    key={t.id}
+                    leading={
+                      <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />
+                    }
+                    title={txnTitle(t, cat.label)}
+                    subtitle={txnMeta(t, cat.label, view.methodName.get(t.paymentMethodId ?? ''))}
+                    value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}
+                    valueColor={t.type === 'income' ? 'positive' : 'ink'}
+                    onPress={() => router.push(`/transaction/${t.id}`)}
+                  />
+                );
+              })}
+            </Stack>
           )}
-        </Stack>
+        </Card>
       </ScrollView>
 
       <Snackbar
@@ -217,13 +310,21 @@ export default function HomeScreen() {
           router.push('/mission');
         }}
       />
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
-  block: { paddingVertical: space['4xl'] },
-  list: { paddingTop: space.md },
-  empty: { paddingVertical: space.xl },
+  fill: { flex: 1 },
+  content: {
+    paddingHorizontal: space['3xl'],
+    paddingTop: space.md,
+    paddingBottom: FAB + space['6xl'],
+    gap: space.xl,
+  },
+  strip: { padding: space.xl, paddingLeft: space['3xl'], borderRadius: radius.lg },
+  bar: { paddingTop: space['3xl'] },
+  lines: { paddingVertical: space.md },
+  rows: { paddingTop: space.xs },
+  empty: { paddingTop: space.xl },
 });

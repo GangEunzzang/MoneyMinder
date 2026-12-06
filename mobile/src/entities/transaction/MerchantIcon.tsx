@@ -1,7 +1,7 @@
 import { Image, StyleSheet } from 'react-native';
 
 import type { Category } from '@/entities/category/model';
-import { radius } from '@/shared/theme';
+import { radius, useColors } from '@/shared/theme';
 import { CategoryIcon, IconBadge, Text } from '@/shared/ui';
 
 import { findMerchantLogo, merchantLetter, merchantTint } from './merchantMark';
@@ -15,11 +15,12 @@ export function MerchantIcon({
   merchant?: string;
   category: Pick<Category, 'icon' | 'tint' | 'tintSoft'>;
 }) {
+  const c = useColors();
   const name = merchant ?? '';
   const logo = findMerchantLogo(name);
 
   if (logo) {
-    return <Image source={logo} accessible={false} style={styles.logo} />;
+    return <Image source={logo} accessible={false} style={[styles.logo, { borderColor: c.hair }]} />;
   }
 
   const letter = merchantLetter(name);
@@ -40,5 +41,5 @@ export function MerchantIcon({
 }
 
 const styles = StyleSheet.create({
-  logo: { width: SIZE, height: SIZE, borderRadius: radius.lg },
+  logo: { width: SIZE, height: SIZE, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth },
 });

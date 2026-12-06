@@ -50,8 +50,43 @@ describe('findMerchantLogo', () => {
     expect(findMerchantLogo('', logos)).toBeNull();
   });
 
-  it('로고 표는 비어 있다', () => {
-    expect(MERCHANT_LOGOS).toHaveLength(0);
-    expect(findMerchantLogo('스타벅스')).toBeNull();
+  it('영문 낱말은 다른 낱말의 일부일 때 맞지 않는다', () => {
+    const cu = { uri: 'test://cu' };
+    const short = [{ words: ['CU', 'APPLE'], source: cu }];
+
+    expect(findMerchantLogo('CU 역삼점', short)).toBe(cu);
+    expect(findMerchantLogo('cu역삼점', short)).toBe(cu);
+    expect(findMerchantLogo('CUSTOM COFFEE', short)).toBeNull();
+    expect(findMerchantLogo('PINEAPPLE', short)).toBeNull();
+    expect(findMerchantLogo('APPLE.COM/BILL', short)).toBe(cu);
+  });
+});
+
+describe('MERCHANT_LOGOS', () => {
+  const logo = (name: string) => findMerchantLogo(name);
+
+  it('자주 쓰는 결제처를 찾는다', () => {
+    expect(logo('스타벅스코리아')).not.toBeNull();
+    expect(logo('(주)비지에프리테일 CU 강남점')).not.toBeNull();
+    expect(logo('GS25 역삼점')).not.toBeNull();
+    expect(logo('NETFLIX.COM')).not.toBeNull();
+    expect(logo('NH농협카드')).not.toBeNull();
+  });
+
+  it('더 긴 이름이 먼저 맞는다', () => {
+    expect(logo('유튜브뮤직')).not.toBe(logo('유튜브프리미엄'));
+    expect(logo('GOOGLE PLAY')).not.toBe(logo('GOOGLE'));
+  });
+
+  it('비슷한 글자가 든 다른 가게에는 붙지 않는다', () => {
+    expect(logo('이삭토스트')).toBeNull();
+    expect(logo('애플망고빙수')).toBeNull();
+    expect(logo('동네 미용실')).toBeNull();
+  });
+
+  it('같은 낱말이 두 줄에 있지 않다', () => {
+    const words = MERCHANT_LOGOS.flatMap((l) => l.words);
+
+    expect(new Set(words).size).toBe(words.length);
   });
 });

@@ -2,16 +2,27 @@ import type { ImageSourcePropType } from 'react-native';
 
 import { CATEGORY_TINTS } from '@/entities/category/model';
 
-export type MerchantLogo = { words: readonly string[]; source: ImageSourcePropType };
+import { MERCHANT_LOGOS, type MerchantLogo } from './merchantLogos';
 
-/** 가맹점 로고 표. words 중 하나가 결제처 이름에 들어 있으면 그 로고를 쓴다. */
-export const MERCHANT_LOGOS: readonly MerchantLogo[] = [];
+export { MERCHANT_LOGOS, type MerchantLogo };
+
 
 const CORPORATE = /^(\(주\)|㈜|주식회사|\(유\)|유한회사)/;
 const LETTER = /[가-힣A-Za-z0-9]/;
 
 function normalize(name: string): string {
   return name.replace(/\s+/g, '').toUpperCase();
+}
+
+const ASCII_WORD = /^[\x20-\x7E]+$/;
+
+/** 영문 낱말은 앞뒤가 글자로 이어지면 안 맞는다. 「CU」가 「CUSTOM」에, 「APPLE」이 「PINEAPPLE」에 걸리지 않게 한다. */
+function hasWord(name: string, upper: string, word: string): boolean {
+  if (!ASCII_WORD.test(word)) return name.includes(normalize(word));
+
+  const escaped = word.toUpperCase().replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
+
+  return new RegExp(`(?<![A-Z0-9])${escaped}(?![A-Z0-9])`).test(upper);
 }
 
 function stripCorporate(name: string): string {
@@ -29,7 +40,9 @@ export function findMerchantLogo(
   const name = normalize(merchant);
   if (!name) return null;
 
-  return logos.find((l) => l.words.some((w) => name.includes(normalize(w))))?.source ?? null;
+  const upper = merchant.toUpperCase();
+
+  return logos.find((l) => l.words.some((w) => hasWord(name, upper, w)))?.source ?? null;
 }
 
 export function merchantLetter(merchant: string): string | null {

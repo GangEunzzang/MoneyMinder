@@ -6,7 +6,6 @@ import { MERCHANT_LOGOS, type MerchantLogo } from './merchantLogos';
 
 export { MERCHANT_LOGOS, type MerchantLogo };
 
-
 const CORPORATE = /^(\(주\)|㈜|주식회사|\(유\)|유한회사)/;
 const LETTER = /[가-힣A-Za-z0-9]/;
 
@@ -22,7 +21,7 @@ function hasWord(name: string, upper: string, word: string): boolean {
 
   const escaped = word.toUpperCase().replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
 
-  return new RegExp(`(?<![A-Z0-9])${escaped}(?![A-Z0-9])`).test(upper);
+  return new RegExp(`(?<![A-Z0-9&])${escaped}(?![A-Z0-9&])`).test(upper);
 }
 
 function stripCorporate(name: string): string {
@@ -33,16 +32,20 @@ function stripCorporate(name: string): string {
   return rest;
 }
 
-export function findMerchantLogo(
-  merchant: string,
-  logos: readonly MerchantLogo[] = MERCHANT_LOGOS,
-): ImageSourcePropType | null {
+export function findMerchant<T extends Pick<MerchantLogo, 'words'>>(merchant: string, logos: readonly T[]): T | null {
   const name = normalize(merchant);
   if (!name) return null;
 
   const upper = merchant.toUpperCase();
 
-  return logos.find((l) => l.words.some((w) => hasWord(name, upper, w)))?.source ?? null;
+  return logos.find((l) => l.words.some((w) => hasWord(name, upper, w))) ?? null;
+}
+
+export function findMerchantLogo(
+  merchant: string,
+  logos: readonly Pick<MerchantLogo, 'words' | 'source'>[] = MERCHANT_LOGOS,
+): ImageSourcePropType | null {
+  return findMerchant(merchant, logos)?.source ?? null;
 }
 
 export function merchantLetter(merchant: string): string | null {

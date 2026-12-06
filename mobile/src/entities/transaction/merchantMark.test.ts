@@ -1,6 +1,6 @@
 import { CATEGORY_TINTS } from '@/entities/category/model';
 
-import { findMerchantLogo, merchantLetter, merchantTint, MERCHANT_LOGOS } from './merchantMark';
+import { findMerchant, findMerchantLogo, merchantLetter, merchantTint, MERCHANT_LOGOS } from './merchantMark';
 
 describe('merchantLetter', () => {
   it.each([
@@ -60,6 +60,15 @@ describe('findMerchantLogo', () => {
     expect(findMerchantLogo('PINEAPPLE', short)).toBeNull();
     expect(findMerchantLogo('APPLE.COM/BILL', short)).toBe(cu);
   });
+
+  it('& 로 이어진 다른 회사 이름에는 맞지 않는다', () => {
+    const kt = { uri: 'test://kt' };
+    const short = [{ words: ['KT'], source: kt }];
+
+    expect(findMerchantLogo('KT 통신요금', short)).toBe(kt);
+    expect(findMerchantLogo('KT&G 상상마당', short)).toBeNull();
+    expect(findMerchantLogo('KTX 승차권', short)).toBeNull();
+  });
 });
 
 describe('MERCHANT_LOGOS', () => {
@@ -82,6 +91,33 @@ describe('MERCHANT_LOGOS', () => {
     expect(logo('이삭토스트')).toBeNull();
     expect(logo('애플망고빙수')).toBeNull();
     expect(logo('동네 미용실')).toBeNull();
+  });
+
+  it('새로 넣은 한국 결제처를 찾는다', () => {
+    expect(logo('아성다이소 강남점')).not.toBeNull();
+    expect(logo('KB국민카드')).toBe(logo('국민은행'));
+    expect(logo('우리카드')).not.toBeNull();
+    expect(logo('KT 통신요금 자동납부')).not.toBeNull();
+    expect(logo('티빙 정기결제')).not.toBeNull();
+    expect(logo('카카오뱅크')).not.toBe(logo('카카오페이'));
+  });
+
+  it('짧은 낱말은 다른 가게에 붙지 않는다', () => {
+    expect(logo('KT&G')).toBeNull();
+    expect(logo('우리집밥상')).toBeNull();
+    expect(logo('KBS 수신료')).toBeNull();
+  });
+
+  it('바탕을 가리는 마크만 정해진 바탕을 쓴다', () => {
+    const tone = (name: string) => findMerchant(name, MERCHANT_LOGOS)?.tone;
+
+    expect(tone('넷플릭스')).toBe('any');
+    expect(tone('APPLE.COM/BILL')).toBe('ink');
+    expect(tone('우버 택시')).toBe('ink');
+    expect(tone('카카오뱅크')).toBe('ink');
+    expect(tone('카카오T 택시')).toBe('dark');
+    expect(tone('스타벅스 강남점')).toBe('light');
+    expect(tone('KT 통신요금')).toBe('light');
   });
 
   it('같은 낱말이 두 줄에 있지 않다', () => {

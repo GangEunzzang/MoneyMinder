@@ -72,6 +72,14 @@ describe('parsePayment — 금액', () => {
     expect(payment.confidence).toBe('low');
   });
 
+  it('가맹점 이름에 든 「취소」는 취소가 아니다', () => {
+    const approval = parse('신한카드(1234)승인 홍*동 12,000원(일시불)12/06 14:30 취소가게');
+    expect(approval.kind).not.toBe('cancel');
+
+    expect(parse('신한카드(1234)취소 홍*동 12,000원 12/06 14:30 스타벅스').kind).toBe('cancel');
+    expect(parse('스타벅스 12,000원 결제가 취소되었습니다').kind).toBe('cancel');
+  });
+
   it('금액이 없으면 결제가 아니다', () => {
     expect(parsePayment({ body: '신한카드(1234)승인 홍*동 12/06 14:30 스타벅스', receivedAt: new Date() })).toEqual({
       ok: false,

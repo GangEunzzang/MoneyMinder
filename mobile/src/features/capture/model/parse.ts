@@ -285,7 +285,7 @@ export function parsePayment(raw: RawMessage): ParseResult {
     .replace(/\(?\s*일시불\s*\)?/g, GAP)
     .replace(/할부/g, GAP)
     .replace(NAME_TOKEN, `$1${GAP}`)
-    .replace(/(?:해외\s*)?승인\s*취소|결제\s*취소|매출\s*취소|(?:해외\s*)?승인|취소|체크카드\s*출금/g, GAP)
+    .replace(/(?:해외\s*)?승인\s*취소|결제\s*취소|매출\s*취소|(?:해외\s*)?승인|취소(?=되|됐|됨|완료|처리|[^가-힣]|$)|체크카드\s*출금/g, GAP)
     .replace(/(^|\s)(?:결제|체크)(?=$|\s)/gm, `$1${GAP}`)
     .replace(/\s사용\s*$/gm, GAP);
 

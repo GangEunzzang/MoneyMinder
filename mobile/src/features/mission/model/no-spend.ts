@@ -41,20 +41,21 @@ export function noSpendDaysInMonth(txns: readonly Transaction[], ym: string, tod
 }
 
 /**
- * 연속 무지출 스트릭. 오늘부터 거슬러 세되, 오늘 지출이 있으면 어제까지로 본다.
+ * 연속 무지출 스트릭. 오늘부터 첫 기록까지 거슬러 세되, 오늘 지출이 있으면 어제까지로 본다.
  * (오늘은 아직 안 끝났으므로 오늘의 지출이 어제까지의 기록을 무효화하지 않는다.)
  */
 export function currentStreak(txns: readonly Transaction[], today: Date): number {
+  const first = firstRecordDate(txns);
+  if (first == null) return 0;
+
   const cursor = new Date(today);
   let streak = 0;
 
   if (!isNoSpendDay(txns, toDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
 
-  while (isNoSpendDay(txns, toDateKey(cursor))) {
+  while (toDateKey(cursor) >= first && isNoSpendDay(txns, toDateKey(cursor))) {
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
-    // 기록이 없는 과거까지 무한히 세지 않도록 상한을 둔다.
-    if (streak > 3650) break;
   }
 
   return streak;
@@ -90,13 +91,14 @@ export function weekProgress(
   today: Date,
 ): { done: boolean[]; achieved: number } {
   const todayKey = toDateKey(today);
+  const first = firstRecordDate(txns);
   const done: boolean[] = [];
 
   for (let i = 0; i < 7; i += 1) {
     const d = new Date(weekStart);
     d.setDate(weekStart.getDate() + i);
     const key = toDateKey(d);
-    done.push(key <= todayKey && isNoSpendDay(txns, key));
+    done.push(first != null && key >= first && key <= todayKey && isNoSpendDay(txns, key));
   }
 
   return { done, achieved: done.filter(Boolean).length };

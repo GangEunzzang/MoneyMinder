@@ -123,21 +123,34 @@ export function ScreenBody({ children, style }: { children: ReactNode; style?: V
   return <View style={[styles.body, style]}>{children}</View>;
 }
 
-/** `list` 는 행이 자기 여백을 갖는 묶음 — 면 없이 행만 놓는다. */
+/** `list` 는 행이 자기 여백을 갖는 묶음 — 면 없이 행만 놓는다. `raised` 는 bgAlt 바탕 위에 올리는 면. */
 export function Card({
   children,
   list,
+  raised,
   style,
 }: {
   children: ReactNode;
   list?: boolean;
+  raised?: boolean;
   style?: ViewStyle;
 }) {
   const c = useColors();
 
   if (list) return <View style={style}>{children}</View>;
 
-  return <View style={[styles.card, { backgroundColor: c.fillSoft }, style]}>{children}</View>;
+  return (
+    <View
+      style={[
+        styles.card,
+        raised && styles.raised,
+        { backgroundColor: raised ? c.bg : c.fillSoft },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 export function HeroCard({
@@ -250,5 +263,6 @@ const styles = StyleSheet.create({
   sectionTitle: { flex: 1 },
   body: { flex: 1, paddingHorizontal: screenPadding },
   card: { borderRadius: radius.card, padding: space['3xl'] },
+  raised: { padding: space['4xl'] },
   hero: { borderRadius: radius.card, padding: space['4xl'] },
 });

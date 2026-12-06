@@ -115,9 +115,50 @@ describe('MERCHANT_LOGOS', () => {
     expect(tone('APPLE.COM/BILL')).toBe('ink');
     expect(tone('우버 택시')).toBe('ink');
     expect(tone('카카오뱅크')).toBe('ink');
-    expect(tone('카카오T 택시')).toBe('dark');
+    expect(tone('카카오톡 선물하기')).toBe('dark');
+    expect(tone('쿠팡')).toBe('full');
+    expect(tone('쏘카')).toBe('any');
     expect(tone('스타벅스 강남점')).toBe('light');
     expect(tone('KT 통신요금')).toBe('light');
+  });
+
+  it('이름이 겹치는 한국 결제처를 서로 가른다', () => {
+    const all = [
+      ['쿠팡', '쿠팡이츠', '쿠팡플레이'],
+      ['이마트 성수점', '이마트24 역삼점', 'SSG.COM'],
+      ['신한카드', '신한은행'],
+      ['롯데마트 잠실점', '롯데리아 강남점', '롯데카드', '롯데시네마', '롯데ON'],
+      ['카카오', '카카오페이', '카카오페이지', '카카오T 택시', '카카오뱅크'],
+      ['네이버', '네이버페이', '네이버웹툰'],
+      ['하나카드', '하나은행'],
+      ['현대카드', '현대백화점'],
+      ['메가커피 강남점', '메가박스 코엑스'],
+      ['KT 통신요금', 'SKT 통신요금', '케이뱅크'],
+    ];
+
+    for (const names of all) {
+      const found = names.map(logo);
+
+      expect(found).not.toContain(null);
+      expect(new Set(found).size).toBe(names.length);
+    }
+  });
+
+  it('흔한 한국 결제처를 찾는다', () => {
+    for (const name of [
+      '우아한형제들', '요기요', '홈플러스', '코스트코코리아', 'CJ올리브영', '무신사', '마켓컬리', '컴포즈커피 역삼점',
+      '이디야커피', '파리바게뜨', '뚜레쥬르', '배스킨라빈스', '교보문고', 'YES24', '당근페이', 'DISNEY PLUS', 'WAVVE',
+      '멜론 정기결제', '티머니 충전', '삼성카드', '맘스터치', '교촌치킨', 'BHC 역삼점', '써브웨이', '11번가', 'G마켓',
+      '오늘의집', '야놀자', '여기어때', '쏘카', '코레일', 'SRT 승차권', 'CGV 용산', 'KFC',
+    ]) {
+      expect([name, logo(name) !== null]).toEqual([name, true]);
+    }
+  });
+
+  it('흔한 낱말이 든 다른 가게에는 붙지 않는다', () => {
+    for (const name of ['하나로마트', '브로컬리 식당', '코리안 BBQ', '헤어 웨이브', '당근 한 봉지', 'KBANKING', '리디아 꽃집']) {
+      expect([name, logo(name)]).toEqual([name, null]);
+    }
   });
 
   it('같은 낱말이 두 줄에 있지 않다', () => {

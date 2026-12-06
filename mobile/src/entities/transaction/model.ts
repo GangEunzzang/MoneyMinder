@@ -107,6 +107,20 @@ export function groupByDate(txns: readonly Transaction[]): Map<string, Transacti
   return map;
 }
 
+export type DayGroup = { date: string; rows: Transaction[] };
+
+/** 기록이 있는 날만, 최신순. */
+export function dayGroups(txns: readonly Transaction[]): DayGroup[] {
+  return [...groupByDate(txns).entries()]
+    .map(([date, rows]) => ({ date, rows }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** 그 날짜의 묶음 위치. 기록이 없는 날이면 바로 앞선 날의 묶음, 그보다 앞이 없으면 -1. */
+export function dayGroupIndex(groups: readonly DayGroup[], date: string): number {
+  return groups.findIndex((g) => g.date <= date);
+}
+
 export function sumByCategory(txns: readonly Transaction[]): Map<string, number> {
   const map = new Map<string, number>();
 

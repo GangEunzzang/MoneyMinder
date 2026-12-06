@@ -40,7 +40,7 @@ internal object CaptureStore {
   }
 
   @Synchronized
-  fun enqueue(context: Context, packageName: String, title: String, text: String, postedAt: Long) {
+  fun enqueue(context: Context, packageName: String, title: String, text: String, postedAt: Long, redacted: Boolean) {
     val queue = JSONArray(prefs(context).getString(QUEUE, "[]"))
 
     for (i in 0 until queue.length()) {
@@ -55,6 +55,7 @@ internal object CaptureStore {
         .put("title", title)
         .put("text", text)
         .put("postedAt", postedAt)
+        .put("redacted", redacted)
     )
 
     val trimmed = JSONArray()
@@ -75,7 +76,8 @@ internal object CaptureStore {
         "packageName" to item.getString("packageName"),
         "title" to item.getString("title"),
         "text" to item.getString("text"),
-        "postedAt" to item.getLong("postedAt").toDouble()
+        "postedAt" to item.getLong("postedAt").toDouble(),
+        "redacted" to item.optBoolean("redacted")
       )
     }
   }

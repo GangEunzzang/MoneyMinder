@@ -1,6 +1,7 @@
 package expo.modules.paymentcapture
 
 import android.app.Notification
+import android.content.res.Resources
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
@@ -24,7 +25,15 @@ class PaymentNotificationListener : NotificationListenerService() {
 
     if (text.isBlank()) return
 
-    CaptureStore.enqueue(this, posted.packageName, title, text, posted.postTime)
+    CaptureStore.enqueue(this, posted.packageName, title, text, posted.postTime, text == redactedText())
     CaptureStore.onCaptured?.invoke()
+  }
+
+  // Android 15 부터 시스템이 민감하다고 본 알림은 제목과 본문이 이 문구로 바뀌어 온다.
+  private fun redactedText(): String? {
+    val system = Resources.getSystem()
+    val id = system.getIdentifier("redacted_notification_message", "string", "android")
+
+    return if (id == 0) null else system.getString(id)
   }
 }

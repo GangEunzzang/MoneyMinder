@@ -4,22 +4,11 @@ import { AppState } from 'react-native';
 import { useCapture } from '@/entities/capture/store';
 
 import { ALLOWED_PACKAGES } from '../model/patterns';
-import { ingest } from './ingest';
+import { ingestNotification } from './ingest';
 import { notificationCapture } from './native';
 
 function drain(): void {
-  for (const n of notificationCapture.drain()) {
-    ingest(
-      {
-        sender: n.packageName,
-        title: n.title,
-        body: n.text,
-        receivedAt: new Date(n.postedAt),
-        receivedAtExact: true,
-      },
-      'notification',
-    );
-  }
+  for (const n of notificationCapture.drain()) ingestNotification(n);
 }
 
 /**

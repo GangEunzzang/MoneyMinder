@@ -8,7 +8,7 @@ import { mergeServerTransactions, toAppTransaction, toTransactionInput } from '@
 import { toAppPaymentMethod } from '@/entities/payment-method/serverAdapter';
 import { api, ApiError, type ServerTransaction } from '@/shared/lib/api';
 
-import { acceptPending, confirmReview, dismissPending, ingest, linkCard, readMessage } from './ingest';
+import { acceptPending, confirmReview, dismissPending, ingest, ingestNotification, linkCard, readMessage } from './ingest';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -71,6 +71,28 @@ beforeEach(async () => {
   useCapture.getState().wipe();
   usePaymentMethods.setState({
     methods: [{ id: 'pm1', name: '생활비', kind: 'card', color: 'violet', billingDay: null, captureAlias: null }],
+  });
+});
+
+describe('ingestNotification', () => {
+  const posted = { packageName: 'com.shcard.smartpay', postedAt: at.getTime() };
+
+  it('읽힌 알림은 내역에 들어간다', () => {
+    ingestNotification({ ...posted, title: '신한카드 승인', text: '스타벅스에서 12,000원 결제되었습니다', redacted: false });
+
+    expect(useLedger.getState().transactions.filter((t) => t.merchant === '스타벅스')).toHaveLength(1);
+    expect(useCapture.getState().hiddenCount).toBe(0);
+  });
+
+  it('가려진 알림은 내역에 넣지 않고 수만 센다', () => {
+    const before = useLedger.getState().transactions.length;
+    const hidden = { ...posted, title: 'stub', text: 'Sensitive notification content hidden', redacted: true };
+
+    expect(ingestNotification(hidden)).toBeNull();
+    expect(ingestNotification({ ...hidden, postedAt: posted.postedAt + 1 })).toBeNull();
+
+    expect(useLedger.getState().transactions).toHaveLength(before);
+    expect(useCapture.getState().hiddenCount).toBe(2);
   });
 });
 

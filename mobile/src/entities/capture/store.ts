@@ -21,6 +21,8 @@ type State = {
   unlinked: Record<string, string[]>;
   /** Android 가 내용을 가려서 읽지 못한 결제 앱 알림 수. */
   hiddenCount: number;
+  /** 링크로 들어온 문자를 누르지 않고 저장한다. 꺼 두면 다른 앱이나 웹이 연 링크가 내역을 채우지 못한다. */
+  linkAutoSave: boolean;
 };
 
 type Actions = {
@@ -34,6 +36,7 @@ type Actions = {
   noteUnlinked: (cardLabel: string, key: string) => void;
   forgetUnlinked: (cardLabel: string) => void;
   noteHidden: () => void;
+  setLinkAutoSave: (on: boolean) => void;
   wipe: () => void;
 };
 
@@ -45,6 +48,7 @@ const initial: State = {
   reviewReasons: {},
   unlinked: {},
   hiddenCount: 0,
+  linkAutoSave: false,
 };
 
 export const useCapture = create<State & Actions>()(
@@ -91,6 +95,8 @@ export const useCapture = create<State & Actions>()(
         }),
 
       noteHidden: () => set((s) => ({ hiddenCount: s.hiddenCount + 1 })),
+
+      setLinkAutoSave: (linkAutoSave) => set({ linkAutoSave }),
 
       wipe: () => set(initial),
     }),

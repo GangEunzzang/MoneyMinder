@@ -133,6 +133,7 @@ export const ISSUER_TAIL =
   '(?=\\s*(?:카드|체크|가족|법인|BC|페이|뱅크|\\(|\\[|\\]|[\\d*]{2,4}(?![\\d,.]*\\s*원)|(?:해외)?승인|취소|결제|$)|\\s+\\S{1,4}님)';
 
 /** 카드사 이름에 붙어 다니는 말. 가맹점을 찾기 전에 카드사 이름과 함께 지운다. */
+export const ISSUER_ATTACHED = '(?:가족카드|법인카드|체크카드|카드|체크|가족|법인|BC|페이|뱅크)+';
 export const ISSUER_SUFFIX = '(?:\\s*(?:가족카드|법인카드|체크카드|카드|체크|가족|법인|BC|페이|뱅크))*';
 
 /** 결제가 아닌 알림. 하나라도 걸리면 읽지 않는다. */
@@ -150,8 +151,10 @@ export const DEBIT_CARD_WITHDRAWAL = '체크카드\\s*출금';
 export const PLAIN_WITHDRAWAL = '출금';
 
 /** 홀로 선 「취소」만 취소로 읽는다. 「취소가게」 같은 가맹점 이름 속 글자는 아니다. */
-export const BARE_CANCEL = '취소(?=되|됐|됨|완료|처리|[^가-힣]|$)';
-export const CANCEL_WORDS = `승인\\s*취소|결제\\s*취소|매출\\s*취소|${BARE_CANCEL}`;
+const CANCEL_END = '(?=되|됐|됨|완료|처리|[^가-힣]|$)';
+export const BARE_CANCEL = `취소${CANCEL_END}`;
+/** 낱말 사이는 같은 줄의 공백만 잇는다. 줄을 넘겨 이으면 「승인 … 취소가게」 가 「승인취소」 로 읽힌다. */
+export const CANCEL_WORDS = `(?:승인|결제|매출)[ \\t]*취소${CANCEL_END}|${BARE_CANCEL}`;
 export const APPROVAL_WORDS = '해외\\s*승인|승인|결제|사용|체크카드\\s*출금|일시불|할부|\\d{1,2}\\s*개월';
 
 /** 결제 금액이 아닌 숫자. 결제 금액을 찾기 전에 지운다. */

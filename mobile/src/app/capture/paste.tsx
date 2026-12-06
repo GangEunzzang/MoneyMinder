@@ -2,9 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { useCapture } from '@/entities/capture/store';
 import type { CaptureSource } from '@/entities/capture/model';
 import { PENDING_REASON_LABEL, REVIEW_REASON_LABEL } from '@/entities/capture/model';
-import { ingest, type Reading, readMessage, splitMessages } from '@/features/capture';
+import { ingest, type Reading, readMessage, readSharedText, splitMessages } from '@/features/capture';
 import { wonUnit } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
@@ -65,13 +66,28 @@ function summarize(readings: readonly Reading[]): string {
 }
 
 export default function CapturePaste() {
-  const params = useLocalSearchParams<{ text?: string; auto?: string }>();
-  const source: CaptureSource = params.text ? 'shortcut' : 'paste';
-  const [text, setText] = useState(params.text ?? '');
+  const params = useLocalSearchParams<{ text?: string; b64?: string; auto?: string; at?: string }>();
+  const { text: linkText, b64: linkBase64 } = params;
+  const shared = useMemo(() => readSharedText({ text: linkText, b64: linkBase64 }), [linkText, linkBase64]);
+  const source: CaptureSource = shared ? 'shortcut' : 'paste';
+  const [text, setText] = useState(shared);
   const [done, setDone] = useState<string | null>(null);
   // iOS 의 여러 줄 입력칸은 비워도 늘어난 높이가 남는다. 저장하면 새로 그린다.
   const [round, setRound] = useState(0);
-  const auto = useRef(params.auto === '1' && Boolean(params.text));
+  const linkAutoSave = useCapture((s) => s.linkAutoSave);
+  const wantsAuto = params.auto === '1' && linkAutoSave;
+  const arrival = `${params.at ?? ''}|${shared}`;
+  const [handled, setHandled] = useState(arrival);
+  const [autoFor, setAutoFor] = useState(wantsAuto && shared !== '' ? arrival : null);
+  const autoSaved = useRef<string | null>(null);
+
+  // 화면이 떠 있는 채로 다음 문자가 링크로 또 들어온다. 들어올 때마다 새 글로 바꾼다.
+  if (shared && handled !== arrival) {
+    setHandled(arrival);
+    setAutoFor(wantsAuto ? arrival : null);
+    setText(shared);
+    setDone(null);
+  }
 
   const bodies = useMemo(() => splitMessages(text), [text]);
   const readings = useMemo(
@@ -94,9 +110,9 @@ export default function CapturePaste() {
 
   // 단축어가 보낸 글은 화면을 거치지 않고 바로 넣는다. 한 번만 한다.
   useEffect(() => {
-    if (!auto.current) return;
+    if (!autoFor || autoSaved.current === autoFor || text !== shared) return;
 
-    auto.current = false;
+    autoSaved.current = autoFor;
     save();
   });
 

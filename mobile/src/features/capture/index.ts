@@ -1,5 +1,6 @@
 export { acceptPending, confirmReview, dismissPending, ingest, linkCard, readMessage, applyPlan, type Reading } from './lib/ingest';
 export { notificationCapture } from './lib/native';
+export { protectCaptureLink, readSharedText } from './lib/shared-text';
 export { usePaymentCapture } from './lib/use-capture';
 export { splitMessages, type ParsedPayment, type ParseFailure } from './model/parse';
 export { ISSUERS } from './model/patterns';

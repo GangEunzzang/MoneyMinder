@@ -72,12 +72,48 @@ describe('parsePayment — 금액', () => {
     expect(payment.confidence).toBe('low');
   });
 
-  it('가맹점 이름에 든 「취소」는 취소가 아니다', () => {
-    const approval = parse('신한카드(1234)승인 홍*동 12,000원(일시불)12/06 14:30 취소가게');
-    expect(approval.kind).not.toBe('cancel');
+  describe('결제 낱말이 든 가맹점 이름', () => {
+    const formats: [string, (merchant: string) => string][] = [
+      ['한 줄 문자', (m) => `신한카드(1234)승인 홍*동 12,000원(일시불)12/06 14:30 ${m}`],
+      ['여러 줄 문자', (m) => `[Web발신]\nKB국민카드1*2*승인\n홍*동님\n12,000원 일시불\n12/06 14:30\n${m}\n누적34,000원`],
+      ['문장형 푸시', (m) => `삼성카드 ${m}에서 12,000원 결제되었습니다`],
+    ];
+    const merchants = [
+      '취소가게',
+      '결제대행사',
+      '승인제과',
+      '카드나라',
+      '사용자마트',
+      '한국결제',
+      '동네카드',
+      '무료사용',
+      '현대백화점',
+      '삼성전자',
+    ];
 
-    expect(parse('신한카드(1234)취소 홍*동 12,000원 12/06 14:30 스타벅스').kind).toBe('cancel');
-    expect(parse('신한카드 스타벅스 12,000원 결제가 취소되었습니다').kind).toBe('cancel');
+    it.each(formats.flatMap(([label, build]) => merchants.map((m) => [label, m, build(m)] as const)))(
+      '%s · %s',
+      (_label, merchant, body) => {
+        const payment = parse(body);
+
+        expect(payment.kind).toBe('approval');
+        expect(payment.merchant).toBe(merchant);
+        expect(payment.amount).toBe(12_000);
+      },
+    );
+
+    it('홀로 선 취소·승인취소는 취소다', () => {
+      expect(parse('신한카드(1234)취소 홍*동 12,000원 12/06 14:30 스타벅스').kind).toBe('cancel');
+      expect(parse('신한카드(1234)승인취소 홍*동 12,000원 12/06 14:30 스타벅스').merchant).toBe('스타벅스');
+      expect(parse('신한카드 스타벅스 12,000원 결제가 취소되었습니다').kind).toBe('cancel');
+    });
+
+    it('가맹점 뒤에 붙은 취소는 취소로 읽는다 — 「예약취소」 같은 이름과 구분할 수 없다', () => {
+      const payment = parse('신한카드(1234)승인 홍*동 12,000원(일시불)12/06 14:30 예약취소');
+
+      expect(payment.kind).toBe('cancel');
+      expect(payment.merchant).toBe('예약');
+    });
   });
 
   it('금액이 없으면 결제가 아니다', () => {

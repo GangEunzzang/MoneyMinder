@@ -32,12 +32,17 @@ export default function AllocationScreen() {
   const { plan, surplus, savePlan } = useInvest();
   const average = surplus?.average ?? 0;
   const cap = Math.max(average, 100000);
-  const [draft, setDraft] = useState(plan.allocation);
+  // 고친 금액만 들고 있는다. 목록을 통째로 복사하면 다른 화면에서 넣은 종류가 저장 때 사라진다.
+  const [edits, setEdits] = useState<Record<string, number>>({});
+  const draft = plan.allocation.map((s) => ({
+    ...s,
+    amount: edits[s.id] ?? s.amount,
+  }));
   const total = draft.reduce((sum, s) => sum + s.amount, 0);
   const left = average - total;
 
   const change = (id: string, amount: number) =>
-    setDraft((prev) => prev.map((s) => (s.id === id ? { ...s, amount } : s)));
+    setEdits((prev) => ({ ...prev, [id]: amount }));
 
   return (
     <>

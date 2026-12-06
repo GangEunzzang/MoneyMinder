@@ -53,6 +53,9 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
     }
   }
 
+  let revision = 0;
+  let queue: Promise<void> = Promise.resolve();
+
   return create<State & Actions>()(
     persist(
       (set, get) => {
@@ -66,24 +69,47 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
           set({ policy });
         }
 
-        async function syncAccount() {
-          try {
-            if (get().unsynced) {
-              const { profile, plan } = get();
+        // 올리기는 한 줄로 세운다. 겹쳐서 나가면 늦게 끝난 옛 값이 서버에 남는다.
+        function push() {
+          const run = async () => {
+            const mine = revision;
+            const { profile, plan } = get();
 
+            try {
               if (profile) await account.saveProfile(profile);
               await account.savePlan(plan);
-              set({ unsynced: false });
-
-              return;
+              // 올리는 사이 또 고쳤으면 서버는 아직 옛 값이다.
+              if (mine === revision) set({ unsynced: false });
+            } catch {
+              // 다음에 열 때 다시 올린다.
             }
+          };
 
+          queue = queue.then(run, run);
+
+          return queue;
+        }
+
+        function edit(patch: Pick<State, "profile"> | Pick<State, "plan">) {
+          revision += 1;
+          set({ ...patch, unsynced: true });
+
+          return push();
+        }
+
+        async function syncAccount() {
+          if (get().unsynced) return push();
+
+          const before = revision;
+
+          try {
             const [profile, plan] = await Promise.all([
               account.profile(),
               account.plan(),
             ]);
 
-            set({ profile, plan });
+            // 받아 오는 사이 고친 값이 있으면 그쪽이 새것이다.
+            if (before === revision) set({ profile, plan });
           } catch {
             // 기기에 있는 값으로 계속 간다.
           }
@@ -131,34 +157,11 @@ export function createInvestStore({ server, device, account }: InvestPorts) {
           },
 
           saveProfile: async (profile) => {
-            set({ profile, unsynced: true });
-
-            try {
-              await account.saveProfile(profile);
-              await account.savePlan(get().plan);
-              set({ unsynced: false });
-            } catch {
-              // 다음에 열 때 다시 올린다.
-            }
-
+            await edit({ profile });
             await refreshPolicy();
           },
 
-          savePlan: async (patch) => {
-            const plan = { ...get().plan, ...patch };
-
-            set({ plan, unsynced: true });
-
-            try {
-              const { profile } = get();
-
-              if (profile) await account.saveProfile(profile);
-              await account.savePlan(plan);
-              set({ unsynced: false });
-            } catch {
-              // 다음에 열 때 다시 올린다.
-            }
-          },
+          savePlan: (patch) => edit({ plan: { ...get().plan, ...patch } }),
         };
       },
       {

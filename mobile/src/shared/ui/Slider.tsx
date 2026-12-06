@@ -27,12 +27,19 @@ export function Slider({
   const box = useRef({ left: 0, width: 1 });
   const [width, setWidth] = useState(0);
 
+  // 단에 맞춘 값이 범위를 넘지 않게 한다. max 가 단의 배수가 아니면 반올림이 max 를 넘는다.
+  const snap = (raw: number) => {
+    const stepped = Math.round(raw / step) * step;
+
+    return Math.max(min, Math.min(stepped > max ? stepped - step : stepped, max));
+  };
+
   const move = (pageX: number) => {
     const ratio = Math.max(
       0,
       Math.min(1, (pageX - box.current.left) / box.current.width),
     );
-    const next = Math.round((min + ratio * (max - min)) / step) * step;
+    const next = snap(min + ratio * (max - min));
     if (next !== value) onChange(next);
   };
   const grant = (e: GestureResponderEvent) => {
@@ -43,14 +50,22 @@ export function Slider({
     });
   };
 
-  const ratio = max > min ? (value - min) / (max - min) : 0;
+  const shown = Math.max(min, Math.min(value, max));
+  const ratio = max > min ? (shown - min) / (max - min) : 0;
   const left = ratio * Math.max(0, width - THUMB);
 
   return (
     <View
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{ min, max, now: value }}
+      accessibilityValue={{ min, max, now: shown }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      onAccessibilityAction={(e) => {
+        const next = snap(
+          shown + (e.nativeEvent.actionName === "increment" ? step : -step),
+        );
+        if (next !== value) onChange(next);
+      }}
       style={styles.wrap}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}

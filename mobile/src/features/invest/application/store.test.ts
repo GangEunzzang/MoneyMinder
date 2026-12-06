@@ -149,4 +149,82 @@ describe("invest store", () => {
     });
     expect(store.getState().unsynced).toBe(false);
   });
+
+  it("저장이 겹쳐도 마지막 값이 서버에 마지막으로 올라간다", async () => {
+    const sent: number[] = [];
+    let release: () => void = () => undefined;
+    const first = new Promise<void>((resolve) => (release = resolve));
+    const acc = account({
+      savePlan: jest.fn(async (p) => {
+        if (sent.length === 0) await first;
+        sent.push(p.emergencyMonths);
+
+        return p;
+      }),
+    });
+    const store = createInvestStore({
+      server: reference("server", 500000),
+      device: reference("device", 100000),
+      account: acc,
+    });
+
+    const a = store.getState().savePlan({ emergencyMonths: 4 });
+    const b = store.getState().savePlan({ emergencyMonths: 6 });
+
+    release();
+    await Promise.all([a, b]);
+
+    expect(sent[sent.length - 1]).toBe(6);
+    expect(store.getState().plan.emergencyMonths).toBe(6);
+    expect(store.getState().unsynced).toBe(false);
+  });
+
+  it("앞선 올리기가 실패해도 뒤따른 올리기가 마지막 값을 올리면 맞춰진 것이다", async () => {
+    const sent: number[] = [];
+    const acc = account({
+      savePlan: jest.fn(async (p) => {
+        if (sent.push(p.emergencyMonths) === 1) throw new Error("down");
+
+        return p;
+      }),
+    });
+    const store = createInvestStore({
+      server: reference("server", 500000),
+      device: reference("device", 100000),
+      account: acc,
+    });
+
+    await Promise.all([
+      store.getState().savePlan({ emergencyMonths: 4 }),
+      store.getState().savePlan({ emergencyMonths: 6 }),
+    ]);
+
+    expect(sent).toEqual([6, 6]);
+    expect(store.getState().unsynced).toBe(false);
+  });
+
+  it("불러오는 사이 고친 값은 서버 값으로 덮이지 않는다", async () => {
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => (release = resolve));
+    const acc = account({
+      plan: jest.fn(async () => {
+        await slow;
+
+        return EMPTY_PLAN;
+      }),
+    });
+    const store = createInvestStore({
+      server: reference("server", 500000),
+      device: reference("device", 100000),
+      account: acc,
+    });
+
+    const loading = store.getState().load();
+    const saving = store.getState().savePlan({ emergencyMonths: 5 });
+
+    release();
+    await Promise.all([loading, saving]);
+
+    expect(store.getState().plan.emergencyMonths).toBe(5);
+  });
 });

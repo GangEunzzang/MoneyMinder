@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { radius, space, useColors } from '../theme';
 import { Button } from './Button';
 import { Stack } from './layout';
-import { IconWallet, IconWarning } from './montage-icons';
+import { IconWallet, IconWarning } from './solar-icons';
 import { Text } from './Text';
 
 /** 폰트와 저장소가 준비되기 전에 보이는 유일한 화면. 커스텀 폰트를 기다리지 않는다. */

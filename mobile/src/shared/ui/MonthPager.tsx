@@ -2,7 +2,7 @@ import { monthHeading, monthKey, shiftMonth } from '../lib/format';
 import { useColors } from '../theme';
 import { IconButton } from './Button';
 import { Row } from './layout';
-import { IconChevronLeft, IconChevronRight } from './montage-icons';
+import { IconChevronLeft, IconChevronRight } from './solar-icons';
 import { Text } from './Text';
 
 /** 앞으로 갈 수 있는 끝은 이번 달이다. 아직 오지 않은 달은 보여줄 것이 없다. */

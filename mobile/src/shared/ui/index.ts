@@ -47,5 +47,4 @@ export { type TabItem, Tabs } from './Tabs';
 export { AmountText, NumText, Text } from './Text';
 export { Toast } from './Toast';
 export { Toggle, ToggleRow } from './Toggle';
-export * from './icons';
-export * from './montage-icons';
+export * from './solar-icons';

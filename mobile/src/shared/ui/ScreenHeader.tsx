@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { space, useColors } from '../theme';
 import { IconButton } from './Button';
 import { Row } from './layout';
-import { IconChevronLeft } from './montage-icons';
+import { IconChevronLeft } from './solar-icons';
 import { Text } from './Text';
 
 /**

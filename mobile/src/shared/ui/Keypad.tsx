@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, space, useColors } from '../theme';
 import { PressOverlay } from './interaction';
-import { IconArrowLeft } from './montage-icons';
+import { IconArrowLeft } from './solar-icons';
 import { Text } from './Text';
 
 const BACKSPACE = '⌫';

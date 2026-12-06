@@ -15,4 +15,6 @@ public interface TokenUseCase {
     Authentication getAuthentication(String accessToken);
 
     Optional<String> extractAccessToken(HttpServletRequest request);
+
+    void revokeAllOf(Long userId);
 }

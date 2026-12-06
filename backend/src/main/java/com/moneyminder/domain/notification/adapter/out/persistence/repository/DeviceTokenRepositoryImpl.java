@@ -40,4 +40,9 @@ public class DeviceTokenRepositoryImpl implements DeviceTokenRepository {
                 .map(DeviceTokenEntity::toDomain)
                 .toList();
     }
+
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        jpaRepository.deleteAllByUserId(userId);
+    }
 }

@@ -311,6 +311,14 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
+  logout: (refreshToken: string) =>
+    request<void>('/api/v1/auth/logout', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    }),
+
+  withdraw: () => request<void>('/api/v1/users/me', { method: 'DELETE' }),
+
   categories: {
     list: () => request<ServerCategory[]>('/api/v1/categories'),
     create: (input: CategoryInput) =>

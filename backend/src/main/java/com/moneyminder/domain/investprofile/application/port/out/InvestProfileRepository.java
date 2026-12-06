@@ -8,4 +8,6 @@ public interface InvestProfileRepository {
     InvestProfile save(InvestProfile investProfile);
 
     Optional<InvestProfile> findByUserId(Long userId);
+
+    void deleteAllByUserId(Long userId);
 }

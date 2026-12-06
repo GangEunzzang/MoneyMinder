@@ -50,4 +50,10 @@ public class InvestProfileService implements InvestProfileUseCase, InvestProfile
     private int currentYear() {
         return Year.now(clock).getValue();
     }
+
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        investProfileRepository.deleteAllByUserId(userId);
+    }
 }

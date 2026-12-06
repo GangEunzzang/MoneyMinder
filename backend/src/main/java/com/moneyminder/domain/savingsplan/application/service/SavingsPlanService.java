@@ -53,4 +53,10 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
     private int currentYear() {
         return Year.now(clock).getValue();
     }
+
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        savingsPlanRepository.deleteAllByUserId(userId);
+    }
 }

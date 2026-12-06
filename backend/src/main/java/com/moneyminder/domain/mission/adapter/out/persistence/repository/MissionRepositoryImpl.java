@@ -52,4 +52,9 @@ public class MissionRepositoryImpl implements MissionRepository {
     public Optional<Mission> findByUserIdAndMissionCode(Long userId, String missionCode) {
         return jpaRepository.findByUserIdAndMissionCode(userId, missionCode).map(MissionEntity::toDomain);
     }
+
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        jpaRepository.deleteAllByUserId(userId);
+    }
 }

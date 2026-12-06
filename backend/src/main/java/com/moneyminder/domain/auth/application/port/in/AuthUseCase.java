@@ -7,4 +7,6 @@ public interface AuthUseCase {
     TokenInfo login(String email, String rawPassword);
 
     TokenInfo reissueToken(String refreshToken);
+
+    void logout(Long userId, String refreshToken);
 }

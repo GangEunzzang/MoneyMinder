@@ -14,4 +14,6 @@ public interface RecurringUseCase {
     void delete(Long recurringId, Long userId);
 
     List<RecurringServiceRes> runAutoRecord(Long userId);
+
+    void deleteAllByUser(Long userId);
 }

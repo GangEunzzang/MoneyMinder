@@ -11,4 +11,6 @@ public interface CategoryUseCase {
     CategoryServiceRes update(CategoryServiceUpdateReq request);
 
     void delete(Long categoryId, Long userId);
+
+    void deleteAllByUser(Long userId);
 }

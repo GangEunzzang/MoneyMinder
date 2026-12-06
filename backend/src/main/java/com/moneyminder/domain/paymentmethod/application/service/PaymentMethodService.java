@@ -108,4 +108,10 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
             throw new BaseException(ResultCode.PAYMENT_METHOD_ALIAS_DUPLICATED);
         }
     }
+
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        paymentMethodRepository.deleteAllByUserId(userId);
+    }
 }

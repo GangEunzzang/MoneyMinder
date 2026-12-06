@@ -36,8 +36,6 @@ type Actions = {
   alertBudget: (ym: string) => void;
   editProfile: (patch: Partial<Pick<State, 'nickname' | 'email' | 'bio'>>) => void;
   setNotify: (key: NotifyKey, on: boolean) => void;
-  /** 탈퇴. 저장된 것을 전부 비우고 온보딩부터 다시 시작한다. */
-  wipe: () => void;
 };
 
 export const useAppState = create<State & Actions>()(
@@ -66,8 +64,6 @@ export const useAppState = create<State & Actions>()(
       editProfile: (patch) => set(patch),
 
       setNotify: (key, on) => set((s) => ({ notify: { ...s.notify, [key]: on } })),
-
-      wipe: () => set({ onboarded: false, budgetAlerted: [] }),
     }),
     {
       name: 'moneyminder.app.v1',

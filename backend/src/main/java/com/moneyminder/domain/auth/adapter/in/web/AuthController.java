@@ -1,9 +1,12 @@
 package com.moneyminder.domain.auth.adapter.in.web;
 
 import com.moneyminder.domain.auth.adapter.in.web.dto.LoginReq;
+import com.moneyminder.domain.auth.adapter.in.web.dto.LogoutReq;
 import com.moneyminder.domain.auth.adapter.in.web.dto.TokenReissueReq;
 import com.moneyminder.domain.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.auth.domain.TokenInfo;
+import com.moneyminder.global.annotation.CurrentUserId;
+import com.moneyminder.global.response.APIResponse;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,5 +28,12 @@ public class AuthController {
     @PostMapping("/api/v1/auth/reissue")
     public DataResponse<TokenInfo> reissueToken(@Valid @RequestBody TokenReissueReq request) {
         return DataResponse.of(authUseCase.reissueToken(request.refreshToken()));
+    }
+
+    @PostMapping("/api/v1/auth/logout")
+    public APIResponse logout(@CurrentUserId Long userId, @Valid @RequestBody LogoutReq request) {
+        authUseCase.logout(userId, request.refreshToken());
+
+        return DataResponse.empty();
     }
 }

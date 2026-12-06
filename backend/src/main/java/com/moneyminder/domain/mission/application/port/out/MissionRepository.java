@@ -19,4 +19,6 @@ public interface MissionRepository {
     List<Mission> findByUserId(Long userId);
 
     Optional<Mission> findByUserIdAndMissionCode(Long userId, String missionCode);
+
+    void deleteAllByUserId(Long userId);
 }

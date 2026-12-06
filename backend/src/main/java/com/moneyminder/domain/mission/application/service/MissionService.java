@@ -98,4 +98,10 @@ public class MissionService implements MissionUseCase, MissionQuery {
     private LocalDate today() {
         return LocalDate.now(clock);
     }
+
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        missionRepository.deleteAllByUserId(userId);
+    }
 }

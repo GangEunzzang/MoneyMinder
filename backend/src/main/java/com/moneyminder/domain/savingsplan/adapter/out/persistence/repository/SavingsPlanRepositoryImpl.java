@@ -42,4 +42,10 @@ public class SavingsPlanRepositoryImpl implements SavingsPlanRepository {
                 .map(SavingsAllocationEntity::toDomain)
                 .toList();
     }
+
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        allocationJpaRepository.deleteAllByUserId(userId);
+        planJpaRepository.deleteAllByUserId(userId);
+    }
 }

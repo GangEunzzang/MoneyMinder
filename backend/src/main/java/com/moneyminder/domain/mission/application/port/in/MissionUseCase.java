@@ -11,4 +11,6 @@ public interface MissionUseCase {
     MissionServiceRes update(MissionServiceUpdateReq request);
 
     void stop(Long missionId, Long userId);
+
+    void deleteAllByUser(Long userId);
 }

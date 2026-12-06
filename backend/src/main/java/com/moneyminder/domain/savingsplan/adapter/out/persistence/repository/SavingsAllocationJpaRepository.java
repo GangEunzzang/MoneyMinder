@@ -15,4 +15,9 @@ public interface SavingsAllocationJpaRepository extends JpaRepository<SavingsAll
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from SavingsAllocationEntity allocation where allocation.planId = :planId")
     void deleteAllByPlanId(@Param("planId") Long planId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "delete from savings_allocation where plan_id in (select id from savings_plan where user_id = :userId)",
+            nativeQuery = true)
+    void deleteAllByUserId(@Param("userId") Long userId);
 }

@@ -49,4 +49,8 @@ public class BudgetRepositoryImpl implements BudgetRepository {
                 .toList();
     }
 
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        budgetJpaRepository.deleteAllByUserId(userId);
+    }
 }

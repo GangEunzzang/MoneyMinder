@@ -32,4 +32,6 @@ public interface CategoryRepository {
     void delete(Category category);
 
     void deleteAllInBatch();
+
+    void deleteAllByUserId(Long userId);
 }

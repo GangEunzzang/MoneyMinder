@@ -3,8 +3,10 @@ package com.moneyminder.domain.category;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import com.moneyminder.AuthHelper;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.category.adapter.in.web.dto.CategoryCreateReq;
+import com.moneyminder.domain.category.adapter.in.web.dto.CategoryUpdateReq;
 import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
@@ -136,6 +138,34 @@ class CategoryControllerTest extends ControllerTest {
         assertAll(
                 () -> assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value()),
                 () -> assertThat(response.jsonPath().getString("data[0].categoryName")).isEqualTo("카테고리 이름")
+        );
+    }
+
+    @DisplayName("모르는 카테고리 유형은 기타로 바꿔 저장하지 않고 400 으로 거부한다")
+    @Test
+    void givenUnknownCategoryType_whenCreateOrUpdate_thenBadRequest() {
+        // given
+        CategoryTestHelper.카테고리_등록_요청(CategoryTestHelper.카테고리_등록_요청_생성());
+
+        // when
+        ExtractableResponse<Response> created = CategoryTestHelper.카테고리_등록_요청(CategoryCreateReq.builder()
+                .categoryName("오타 카테고리")
+                .categoryType("EXPENCE")
+                .description("설명")
+                .build());
+        ExtractableResponse<Response> updated = CategoryTestHelper.카테고리_수정_요청(CategoryUpdateReq.builder()
+                .categoryName("수정된 카테고리 이름")
+                .categoryType("EXPENCE")
+                .description("설명")
+                .build());
+
+        // then
+        assertAll(
+                () -> assertThat(created.statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value()),
+                () -> assertThat(updated.statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value()),
+                () -> assertThat(categoryRepository.findByUserId(AuthHelper.USER_ID).size()).isEqualTo(1),
+                () -> assertThat(CategoryTestHelper.카테고리_조회_요청(1L).jsonPath().getString("data.categoryName"))
+                        .isEqualTo("카테고리 이름")
         );
     }
 }

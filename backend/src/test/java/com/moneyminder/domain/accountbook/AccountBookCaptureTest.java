@@ -9,9 +9,15 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -181,18 +187,36 @@ class AccountBookCaptureTest extends ControllerTest {
     @DisplayName("같은 키가 동시에 들어와도 행은 하나고, 500 은 나오지 않는다.")
     @Test
     void whenSameKeyConcurrently_thenSingleRowAndNoServerError() throws Exception {
-        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
-        java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
-        for (int i = 0; i < 8; i++) {
-            results.add(pool.submit(() -> 기록(USER_ID, categoryCode, 캡처("race-key", "동시가게", 7000)).statusCode()));
-        }
-        java.util.List<Integer> statuses = new java.util.ArrayList<>();
-        for (java.util.concurrent.Future<Integer> result : results) {
-            statuses.add(result.get());
-        }
-        pool.shutdown();
+        int callers = 8;
+        ExecutorService pool = Executors.newFixedThreadPool(callers);
+        CountDownLatch ready = new CountDownLatch(callers);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Integer> statuses = new ArrayList<>();
 
-        assertThat(statuses).contains(200).containsOnly(200, 409);
+        try {
+            List<Future<Integer>> results = new ArrayList<>();
+            for (int i = 0; i < callers; i++) {
+                RequestSpecification request = 요청(USER_ID);
+                results.add(pool.submit(() -> {
+                    ready.countDown();
+                    start.await();
+
+                    return 기록(request, categoryCode, 캡처("race-key", "동시가게", 7000)).statusCode();
+                }));
+            }
+
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            for (Future<Integer> result : results) {
+                statuses.add(result.get(30, TimeUnit.SECONDS));
+            }
+        } finally {
+            pool.shutdownNow();
+            assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+        }
+
+        assertThat(statuses).hasSize(callers).contains(200).isSubsetOf(200, 409);
         assertThat(목록(USER_ID, "").jsonPath().getList("data.findAll { it.merchant == '동시가게' }")).hasSize(1);
     }
 
@@ -214,9 +238,14 @@ class AccountBookCaptureTest extends ControllerTest {
     }
 
     private ExtractableResponse<Response> 기록(Long userId, String category, Map<String, Object> body) {
+        return 기록(요청(userId), category, body);
+    }
+
+    private ExtractableResponse<Response> 기록(RequestSpecification request, String category,
+            Map<String, Object> body) {
         Map<String, Object> withCategory = new HashMap<>(body);
         withCategory.put("categoryCode", category);
-        return 요청(userId).body(withCategory).when().post(PATH).then().extract();
+        return request.body(withCategory).when().post(PATH).then().extract();
     }
 
     private ExtractableResponse<Response> 취소(Long userId, Map<String, Object> body) {

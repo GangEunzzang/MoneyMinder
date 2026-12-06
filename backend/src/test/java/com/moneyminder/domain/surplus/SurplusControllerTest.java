@@ -29,7 +29,7 @@ public class SurplusControllerTest extends ControllerTest {
         assertThat(토큰_없이_여유자금_조회_요청().statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
     }
 
-    @DisplayName("기간을 주지 않으면 지난 석 달을 오래된 달부터 돌려준다. 이번 달 거래는 세지 않는다.")
+    @DisplayName("기간을 주지 않으면 지난 석 달을 오래된 달부터 돌려준다. 이번 달 거래는 세지 않고, 평균은 기록이 있는 달로만 나눈다.")
     @Test
     void whenNoMonths_thenLastThreeCompleteMonths() {
         // given
@@ -57,9 +57,9 @@ public class SurplusControllerTest extends ControllerTest {
                 () -> assertThat(response.jsonPath().getInt("data.months[2].month"))
                         .isEqualTo(thisMonth.minusMonths(1).getMonthValue()),
                 () -> assertThat(response.jsonPath().getLong("data.months[2].expense")).isEqualTo(1_200_000),
-                () -> assertThat(response.jsonPath().getLong("data.income")).isEqualTo(2_000_000),
-                () -> assertThat(response.jsonPath().getLong("data.expense")).isEqualTo(600_000),
-                () -> assertThat(response.jsonPath().getLong("data.average")).isEqualTo(1_400_000),
+                () -> assertThat(response.jsonPath().getLong("data.income")).isEqualTo(3_000_000),
+                () -> assertThat(response.jsonPath().getLong("data.expense")).isEqualTo(900_000),
+                () -> assertThat(response.jsonPath().getLong("data.average")).isEqualTo(2_100_000),
                 () -> assertThat(response.jsonPath().getBoolean("data.enough")).isTrue()
         );
     }

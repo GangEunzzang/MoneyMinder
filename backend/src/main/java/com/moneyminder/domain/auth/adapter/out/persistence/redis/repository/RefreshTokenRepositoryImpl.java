@@ -3,6 +3,7 @@ package com.moneyminder.domain.auth.adapter.out.persistence.redis.repository;
 import com.moneyminder.domain.auth.adapter.out.persistence.redis.entity.RefreshTokenRedis;
 import com.moneyminder.domain.auth.application.port.out.RefreshTokenRepository;
 import com.moneyminder.domain.auth.domain.RefreshToken;
+import com.moneyminder.domain.auth.properties.TokenProperties;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Repository;
 public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
 
     private final RefreshTokenRedisRepository refreshTokenRedisRepository;
+    private final TokenProperties tokenProperties;
 
     @Override
     public Optional<RefreshToken> findByTokenValue(String tokenValue) {
@@ -22,8 +24,8 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
 
     @Override
     public RefreshToken save(RefreshToken refreshToken) {
-        RefreshTokenRedis refreshTokenRedis = RefreshTokenRedis.from(refreshToken);
-        refreshTokenRedisRepository.save(refreshTokenRedis);
+        refreshTokenRedisRepository.save(
+                RefreshTokenRedis.from(refreshToken, tokenProperties.getRefreshTokenExpiry()));
         return refreshToken;
     }
 

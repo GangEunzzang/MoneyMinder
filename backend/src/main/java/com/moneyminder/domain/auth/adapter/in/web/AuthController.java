@@ -1,6 +1,7 @@
 package com.moneyminder.domain.auth.adapter.in.web;
 
 import com.moneyminder.domain.auth.adapter.in.web.dto.LoginReq;
+import com.moneyminder.domain.auth.adapter.in.web.dto.TokenReissueReq;
 import com.moneyminder.domain.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.auth.domain.TokenInfo;
 import com.moneyminder.global.response.DataResponse;
@@ -22,7 +23,7 @@ public class AuthController {
     }
 
     @PostMapping("/api/v1/auth/reissue")
-    public DataResponse<TokenInfo> reissueToken(String refreshToken) {
-        return DataResponse.of(authUseCase.reissueToken(refreshToken));
+    public DataResponse<TokenInfo> reissueToken(@Valid @RequestBody TokenReissueReq request) {
+        return DataResponse.of(authUseCase.reissueToken(request.refreshToken()));
     }
 }

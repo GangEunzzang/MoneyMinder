@@ -10,6 +10,7 @@ import com.moneyminder.domain.accountbook.application.port.in.dto.request.Accoun
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceSearchReq;
 import com.moneyminder.domain.accountbook.application.port.in.dto.request.AccountBookServiceUpdateReq;
 import com.moneyminder.domain.accountbook.application.port.in.dto.response.AccountBookDefaultRes;
+import com.moneyminder.domain.accountbook.application.port.in.dto.response.AccountBookMonthSummaryRes;
 import com.moneyminder.domain.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.accountbook.application.port.out.CategoryReader;
 import com.moneyminder.domain.accountbook.application.service.AccountBookService;
@@ -20,11 +21,14 @@ import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.math.BigInteger;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.SpyBean;
@@ -443,4 +447,42 @@ public class AccountBookServiceTest {
     }
 
 
+
+    @Nested
+    class 월간_요약 {
+
+        private static final Long SUMMARY_USER_ID = 77L;
+
+        @DisplayName("달의 모든 날이 한 주에만 더해져, 주 합계의 합이 월 합계와 같다.")
+        @ParameterizedTest
+        @CsvSource({"2026-11, 6", "2027-02, 4", "2026-02, 5", "2026-08, 6"})
+        void whenEveryDayHasExpense_thenWeeksSumToMonthTotal(YearMonth yearMonth, int weekCount) {
+            BigInteger expected = BigInteger.ZERO;
+            for (int day = 1; day <= yearMonth.lengthOfMonth(); day++) {
+                BigInteger amount = BigInteger.valueOf(1000L * day);
+                expected = expected.add(amount);
+
+                accountBookRepository.save(AccountBook.builder()
+                        .userId(SUMMARY_USER_ID)
+                        .categoryCode("카테고리코드")
+                        .transactionType(TransactionType.EXPENSE)
+                        .memo("메모")
+                        .transactionDate(yearMonth.atDay(day))
+                        .amount(amount)
+                        .build());
+            }
+
+            AccountBookMonthSummaryRes summary = accountBookService.getMonthSummary(SUMMARY_USER_ID,
+                    yearMonth.getYear(), yearMonth.getMonthValue());
+
+            BigInteger weeklyTotal = summary.weeklySummary().values().stream()
+                    .map(AccountBookMonthSummaryRes.WeekSummary::weekTotalExpense)
+                    .reduce(BigInteger.ZERO, BigInteger::add);
+
+            assertThat(summary.weeklySummary()).hasSize(weekCount);
+            assertThat(summary.monthTotalExpense()).isEqualTo(expected);
+            assertThat(weeklyTotal).isEqualTo(expected);
+            assertThat(summary.monthTotalIncome()).isEqualTo(BigInteger.ZERO);
+        }
+    }
 }

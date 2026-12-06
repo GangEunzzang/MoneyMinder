@@ -1,6 +1,8 @@
 package com.moneyminder.domain.auth.adapter.in.oauth2.info;
 
 import com.moneyminder.domain.auth.domain.type.OAuthProvider;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.util.Map;
 import lombok.Builder;
 
@@ -14,7 +16,7 @@ public record OAuth2UserInfo(
     public static OAuth2UserInfo of(OAuthProvider provider, Map<String, Object> attributes) {
         return switch (provider) {
             case GOOGLE -> ofGoogle(attributes);
-            case KAKAO -> ofKaKao(attributes);
+            case KAKAO -> throw new BaseException(ResultCode.UNSUPPORTED_LOGIN_TYPE);
             case NAVER -> ofNaver(attributes);
         };
     }
@@ -34,9 +36,4 @@ public record OAuth2UserInfo(
                 .provider(OAuthProvider.GOOGLE)
                 .build();
     }
-
-    private static OAuth2UserInfo ofKaKao(Map<String, Object> attributes) {
-        return null;
-    }
-
 }

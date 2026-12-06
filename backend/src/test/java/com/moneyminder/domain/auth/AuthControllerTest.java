@@ -81,9 +81,7 @@ class AuthControllerTest extends ControllerTest {
         Long userId = userRepository.findByEmail(EMAIL).orElseThrow().getId();
         String refreshToken = 로그인(PASSWORD).jsonPath().getString("data.refreshToken");
 
-        String reissued = RestAssured.given().queryParam("refreshToken", refreshToken)
-                .when().post("/api/v1/auth/reissue")
-                .then().extract().jsonPath().getString("data.accessToken");
+        String reissued = 재발급(refreshToken).jsonPath().getString("data.accessToken");
 
         assertThat(jwtProvider.getAuthentication(reissued).getPrincipal()).isEqualTo(userId);
     }
@@ -105,12 +103,29 @@ class AuthControllerTest extends ControllerTest {
         가입();
         String refreshToken = 로그인(PASSWORD).jsonPath().getString("data.refreshToken");
 
-        ExtractableResponse<Response> reissue = RestAssured.given().queryParam("refreshToken", refreshToken)
-                .when().post("/api/v1/auth/reissue")
-                .then().extract();
+        ExtractableResponse<Response> reissue = 재발급(refreshToken);
 
         assertThat(reissue.statusCode()).isEqualTo(HttpStatus.OK.value());
         assertThat(reissue.jsonPath().getString("data.refreshToken")).isNotBlank().isNotEqualTo(refreshToken);
+    }
+
+    @DisplayName("리프레시 토큰은 본문으로만 받는다. 주소에 실어 보내면 400 이고 토큰은 그대로 살아 있다.")
+    @Test
+    void whenRefreshTokenInQuery_thenBadRequest() {
+        가입();
+        String refreshToken = 로그인(PASSWORD).jsonPath().getString("data.refreshToken");
+
+        int inQuery = RestAssured.given().contentType(ContentType.JSON).queryParam("refreshToken", refreshToken)
+                .when().post("/api/v1/auth/reissue")
+                .then().extract().statusCode();
+        int blank = RestAssured.given().contentType(ContentType.JSON)
+                .body(Map.of("refreshToken", " "))
+                .when().post("/api/v1/auth/reissue")
+                .then().extract().statusCode();
+
+        assertThat(inQuery).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(blank).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(재발급(refreshToken).statusCode()).isEqualTo(HttpStatus.OK.value());
     }
 
     @DisplayName("이미 가입한 이메일로 다시 가입하면 409 이고, 응답에 SQL 이 실리지 않는다.")
@@ -128,6 +143,13 @@ class AuthControllerTest extends ControllerTest {
         return RestAssured.given().contentType(ContentType.JSON)
                 .body(Map.of("email", EMAIL, "password", PASSWORD, "name", "테스터"))
                 .when().post("/api/v1/users/signup")
+                .then().extract();
+    }
+
+    private ExtractableResponse<Response> 재발급(String refreshToken) {
+        return RestAssured.given().contentType(ContentType.JSON)
+                .body(Map.of("refreshToken", refreshToken))
+                .when().post("/api/v1/auth/reissue")
                 .then().extract();
     }
 

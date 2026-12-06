@@ -23,7 +23,7 @@ public class SnowflakeIdUtil {
         this.datacenterId = datacenterId;
     }
 
-    public long nextId() {
+    public synchronized long nextId() {
         long timestamp = timeGen();
 
         if (timestamp < lastTimestamp) {

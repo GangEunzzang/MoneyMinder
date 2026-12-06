@@ -9,17 +9,20 @@ import com.moneyminder.domain.auth.application.service.AuthService;
 import com.moneyminder.domain.auth.application.service.JwtProvider;
 import com.moneyminder.domain.auth.domain.RefreshToken;
 import com.moneyminder.domain.auth.domain.TokenInfo;
+import com.moneyminder.domain.auth.properties.TokenProperties;
 import com.moneyminder.domain.user.application.port.out.UserRepository;
 import com.moneyminder.domain.user.domain.User;
 import com.moneyminder.domain.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 @SpringBootTest
 class AuthServiceTest {
@@ -37,6 +40,12 @@ class AuthServiceTest {
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private TokenProperties tokenProperties;
 
     private User user;
     private TokenInfo issued;
@@ -156,6 +165,15 @@ class AuthServiceTest {
 
             assertThat(stored.getUserId()).isEqualTo(user.getId());
             assertThat(stored.matches(issued.refreshToken())).isTrue();
+        }
+
+        @DisplayName("저장된 리프레시 토큰은 설정한 만료 시간만큼만 산다.")
+        @Test
+        void whenIssued_thenExpiresWithConfiguredExpiry() {
+            Long ttlSeconds = redisTemplate.getExpire("RefreshToken:" + issued.refreshToken(), TimeUnit.SECONDS);
+            long configuredSeconds = TimeUnit.MILLISECONDS.toSeconds(tokenProperties.getRefreshTokenExpiry());
+
+            assertThat(ttlSeconds).isBetween(configuredSeconds - 60, configuredSeconds);
         }
     }
 }

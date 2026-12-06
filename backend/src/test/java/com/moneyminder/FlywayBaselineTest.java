@@ -116,6 +116,52 @@ class FlywayBaselineTest {
         }
     }
 
+    @DisplayName("겹친 예산·미션은 가장 나중 것만 남고, 그 뒤로는 총액 예산을 포함해 겹쳐 넣을 수 없다.")
+    @Test
+    void duplicatesCollapseToNewestAndStayUnique() throws Exception {
+        String url = "jdbc:h2:mem:flyway_unique;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").target("10").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.execute("insert into budget (id, user_id, budget_year, budget_month, amount, category_code, "
+                    + "create_time, update_time) values "
+                    + "(1, 11, 2026, 8, 100, null, now(), now()), (2, 11, 2026, 8, 200, null, now(), now()), "
+                    + "(3, 11, 2026, 8, 300, 'C1', now(), now()), (4, 11, 2026, 8, 400, 'C1', now(), now()), "
+                    + "(5, 11, 2026, 8, 500, 'C2', now(), now()), (6, 11, 2026, 9, 600, null, now(), now()), "
+                    + "(7, 22, 2026, 8, 700, null, now(), now())");
+            statement.execute("insert into mission (id, user_id, mission_code, target, period, status, "
+                    + "create_time, update_time) values "
+                    + "(1, 11, 'no-spend', 1, 'WEEK', 'STOPPED', now(), now()), "
+                    + "(2, 11, 'no-spend', 2, 'WEEK', 'ACTIVE', now(), now()), "
+                    + "(3, 11, 'coffee', 3, 'WEEK', 'ACTIVE', now(), now()), "
+                    + "(4, 22, 'no-spend', 4, 'WEEK', 'ACTIVE', now(), now())");
+        }
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            assertThat(rows(statement, "select id, amount from budget order by id"))
+                    .containsExactly("2=200", "4=400", "5=500", "6=600", "7=700");
+            assertThat(rows(statement, "select id, target from mission order by id"))
+                    .containsExactly("2=2", "3=3", "4=4");
+
+            assertThatThrownBy(() -> statement.execute("insert into budget (user_id, budget_year, budget_month, "
+                    + "amount, category_code, create_time, update_time) values (11, 2026, 8, 1, null, now(), now())"))
+                    .isInstanceOf(java.sql.SQLException.class);
+            assertThatThrownBy(() -> statement.execute("insert into budget (user_id, budget_year, budget_month, "
+                    + "amount, category_code, create_time, update_time) values (11, 2026, 8, 1, 'C2', now(), now())"))
+                    .isInstanceOf(java.sql.SQLException.class);
+            assertThatThrownBy(() -> statement.execute("insert into mission (user_id, mission_code, target, period, "
+                    + "status, create_time, update_time) values (11, 'coffee', 1, 'WEEK', 'ACTIVE', now(), now())"))
+                    .isInstanceOf(java.sql.SQLException.class);
+            statement.execute("insert into budget (user_id, budget_year, budget_month, amount, category_code, "
+                    + "create_time, update_time) values (11, 2026, 10, 1, null, now(), now())");
+        }
+    }
+
     private String insertOwnedRow(String table, String email, int seq) {
         return switch (table) {
             case "payment_method" -> "insert into payment_method (user_email, name, kind, create_time, update_time) "

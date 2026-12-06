@@ -15,6 +15,7 @@ import com.moneyminder.global.exception.ResultCode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -90,28 +91,30 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
     @Override
     /**
      * 결제일이 지났는데 이번 달에 아직 기록되지 않은 것을 거래로 만든다.
-     * 멱등성은 도메인의 lastRecordedMonth 가 지킨다 — 하루에 여러 번 불려도 한 번만 기록된다.
+     * 같은 요청이 동시에 들어와도 그 달을 먼저 찍은 쪽만 기록한다. 찍기와 거래 저장은 한 트랜잭션이라 함께 남거나 함께 사라진다.
      */
     @Transactional
     public List<RecurringServiceRes> runAutoRecord(Long userId) {
         LocalDate today = today();
         YearMonth thisMonth = YearMonth.from(today);
+        List<Recurring> recorded = new ArrayList<>();
 
-        List<Recurring> recorded = recurringRepository.findByUserId(userId).stream()
-                .filter(recurring -> recurring.shouldAutoRecord(today))
-                .peek(recurring -> {
-                    expenseRecorder.record(
-                            recurring.getUserId(),
-                            recurring.getCategoryCode(),
-                            recurring.getAmount(),
-                            recurring.billingDateOf(thisMonth),
-                            recurring.getName(),
-                            recurring.getPaymentMethodId());
+        for (Recurring recurring : recurringRepository.findByUserId(userId)) {
+            if (!recurring.shouldAutoRecord(today) || !recurringRepository.claimMonth(recurring.getId(), thisMonth)) {
+                continue;
+            }
 
-                    recurring.markRecorded(thisMonth);
-                    recurringRepository.save(recurring);
-                })
-                .toList();
+            expenseRecorder.record(
+                    recurring.getUserId(),
+                    recurring.getCategoryCode(),
+                    recurring.getAmount(),
+                    recurring.billingDateOf(thisMonth),
+                    recurring.getName(),
+                    recurring.getPaymentMethodId());
+
+            recurring.markRecorded(thisMonth);
+            recorded.add(recurring);
+        }
 
         return recorded.stream()
                 .map(recurring -> RecurringServiceRes.fromDomain(recurring, today))

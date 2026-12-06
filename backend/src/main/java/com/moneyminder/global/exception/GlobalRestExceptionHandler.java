@@ -1,22 +1,32 @@
 package com.moneyminder.global.exception;
 
-import com.moneyminder.global.annotation.SlackNotification;
+import com.moneyminder.global.application.SlackService;
 import com.moneyminder.global.response.ErrorResponse;
 import io.micrometer.core.instrument.config.validate.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.ObjectError;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @Slf4j
+@RequiredArgsConstructor
 @RestControllerAdvice
 public class GlobalRestExceptionHandler {
+
+    private final SlackService slackService;
+    private final Environment environment;
 
     @ExceptionHandler(BaseException.class)
     protected ResponseEntity<ErrorResponse> handleBaseException(BaseException e) {
@@ -44,8 +54,18 @@ public class GlobalRestExceptionHandler {
                 .body(ErrorResponse.of(ResultCode.INVALID_INPUT_VALUE, sb));
     }
 
+    @ExceptionHandler({
+            HttpMessageNotReadableException.class,
+            MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class,
+            IllegalArgumentException.class
+    })
+    protected ResponseEntity<ErrorResponse> handleBadRequest(Exception e) {
+        return ResponseEntity
+                .badRequest()
+                .body(ErrorResponse.of(ResultCode.INVALID_INPUT_VALUE));
+    }
 
-    @SlackNotification
     @ExceptionHandler(DataIntegrityViolationException.class)
     protected ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException e) {
         return ResponseEntity
@@ -55,9 +75,14 @@ public class GlobalRestExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     protected ResponseEntity<ErrorResponse> handleException(HttpServletRequest request, Exception e) {
+        log.error("처리하지 못한 예외: {} {}", request.getMethod(), request.getRequestURI(), e);
+
+        if (environment.acceptsProfiles(Profiles.of("dev"))) {
+            slackService.send(request, e);
+        }
+
         return ResponseEntity
                 .internalServerError()
                 .body(ErrorResponse.of(ResultCode.INTERNAL_ERROR, ResultCode.INTERNAL_ERROR.getMessage()));
     }
-
 }

@@ -23,7 +23,7 @@ spring:
 
 auth:
   token:
-    secretKey: sadfasdfsafdsadfsadfsafdsafdsafdsafdsafdsafdsafdsafdsafdsafsadfsadfsafdsadfsafdsadf
+    secretKey: ${AUTH_TOKEN_SECRET_KEY}
     accessTokenExpiry: 9900000
     refreshTokenExpiry: 604800000
   oauth2:

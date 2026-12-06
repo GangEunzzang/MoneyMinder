@@ -11,8 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
-@Component("budgetCategoryReaderAdapter")
-public class CategoryReaderAdapter implements CategoryReader {
+@Component
+public class BudgetCategoryReaderAdapter implements CategoryReader {
 
     private final CategoryQuery categoryQuery;
 

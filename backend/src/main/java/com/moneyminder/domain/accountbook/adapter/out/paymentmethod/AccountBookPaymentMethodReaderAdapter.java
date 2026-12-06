@@ -6,8 +6,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
-@Component("accountBookPaymentMethodReaderAdapter")
-public class PaymentMethodReaderAdapter implements PaymentMethodReader {
+@Component
+public class AccountBookPaymentMethodReaderAdapter implements PaymentMethodReader {
 
     private final PaymentMethodQuery query;
 

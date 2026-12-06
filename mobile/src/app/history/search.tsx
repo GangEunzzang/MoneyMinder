@@ -8,10 +8,10 @@ import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { sumExpense, type Transaction } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { dateFull, signedWon, won } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
-  CategoryIcon,
   EmptyState,
   IconSearch,
   ListRow,
@@ -99,7 +99,7 @@ export default function HistorySearch() {
               return (
                 <ListRow
                   key={t.id}
-                  leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+                  leading={<MerchantIcon merchant={t.merchant} category={cat} />}
                   title={t.merchant || cat.label}
                   subtitle={[cat.label, dateFull(t.date).replace(/ \S+요일$/, ''), method]
                     .filter(Boolean)

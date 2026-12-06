@@ -13,6 +13,7 @@ import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import type { Transaction } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { acceptPending, confirmReview, dismissPending, linkCard } from '@/features/capture';
 import { signedWon, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
@@ -20,7 +21,6 @@ import {
   Band,
   BottomSheet,
   Button,
-  CategoryIcon,
   Chip,
   EmptyState,
   FormField,
@@ -97,7 +97,7 @@ export default function CaptureInbox() {
                 return (
                   <ListRow
                     key={t.id}
-                    leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+                    leading={<MerchantIcon merchant={t.merchant} category={cat} />}
                     title={t.merchant || cat.label}
                     subtitle={`${when(t.occurredAt, t.date)} · ${cat.label}`}
                     below={<Note>{reason ? REVIEW_REASON_LABEL[reason] : '맞는지 한 번 봐주세요'}</Note>}

@@ -9,12 +9,12 @@ import { celebrationKey, useMissions } from '@/entities/mission/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { isExpense, type Transaction } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { completion, missionProgress, remainingLabel, startOfWeek } from '@/features/mission';
 import { KOREAN_WEEKDAYS, signedWon, toDateKey, withParticle, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
-  CategoryIcon,
   ConfirmDialog,
   ContentBadge,
   EmptyState,
@@ -119,7 +119,7 @@ export default function MissionDetail() {
     return (
       <ListRow
         key={t.id}
-        leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+        leading={<MerchantIcon merchant={t.merchant} category={cat} />}
         title={t.merchant || cat.label}
         subtitle={method ? `${day}요일 · ${method}` : `${day}요일`}
         value={signedWon(-t.amount)}

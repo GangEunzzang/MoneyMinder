@@ -14,13 +14,13 @@ import {
   txnTitle,
 } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { isNoSpendDay, noSpendDaysInMonth } from '@/features/mission';
 import { dateFull, signedWon, toDateKey, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   Calendar,
-  CategoryIcon,
   type DayCell,
   ListRow,
   monthCells,
@@ -124,7 +124,7 @@ export default function HistoryCalendar() {
                   <ListRow
                     key={t.id}
                     leading={
-                      <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />
+                      <MerchantIcon merchant={t.merchant} category={cat} />
                     }
                     title={txnTitle(t, cat.label)}
                     subtitle={txnMeta(t, cat.label, methodName.get(t.paymentMethodId ?? ''))}

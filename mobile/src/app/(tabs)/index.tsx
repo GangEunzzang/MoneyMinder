@@ -7,6 +7,7 @@ import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useRecurring } from '@/entities/recurring/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import {
   filterMonth,
   monthKey,
@@ -39,7 +40,6 @@ import { type ColorName, radius, space, useColors } from '@/shared/theme';
 import {
   Button,
   Card,
-  CategoryIcon,
   FAB,
   IconBell,
   IconButton,
@@ -282,9 +282,7 @@ export default function HomeScreen() {
                 return (
                   <ListRow
                     key={t.id}
-                    leading={
-                      <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />
-                    }
+                    leading={<MerchantIcon merchant={t.merchant} category={cat} />}
                     title={txnTitle(t, cat.label)}
                     subtitle={txnMeta(t, cat.label, view.methodName.get(t.paymentMethodId ?? ''))}
                     value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}

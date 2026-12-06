@@ -9,13 +9,13 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { linkCard } from '@/features/capture';
 import { useLedger } from '@/entities/transaction/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { signedWon, withParticle, won } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
   Band,
   BottomSheet,
   Button,
-  CategoryIcon,
   ColorSwatch,
   ConfirmDialog,
   EmptyState,
@@ -110,7 +110,7 @@ export default function PaymentMethodDetail() {
               return (
                 <ListRow
                   key={t.id}
-                  leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+                  leading={<MerchantIcon merchant={t.merchant} category={cat} />}
                   title={t.merchant || cat.label}
                   subtitle={`${t.date.slice(5).replace('-', '월 ')}일 · ${cat.label}`}
                   value={signedWon(-t.amount)}

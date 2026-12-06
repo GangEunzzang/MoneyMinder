@@ -16,6 +16,7 @@ import {
   type Transaction,
 } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { isNoSpendDay, noSpendDaysInMonth } from '@/features/mission';
 import { monthPace } from '@/features/report';
 import { dateFull, monthHeading, shiftMonth, signedWon, won, wonUnit } from '@/shared/lib/format';
@@ -24,7 +25,6 @@ import {
   AmountText,
   Band,
   BottomSheet,
-  CategoryIcon,
   Chip,
   ContentBadge,
   EmptyState,
@@ -98,7 +98,7 @@ export default function HistoryScreen() {
     return (
       <ListRow
         key={t.id}
-        leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+        leading={<MerchantIcon merchant={t.merchant} category={cat} />}
         title={txnTitle(t, cat.label)}
         subtitle={txnMeta(t, cat.label, method)}
         value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}

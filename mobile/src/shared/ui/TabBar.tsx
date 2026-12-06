@@ -4,20 +4,21 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, shadow, space, useColors } from '../theme';
-import { type IconProps } from './icons';
 import { PressOverlay } from './interaction';
 import {
-  IconCoinsFill,
-  IconFlame,
+  IconChartFill,
+  IconChartLine,
   IconFlameFill,
+  IconFlameLine,
   IconGrid,
-  IconHome,
+  IconGridFill,
   IconHomeFill,
-  IconPiggy,
+  IconHomeLine,
   IconPlus,
-  IconReceipt,
+  type IconProps,
   IconReceiptFill,
-} from './montage-icons';
+  IconReceiptLine,
+} from './solar-icons';
 import { Text } from './Text';
 
 type IconCmp = ComponentType<IconProps>;
@@ -28,11 +29,11 @@ type Props = {
 };
 
 const TABS: { name: string; label: string; Icon: IconCmp; ActiveIcon: IconCmp }[] = [
-  { name: 'index', label: '홈', Icon: IconHome, ActiveIcon: IconHomeFill },
-  { name: 'history', label: '내역', Icon: IconReceipt, ActiveIcon: IconReceiptFill },
-  { name: 'mission', label: '미션', Icon: IconFlame, ActiveIcon: IconFlameFill },
-  { name: 'invest', label: '투자', Icon: IconPiggy, ActiveIcon: IconCoinsFill },
-  { name: 'settings', label: '전체', Icon: IconGrid, ActiveIcon: IconGrid },
+  { name: 'index', label: '홈', Icon: IconHomeLine, ActiveIcon: IconHomeFill },
+  { name: 'history', label: '내역', Icon: IconReceiptLine, ActiveIcon: IconReceiptFill },
+  { name: 'mission', label: '미션', Icon: IconFlameLine, ActiveIcon: IconFlameFill },
+  { name: 'invest', label: '투자', Icon: IconChartLine, ActiveIcon: IconChartFill },
+  { name: 'settings', label: '전체', Icon: IconGrid, ActiveIcon: IconGridFill },
 ];
 
 /** 하단 내비 위에 떠 있는 기록 버튼의 지름. 탭 화면은 이만큼 아래를 비운다. */

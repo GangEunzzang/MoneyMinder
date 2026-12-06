@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { type ColorName, radius, space, useColors } from '../theme';
 import { PressOverlay } from './interaction';
 import { Row, Stack } from './layout';
-import { IconChevronRight } from './montage-icons';
+import { IconChevronRight } from './solar-icons';
 import { NumText, Text } from './Text';
 
 function Cell({ children, onPress }: { children: ReactNode; onPress?: () => void }) {

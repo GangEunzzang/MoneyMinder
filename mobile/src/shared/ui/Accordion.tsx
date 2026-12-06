@@ -4,7 +4,7 @@ import { LayoutAnimation, Pressable, StyleSheet, View } from "react-native";
 import { radius, space, useColors } from "../theme";
 import { PressOverlay } from "./interaction";
 import { Row } from "./layout";
-import { IconChevronDownSmall } from "./montage-icons";
+import { IconChevronDownSmall } from "./solar-icons";
 import { Text } from "./Text";
 
 /** Montage Accordion. 본문이 글자뿐이면 `description`, 아니면 children. */

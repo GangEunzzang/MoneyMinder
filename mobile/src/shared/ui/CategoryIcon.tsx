@@ -2,20 +2,24 @@ import type { ComponentProps } from 'react';
 
 import type { ColorName } from '../theme';
 import { useColors } from '../theme';
-import { IconBus, IconCard, IconPlane, IconScissors, IconUtensils } from './icons';
 import { IconBadge } from './ListRow';
 import {
   IconBag,
   IconBook,
+  IconBus,
   IconCafe,
+  IconCard,
   IconFilm,
   IconHealth,
   IconHome,
   IconPhone,
+  IconPlane,
   IconRepeat,
+  IconScissors,
   IconTv,
+  IconUtensils,
   IconWallet,
-} from './montage-icons';
+} from './solar-icons';
 
 const MAP = {
   cafe: IconCafe,

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { radius, space, useColors } from "../theme";
 import { Row } from "./layout";
-import { IconCheckThick } from "./montage-icons";
+import { IconCheckThick } from "./solar-icons";
 import { Text } from "./Text";
 
 export type TrackerStep = {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { expenseCategories, incomeCategories } from '@/entities/category/model';
@@ -27,6 +27,8 @@ import {
   Stack,
   Toggle,
 } from '@/shared/ui';
+
+const SOLAR_LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 
 export default function SettingsScreen() {
   const c = useColors();
@@ -123,6 +125,17 @@ export default function SettingsScreen() {
             onPress={() => router.push('/data')}
           />
           <SettingRow label="로그아웃" dimmed />
+        </Stack>
+
+        <Band />
+
+        <Stack style={styles.group}>
+          <SectionHeader size="xsmall" title="정보" first />
+          <SettingRow
+            label="아이콘"
+            value="Solar · 480 Design · CC BY 4.0"
+            onPress={() => Linking.openURL(SOLAR_LICENSE_URL).catch(() => {})}
+          />
         </Stack>
       </ScrollView>
     </>

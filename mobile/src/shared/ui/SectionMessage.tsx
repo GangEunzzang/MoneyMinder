@@ -7,7 +7,7 @@ import {
   IconCircleCloseFill,
   IconInfoFill,
   IconWarningFill,
-} from "./montage-icons";
+} from "./solar-icons";
 import { Text } from "./Text";
 
 const VARIANT = {

@@ -3,7 +3,7 @@ import { Animated, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, space, useColors } from '../theme';
-import { IconCircleCheckFill } from './montage-icons';
+import { IconCircleCheckFill } from './solar-icons';
 import { Text } from './Text';
 
 export function Toast({ message, offset = 0 }: { message: string; offset?: number }) {

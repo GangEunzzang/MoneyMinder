@@ -88,11 +88,14 @@ export default function CaptureSettings() {
               ) : null}
             </>
           ) : Platform.OS === 'ios' ? (
-            <Note>
-              iPhone 은 앱이 다른 앱의 알림이나 문자를 읽을 수 없어요. 그래서 자동으로 읽는 기능은
-              iPhone 에 없어요. 결제 문자를 복사해 「결제 문자 붙여넣기」에 넣으면 같은 방식으로
-              기록돼요.
-            </Note>
+            <>
+              <SettingRow label="단축어로 자동 기록" onPress={() => router.push('/capture/shortcut')} />
+              <Note>
+                iPhone 은 앱이 다른 앱의 알림이나 문자를 읽을 수 없어요. 단축어 앱의 자동화를 한 번
+                만들어 두면 카드 문자가 올 때 내용을 넘겨받아 기록할 수 있어요. 직접 넣으려면 결제
+                문자를 복사해 「결제 문자 붙여넣기」에 넣어 주세요.
+              </Note>
+            </>
           ) : (
             <Note>이 빌드에는 알림을 읽는 기능이 들어 있지 않아요. 결제 문자를 붙여넣어 기록할 수 있어요.</Note>
           )}

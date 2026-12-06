@@ -7,11 +7,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moneyminder.domain.auth.adapter.in.oauth2.handler.OAuth2FailureHandler;
 import com.moneyminder.domain.auth.adapter.in.oauth2.info.OAuth2UserInfo;
+import com.moneyminder.domain.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
 import com.moneyminder.domain.auth.domain.type.OAuthProvider;
+import com.moneyminder.domain.auth.properties.OAuth2Properties;
 import com.moneyminder.domain.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,7 +27,28 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 class OAuth2FailureHandlerTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final OAuth2FailureHandler handler = new OAuth2FailureHandler(objectMapper);
+    private final OAuth2Properties properties = properties();
+    private final OAuth2FailureHandler handler = new OAuth2FailureHandler(objectMapper, properties);
+
+    private static OAuth2Properties properties() {
+        OAuth2Properties properties = new OAuth2Properties();
+        properties.setAuthorizedRedirectUris(List.of("moneyminder://oauth"));
+
+        return properties;
+    }
+
+    @DisplayName("앱이 돌아갈 주소를 남겼으면 실패 사유를 실어 그 주소로 돌려보낸다.")
+    @Test
+    void whenAppRedirectKnown_thenRedirectsWithError() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.getSession().setAttribute(CustomOAuth2RedirectFilter.FRONTEND_REDIRECT_URI, "moneyminder://oauth");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationFailure(request, response,
+                new OAuth2AuthenticationException(new OAuth2Error("access_denied")));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("moneyminder://oauth?error=OAUTH2_LOGIN_FAILED");
+    }
 
     @DisplayName("소셜 로그인이 실패하면 빈 200 이 아니라 401 과 오류 본문을 준다.")
     @Test

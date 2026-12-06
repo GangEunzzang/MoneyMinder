@@ -8,12 +8,14 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class SlackConfig {
 
-    @Value("${slack.webhook-url}")
+    private static final String UNSET = "http://localhost/slack-webhook-unset";
+
+    @Value("${slack.webhook-url:}")
     private String slackWebhookUrl;
 
     @Bean
     public SlackApi slackApi() {
-        return new SlackApi(slackWebhookUrl);
+        return new SlackApi(slackWebhookUrl.isBlank() ? UNSET : slackWebhookUrl);
     }
 
 }

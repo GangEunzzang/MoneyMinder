@@ -17,8 +17,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: ${MAIL_USER_NAME}
-    password: ${MAIL_PASSWORD}
+    username: ${MAIL_USER_NAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -28,6 +28,10 @@ spring:
             required: true
 
 management:
+  # 메일 서버는 배포 성공 조건이 아니다. health 는 DB 와 Redis 만 본다.
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:

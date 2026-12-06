@@ -1,11 +1,13 @@
 package com.moneyminder.global.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moneyminder.domain.auth.adapter.in.oauth2.handler.OAuth2FailureHandler;
 import com.moneyminder.domain.auth.adapter.in.oauth2.handler.Oauth2SuccessHandler;
 import com.moneyminder.domain.auth.adapter.in.oauth2.service.PrincipalOAuth2UserService;
 import com.moneyminder.domain.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
 import com.moneyminder.domain.auth.adapter.in.web.filter.JwtAuthenticationFilter;
 import com.moneyminder.domain.auth.application.port.in.TokenUseCase;
+import com.moneyminder.domain.auth.properties.OAuth2Properties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -30,6 +32,8 @@ public class SecurityConfig {
     private final Oauth2SuccessHandler oauth2SuccessHandler;
     private final OAuth2FailureHandler oauth2FailureHandler;
     private final TokenUseCase tokenUseCase;
+    private final OAuth2Properties oAuth2Properties;
+    private final ObjectMapper objectMapper;
 
     @Qualifier("handlerExceptionResolver")
     private final HandlerExceptionResolver handlerExceptionResolver;
@@ -62,7 +66,7 @@ public class SecurityConfig {
                         .redirectionEndpoint(redirection -> redirection.baseUri("/login/oauth2/code/{registrationId}"))
                 )
 
-                .addFilterBefore(new CustomOAuth2RedirectFilter(), OAuth2AuthorizationRequestRedirectFilter.class)
+                .addFilterBefore(new CustomOAuth2RedirectFilter(oAuth2Properties, objectMapper), OAuth2AuthorizationRequestRedirectFilter.class)
                 .addFilterBefore(new JwtAuthenticationFilter(tokenUseCase, handlerExceptionResolver),
                         UsernamePasswordAuthenticationFilter.class);
 

@@ -29,7 +29,7 @@ public class UserService implements UserUseCase {
             throw new BaseException(ResultCode.USER_ALREADY_EXISTS);
         }
 
-        userRepository.save(request.toDomain(passwordHasher.hash(request.password())));
+        register(request.toDomain(passwordHasher.hash(request.password())));
     }
 
     @Transactional

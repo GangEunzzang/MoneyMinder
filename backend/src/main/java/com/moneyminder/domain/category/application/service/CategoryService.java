@@ -115,4 +115,10 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
                 .map(CategoryServiceRes::fromDomain)
                 .toList();
     }
+
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        categoryRepository.deleteAllByUserId(userId);
+    }
 }

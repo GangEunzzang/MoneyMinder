@@ -312,4 +312,10 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
         return matches.get(0);
     }
+
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        accountBookRepository.deleteAllByUserId(userId);
+    }
 }

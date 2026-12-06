@@ -6,4 +6,6 @@ import com.moneyminder.domain.savingsplan.application.port.in.dto.response.Savin
 public interface SavingsPlanUseCase {
 
     SavingsPlanServiceRes save(SavingsPlanServiceSaveReq request);
+
+    void deleteAllByUser(Long userId);
 }

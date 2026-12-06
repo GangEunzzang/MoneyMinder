@@ -11,4 +11,6 @@ public interface BudgetUseCase {
     BudgetServiceRes update(BudgetServiceUpdateReq request);
 
     void delete(Long budgetId, Long userId);
+
+    void deleteAllByUser(Long userId);
 }

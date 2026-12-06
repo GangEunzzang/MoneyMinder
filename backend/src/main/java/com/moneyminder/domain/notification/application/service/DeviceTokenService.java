@@ -44,4 +44,10 @@ public class DeviceTokenService implements DeviceTokenUseCase {
                 .filter(deviceToken -> deviceToken.isOwnedBy(userId))
                 .ifPresent(deviceTokenRepository::delete);
     }
+
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        deviceTokenRepository.deleteAllByUserId(userId);
+    }
 }

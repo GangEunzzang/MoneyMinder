@@ -134,4 +134,9 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
         }
     }
 
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        budgetRepository.deleteAllByUserId(userId);
+    }
 }

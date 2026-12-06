@@ -3,6 +3,7 @@ package com.moneyminder.domain.auth.application.service;
 import com.moneyminder.domain.auth.application.port.in.TokenUseCase;
 import com.moneyminder.domain.auth.application.port.out.RefreshTokenRepository;
 import com.moneyminder.domain.auth.application.port.out.UserDirectory;
+import com.moneyminder.domain.auth.application.port.out.WithdrawnUserRepository;
 import com.moneyminder.domain.auth.domain.AuthUser;
 import com.moneyminder.domain.auth.domain.RefreshToken;
 import com.moneyminder.domain.auth.domain.TokenInfo;
@@ -41,6 +42,7 @@ public class JwtProvider implements TokenUseCase {
 
     private final UserDirectory userDirectory;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final WithdrawnUserRepository withdrawnUserRepository;
     private final TokenProperties tokenProperties;
 
     public static final String AUTHORIZATION_HEADER = "Authorization";
@@ -98,12 +100,28 @@ public class JwtProvider implements TokenUseCase {
         }
 
         String role = String.valueOf(claims.get(AUTHORITIES_KEY));
+        Long userId = parseUserId(claims.getSubject());
+        if (withdrawnUserRepository.exists(userId)) {
+            throw new BaseException(ResultCode.JWT_INVALID);
+        }
 
         return new UsernamePasswordAuthenticationToken(
-                parseUserId(claims.getSubject()),
+                userId,
                 null,
                 Collections.singletonList(new SimpleGrantedAuthority(role))
         );
+    }
+
+    @Override
+    public void revokeAllOf(Long userId) {
+        refreshTokenRepository.deleteAllByUserId(userId);
+        withdrawnUserRepository.save(userId);
+    }
+
+    public void discardRefreshToken(Long userId, String refreshToken) {
+        refreshTokenRepository.findByTokenValue(refreshToken)
+                .filter(stored -> stored.belongsTo(userId))
+                .ifPresent(refreshTokenRepository::delete);
     }
 
     @Override

@@ -134,4 +134,10 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
             throw new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND);
         }
     }
+
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        recurringRepository.deleteAllByUserId(userId);
+    }
 }

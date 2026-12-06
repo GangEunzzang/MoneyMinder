@@ -11,5 +11,7 @@ public interface RefreshTokenRepository {
 
     void delete(RefreshToken refreshToken);
 
+    void deleteAllByUserId(Long userId);
+
     void deleteAllInBatch();
 }

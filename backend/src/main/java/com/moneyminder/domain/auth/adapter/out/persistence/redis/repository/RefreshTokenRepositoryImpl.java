@@ -35,6 +35,11 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
     }
 
     @Override
+    public void deleteAllByUserId(Long userId) {
+        refreshTokenRedisRepository.deleteAll(refreshTokenRedisRepository.findByUserId(userId));
+    }
+
+    @Override
     public void deleteAllInBatch() {
         refreshTokenRedisRepository.deleteAll();
     }

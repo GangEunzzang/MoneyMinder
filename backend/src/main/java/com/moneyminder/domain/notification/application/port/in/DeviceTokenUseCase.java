@@ -7,4 +7,6 @@ public interface DeviceTokenUseCase {
     void register(Long userId, String token, DevicePlatform platform);
 
     void unregister(Long userId, String token);
+
+    void deleteAllByUser(Long userId);
 }

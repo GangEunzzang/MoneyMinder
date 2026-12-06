@@ -86,4 +86,9 @@ public class AccountBookRepositoryImpl implements AccountBookRepository {
                 .map(AccountBookEntity::toDomain)
                 .toList();
     }
+
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        jpaRepository.deleteAllByUserId(userId);
+    }
 }

@@ -69,6 +69,22 @@ class UserServiceTest {
 
             assertThat(saved.getPassword()).isNotEqualTo(PASSWORD);
         }
+
+        @DisplayName("비밀번호는 가입할 때 한 번만 해시되고, 다시 저장해도 바뀌지 않는다.")
+        @Test
+        void whenSavedAgain_thenPasswordHashUnchanged() {
+            가입해둔다();
+            User saved = userRepository.findByEmail(EMAIL).orElseThrow();
+            String hashed = saved.getPassword();
+
+            saved.changeName("새이름");
+            userRepository.save(saved);
+
+            User updated = userRepository.findByEmail(EMAIL).orElseThrow();
+
+            assertThat(updated.getName()).isEqualTo("새이름");
+            assertThat(updated.getPassword()).isEqualTo(hashed);
+        }
     }
 
     @Nested
@@ -83,6 +99,19 @@ class UserServiceTest {
 
             assertThat(tokenInfo.accessToken()).isNotBlank();
             assertThat(tokenInfo.refreshToken()).isNotBlank();
+        }
+
+        @DisplayName("회원 정보를 고친 뒤에도 같은 비밀번호로 로그인된다.")
+        @Test
+        void whenUserUpdated_thenStillLogin() {
+            가입해둔다();
+            User saved = userRepository.findByEmail(EMAIL).orElseThrow();
+            saved.changeName("새이름");
+            userRepository.save(saved);
+
+            TokenInfo tokenInfo = authUseCase.login(EMAIL, PASSWORD);
+
+            assertThat(tokenInfo.accessToken()).isNotBlank();
         }
 
         @DisplayName("비밀번호가 틀리면 로그인하지 못한다.")

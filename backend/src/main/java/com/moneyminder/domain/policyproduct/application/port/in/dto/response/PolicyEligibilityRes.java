@@ -21,7 +21,12 @@ public record PolicyEligibilityRes(
         String contributionType,
         double contributionRate,
         double generalRate,
-        double preferredRate
+        double preferredRate,
+        int ageMin,
+        int ageMax,
+        long incomeMax,
+        long generalIncomeMax,
+        long preferredIncomeMax
 ) {
 
     public record Condition(
@@ -48,6 +53,11 @@ public record PolicyEligibilityRes(
                 .contributionRate(eligibility.contributionRate())
                 .generalRate(product.getGeneralRate())
                 .preferredRate(product.getPreferredRate())
+                .ageMin(product.getAgeMin())
+                .ageMax(product.getAgeMax())
+                .incomeMax(product.getIncomeMax())
+                .generalIncomeMax(product.getGeneralIncomeMax())
+                .preferredIncomeMax(product.getPreferredIncomeMax())
                 .build();
     }
 }

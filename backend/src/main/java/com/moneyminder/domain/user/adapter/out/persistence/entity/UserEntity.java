@@ -1,6 +1,5 @@
 package com.moneyminder.domain.user.adapter.out.persistence.entity;
 
-import com.moneyminder.domain.user.adapter.out.persistence.converter.UserPasswordConverter;
 import com.moneyminder.domain.user.domain.User;
 import com.moneyminder.domain.user.domain.type.SocialType;
 import com.moneyminder.domain.user.domain.type.UserRole;
@@ -30,8 +29,7 @@ public class UserEntity extends BaseTimeEntity {
     @Comment("사용자 이름")
     private String name;
 
-    @Convert(converter = UserPasswordConverter.class)
-    @Comment("사용자 비밀번호")
+    @Comment("사용자 비밀번호 (해시)")
     private String password;
 
     @Enumerated(EnumType.STRING)

@@ -54,9 +54,15 @@ public class Surplus {
         return months.stream().anyMatch(MonthlyFlow::hasActivity);
     }
 
+    /** 기록이 없는 달은 나누는 수에서 뺀다. 쓰기 시작한 지 얼마 안 된 사람의 평균이 빈 달만큼 깎이지 않는다. */
     private long averageOf(ToLongFunction<MonthlyFlow> amount) {
+        long activeMonths = months.stream().filter(MonthlyFlow::hasActivity).count();
+        if (activeMonths == 0) {
+            return 0;
+        }
+
         long total = months.stream().mapToLong(amount).sum();
 
-        return Math.round((double) total / months.size());
+        return Math.round((double) total / activeMonths);
     }
 }

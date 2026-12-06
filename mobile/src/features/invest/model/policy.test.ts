@@ -1,4 +1,4 @@
-import { contribution, judge } from "./policy";
+import { contribution, eligibility, judge } from "./policy";
 import type { Profile } from "./profile";
 
 const terms = {
@@ -81,4 +81,28 @@ describe("judge", () => {
 
 it("기여금은 넣은 돈에 비율을 곱한다", () => {
   expect(contribution(500000, 36, 0.06)).toBe(1080000);
+});
+
+describe("eligibility", () => {
+  it("내 조건이 없거나 판정 전이면 입력이 필요하다", () => {
+    expect(eligibility(null)).toBe("needInput");
+    expect(eligibility(judge(terms, limits, null))).toBe("needInput");
+  });
+
+  it("기여금이 없어도 가입은 할 수 있다", () => {
+    expect(eligibility(judge(terms, limits, me()))).toBe("eligible");
+    expect(eligibility(judge(terms, limits, me({ salary: 70000000 })))).toBe(
+      "eligible",
+    );
+  });
+
+  it("나이나 소득이 벗어나면 맞지 않는다", () => {
+    expect(eligibility(judge(terms, limits, me({ age: 35 })))).toBe(
+      "ineligible",
+    );
+  });
+});
+
+it("판정에 쓴 기준 숫자를 함께 낸다", () => {
+  expect(judge(terms, limits, null)).toMatchObject(limits);
 });

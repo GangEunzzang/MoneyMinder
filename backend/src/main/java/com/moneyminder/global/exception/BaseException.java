@@ -12,11 +12,6 @@ public class BaseException extends RuntimeException{
         this.resultCode = ResultCode.INTERNAL_ERROR;
     }
 
-    public BaseException(String message) {
-        super(ResultCode.INTERNAL_ERROR.getMessage(message));
-        this.resultCode = ResultCode.INTERNAL_ERROR;
-    }
-
     public BaseException(ResultCode resultCode) {
         super(resultCode.getMessage());
         this.resultCode = resultCode;

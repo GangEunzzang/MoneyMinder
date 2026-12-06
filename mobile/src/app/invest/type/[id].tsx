@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import {
   EdgeBackOnly,
   manwon,
+  MAX_SLICES,
   project,
   ProjectionChart,
   putSlice,
@@ -60,7 +61,7 @@ export default function TypeDetailScreen() {
   const item = details[id];
   const [monthly, setMonthly] = useState(100000);
   const [years, setYears] = useState(10);
-  const [added, setAdded] = useState(false);
+  const [notice, setNotice] = useState({ visible: false, full: false });
 
   useEffect(() => {
     void loadProduct(id);
@@ -123,8 +124,12 @@ export default function TypeDetailScreen() {
 
         <SectionHeader first title="이럴 때 살펴봐요" />
         <Bullets items={item.good} />
-        <SectionHeader title="알아둘 점" />
-        <SectionMessage variant="cautionary" title={item.caution[0]} />
+        {item.caution.length > 0 ? (
+          <>
+            <SectionHeader title="알아둘 점" />
+            <SectionMessage variant="cautionary" title={item.caution[0]} />
+          </>
+        ) : null}
         {item.caution.length > 1 ? (
           <Stack style={styles.more}>
             <Bullets items={item.caution.slice(1)} />
@@ -215,23 +220,31 @@ export default function TypeDetailScreen() {
           label={has ? "내 배분에 있어요" : "내 배분에 넣기"}
           disabled={has}
           onPress={() => {
-            void savePlan({
-              allocation: putSlice(allocation, {
-                id: item.id,
-                label: item.name,
-                amount: 0,
-              }),
+            const next = putSlice(allocation, {
+              id: item.id,
+              label: item.name,
+              amount: 0,
             });
-            setAdded(true);
+
+            if (next) void savePlan({ allocation: next });
+            setNotice({ visible: true, full: !next });
           }}
         />
       </ActionArea>
 
       <Snackbar
-        visible={added}
-        heading={`${withParticle(item.name, "을", "를")} 내 배분에 넣었어요`}
-        description="금액은 내 배분에서 정해요"
-        onDismiss={() => setAdded(false)}
+        visible={notice.visible}
+        heading={
+          notice.full
+            ? "내 배분이 가득 찼어요"
+            : `${withParticle(item.name, "을", "를")} 내 배분에 넣었어요`
+        }
+        description={
+          notice.full
+            ? `${MAX_SLICES}가지까지만 넣을 수 있어요`
+            : "금액은 내 배분에서 정해요"
+        }
+        onDismiss={() => setNotice((n) => ({ ...n, visible: false }))}
       />
     </>
   );

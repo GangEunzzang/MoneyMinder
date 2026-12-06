@@ -17,21 +17,24 @@ export const GROUPS: { id: TypeGroup; label: string; hint: string }[] = [
   },
 ];
 
-export type TypeIcon =
-  | "wallet"
-  | "bank"
-  | "lock"
-  | "graduation"
-  | "home"
-  | "umbrella"
-  | "persons"
-  | "tag"
-  | "chart"
-  | "globe"
-  | "certificate"
-  | "diamond"
-  | "thunder"
-  | "star";
+export const TYPE_ICONS = [
+  "wallet",
+  "bank",
+  "lock",
+  "graduation",
+  "home",
+  "umbrella",
+  "persons",
+  "tag",
+  "chart",
+  "globe",
+  "certificate",
+  "diamond",
+  "thunder",
+  "star",
+] as const;
+
+export type TypeIcon = (typeof TYPE_ICONS)[number];
 
 export type ProductSummary = {
   id: string;

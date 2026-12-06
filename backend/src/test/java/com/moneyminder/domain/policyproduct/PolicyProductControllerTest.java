@@ -48,7 +48,12 @@ public class PolicyProductControllerTest extends ControllerTest {
                 () -> assertThat(response.jsonPath().getMap("data")).containsOnlyKeys(
                         "code", "name", "monthlyLimit", "months", "recruiting", "roundNote", "asOf", "source",
                         "profileEntered", "conditions", "contributionType", "contributionRate", "generalRate",
-                        "preferredRate"),
+                        "preferredRate", "ageMin", "ageMax", "incomeMax", "generalIncomeMax", "preferredIncomeMax"),
+                () -> assertThat(response.jsonPath().getInt("data.ageMin")).isEqualTo(19),
+                () -> assertThat(response.jsonPath().getInt("data.ageMax")).isEqualTo(34),
+                () -> assertThat(response.jsonPath().getLong("data.incomeMax")).isEqualTo(75_000_000),
+                () -> assertThat(response.jsonPath().getLong("data.generalIncomeMax")).isEqualTo(60_000_000),
+                () -> assertThat(response.jsonPath().getLong("data.preferredIncomeMax")).isEqualTo(36_000_000),
                 () -> assertThat(response.jsonPath().getString("data.code")).isEqualTo("youth"),
                 () -> assertThat(response.jsonPath().getString("data.name")).isEqualTo("청년미래적금"),
                 () -> assertThat(response.jsonPath().getLong("data.monthlyLimit")).isEqualTo(500_000),

@@ -30,13 +30,14 @@ export type PolicyLimits = {
   preferredIncomeMax: number;
 };
 
-export type Policy = PolicyTerms & {
-  age: Verdict;
-  income: Verdict;
-  household: Verdict;
-  type: ContributionType;
-  rate: number;
-};
+export type Policy = PolicyTerms &
+  PolicyLimits & {
+    age: Verdict;
+    income: Verdict;
+    household: Verdict;
+    type: ContributionType;
+    rate: number;
+  };
 
 export function judge(
   terms: PolicyTerms,
@@ -46,6 +47,7 @@ export function judge(
   if (!profile) {
     return {
       ...terms,
+      ...limits,
       age: "needInput",
       income: "needInput",
       household: "selfCheck",
@@ -66,6 +68,7 @@ export function judge(
 
   return {
     ...terms,
+    ...limits,
     age: ageOk ? "met" : "notMet",
     income: incomeOk ? "met" : "notMet",
     household: "selfCheck",
@@ -81,4 +84,12 @@ export function judge(
 
 export function contribution(monthly: number, months: number, rate: number) {
   return Math.round(monthly * months * rate);
+}
+
+export type Eligibility = "eligible" | "ineligible" | "needInput";
+
+export function eligibility(policy: Pick<Policy, "type"> | null): Eligibility {
+  if (!policy || policy.type === "unknown") return "needInput";
+
+  return policy.type === "ineligible" ? "ineligible" : "eligible";
 }

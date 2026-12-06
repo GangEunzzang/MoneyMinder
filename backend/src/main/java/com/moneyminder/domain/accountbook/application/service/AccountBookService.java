@@ -151,29 +151,24 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         List<AmountByDate> dailyTotals = accountBookRepository.findDailyTotals(userId, firstDayOfMonth, lastDayOfMonth);
 
         Map<Integer, AccountBookMonthSummaryRes.WeekSummary> weeklySummary = new HashMap<>();
-        BigInteger monthTotalIncome = BigInteger.ZERO;
-        BigInteger monthTotalExpense = BigInteger.ZERO;
+        List<TimeUtils.Week> weeks = TimeUtils.getWeeksOfMonth(year, month);
 
-        int totalWeek = TimeUtils.getWeekOfMonth(year, month);
+        for (int index = 0; index < weeks.size(); index++) {
+            TimeUtils.Week week = weeks.get(index);
+            List<AmountByDate> weekTotals = dailyTotals.stream()
+                    .filter(daily -> week.contains(daily.transactionDate()))
+                    .toList();
 
-        for (int week = 1; week <= totalWeek; week++) {
-            LocalDate[] firstAndLastDayOfWeek = TimeUtils.getFirstAndLastDayOfWeek(year, month, week);
-
-            BigInteger weekTotalIncome = sumBetween(dailyTotals, firstAndLastDayOfWeek[0], firstAndLastDayOfWeek[1],
-                    TransactionType.INCOME);
-            BigInteger weekTotalExpense = sumBetween(dailyTotals, firstAndLastDayOfWeek[0], firstAndLastDayOfWeek[1],
-                    TransactionType.EXPENSE);
-
-            weeklySummary.put(week, AccountBookMonthSummaryRes.WeekSummary.from(weekTotalIncome, weekTotalExpense));
-            monthTotalIncome = monthTotalIncome.add(weekTotalIncome);
-            monthTotalExpense = monthTotalExpense.add(weekTotalExpense);
+            weeklySummary.put(index + 1, AccountBookMonthSummaryRes.WeekSummary.from(
+                    sumOf(weekTotals, TransactionType.INCOME),
+                    sumOf(weekTotals, TransactionType.EXPENSE)));
         }
 
         return AccountBookMonthSummaryRes.builder()
                 .year(year)
                 .month(month)
-                .monthTotalIncome(monthTotalIncome)
-                .monthTotalExpense(monthTotalExpense)
+                .monthTotalIncome(sumOf(dailyTotals, TransactionType.INCOME))
+                .monthTotalExpense(sumOf(dailyTotals, TransactionType.EXPENSE))
                 .weeklySummary(weeklySummary)
                 .build();
     }
@@ -230,12 +225,9 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         return List.copyOf(summaryByCategoryCode.values());
     }
 
-    private BigInteger sumBetween(List<AmountByDate> dailyTotals, LocalDate startDate, LocalDate endDate,
-            TransactionType transactionType) {
+    private BigInteger sumOf(List<AmountByDate> dailyTotals, TransactionType transactionType) {
         return dailyTotals.stream()
                 .filter(daily -> transactionType.equals(daily.transactionType()))
-                .filter(daily -> !daily.transactionDate().isBefore(startDate)
-                        && !daily.transactionDate().isAfter(endDate))
                 .map(AmountByDate::total)
                 .reduce(BigInteger.ZERO, BigInteger::add);
     }

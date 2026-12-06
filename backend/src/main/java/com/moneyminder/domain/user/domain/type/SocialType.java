@@ -1,6 +1,7 @@
 package com.moneyminder.domain.user.domain.type;
 
 import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -19,7 +20,7 @@ public enum SocialType {
                 return socialType;
             }
         }
-        throw new BaseException("Invalid Social Type");
+        throw new BaseException(ResultCode.UNSUPPORTED_LOGIN_TYPE);
     }
 
     private final String description;

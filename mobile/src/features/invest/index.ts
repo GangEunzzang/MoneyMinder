@@ -13,12 +13,19 @@ export { koreanDate } from "./model/date";
 export {
   allocated,
   EMERGENCY_SLICE,
-  emergencyTarget,
+  emergencyProgress,
+  MAX_SLICES,
   putSlice,
+  room,
   type Slice,
   sliceAmount,
 } from "./model/plan";
-export { contribution, type Policy, type Verdict } from "./model/policy";
+export {
+  contribution,
+  eligibility,
+  type Policy,
+  type Verdict,
+} from "./model/policy";
 export {
   GROUPS,
   type InvestType,
@@ -28,6 +35,7 @@ export {
 } from "./model/product";
 export { type Profile, type Work, WORK_LABEL } from "./model/profile";
 export { RISK_LABEL, type RiskGrade } from "./model/risk";
+export { averageLabel, balance } from "./model/surplus";
 export { EdgeBackOnly } from "./ui/EdgeBackOnly";
 export { ProjectionChart } from "./ui/ProjectionChart";
 export { RiskMeter } from "./ui/RiskMeter";

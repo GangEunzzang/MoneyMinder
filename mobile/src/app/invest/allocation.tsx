@@ -6,6 +6,7 @@ import {
   manwon,
   EdgeBackOnly,
   EMERGENCY_SLICE,
+  room,
   SliceBar,
   sliceColor,
   SliceDot,
@@ -38,8 +39,7 @@ export default function AllocationScreen() {
     ...s,
     amount: edits[s.id] ?? s.amount,
   }));
-  const total = draft.reduce((sum, s) => sum + s.amount, 0);
-  const left = average - total;
+  const { budget, total, left, over } = room(average, draft);
 
   const change = (id: string, amount: number) =>
     setEdits((prev) => ({ ...prev, [id]: amount }));
@@ -54,11 +54,11 @@ export default function AllocationScreen() {
       >
         <Summary
           label={
-            left >= 0 ? "아직 정하지 않은 돈" : "남는 돈보다 많이 정했어요"
+            over > 0 ? "남는 돈보다 많이 정했어요" : "아직 정하지 않은 돈"
           }
-          value={won(Math.abs(left))}
-          color={left < 0 ? "negative" : undefined}
-          caption={`매달 남는 돈 ${manwon(average)} 중 ${manwon(total)}`}
+          value={won(over > 0 ? over : left)}
+          color={over > 0 ? "negative" : undefined}
+          caption={`매달 남는 돈 ${manwon(budget)} 중 ${manwon(total)}`}
         >
           <SliceBar
             slices={[
@@ -67,7 +67,7 @@ export default function AllocationScreen() {
                 ratio: s.amount,
                 color: sliceColor(i),
               })),
-              { id: "rest", ratio: Math.max(0, left), color: "fill" as const },
+              { id: "rest", ratio: left, color: "fill" as const },
             ]}
           />
         </Summary>
@@ -98,12 +98,19 @@ export default function AllocationScreen() {
           ))}
         </Stack>
 
-        {left < 0 ? (
+        {over > 0 ? (
           <Stack style={styles.message}>
             <SectionMessage
               variant="negative"
-              title={`${manwon(-left)}을 줄여야 해요`}
+              title={`${manwon(over)}을 줄여야 해요`}
               description="매달 남는 돈 안에서만 나눌 수 있어요"
+            />
+          </Stack>
+        ) : budget === 0 ? (
+          <Stack style={styles.message}>
+            <SectionMessage
+              title="아직 나눌 돈이 없어요"
+              description="매달 남는 돈이 생기면 여기서 나눌 수 있어요"
             />
           </Stack>
         ) : null}
@@ -123,7 +130,7 @@ export default function AllocationScreen() {
       <ActionArea>
         <Button
           label="저장"
-          disabled={left < 0}
+          disabled={over > 0}
           onPress={() => {
             void savePlan({
               allocation: draft.filter(

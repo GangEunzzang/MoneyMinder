@@ -13,6 +13,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDate;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -25,6 +26,8 @@ import org.hibernate.annotations.Comment;
 @Entity
 @Table(name = "mission", indexes = {
         @Index(name = "idx_mission_user_id", columnList = "user_id")
+}, uniqueConstraints = {
+        @UniqueConstraint(name = "uk_mission_user_code", columnNames = {"user_id", "mission_code"})
 })
 public class MissionEntity extends BaseTimeEntity {
 

@@ -1,6 +1,7 @@
 package com.moneyminder.domain.auth.domain.type;
 
 import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 
 public enum OAuthProvider {
     GOOGLE,
@@ -14,6 +15,6 @@ public enum OAuthProvider {
             }
         }
 
-        throw new BaseException("Invalid Social Type");
+        throw new BaseException(ResultCode.UNSUPPORTED_LOGIN_TYPE);
     }
 }

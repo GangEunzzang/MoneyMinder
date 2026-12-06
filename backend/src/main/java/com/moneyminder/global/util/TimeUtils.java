@@ -3,52 +3,43 @@ package com.moneyminder.global.util;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.WeekFields;
-import java.util.Locale;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.List;
 
 public class TimeUtils {
 
     /**
-     * 해당 년도, 월의 주차를 반환합니다.
+     * 해당 월의 주를 순서대로 반환합니다. 한 주는 월요일에 시작하고, 첫 주와 마지막 주는 그 달 안으로 잘립니다.
      *
      * @param year  년도
      * @param month 월
      */
-    public static int getWeekOfMonth(int year, int month) {
-        LocalDate firstDayOfMonth = LocalDate.of(year, month, 1);
-        LocalDate lastDayOfMonth = firstDayOfMonth.withDayOfMonth(firstDayOfMonth.lengthOfMonth());
+    public static List<Week> getWeeksOfMonth(int year, int month) {
+        YearMonth yearMonth = YearMonth.of(year, month);
+        LocalDate lastDayOfMonth = yearMonth.atEndOfMonth();
 
-        int totalWeeks = lastDayOfMonth.get(WeekFields.of(Locale.getDefault()).weekOfMonth());
+        List<Week> weeks = new ArrayList<>();
+        LocalDate firstDayOfWeek = yearMonth.atDay(1);
 
-        return totalWeeks;
+        while (!firstDayOfWeek.isAfter(lastDayOfMonth)) {
+            LocalDate sunday = firstDayOfWeek.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+            LocalDate lastDayOfWeek = sunday.isAfter(lastDayOfMonth) ? lastDayOfMonth : sunday;
+
+            weeks.add(new Week(firstDayOfWeek, lastDayOfWeek));
+            firstDayOfWeek = lastDayOfWeek.plusDays(1);
+        }
+
+        return weeks;
     }
 
+    public record Week(LocalDate firstDay, LocalDate lastDay) {
 
-    /**
-     * 해당 년도, 월, 주차의 첫날과 마지막날을 반환합니다.
-     *
-     * @param year  년도
-     * @param month 월
-     * @param week  주차
-     */
-    public static LocalDate[] getFirstAndLastDayOfWeek(int year, int month, int week) {
-        LocalDate firstDayOfMonth = LocalDate.of(year, month, 1);
-        LocalDate firstDayOfWeek = firstDayOfMonth.with(DayOfWeek.MONDAY);
-
-        int daysToAdd = (week - 1) * 7;
-        LocalDate startOfWeek = firstDayOfWeek.plusDays(daysToAdd);
-        LocalDate endOfWeek = startOfWeek.plusDays(6);
-
-        if (startOfWeek.getMonthValue() != month) {
-            startOfWeek = LocalDate.of(year, month, 1);
+        public boolean contains(LocalDate date) {
+            return !date.isBefore(firstDay) && !date.isAfter(lastDay);
         }
-
-        if (endOfWeek.getMonthValue() != month) {
-            endOfWeek = LocalDate.of(year, month, LocalDate.of(year, month, 1).lengthOfMonth());
-        }
-
-        return new LocalDate[]{startOfWeek, endOfWeek};
     }
 
     /**

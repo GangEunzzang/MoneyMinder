@@ -10,7 +10,7 @@ public record UserServiceSignupReq(
         String name
 ) {
 
-    public User toDomain() {
-        return User.normalCreate(email, name, password);
+    public User toDomain(String hashedPassword) {
+        return User.normalCreate(email, name, hashedPassword);
     }
 }

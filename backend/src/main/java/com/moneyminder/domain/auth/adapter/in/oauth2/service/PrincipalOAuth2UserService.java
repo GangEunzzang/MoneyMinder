@@ -5,7 +5,7 @@ import com.moneyminder.domain.auth.adapter.in.oauth2.info.OAuth2UserInfo;
 import com.moneyminder.domain.auth.application.port.out.UserDirectory;
 import com.moneyminder.domain.auth.domain.AuthUser;
 import com.moneyminder.domain.auth.domain.type.OAuthProvider;
-import java.util.HashMap;
+import com.moneyminder.global.exception.BaseException;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserServ
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,21 +37,28 @@ public class PrincipalOAuth2UserService implements OAuth2UserService<OAuth2UserR
 
         log.info("registrationId : {}", registrationId);
         log.info("userNameAttributeName : {}", userNameAttributeName);
-        log.info("OAuth2User attributes: {}", oAuth2User.getAttributes());
 
-        OAuthProvider provider = OAuthProvider.fromRegistrationId(registrationId);
-        Map<String, Object> attributes = new HashMap<>();
+        try {
+            OAuthProvider provider = OAuthProvider.fromRegistrationId(registrationId);
+            Map<String, Object> attributes = attributesOf(provider, oAuth2User);
+            OAuth2UserInfo oAuth2UserInfo = OAuth2UserInfo.of(provider, attributes);
 
-        switch (provider) {
-            case GOOGLE -> attributes = oAuth2User.getAttributes();
-            case NAVER -> attributes = (Map<String, Object>) oAuth2User.getAttributes().get("response");
+            AuthUser user = userDirectory.registerSocial(
+                    oAuth2UserInfo.email(), oAuth2UserInfo.name(), oAuth2UserInfo.provider());
+
+            return new PrincipalDetails(user, attributes);
+        } catch (BaseException e) {
+            // 필터 안이라 AuthenticationException 이어야 실패 핸들러가 응답 규격을 맞춘다
+            throw new OAuth2AuthenticationException(new OAuth2Error(e.getResultCode().name()), e.getMessage(), e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> attributesOf(OAuthProvider provider, OAuth2User oAuth2User) {
+        if (provider == OAuthProvider.NAVER) {
+            return (Map<String, Object>) oAuth2User.getAttributes().get("response");
         }
 
-        OAuth2UserInfo oAuth2UserInfo = OAuth2UserInfo.of(provider, attributes);
-
-        AuthUser user = userDirectory.registerSocial(
-                oAuth2UserInfo.email(), oAuth2UserInfo.name(), oAuth2UserInfo.provider());
-
-        return new PrincipalDetails(user, attributes);
+        return oAuth2User.getAttributes();
     }
 }

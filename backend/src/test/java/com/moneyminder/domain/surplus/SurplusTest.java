@@ -59,16 +59,30 @@ class SurplusTest {
                 .containsExactly(1_000_000L, 800_000L, 1_500_000L);
     }
 
-    @DisplayName("기록이 없는 달도 나누는 수에 들어간다.")
+    @DisplayName("기록이 없는 달은 나누는 수에서 빠지고, 달 목록에는 그대로 남는다.")
     @Test
-    void emptyMonthStillCounts() {
+    void emptyMonthDoesNotDilute() {
         Surplus surplus = Surplus.of(List.of(
+                new MonthlyFlow(2026, 9, 0, 0),
                 new MonthlyFlow(2026, 10, 0, 0),
                 new MonthlyFlow(2026, 11, 3_000_000, 1_000_000)));
 
-        assertThat(surplus.income()).isEqualTo(1_500_000);
-        assertThat(surplus.expense()).isEqualTo(500_000);
+        assertThat(surplus.income()).isEqualTo(3_000_000);
+        assertThat(surplus.expense()).isEqualTo(1_000_000);
+        assertThat(surplus.average()).isEqualTo(2_000_000);
         assertThat(surplus.isEnough()).isTrue();
+        assertThat(surplus.getMonths()).hasSize(3);
+    }
+
+    @DisplayName("수입이나 지출 한쪽만 있는 달도 기록이 있는 달로 센다.")
+    @Test
+    void oneSidedMonthCounts() {
+        Surplus surplus = Surplus.of(List.of(
+                new MonthlyFlow(2026, 10, 0, 400_000),
+                new MonthlyFlow(2026, 11, 3_000_000, 0)));
+
+        assertThat(surplus.income()).isEqualTo(1_500_000);
+        assertThat(surplus.expense()).isEqualTo(200_000);
     }
 
     @DisplayName("지출만 있으면 남는 돈은 음수다.")
@@ -86,7 +100,7 @@ class SurplusTest {
         Surplus surplus = Surplus.of(List.of(
                 new MonthlyFlow(2026, 9, 100, 0),
                 new MonthlyFlow(2026, 10, 100, 0),
-                new MonthlyFlow(2026, 11, 0, 0)));
+                new MonthlyFlow(2026, 11, 0, 1)));
 
         assertThat(surplus.income()).isEqualTo(67);
     }

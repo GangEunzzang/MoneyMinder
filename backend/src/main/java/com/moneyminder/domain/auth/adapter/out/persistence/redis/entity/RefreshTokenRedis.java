@@ -1,16 +1,18 @@
 package com.moneyminder.domain.auth.adapter.out.persistence.redis.entity;
 
 import com.moneyminder.domain.auth.domain.RefreshToken;
+import java.util.concurrent.TimeUnit;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.redis.core.RedisHash;
+import org.springframework.data.redis.core.TimeToLive;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@RedisHash(value = "RefreshToken", timeToLive = 60 * 60 * 24 * 14)
+@RedisHash("RefreshToken")
 public class RefreshTokenRedis {
 
     @Id
@@ -18,17 +20,21 @@ public class RefreshTokenRedis {
 
     private Long userId;
 
+    @TimeToLive(unit = TimeUnit.MILLISECONDS)
+    private Long timeToLive;
 
     @Builder
-    private RefreshTokenRedis(String tokenValue, Long userId) {
+    private RefreshTokenRedis(String tokenValue, Long userId, Long timeToLive) {
         this.tokenValue = tokenValue;
         this.userId = userId;
+        this.timeToLive = timeToLive;
     }
 
-    public static RefreshTokenRedis from(RefreshToken refreshToken) {
+    public static RefreshTokenRedis from(RefreshToken refreshToken, long timeToLiveMillis) {
         return RefreshTokenRedis.builder()
                 .userId(refreshToken.getUserId())
                 .tokenValue(refreshToken.getTokenValue())
+                .timeToLive(timeToLiveMillis)
                 .build();
     }
 

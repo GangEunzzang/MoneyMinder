@@ -10,6 +10,13 @@ import com.moneyminder.domain.recurring.application.port.out.ExpenseRecorder;
 import com.moneyminder.domain.recurring.application.port.out.RecurringRepository;
 import com.moneyminder.domain.recurring.domain.Recurring;
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -64,6 +71,41 @@ class RecurringAutoRecordTest {
 
         assertThat(recordedCount()).isZero();
         assertThat(recurringRepository.findByUserId(USER_ID).get(0).getLastRecordedMonth()).isNull();
+    }
+
+    @DisplayName("같은 자동기록이 동시에 두 번 들어와도 거래는 한 건만 생긴다.")
+    @Test
+    void whenRunConcurrently_thenRecordedOnce() throws Exception {
+        int callers = 2;
+        ExecutorService pool = Executors.newFixedThreadPool(callers);
+        CountDownLatch ready = new CountDownLatch(callers);
+        CountDownLatch start = new CountDownLatch(1);
+
+        try {
+            List<Future<Integer>> results = new ArrayList<>();
+            for (int i = 0; i < callers; i++) {
+                results.add(pool.submit(() -> {
+                    ready.countDown();
+                    start.await();
+
+                    return recurringUseCase.runAutoRecord(USER_ID).size();
+                }));
+            }
+
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            int reported = 0;
+            for (Future<Integer> result : results) {
+                reported += result.get(30, TimeUnit.SECONDS);
+            }
+
+            assertThat(reported).isEqualTo(1);
+            assertThat(recordedCount()).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+            assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+        }
     }
 
     private int recordedCount() {

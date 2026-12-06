@@ -3,6 +3,7 @@ package com.moneyminder.domain.user.application.service;
 import com.moneyminder.domain.user.application.port.in.UserUseCase;
 import com.moneyminder.domain.user.application.port.in.dto.request.UserServiceSignupReq;
 import com.moneyminder.domain.user.application.port.in.dto.response.UserResult;
+import com.moneyminder.domain.user.application.port.out.PasswordHasher;
 import com.moneyminder.domain.user.application.port.out.UserRepository;
 import com.moneyminder.domain.user.domain.User;
 import com.moneyminder.domain.user.domain.event.UserRegistered;
@@ -19,17 +20,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService implements UserUseCase {
 
     private final UserRepository userRepository;
+    private final PasswordHasher passwordHasher;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public void signup(UserServiceSignupReq request) {
-        User user = request.toDomain();
-
-        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+        if (userRepository.findByEmail(request.email()).isPresent()) {
             throw new BaseException(ResultCode.USER_ALREADY_EXISTS);
         }
 
-        userRepository.save(user);
+        userRepository.save(request.toDomain(passwordHasher.hash(request.password())));
     }
 
     @Transactional

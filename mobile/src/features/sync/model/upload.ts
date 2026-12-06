@@ -7,11 +7,18 @@ import { toAppPaymentMethod } from '@/entities/payment-method/serverAdapter';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { useRecurring } from '@/entities/recurring/store';
-import { mergeServerTransactions, toTransactionInput } from '@/entities/transaction/serverAdapter';
-import { useLedger } from '@/entities/transaction/store';
-import type { Transaction } from '@/entities/transaction/model';
+import { mergeServerTransactions } from '@/entities/transaction/serverAdapter';
+import { TOTAL_BUDGET_KEY, useLedger } from '@/entities/transaction/store';
+import {
+  pushRows,
+  replaceWithServer,
+  settledByServer,
+  withPushed,
+} from '@/features/sync/model/captured';
 import { api } from '@/shared/lib/api';
-import { toDateKey } from '@/shared/lib/format';
+import { monthKey } from '@/shared/lib/format';
+
+export { settledByServer };
 
 /**
  * 로그인 전에 로컬에만 쌓인 것을 서버로 올린다. 서버가 비어 있을 때만 한다 —
@@ -77,39 +84,20 @@ async function uploadTransactions(methodIdMap: Map<string, number>): Promise<voi
   const transactions = useLedger.getState().transactions;
   if (transactions.length === 0) return;
 
-  const keyById = new Map<string, string>();
+  const thisMonth = monthKey(new Date());
+  const pushed = await pushRows(
+    transactions.filter((t) => !settledByServer(t, thisMonth)),
+    api.transactions.create,
+    (t) => (t.paymentMethodId == null ? null : (methodIdMap.get(t.paymentMethodId) ?? null)),
+  );
 
-  const thisMonth = toDateKey(new Date()).slice(0, 7);
+  // 목록을 못 받아도 방금 올린 행은 응답으로 알고 있다. 빈 목록으로 덮으면 내역이 통째로 사라진다.
+  const listed = await api.transactions.listAll().catch(() => []);
+  const server = mergeServerTransactions([], withPushed(listed, pushed.saved), pushed.keyById);
 
-  // 오래된 것부터 올려야 서버 id 순서가 시간 순서와 어긋나지 않는다.
-  for (const transaction of [...transactions].reverse()) {
-    if (settledByServer(transaction, thisMonth)) continue;
-
-    const methodId =
-      transaction.paymentMethodId == null
-        ? null
-        : (methodIdMap.get(transaction.paymentMethodId) ?? null);
-
-    const saved = await api.transactions
-      .create(toTransactionInput(transaction, methodId))
-      .catch(() => null);
-
-    if (saved && transaction.captureKey) keyById.set(String(saved.accountId), transaction.captureKey);
-  }
-
-  const fresh = await api.transactions.listAll().catch(() => []);
-  useLedger.setState({ transactions: mergeServerTransactions([], fresh, keyById) });
-}
-
-/**
- * 이번 달 고정지출 자동기록은 올리지 않는다. 방금 올린 고정지출에는 서버 도장이 없어서
- * 서버가 같은 달을 다시 기록한다 — 기기 것까지 올리면 두 건이 된다.
- */
-export function settledByServer(
-  t: Pick<Transaction, 'source' | 'date'>,
-  thisMonth: string,
-): boolean {
-  return t.source === 'recurring' && t.date.startsWith(thisMonth);
+  useLedger.setState((s) => ({
+    transactions: replaceWithServer(s.transactions, transactions, pushed.kept, server),
+  }));
 }
 
 /** 올린 고정지출 중 결제일이 지난 것을 서버가 기록하게 하고, 그 결과로 기기를 맞춘다. */
@@ -178,14 +166,14 @@ async function uploadMissions(): Promise<void> {
 async function uploadBudget(): Promise<void> {
   const { budget, categoryBudgets } = useLedger.getState();
   const now = new Date();
-  const budgetIds: Record<string, number> = {};
+  const ids: Record<string, number> = {};
 
   if (budget > 0) {
     const saved = await api.budgets
       .create(now.getFullYear(), now.getMonth() + 1, budget, null)
       .catch(() => null);
 
-    if (saved) budgetIds.__total__ = saved.budgetId;
+    if (saved) ids[TOTAL_BUDGET_KEY] = saved.budgetId;
   }
 
   for (const [categoryId, amount] of Object.entries(categoryBudgets)) {
@@ -193,8 +181,8 @@ async function uploadBudget(): Promise<void> {
       .create(now.getFullYear(), now.getMonth() + 1, amount, toServerCategoryCode(categoryId))
       .catch(() => null);
 
-    if (saved) budgetIds[categoryId] = saved.budgetId;
+    if (saved) ids[categoryId] = saved.budgetId;
   }
 
-  if (Object.keys(budgetIds).length > 0) useLedger.setState({ budgetIds });
+  if (Object.keys(ids).length > 0) useLedger.setState({ budgetIds: { [monthKey(now)]: ids } });
 }

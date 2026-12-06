@@ -92,12 +92,12 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
         Map<String, BudgetCategory> categories = categoriesOf(budgets);
 
         return budgets.stream()
-                .map(budget -> mapToListResponse(budget, categories.get(budget.getCategoryCode())))
+                .map(budget -> mapToResponse(budget, categories.get(budget.getCategoryCode())))
                 .toList();
     }
 
-    /** 카테고리가 지워진 예산은 목록에서 총액 예산처럼 카테고리 없이 나간다. */
-    private BudgetServiceRes mapToListResponse(Budget budget, BudgetCategory category) {
+    /** 카테고리가 지워진 예산은 총액 예산처럼 카테고리 없이 나간다. 목록과 단건이 같은 답을 한다. */
+    private BudgetServiceRes mapToResponse(Budget budget, BudgetCategory category) {
         if (category == null) {
             return BudgetServiceRes.withoutCategory(budget);
         }
@@ -119,10 +119,8 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
             return BudgetServiceRes.withoutCategory(budget);
         }
 
-        BudgetCategory category = categoryReader.findByCodes(List.of(budget.getCategoryCode()))
-                .getOrDefault(budget.getCategoryCode(), BudgetCategory.unclassified());
-
-        return BudgetServiceRes.fromDomain(budget, category);
+        return mapToResponse(budget,
+                categoryReader.findByCodes(List.of(budget.getCategoryCode())).get(budget.getCategoryCode()));
     }
 
     /** 총액 예산은 카테고리가 없다. 없는 것을 검사하면 그 달 한도를 아예 세울 수 없다. */

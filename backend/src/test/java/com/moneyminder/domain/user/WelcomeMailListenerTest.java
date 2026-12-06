@@ -1,0 +1,37 @@
+package com.moneyminder.domain.user;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.moneyminder.domain.user.adapter.in.event.WelcomeMailListener;
+import com.moneyminder.domain.user.domain.event.UserRegistered;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Properties;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.mail.javamail.JavaMailSender;
+
+class WelcomeMailListenerTest {
+
+    @DisplayName("가입 축하 메일은 클래스패스의 본문을 담아 가입한 주소로 나간다.")
+    @Test
+    void whenUserRegistered_thenSendsTemplate() throws Exception {
+        JavaMailSender mailSender = mock(JavaMailSender.class);
+        MimeMessage message = new MimeMessage(Session.getInstance(new Properties()));
+        when(mailSender.createMimeMessage()).thenReturn(message);
+
+        new WelcomeMailListener(mailSender).on(new UserRegistered("welcome@moneyminder.com", "테스터"));
+
+        ByteArrayOutputStream sent = new ByteArrayOutputStream();
+        message.writeTo(sent);
+
+        verify(mailSender).send(message);
+        assertThat(message.getAllRecipients()[0]).hasToString("welcome@moneyminder.com");
+        assertThat(sent.toString(StandardCharsets.UTF_8)).contains("text/html");
+    }
+}

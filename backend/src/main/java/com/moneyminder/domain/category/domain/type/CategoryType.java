@@ -1,5 +1,7 @@
 package com.moneyminder.domain.category.domain.type;
 
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.util.Arrays;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +28,7 @@ public enum CategoryType {
         return Arrays.stream(CategoryType.values())
                 .filter(categoryType -> categoryType.name().equalsIgnoreCase(value))
                 .findFirst()
-                .orElse(ETC);
+                .orElseThrow(() -> new BaseException(ResultCode.INVALID_INPUT_VALUE));
     }
 
 }

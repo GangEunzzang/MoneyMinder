@@ -5,6 +5,8 @@ import com.moneyminder.domain.recurring.application.port.out.RecurringRepository
 import com.moneyminder.domain.recurring.domain.Recurring;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -46,5 +48,10 @@ public class RecurringRepositoryImpl implements RecurringRepository {
         return jpaRepository.findByUserIdOrderByCycleDayAscIdAsc(userId).stream()
                 .map(RecurringEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    public boolean claimMonth(Long id, YearMonth month) {
+        return jpaRepository.claimMonth(id, month.toString(), LocalDateTime.now()) == 1;
     }
 }

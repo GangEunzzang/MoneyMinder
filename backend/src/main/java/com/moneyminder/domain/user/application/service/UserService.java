@@ -11,6 +11,7 @@ import com.moneyminder.domain.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,11 +35,28 @@ public class UserService implements UserUseCase {
 
     @Transactional
     @Override
-    public UserResult registerSocial(String email, String name, String provider) {
-        User user = userRepository.findByEmail(email)
-                .orElseGet(() -> register(User.socialCreate(email, name, SocialType.fromName(provider))));
+    public UserResult registerSocial(String email, String name, String provider, String providerId) {
+        SocialType socialType = SocialType.fromName(provider);
+
+        if (StringUtils.isAnyBlank(email, providerId)) {
+            throw new BaseException(ResultCode.OAUTH2_PROFILE_INCOMPLETE);
+        }
+
+        User user = userRepository.findBySocialAccount(socialType, providerId)
+                .or(() -> userRepository.findByEmail(email).map(found -> bind(found, socialType, providerId)))
+                .orElseGet(() -> register(User.socialCreate(email, nameOf(name, email), socialType, providerId)));
 
         return UserResult.from(user);
+    }
+
+    private User bind(User user, SocialType socialType, String providerId) {
+        user.bindSocialAccount(socialType, providerId);
+
+        return userRepository.save(user);
+    }
+
+    private String nameOf(String name, String email) {
+        return StringUtils.isBlank(name) ? StringUtils.substringBefore(email, "@") : name;
     }
 
     private User register(User newUser) {

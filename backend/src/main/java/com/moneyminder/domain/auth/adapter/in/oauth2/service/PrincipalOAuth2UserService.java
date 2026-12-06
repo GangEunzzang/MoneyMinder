@@ -44,7 +44,8 @@ public class PrincipalOAuth2UserService implements OAuth2UserService<OAuth2UserR
             OAuth2UserInfo oAuth2UserInfo = OAuth2UserInfo.of(provider, attributes);
 
             AuthUser user = userDirectory.registerSocial(
-                    oAuth2UserInfo.email(), oAuth2UserInfo.name(), oAuth2UserInfo.provider());
+                    oAuth2UserInfo.email(), oAuth2UserInfo.name(), oAuth2UserInfo.provider(),
+                    oAuth2UserInfo.providerId());
 
             return new PrincipalDetails(user, attributes);
         } catch (BaseException e) {

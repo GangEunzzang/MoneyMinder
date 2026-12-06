@@ -3,9 +3,8 @@ package com.moneyminder.domain.auth.adapter.in.oauth2.handler;
 
 import com.moneyminder.domain.auth.adapter.in.oauth2.service.OAuth2UserInfoService;
 import com.moneyminder.domain.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
-import com.moneyminder.domain.auth.application.port.in.TokenUseCase;
+import com.moneyminder.domain.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.auth.domain.AuthUser;
-import com.moneyminder.domain.auth.domain.TokenInfo;
 import com.moneyminder.domain.auth.properties.OAuth2Properties;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -23,7 +22,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequiredArgsConstructor
 public class Oauth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
-    private final TokenUseCase tokenUseCase;
+    private final AuthUseCase authUseCase;
     private final OAuth2Properties oAuth2Properties;
     private final OAuth2UserInfoService oAuth2UserInfoService;
 
@@ -52,12 +51,10 @@ public class Oauth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         }
 
         AuthUser user = oAuth2UserInfoService.extractUser(authentication);
-        TokenInfo tokenInfo = tokenUseCase.generateToken(user);
 
         return UriComponentsBuilder
                 .fromUriString(frontendRedirectUri)
-                .queryParam("accessToken", tokenInfo.accessToken())
-                .queryParam("refreshToken", tokenInfo.refreshToken())
+                .queryParam("code", authUseCase.issueLoginCode(user))
                 .build().toUriString();
     }
 }

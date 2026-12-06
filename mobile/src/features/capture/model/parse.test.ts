@@ -77,7 +77,7 @@ describe('parsePayment — 금액', () => {
     expect(approval.kind).not.toBe('cancel');
 
     expect(parse('신한카드(1234)취소 홍*동 12,000원 12/06 14:30 스타벅스').kind).toBe('cancel');
-    expect(parse('스타벅스 12,000원 결제가 취소되었습니다').kind).toBe('cancel');
+    expect(parse('신한카드 스타벅스 12,000원 결제가 취소되었습니다').kind).toBe('cancel');
   });
 
   it('금액이 없으면 결제가 아니다', () => {

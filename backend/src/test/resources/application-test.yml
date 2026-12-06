@@ -37,3 +37,7 @@ spring:
 
 slack:
   webhook-url: testtesttest
+
+auth:
+  token:
+    secretKey: test-only-signing-key-test-only-signing-key-test-only-signing-key-0123456789

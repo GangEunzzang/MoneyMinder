@@ -4,8 +4,10 @@ import static com.moneyminder.domain.savingsplan.SavingsPlanTestHelper.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import com.moneyminder.AuthHelper;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.savingsplan.adapter.in.web.dto.SavingsPlanSaveReq;
+import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import java.time.Year;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 public class SavingsPlanControllerTest extends ControllerTest {
@@ -196,6 +199,21 @@ public class SavingsPlanControllerTest extends ControllerTest {
                 () -> assertThat(jdbcTemplate.queryForObject("select pension_paid from savings_plan", Long.class))
                         .isEqualTo(6_000_000L)
         );
+    }
+
+    @DisplayName("숫자 자리에 글자가 오면 500 이 아니라 400 이다.")
+    @Test
+    void whenWrongJsonType_thenBadRequest() {
+        ExtractableResponse<Response> response = RestAssured.given()
+                .contentType(MediaType.APPLICATION_JSON_VALUE)
+                .header("Authorization", "Bearer " + AuthHelper.getAccessToken(USER_A))
+                .body("{\"emergencyMonths\":\"셋\"}")
+                .when()
+                .put("/api/v1/savings-plans")
+                .then()
+                .extract();
+
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
     }
 
     @DisplayName("남의 계획은 보이지 않고, 내가 저장해도 남의 것은 그대로다.")

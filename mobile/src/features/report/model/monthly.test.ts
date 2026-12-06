@@ -1,6 +1,6 @@
 import type { Transaction } from '@/entities/transaction/model';
 
-import { biggestJump, categoryRows, headline, monthlyReport, trend } from './monthly';
+import { biggestJump, categoryRows, headline, monthlyReport, trend, trendBy } from './monthly';
 
 function spend(date: string, amount: number, categoryId = 'cafe'): Transaction {
   return {
@@ -137,5 +137,35 @@ describe('biggestJump', () => {
 
   it('늘어난 게 없으면 null', () => {
     expect(biggestJump(categoryRows(TXNS, '2026-06'))).toBeNull();
+  });
+});
+
+describe('trendBy', () => {
+  const txns = [
+    spend('2026-12-03', 10_000),
+    spend('2026-10-20', 20_000),
+    spend('2026-09-30', 40_000),
+    spend('2025-02-01', 80_000),
+  ];
+
+  it('분기는 달력의 분기로 묶고 막대마다 이름이 다르다', () => {
+    const points = trendBy(txns, '2026-12', 'quarter');
+
+    expect(points.map((p) => p.label)).toEqual(['3분기', '4분기', '1분기', '2분기', '3분기', '4분기']);
+    expect(points.map((p) => p.ym)).toEqual(['2025-07', '2025-10', '2026-01', '2026-04', '2026-07', '2026-10']);
+    expect(points.slice(-2).map((p) => p.expense)).toEqual([40_000, 30_000]);
+    expect(points.filter((p) => p.current)).toHaveLength(1);
+    expect(points[5].current).toBe(true);
+  });
+
+  it('연간은 해로 묶고 해 이름을 붙인다', () => {
+    const points = trendBy(txns, '2026-12', 'year');
+
+    expect(points.map((p) => p.label)).toEqual(['21년', '22년', '23년', '24년', '25년', '26년']);
+    expect(points.slice(-2).map((p) => p.expense)).toEqual([80_000, 70_000]);
+  });
+
+  it('월은 기존 추이와 같다', () => {
+    expect(trendBy(txns, '2026-12', 'month')).toEqual(trend(txns, '2026-12'));
   });
 });

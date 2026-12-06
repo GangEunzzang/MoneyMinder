@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { useAppState } from '@/entities/app/store';
 import { useMissions } from '@/entities/mission/store';
 import { screenPadding, space } from '@/shared/theme';
 import {
@@ -28,7 +29,8 @@ function hourLabel(h: number): string {
 
 export default function MissionSettings() {
   const weeklyGoal = useMissions((s) => s.weeklyGoal);
-  const remind = useMissions((s) => s.remind);
+  const remind = useAppState((s) => s.notify.noSpendRemind);
+  const setNotify = useAppState((s) => s.setNotify);
   const remindHour = useMissions((s) => s.remindHour);
   const configure = useMissions((s) => s.configure);
   const resetStreak = useMissions((s) => s.resetStreak);
@@ -57,7 +59,7 @@ export default function MissionSettings() {
           <ToggleRow
             label="무지출 리마인더"
             on={remind}
-            onChange={(on) => configure({ remind: on })}
+            onChange={(on) => setNotify('noSpendRemind', on)}
           />
           <SettingRow
             label="리마인더 시간"

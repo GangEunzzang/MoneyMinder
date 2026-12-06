@@ -17,6 +17,7 @@ export {
 export {
   avgSpendPerSpendingDay,
   currentStreak,
+  longestStreak,
   isNoSpendDay,
   noSpendDaysInMonth,
   noSpendSavings,

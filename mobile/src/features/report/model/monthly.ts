@@ -18,7 +18,10 @@ export type CategoryRow = {
   delta: number | null;
 };
 
-export type TrendPoint = { ym: string; expense: number; current: boolean };
+/** label 이 없으면 막대 아래에 그 달(`N월`)을 적는다. */
+export type TrendPoint = { ym: string; expense: number; current: boolean; label?: string };
+
+export type TrendSpan = 'month' | 'quarter' | 'year';
 
 export type MonthlyReport = {
   ym: string;
@@ -70,6 +73,39 @@ export function trend(txns: readonly Transaction[], ym: string, months = 6): Tre
     const key = shiftMonth(ym, i - (months - 1));
 
     return { ym: key, expense: sumExpense(filterMonth(txns, key)), current: key === ym };
+  });
+}
+
+/**
+ * 분기 · 해 단위 추이. 달력의 분기(1~3월 …)와 해로 묶는다 — 오늘에서 거꾸로 석 달씩 끊으면
+ * 막대마다 이름을 붙일 수 없다. 마지막 막대는 진행 중인 분기 · 해다.
+ */
+export function trendBy(
+  txns: readonly Transaction[],
+  ym: string,
+  span: TrendSpan,
+  bars = 6,
+): TrendPoint[] {
+  if (span === 'month') return trend(txns, ym, bars);
+
+  const size = span === 'quarter' ? 3 : 12;
+  const [year, month] = ym.split('-').map(Number);
+  const firstMonth = span === 'quarter' ? month - ((month - 1) % 3) : 1;
+  const head = `${year}-${String(firstMonth).padStart(2, '0')}`;
+
+  return Array.from({ length: bars }, (_, i) => {
+    const start = shiftMonth(head, (i - (bars - 1)) * size);
+    let expense = 0;
+    for (let m = 0; m < size; m += 1) expense += sumExpense(filterMonth(txns, shiftMonth(start, m)));
+
+    const startMonth = Number(start.slice(5));
+
+    return {
+      ym: start,
+      expense,
+      current: i === bars - 1,
+      label: span === 'quarter' ? `${(startMonth - 1) / 3 + 1}분기` : `${start.slice(2, 4)}년`,
+    };
   });
 }
 

@@ -3,6 +3,7 @@ import type { Transaction } from '@/entities/transaction/model';
 import {
   currentStreak,
   isNoSpendDay,
+  longestStreak,
   noSpendDaysInMonth,
   noSpendSavings,
   savedAmount,
@@ -169,5 +170,27 @@ describe('noSpendSavings', () => {
     ];
 
     expect(noSpendSavings(txns, 1)).toBeNull();
+  });
+});
+
+describe('longestStreak', () => {
+  const today = new Date(2026, 6, 20);
+
+  it('첫 기록부터 오늘까지 가장 길었던 연속 무지출을 센다', () => {
+    const txns = [txn('2026-07-01'), txn('2026-07-10'), txn('2026-07-18')];
+
+    expect(currentStreak(txns, today)).toBe(2);
+    expect(longestStreak(txns, today)).toBe(8);
+  });
+
+  it('지금 이어지는 스트릭이 가장 길면 그 값이다', () => {
+    const txns = [txn('2026-07-01'), txn('2026-07-03')];
+
+    expect(longestStreak(txns, today)).toBe(currentStreak(txns, today));
+    expect(longestStreak(txns, today)).toBe(17);
+  });
+
+  it('첫 기록 전의 날은 세지 않는다', () => {
+    expect(longestStreak([txn('2026-07-19')], today)).toBe(1);
   });
 });

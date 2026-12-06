@@ -31,7 +31,7 @@ export function TrendChart({ points }: { points: readonly TrendPoint[] }) {
             />
           </View>
           <Text variant="caption2" weight={p.current ? 'bold' : 'regular'} color={p.current ? 'brand' : 'inkFaint'}>
-            {Number(p.ym.slice(5))}월
+            {p.label ?? `${Number(p.ym.slice(5))}월`}
           </Text>
         </Stack>
       ))}

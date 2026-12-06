@@ -22,7 +22,6 @@ import { monthPace } from '@/features/report';
 import { dateFull, monthHeading, shiftMonth, signedWon, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
-  AmountText,
   Band,
   BottomSheet,
   Chip,
@@ -132,7 +131,7 @@ export default function HistoryScreen() {
         }
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack gap="xl" style={styles.summary}>
+        <Stack gap="lg" style={styles.summary}>
           <Row>
             <Chip
               label={monthHeading(ym)}
@@ -141,22 +140,20 @@ export default function HistoryScreen() {
               onPress={() => setPicking(true)}
             />
           </Row>
-          {/* 내역에 들어온 이유는 "이 달에 얼마 썼나"다. 그 숫자 하나가 주인공이어야 한다. */}
-          <Stack>
-            <Text variant="label1" weight="medium" color="inkMuted">
-              지출
-            </Text>
-            <AmountText value={won(view.expense)} size="title2Soft" />
+          <Stack gap="xs">
+            <Row gap="xl" style={styles.stats}>
+              <SummaryStat label="지출" value={`${won(view.expense)}원`} tone="inkStrong" lead />
+              <Row gap="xl">
+                <SummaryStat label="수입" value={`+${won(view.income)}`} tone="positive" />
+                <SummaryStat label="무지출" value={`${view.noSpendCount}일`} tone="brand" />
+              </Row>
+            </Row>
             {pace.previous > 0 ? (
               <Text variant="label2" weight="medium" color={pace.saved >= 0 ? 'positive' : 'negative'}>
                 지난달 같은 기간보다 {wonUnit(pace.saved)} {pace.saved >= 0 ? '덜' : '더'} 쓰는 중
               </Text>
             ) : null}
           </Stack>
-          <Row gap="3xl">
-            <SummaryStat label="수입" value={`+${won(view.income)}`} tone="positive" />
-            <SummaryStat label="무지출" value={`${view.noSpendCount}일`} tone="brand" />
-          </Row>
         </Stack>
 
         <Band />
@@ -171,7 +168,7 @@ export default function HistoryScreen() {
         ) : (
           view.entries.map((entry) =>
             entry.kind === 'noSpend' ? (
-              <View key={entry.date} style={[styles.day, { borderBottomColor: c.line }]}>
+              <View key={`${entry.kind}-${entry.date}`} style={[styles.day, { borderBottomColor: c.line }]}>
                 <SectionHeader
                   size="xsmall"
                   first
@@ -189,7 +186,7 @@ export default function HistoryScreen() {
                 />
               </View>
             ) : (
-              <View key={entry.date} style={[styles.day, { borderBottomColor: c.line }]}>
+              <View key={`${entry.kind}-${entry.date}`} style={[styles.day, { borderBottomColor: c.line }]}>
                 {/* 일자 줄에 그날 합계를 얹는다. 라벨만 있으면 빈 줄이 하루마다 생긴다. */}
                 <SectionHeader
                   size="xsmall"
@@ -230,17 +227,19 @@ function SummaryStat({
   label,
   value,
   tone,
+  lead,
 }: {
   label: string;
   value: string;
-  tone: 'positive' | 'brand';
+  tone: 'inkStrong' | 'positive' | 'brand';
+  lead?: boolean;
 }) {
   return (
-    <Row gap="xs">
+    <Row gap="xs" accessible accessibilityLabel={`${label} ${value}`}>
       <Text variant="label1" color="inkMuted">
         {label}
       </Text>
-      <NumText variant="label1" weight="bold" color={tone}>
+      <NumText variant={lead ? 'body2' : 'label1'} weight="bold" color={tone}>
         {value}
       </NumText>
     </Row>
@@ -297,6 +296,7 @@ function shortDate(dateKey: string): string {
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
-  summary: { paddingBottom: space['4xl'] },
+  summary: { paddingBottom: space['3xl'] },
+  stats: { flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', rowGap: space.xs },
   day: { paddingTop: space.xs, borderBottomWidth: 1 },
 });

@@ -22,10 +22,10 @@ export async function rescheduleAll(): Promise<void> {
   if (!(await hasPermission())) return;
 
   const { notify } = useAppState.getState();
-  const { remind, remindHour } = useMissions.getState();
+  const { remindHour } = useMissions.getState();
   const recurrings = useRecurring.getState().items;
 
-  if (notify.noSpendRemind && remind) {
+  if (notify.noSpendRemind) {
     await scheduleDaily(remindHour, {
       title: '오늘은 어땠나요?',
       body: '무지출로 마무리했다면 인증하고, 썼다면 3초만에 남겨보세요',

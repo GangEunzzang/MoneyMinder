@@ -104,7 +104,7 @@ export default function SavingsJar() {
                 key={key}
                 title={`${monthLabel(new Date(`${key}T00:00:00`))} ${Number(key.slice(8))}일 무지출`}
                 subtitle={key === view.todayKey ? '오늘' : dateFull(key).split(' ')[2]}
-                value={`+${won(view.rate)}`}
+                value={view.savings ? `+${won(view.rate)}` : undefined}
                 valueColor="positive"
                 divider={i > 0}
               />

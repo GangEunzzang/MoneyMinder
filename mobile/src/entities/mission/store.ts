@@ -7,6 +7,8 @@ import { persistStorage } from '@/shared/lib/storage';
 import type { ActiveMission, MissionId, MissionPeriod } from './model';
 import { toServerPeriod } from './serverAdapter';
 
+const NO_SPEND = 'no-spend';
+
 /** 무지출은 앱의 기본 미션이라 처음부터 켜져 있다. */
 const SEED: ActiveMission[] = [
   { id: 'no-spend', target: 4, period: 'forever', startedOn: '2026-07-01' },
@@ -14,9 +16,8 @@ const SEED: ActiveMission[] = [
 
 type State = {
   active: ActiveMission[];
-  /** 주 몇 일을 무지출로 보낼지. 홈·미션·설정이 같은 값을 본다. */
+  /** 주 몇 일을 무지출로 보낼지. 무지출 미션의 목표와 같은 값이라 한쪽을 바꾸면 다른 쪽도 바뀐다. */
   weeklyGoal: number;
-  remind: boolean;
   /** 리마인더 시각(0~23). 저녁에 오늘 지출을 돌아보게 하는 용도라 기본은 21시. */
   remindHour: number;
   /**
@@ -35,7 +36,7 @@ type Actions = {
   update: (id: MissionId, patch: Partial<Pick<ActiveMission, 'target' | 'period'>>) => void;
   stop: (id: MissionId) => void;
   celebrate: (id: MissionId, periodKey: string) => void;
-  configure: (patch: Partial<Pick<State, 'weeklyGoal' | 'remind' | 'remindHour'>>) => void;
+  configure: (patch: Partial<Pick<State, 'weeklyGoal' | 'remindHour'>>) => void;
   resetStreak: () => void;
   seeBadges: (ids: string[]) => void;
 };
@@ -51,12 +52,14 @@ export const useMissions = create<State & Actions>()(
       celebrated: [],
       seenBadges: [],
       weeklyGoal: 4,
-      remind: true,
       remindHour: 21,
       serverIds: {},
 
       start: (m) => {
-        set((s) => ({ active: [...s.active.filter((x) => x.id !== m.id), m] }));
+        set((s) => ({
+          active: [...s.active.filter((x) => x.id !== m.id), m],
+          ...(m.id === NO_SPEND ? { weeklyGoal: m.target } : {}),
+        }));
 
         api.missions
           .start({ missionCode: m.id, target: m.target, period: toServerPeriod(m.period) })
@@ -68,7 +71,10 @@ export const useMissions = create<State & Actions>()(
 
       update: (id, patch) => {
         const next = { ...get().active.find((m) => m.id === id), ...patch } as ActiveMission;
-        set((s) => ({ active: s.active.map((m) => (m.id === id ? next : m)) }));
+        set((s) => ({
+          active: s.active.map((m) => (m.id === id ? next : m)),
+          ...(id === NO_SPEND ? { weeklyGoal: next.target } : {}),
+        }));
 
         const serverId = get().serverIds[id];
         if (serverId) {
@@ -85,7 +91,13 @@ export const useMissions = create<State & Actions>()(
         if (serverId) api.missions.stop(serverId).catch(() => undefined);
       },
 
-      configure: (patch) => set(patch),
+      configure: (patch) => {
+        set(patch);
+
+        const goal = patch.weeklyGoal;
+        const mission = get().active.find((m) => m.id === NO_SPEND);
+        if (goal != null && mission && mission.target !== goal) get().update(NO_SPEND, { target: goal });
+      },
       resetStreak: () => set({ celebrated: [] }),
       seeBadges: (ids) =>
         set((s) => ({ seenBadges: [...new Set([...s.seenBadges, ...ids])] })),

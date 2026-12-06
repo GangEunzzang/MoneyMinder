@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { filterMonth, monthKey, sumExpense } from '@/entities/transaction/model';
+import { monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { noSpendDaysInMonth } from '@/features/mission';
-import { monthlyReport, TrendChart } from '@/features/report';
-import { monthLabel, percent, shiftMonth, won, wonUnit } from '@/shared/lib/format';
+import { monthlyReport, TrendChart, trendBy, type TrendSpan } from '@/features/report';
+import { monthLabel, percent, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
   Band,
@@ -19,41 +19,32 @@ import {
   Text,
 } from '@/shared/ui';
 
-type Span = 'month' | 'quarter' | 'year';
-
-const SPANS: SegmentItem<Span>[] = [
+const SPANS: SegmentItem<TrendSpan>[] = [
   { value: 'month', label: '6개월' },
   { value: 'quarter', label: '분기' },
   { value: 'year', label: '연간' },
 ];
 
-const SPAN_LABEL: Record<Span, string> = {
+const SPAN_LABEL: Record<TrendSpan, string> = {
   month: '월별 지출 추이',
   quarter: '분기별 지출',
   year: '연간 지출',
 };
 
-/** 분기·연간은 6개월 추이를 묶어서 본다. 막대 개수가 아니라 묶는 단위가 달라진다. */
-const GROUP: Record<Span, number> = { month: 1, quarter: 3, year: 12 };
+const PEAK_LABEL: Record<TrendSpan, string> = {
+  month: '가장 많이 쓴 달',
+  quarter: '가장 많이 쓴 분기',
+  year: '가장 많이 쓴 해',
+};
 
 export default function StatsTrend() {
   const transactions = useLedger((s) => s.transactions);
-  const [span, setSpan] = useState<Span>('month');
+  const [span, setSpan] = useState<TrendSpan>('month');
   const ym = monthKey(new Date());
 
   const view = useMemo(() => {
     const report = monthlyReport(transactions, ym);
-    const size = GROUP[span];
-    const points = Array.from({ length: 6 }, (_, i) => {
-      const offset = (5 - i) * size;
-      const start = shiftMonth(ym, -offset - size + 1);
-      let expense = 0;
-      for (let m = 0; m < size; m += 1) {
-        expense += sumExpense(filterMonth(transactions, shiftMonth(start, m)));
-      }
-
-      return { ym: start, expense, current: offset === 0 };
-    });
+    const points = trendBy(transactions, ym, span);
     const total = points.reduce((sum, p) => sum + p.expense, 0);
 
     return {
@@ -74,7 +65,7 @@ export default function StatsTrend() {
         <Segmented items={SPANS} value={span} onChange={setSpan} />
 
         <Stack style={styles.summary}>
-          <Summary label={SPAN_LABEL[span]} value={won(view.report.expense)}>
+          <Summary label={SPAN_LABEL[span]} value={won(view.points[view.points.length - 1].expense)}>
             <TrendChart points={view.points} />
           </Summary>
         </Stack>
@@ -104,7 +95,7 @@ export default function StatsTrend() {
         <SectionHeader first title="평균" meta={`${monthLabel(new Date())} 기준`} />
         <DetailRow label="기간 평균" value={wonUnit(view.average)} />
         <DetailRow
-          label="가장 많이 쓴 달"
+          label={PEAK_LABEL[span]}
           value={wonUnit(Math.max(...view.points.map((p) => p.expense)))}
           divider
         />

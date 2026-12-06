@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Share, StyleSheet } from 'react-native';
 
 import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
-import { currentStreak, noSpendDaysInMonth, noSpendSavings } from '@/features/mission';
+import { longestStreak, noSpendDaysInMonth, noSpendSavings } from '@/features/mission';
 import { headline, monthlyReport } from '@/features/report';
 import { won } from '@/shared/lib/format';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
@@ -42,7 +42,7 @@ export default function ShareScreen() {
       report: monthlyReport(transactions, ym),
       noSpend,
       savings: noSpendSavings(filterMonth(transactions, ym), noSpend),
-      streak: currentStreak(transactions, today),
+      streak: longestStreak(transactions, today),
     };
   }, [transactions]);
 

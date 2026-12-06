@@ -9,6 +9,7 @@ import { useLedger } from '@/entities/transaction/store';
 import {
   badgeStates,
   currentStreak,
+  longestStreak,
   earnedCount,
   missionProgress,
   noSpendDaysInMonth,
@@ -59,6 +60,7 @@ export default function MissionScreen() {
       noSpend,
       savings: noSpendSavings(filterMonth(transactions, ym), noSpend),
       streak: currentStreak(transactions, today),
+      longest: longestStreak(transactions, today),
       todayIndex: weekdayIndex(today),
       spentToday: !done[weekdayIndex(today)],
       other:
@@ -99,7 +101,7 @@ export default function MissionScreen() {
           </Text>
           <AmountText value={String(view.streak)} size="title3" unit="일째" />
           <Text variant="label2" color="inkMuted">
-            최장 21일 · 이번 달 {view.noSpend}일
+            최장 {view.longest}일 · 이번 달 {view.noSpend}일
           </Text>
         </Stack>
 

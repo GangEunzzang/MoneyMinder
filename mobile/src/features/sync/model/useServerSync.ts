@@ -19,7 +19,7 @@ import {
   withPushed,
 } from '@/features/sync/model/captured';
 import { deviceAccount } from '@/features/sync/model/deviceAccount';
-import { uploadLocalData } from '@/features/sync/model/upload';
+import { uploadLocalData, uploadPending } from '@/features/sync/model/upload';
 import {
   api,
   ApiError,
@@ -79,7 +79,7 @@ export function useServerSync(allowed = true): void {
           budgets.length === 0;
 
         // 로그인 전에 로컬에만 쌓인 것이 있으면 그것부터 올린다. 안 하면 첫 로그인에 기록이 사라진 것처럼 보인다.
-        if (serverEmpty) {
+        if (serverEmpty || (await uploadPending())) {
           await uploadLocalData();
           if (cancelled) return;
 
@@ -119,9 +119,13 @@ export function useServerSync(allowed = true): void {
         }
 
         if (missions.length > 0) {
+          const active = missions.filter((m) => m.status === 'ACTIVE').map(toAppMission);
+          const noSpend = active.find((m) => m.id === 'no-spend');
+
           useMissions.setState({
-            active: missions.filter((m) => m.status === 'ACTIVE').map(toAppMission),
+            active,
             serverIds: Object.fromEntries(missions.map((m) => [m.missionCode, m.missionId])),
+            ...(noSpend ? { weeklyGoal: noSpend.target } : {}),
           });
         }
 

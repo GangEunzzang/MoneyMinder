@@ -22,6 +22,12 @@ import {
 
 const PRESETS = [500_000, 800_000, 1_000_000, 1_200_000, 1_500_000, 2_000_000];
 
+function daysInThisMonth(): number {
+  const now = new Date();
+
+  return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+}
+
 export default function BudgetSetup() {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -71,7 +77,7 @@ export default function BudgetSetup() {
         />
         {canSave ? (
           <Text variant="label2" color="inkMuted">
-            하루 평균 {won(Math.round(parsed / 30))}원까지 쓸 수 있어요
+            하루 평균 {won(Math.round(parsed / daysInThisMonth()))}원까지 쓸 수 있어요
           </Text>
         ) : null}
       </Stack>

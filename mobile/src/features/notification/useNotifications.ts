@@ -16,13 +16,12 @@ import { rescheduleAll } from './schedule';
  */
 export function useNotifications(): void {
   const notify = useAppState((s) => s.notify);
-  const remind = useMissions((s) => s.remind);
   const remindHour = useMissions((s) => s.remindHour);
   const recurrings = useRecurring((s) => s.items);
 
   useEffect(() => {
     rescheduleAll().catch(() => undefined);
-  }, [notify, remind, remindHour, recurrings]);
+  }, [notify, remindHour, recurrings]);
 
   useEffect(() => {
     const subscription = onNotificationTap((route) => router.push(route));

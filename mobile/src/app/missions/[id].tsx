@@ -10,7 +10,7 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { isExpense, type Transaction } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { completion, missionProgress, remainingLabel, startOfWeek } from '@/features/mission';
-import { KOREAN_WEEKDAYS, signedWon, toDateKey, won } from '@/shared/lib/format';
+import { KOREAN_WEEKDAYS, signedWon, toDateKey, withParticle, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -220,7 +220,7 @@ export default function MissionDetail() {
 
       <ConfirmDialog
         visible={stopping}
-        title={`${spec.title}을 그만둘까요?`}
+        title={`${withParticle(spec.title, '을', '를')} 그만둘까요?`}
         message="기록한 내역은 그대로 남아요"
         cancelLabel="계속하기"
         confirmLabel="그만두기"

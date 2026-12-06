@@ -60,6 +60,29 @@ export function currentStreak(txns: readonly Transaction[], today: Date): number
   return streak;
 }
 
+/**
+ * 가장 길었던 연속 무지출. 첫 기록부터 오늘까지만 본다 — 그 전은 앱을 쓰지 않은 날이다.
+ * 지금 이어지는 스트릭보다 작을 수 없다.
+ */
+export function longestStreak(txns: readonly Transaction[], today: Date): number {
+  const current = currentStreak(txns, today);
+  const first = firstRecordDate(txns);
+  if (first == null) return current;
+
+  const todayKey = toDateKey(today);
+  const cursor = new Date(`${first}T00:00:00`);
+  let longest = 0;
+  let run = 0;
+
+  for (let key = toDateKey(cursor); key <= todayKey; key = toDateKey(cursor)) {
+    run = isNoSpendDay(txns, key) ? run + 1 : 0;
+    longest = Math.max(longest, run);
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  return Math.max(longest, current);
+}
+
 /** 주간 미션 진행: 월~일 중 무지출인 날. */
 export function weekProgress(
   txns: readonly Transaction[],

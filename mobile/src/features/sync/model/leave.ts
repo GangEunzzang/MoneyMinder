@@ -12,6 +12,7 @@ import {
   storedDeviceAccount,
   type DeviceAccount,
 } from '@/features/sync/model/deviceAccount';
+import { clearUploadPending } from '@/features/sync/model/upload';
 import { api, ApiError, setAccessToken } from '@/shared/lib/api';
 
 export type LeaveServer = {
@@ -71,5 +72,6 @@ export async function leaveAccount(): Promise<void> {
 
   wipeLocal();
   await forgetDeviceAccount();
+  await clearUploadPending();
   setAccessToken(null);
 }

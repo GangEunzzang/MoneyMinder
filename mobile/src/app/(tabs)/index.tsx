@@ -16,7 +16,13 @@ import {
 } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { useReviewCount } from '@/features/capture';
-import { currentStreak, startOfWeek, StreakCard, weekProgress } from '@/features/mission';
+import {
+  currentStreak,
+  longestStreak,
+  startOfWeek,
+  StreakCard,
+  weekProgress,
+} from '@/features/mission';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
 import { monthPace } from '@/features/report';
 import { ServerBanner } from '@/features/sync';
@@ -81,6 +87,7 @@ export default function HomeScreen() {
       ratio: budget > 0 ? spent / budget : 0,
       pace: monthPace(transactions, ym, today),
       streak: currentStreak(transactions, today),
+      longest: longestStreak(transactions, today),
       week: done,
       todayIndex: weekdayIndex(today),
       recent: transactions.slice(0, 4),
@@ -158,7 +165,7 @@ export default function HomeScreen() {
         <Stack style={styles.block}>
           <StreakCard
             streak={view.streak}
-            longest={21}
+            longest={view.longest}
             week={view.week}
             todayIndex={view.todayIndex}
             onVerify={() => router.push('/mission')}

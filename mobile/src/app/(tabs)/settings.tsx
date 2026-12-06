@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
+import { expenseCategories, incomeCategories } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { isCard } from '@/entities/payment-method/model';
 import { usePaymentMethods } from '@/entities/payment-method/store';
@@ -36,7 +37,8 @@ export default function SettingsScreen() {
   const weeklyGoal = useMissions((s) => s.weeklyGoal);
   const categories = useCategories();
   const nickname = useAppState((s) => s.nickname);
-  const [remind, setRemind] = useState(true);
+  const remind = useAppState((s) => s.notify.noSpendRemind);
+  const setNotify = useAppState((s) => s.setNotify);
   const captureCount = useReviewCount();
 
   const streak = useMemo(() => currentStreak(transactions, new Date()), [transactions]);
@@ -70,7 +72,7 @@ export default function SettingsScreen() {
           />
           <SettingRow
             label="카테고리"
-            value={`${categories.length}개`}
+            value={`지출 ${expenseCategories(categories).length} · 수입 ${incomeCategories(categories).length}`}
             onPress={() => router.push('/categories')}
           />
           <SettingRow
@@ -104,7 +106,7 @@ export default function SettingsScreen() {
           <SectionHeader size="xsmall" title="알림 · 화면" first />
           <SettingRow
             label="무지출 리마인더"
-            trailing={<Toggle on={remind} onChange={setRemind} />}
+            trailing={<Toggle on={remind} onChange={(on) => setNotify('noSpendRemind', on)} />}
           />
           <SettingRow label="알림 설정" onPress={() => router.push('/notifications')} />
           <SettingRow label="다크 모드" value="시스템" dimmed />

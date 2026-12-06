@@ -6,7 +6,9 @@ export {
   type MonthlyReport,
   monthlyReport,
   trend,
+  trendBy,
   type TrendPoint,
+  type TrendSpan,
 } from './model/monthly';
 export { monthPace, type Pace } from './model/pace';
 export { TrendChart } from './ui/TrendChart';

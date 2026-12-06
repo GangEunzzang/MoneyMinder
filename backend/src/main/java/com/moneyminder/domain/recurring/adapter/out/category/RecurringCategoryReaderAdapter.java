@@ -6,8 +6,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
-@Component("recurringCategoryReaderAdapter")
-public class CategoryReaderAdapter implements CategoryReader {
+@Component
+public class RecurringCategoryReaderAdapter implements CategoryReader {
 
     private final CategoryQuery query;
 

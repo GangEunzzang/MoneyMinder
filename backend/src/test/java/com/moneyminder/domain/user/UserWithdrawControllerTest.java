@@ -5,6 +5,7 @@ import static com.moneyminder.domain.savingsplan.SavingsPlanTestHelper.계획_�
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.moneyminder.ControllerTest;
+import com.moneyminder.SeedData;
 import com.moneyminder.domain.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.accountbook.domain.AccountBook;
 import com.moneyminder.domain.accountbook.domain.type.TransactionType;
@@ -37,6 +38,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +53,14 @@ class UserWithdrawControllerTest extends ControllerTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private SeedData seedData;
+
+    @BeforeEach
+    void seed() {
+        seedData.loadInvestSeed();
+    }
 
     @Autowired
     private WithdrawnUserRedisRepository withdrawnUserRedisRepository;

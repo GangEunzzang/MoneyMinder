@@ -11,6 +11,7 @@
       "icon": "./assets/images/moneyminder-icon.png"
     },
     "android": {
+      "package": "com.gangeunzzang.moneyminder",
       "adaptiveIcon": {
         "backgroundColor": "#7C5CFF",
         "foregroundImage": "./assets/images/moneyminder-icon.png"

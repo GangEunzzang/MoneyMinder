@@ -68,7 +68,11 @@ describe('missionProgress · 무지출', () => {
   });
 
   it('목표를 채우면 달성이다', () => {
-    expect(missionProgress(NO_SPEND, { target: 2 }, [], WED).achieved).toBe(true);
+    expect(missionProgress(NO_SPEND, { target: 2 }, [spend('2026-07-20', 3_000)], WED).achieved).toBe(true);
+  });
+
+  it('기록이 하나도 없으면 달성으로 치지 않는다', () => {
+    expect(missionProgress(NO_SPEND, { target: 2 }, [], WED).achieved).toBe(false);
   });
 });
 

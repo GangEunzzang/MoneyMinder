@@ -77,6 +77,14 @@ describe('currentStreak', () => {
     expect(currentStreak([txn('2026-07-07')], today)).toBe(3);
   });
 
+  it('기록이 없으면 0이다', () => {
+    expect(currentStreak([], today)).toBe(0);
+  });
+
+  it('첫 기록 전의 날은 세지 않는다', () => {
+    expect(currentStreak([txn('2026-07-09', { type: 'income' })], today)).toBe(2);
+  });
+
   it('오늘 지출이 있어도 어제까지의 스트릭은 유지된다', () => {
     const txns = [txn('2026-07-10'), txn('2026-07-06')];
 
@@ -112,7 +120,7 @@ describe('weekProgress', () => {
     const { done, achieved } = weekProgress([txn('2026-07-07')], start, today);
 
     expect(done).toHaveLength(7);
-    expect(achieved).toBe(3); // 월·수·목 (화요일 지출)
+    expect(achieved).toBe(2); // 수·목 (화요일이 첫 기록, 월요일은 앱을 쓰기 전)
     expect(done.slice(4)).toEqual([false, false, false]); // 금·토·일은 미래
   });
 });

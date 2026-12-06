@@ -24,4 +24,9 @@ public class AuthService implements AuthUseCase {
 
         return jwtProvider.reissueToken(refreshToken);
     }
+
+    @Override
+    public void logout(Long userId, String refreshToken) {
+        jwtProvider.discardRefreshToken(userId, refreshToken);
+    }
 }

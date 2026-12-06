@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Share, StyleSheet } from 'react-native';
 
-import { useAppState } from '@/entities/app/store';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useLedger } from '@/entities/transaction/store';
+import { useInvest } from '@/features/invest';
+import { leaveAccount } from '@/features/sync';
 import { screenPadding, space } from '@/shared/theme';
 import {
   Band,
@@ -15,6 +16,7 @@ import {
   ScreenHeader,
   SectionHeader,
   SettingRow,
+  Snackbar,
   Stack,
 } from '@/shared/ui';
 
@@ -27,8 +29,26 @@ export default function DataScreen() {
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
-  const wipe = useAppState((s) => s.wipe);
   const [leaving, setLeaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const leave = async () => {
+    if (busy) return;
+
+    setBusy(true);
+    setLeaving(false);
+
+    try {
+      await leaveAccount();
+      useInvest.setState(useInvest.getInitialState(), true);
+      router.replace('/onboarding');
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const exportCsv = async () => {
     const methodName = new Map(methods.map((m) => [m.id, m.name]));
@@ -77,7 +97,13 @@ export default function DataScreen() {
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="계정" first />
           <SettingRow label="로그아웃" dimmed />
-          <SettingRow label="회원 탈퇴" danger onPress={() => setLeaving(true)} />
+          <SettingRow
+            label="회원 탈퇴"
+            value={busy ? '처리 중' : undefined}
+            danger
+            dimmed={busy}
+            onPress={busy ? undefined : () => setLeaving(true)}
+          />
         </Stack>
 
         <Note>내보내기는 기기의 공유 시트를 열어요. 메일·메모 등 원하는 곳으로 보내면 돼요.</Note>
@@ -89,11 +115,14 @@ export default function DataScreen() {
         message={'모든 기록과 무지출 스트릭이\n영구 삭제되며 복구할 수 없어요'}
         confirmLabel="탈퇴하기"
         onCancel={() => setLeaving(false)}
-        onConfirm={() => {
-          wipe();
-          setLeaving(false);
-          router.replace('/onboarding');
-        }}
+        onConfirm={leave}
+      />
+
+      <Snackbar
+        visible={failed}
+        heading="탈퇴하지 못했어요"
+        description="서버에 연결되지 않아 기록을 그대로 뒀어요. 잠시 뒤 다시 시도해 주세요."
+        onDismiss={() => setFailed(false)}
       />
     </>
   );

@@ -21,4 +21,6 @@ public interface PaymentMethodRepository {
     boolean existsByIdAndUserId(Long id, Long userId);
 
     Optional<PaymentMethod> findByUserIdAndCaptureAlias(Long userId, String captureAlias);
+
+    void deleteAllByUserId(Long userId);
 }

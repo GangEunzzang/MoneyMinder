@@ -6,4 +6,6 @@ import com.moneyminder.domain.investprofile.application.port.in.dto.response.Inv
 public interface InvestProfileUseCase {
 
     InvestProfileServiceRes save(InvestProfileServiceSaveReq request);
+
+    void deleteAllByUser(Long userId);
 }

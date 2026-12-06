@@ -11,4 +11,6 @@ public interface PaymentMethodUseCase {
     PaymentMethodServiceRes update(PaymentMethodServiceUpdateReq request);
 
     void delete(Long paymentMethodId, Long userId);
+
+    void deleteAllByUser(Long userId);
 }

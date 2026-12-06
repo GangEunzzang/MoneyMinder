@@ -54,4 +54,9 @@ public class RecurringRepositoryImpl implements RecurringRepository {
     public boolean claimMonth(Long id, YearMonth month) {
         return jpaRepository.claimMonth(id, month.toString(), LocalDateTime.now()) == 1;
     }
+
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        jpaRepository.deleteAllByUserId(userId);
+    }
 }

@@ -21,4 +21,6 @@ public interface RecurringRepository {
 
     /** 그 달을 아직 아무도 기록하지 않았을 때만 찍는다. 찍은 쪽만 true 를 받는다. */
     boolean claimMonth(Long id, YearMonth month);
+
+    void deleteAllByUserId(Long userId);
 }

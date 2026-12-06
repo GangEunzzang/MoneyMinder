@@ -33,4 +33,6 @@ public interface AccountBookRepository {
     List<AmountByMonth> findMonthlyTotals(Long userId, int year);
 
     List<AmountByDate> findDailyTotals(Long userId, LocalDate startDate, LocalDate endDate);
+
+    void deleteAllByUserId(Long userId);
 }

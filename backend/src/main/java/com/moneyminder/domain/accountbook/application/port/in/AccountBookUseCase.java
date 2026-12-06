@@ -19,4 +19,6 @@ public interface AccountBookUseCase {
     AccountBookDefaultRes markReviewed(Long accountId, Long userId);
 
     AccountBookDefaultRes cancelCapture(AccountBookServiceCancelCaptureReq request);
+
+    void deleteAllByUser(Long userId);
 }

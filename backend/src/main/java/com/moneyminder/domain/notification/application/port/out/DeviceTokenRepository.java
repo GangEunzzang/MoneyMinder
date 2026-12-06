@@ -15,4 +15,6 @@ public interface DeviceTokenRepository {
     Optional<DeviceToken> findByToken(String token);
 
     List<DeviceToken> findByUserId(Long userId);
+
+    void deleteAllByUserId(Long userId);
 }

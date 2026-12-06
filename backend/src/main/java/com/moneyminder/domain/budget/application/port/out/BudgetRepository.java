@@ -19,4 +19,5 @@ public interface BudgetRepository {
 
     List<Budget> findByUserIdAndSearch(Long userId, BudgetSearchCond cond);
 
+    void deleteAllByUserId(Long userId);
 }

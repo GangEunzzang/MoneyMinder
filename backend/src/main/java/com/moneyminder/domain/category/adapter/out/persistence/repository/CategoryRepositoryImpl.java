@@ -95,4 +95,9 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     public void deleteAllInBatch() {
         jpaRepository.deleteAllInBatch();
     }
+
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        jpaRepository.deleteAllByUserId(userId);
+    }
 }

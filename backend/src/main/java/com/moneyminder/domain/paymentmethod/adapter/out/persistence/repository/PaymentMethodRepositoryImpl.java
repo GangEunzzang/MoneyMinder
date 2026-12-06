@@ -57,4 +57,9 @@ public class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
     public Optional<PaymentMethod> findByUserIdAndCaptureAlias(Long userId, String captureAlias) {
         return jpaRepository.findByUserIdAndCaptureAlias(userId, captureAlias).map(PaymentMethodEntity::toDomain);
     }
+
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        jpaRepository.deleteAllByUserId(userId);
+    }
 }

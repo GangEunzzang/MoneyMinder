@@ -1,6 +1,7 @@
 package com.moneyminder.global.config;
 
 import java.time.Clock;
+import java.time.ZoneId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -11,8 +12,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ClockConfig {
 
+    /** 거래일은 사용자가 한국에서 적은 날짜다. 서버가 UTC 로 떠도 달과 날이 그 기준으로 바뀌어야 한다. */
+    public static final ZoneId SERVICE_ZONE = ZoneId.of("Asia/Seoul");
+
     @Bean
     public Clock clock() {
-        return Clock.systemDefaultZone();
+        return Clock.system(SERVICE_ZONE);
     }
 }

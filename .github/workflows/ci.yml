@@ -6,7 +6,35 @@ on:
       - master
 
 jobs:
+  # 워크플로 단위 paths 필터를 쓰면 건너뛴 체크가 「대기」로 남는다. job 단위로 가른다.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      mobile: ${{ steps.filter.outputs.mobile }}
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 바뀐 영역 판별
+        id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          echo "$files"
+          workflow=$(echo "$files" | grep -c '^\.github/workflows/' || true)
+          backend=$(echo "$files" | grep -c '^backend/' || true)
+          mobile=$(echo "$files" | grep -c '^mobile/' || true)
+          if [ "$workflow" -gt 0 ] || [ "$backend" -gt 0 ]; then echo "backend=true" >> "$GITHUB_OUTPUT"; else echo "backend=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$workflow" -gt 0 ] || [ "$mobile" -gt 0 ]; then echo "mobile=true" >> "$GITHUB_OUTPUT"; else echo "mobile=false" >> "$GITHUB_OUTPUT"; fi
+
   build-and-test:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
 
     # step 의 if 는 그 step 의 env 를 보지 못한다. job 레벨에 둬야 조건으로 쓸 수 있다.
@@ -35,7 +63,7 @@ jobs:
       # 머지를 막는 것은 여기까지다. 테스트가 깨지면 빨간불이 된다.
       - name: 빌드 & 테스트 & 커버리지
         working-directory: backend
-        run: ./gradlew clean test jacocoTestReport
+        run: ./gradlew clean spotlessCheck test jacocoTestReport jacocoTestCoverageVerification
 
       # 정적분석은 보조 수단이라 토큰이 없거나 업로드가 실패해도 머지를 막지 않는다.
       - name: SonarCloud 분석
@@ -45,3 +73,34 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew sonar -Dsonar.token=$SONAR_TOKEN
+
+  app-test:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Node 22 설치
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 타입 검사
+        run: npx tsc --noEmit
+
+      - name: 린트
+        run: npx expo lint
+
+      - name: 테스트
+        run: npx jest

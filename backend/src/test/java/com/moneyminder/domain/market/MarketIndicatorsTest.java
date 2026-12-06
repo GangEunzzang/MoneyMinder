@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class MarketIndicatorsTest {
 
     private final List<ReferenceRate> rates = List.of(
-            new ReferenceRate("BOK_BASE", "한국은행 기준금리", 3.25, LocalDate.of(2026, 11, 26)));
+            new ReferenceRate("BOK_BASE", "한국은행 기준금리", 3.25, LocalDate.of(2026, 11, 26), "한국은행"));
 
     @DisplayName("시세가 하나도 없으면 시세를 쓸 수 없다고 답한다.")
     @Test
@@ -39,6 +39,6 @@ class MarketIndicatorsTest {
         assertThat(response.quotes()).containsExactly(
                 new MarketIndicatorsRes.QuoteItem("KOSPI", "코스피", "INDEX", 2750.5, -0.42));
         assertThat(response.rates()).containsExactly(
-                new MarketIndicatorsRes.Rate("BOK_BASE", "한국은행 기준금리", 3.25, LocalDate.of(2026, 11, 26)));
+                new MarketIndicatorsRes.Rate("BOK_BASE", "한국은행 기준금리", 3.25, LocalDate.of(2026, 11, 26), "한국은행"));
     }
 }

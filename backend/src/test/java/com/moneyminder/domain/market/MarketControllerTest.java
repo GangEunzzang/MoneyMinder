@@ -41,7 +41,7 @@ public class MarketControllerTest extends ControllerTest {
                 () -> assertThat(response.jsonPath().getMap("data"))
                         .containsOnlyKeys("rates", "quotes", "quotesAvailable"),
                 () -> assertThat(response.jsonPath().getMap("data.rates[0]"))
-                        .containsOnlyKeys("code", "label", "value", "asOf"),
+                        .containsOnlyKeys("code", "label", "value", "asOf", "source"),
                 () -> assertThat(response.jsonPath().getList("data.rates.code", String.class))
                         .containsExactly("BOK_BASE", "DEPOSIT_NEW"),
                 () -> assertThat(response.jsonPath().getList("data.rates.label", String.class))

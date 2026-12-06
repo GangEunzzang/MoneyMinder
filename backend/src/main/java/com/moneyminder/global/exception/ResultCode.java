@@ -11,6 +11,8 @@ public enum ResultCode {
     SUCCESS(200, HttpStatus.OK, "성공"),
     INTERNAL_ERROR(500, HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류 발생"),
     INVALID_INPUT_VALUE(400, HttpStatus.BAD_REQUEST, "유효성 검증 실패"),
+    APP_PLATFORM_INVALID(400, HttpStatus.BAD_REQUEST, "플랫폼은 ios 또는 android 여야 합니다."),
+    APP_VERSION_INVALID(400, HttpStatus.BAD_REQUEST, "앱 버전 형식이 올바르지 않습니다."),
     DUPLICATED_REQUEST(409, HttpStatus.CONFLICT, "같은 요청이 동시에 들어왔습니다. 다시 시도해 주세요."),
 
     //user

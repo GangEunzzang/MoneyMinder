@@ -291,6 +291,14 @@ export async function collectPages(
 }
 
 export const api = {
+  appVersion: {
+    /** 로그인 전에 부른다. 응답 모양은 부르는 쪽이 확인한다. */
+    check: (platform: string, version: string) =>
+      request<unknown>(
+        `/api/v1/app-versions/check?platform=${encodeURIComponent(platform)}&version=${encodeURIComponent(version)}`,
+      ),
+  },
+
   signup: (email: string, name: string, password: string) =>
     request<void>('/api/v1/users/signup', {
       method: 'POST',

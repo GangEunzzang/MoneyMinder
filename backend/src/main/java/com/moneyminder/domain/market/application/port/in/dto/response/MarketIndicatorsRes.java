@@ -14,7 +14,8 @@ public record MarketIndicatorsRes(
             String code,
             String label,
             double value,
-            LocalDate asOf
+            LocalDate asOf,
+            String source
     ) {
     }
 
@@ -30,7 +31,7 @@ public record MarketIndicatorsRes(
     public static MarketIndicatorsRes fromDomain(MarketIndicators indicators) {
         return new MarketIndicatorsRes(
                 indicators.getRates().stream()
-                        .map(rate -> new Rate(rate.code(), rate.label(), rate.value(), rate.asOf()))
+                        .map(rate -> new Rate(rate.code(), rate.label(), rate.value(), rate.asOf(), rate.source()))
                         .toList(),
                 indicators.getQuotes().stream()
                         .map(quote -> new QuoteItem(quote.code(), quote.name(), quote.group(), quote.value(),

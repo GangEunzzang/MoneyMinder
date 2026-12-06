@@ -49,7 +49,11 @@ public class ReferenceRateEntity extends BaseTimeEntity {
     @Comment("정렬 순서")
     private int sortOrder;
 
+    @Column(length = 255)
+    @Comment("출처. 확인하지 못한 값은 비어 있다")
+    private String source;
+
     public ReferenceRate toDomain() {
-        return new ReferenceRate(code, label, rateValue.doubleValue(), asOf);
+        return new ReferenceRate(code, label, rateValue.doubleValue(), asOf, source);
     }
 }

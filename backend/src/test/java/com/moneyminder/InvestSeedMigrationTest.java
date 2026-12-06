@@ -37,6 +37,8 @@ class InvestSeedMigrationTest {
     void seedsPolicyAndRates() throws Exception {
         assertThat(count("policy_product where code = 'youth' and income_max = 75000000")).isEqualTo(1);
         assertThat(count("reference_rate")).isEqualTo(2);
+        assertThat(count("reference_rate where code = 'BOK_BASE' and source like '한국은행%'")).isEqualTo(1);
+        assertThat(count("reference_rate where code = 'DEPOSIT_NEW' and source is null")).isEqualTo(1);
     }
 
     private int count(String from) throws Exception {

@@ -7,6 +7,7 @@
 
 <script>
 import { mapActions } from 'vuex';
+import api from '@/api/api';
 
 export default {
   name: 'LoginCallback',
@@ -16,16 +17,17 @@ export default {
   methods: {
     ...mapActions(['saveTokens', 'logout']),
     async handleLogin() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const accessToken = urlParams.get('accessToken');
-      const refreshToken = urlParams.get('refreshToken');
+      const code = new URLSearchParams(window.location.search).get('code');
 
-      if (accessToken && refreshToken) {
+      try {
+        if (!code) throw new Error('no login code');
+        const response = await api.post('/api/v1/auth/exchange', { code });
+        const { accessToken, refreshToken } = response.data.data;
         await this.saveTokens({ accessToken, refreshToken });
         this.$router.push('/account');
-      } else {
+      } catch (e) {
         this.logout();
-        this.$router.push('/login'); // 에러 발생 시 로그인 페이지로 리다이렉트
+        this.$router.push('/login');
       }
     },
   },

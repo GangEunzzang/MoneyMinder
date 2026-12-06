@@ -6,7 +6,7 @@ export function daysLeftInMonth(today: Date): number {
 }
 
 /**
- * 오늘 쓸 수 있는 돈. 오늘 아침에 남아 있던 예산을 남은 날로 나눈다.
+ * 오늘 쓸 수 있는 돈. 오늘 아침에 남아 있던 예산을 남은 날로 나눠 100원 아래를 버린다.
  * 오늘 쓴 돈을 다시 더하지 않으면 쓸수록 "오늘 몫"이 줄어 하루 안에서 숫자가 흔들린다.
  */
 export function dailyAllowance(input: {
@@ -20,5 +20,5 @@ export function dailyAllowance(input: {
 
   const leftThisMorning = budget - spent + spentToday;
 
-  return Math.max(0, Math.floor(leftThisMorning / daysLeftInMonth(today)));
+  return Math.max(0, Math.floor(leftThisMorning / daysLeftInMonth(today) / 100) * 100);
 }

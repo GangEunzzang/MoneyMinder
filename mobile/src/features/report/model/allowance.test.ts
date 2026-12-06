@@ -16,7 +16,7 @@ describe('dailyAllowance', () => {
 
   it('남은 예산을 남은 날로 나누고 내림한다', () => {
     expect(dailyAllowance({ budget: 1_200_000, spent: 212_000, spentToday: 0, today })).toBe(38_000);
-    expect(dailyAllowance({ budget: 100_000, spent: 0, spentToday: 0, today })).toBe(3_846);
+    expect(dailyAllowance({ budget: 100_000, spent: 0, spentToday: 0, today })).toBe(3_800);
   });
 
   it('오늘 쓴 돈으로는 오늘 몫이 줄지 않는다', () => {

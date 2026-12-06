@@ -52,7 +52,7 @@ export default function MissionSettings() {
           <SettingRow label="무지출 기준" value="하루 지출 0원" />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="알림" first />
@@ -69,7 +69,7 @@ export default function MissionSettings() {
           />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="관리" first />

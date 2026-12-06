@@ -35,7 +35,7 @@ export default function NotificationSettings() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {GROUPS.map((group, gi) => (
           <Fragment key={group.title}>
-            {gi > 0 ? <Band /> : null}
+            {gi > 0 ? <Band thin /> : null}
             <Stack style={styles.group}>
               <SectionHeader size="xsmall" title={group.title} first />
               {group.rows.map((row, i) => (

@@ -64,7 +64,7 @@ export default function CaptureSettings() {
           <SettingRow label="결제 문자 붙여넣기" onPress={() => router.push('/capture/paste')} />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="자동으로 읽기" first />
@@ -101,7 +101,7 @@ export default function CaptureSettings() {
           )}
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="읽는 방식" first />

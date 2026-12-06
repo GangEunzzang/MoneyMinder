@@ -15,6 +15,7 @@ import {
   txnTitle,
 } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { useReviewCount } from '@/features/capture';
 import {
   currentStreak,
@@ -39,7 +40,6 @@ import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   AmountText,
   Band,
-  CategoryIcon,
   FAB,
   IconBell,
   IconButton,
@@ -192,7 +192,7 @@ export default function HomeScreen() {
               return (
                 <ListRow
                   key={t.id}
-                  leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+                  leading={<MerchantIcon merchant={t.merchant} category={cat} />}
                   title={txnTitle(t, cat.label)}
                   subtitle={txnMeta(t, cat.label, view.methodName.get(t.paymentMethodId ?? ''))}
                   value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}

@@ -9,6 +9,7 @@ import { useRecurring } from '@/entities/recurring/store';
 import { usePaymentMethod } from '@/entities/payment-method/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { relativeDay, signedWon, withParticle, won } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
@@ -115,7 +116,7 @@ export default function RecurringDetail() {
             history.map((t) => (
               <ListRow
                 key={t.id}
-                leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+                leading={<MerchantIcon merchant={t.merchant} category={cat} />}
                 title={t.merchant}
                 subtitle={`${t.date.slice(5).replace('-', '월 ')}일 · 자동기록`}
                 value={signedWon(-t.amount)}

@@ -7,6 +7,7 @@ import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { isCaptured, type TransactionSource } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { confirmReview } from '@/features/capture';
 import { dateFull, signedWon } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
@@ -14,7 +15,6 @@ import {
   ActionArea,
   Band,
   Button,
-  CategoryIcon,
   ConfirmDialog,
   DetailRow,
   EmptyState,
@@ -82,7 +82,7 @@ export default function TransactionDetail() {
           label={heroName}
           value={signedWon(income ? txn.amount : -txn.amount)}
           color={income ? 'positive' : 'ink'}
-          trailing={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
+          trailing={<MerchantIcon merchant={txn.merchant} category={cat} />}
         />
 
         <Band />

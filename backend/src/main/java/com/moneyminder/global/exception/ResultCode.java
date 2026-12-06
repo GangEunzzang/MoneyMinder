@@ -87,6 +87,7 @@ public enum ResultCode {
     SAVINGS_PLAN_INVALID_ALLOCATION(400, HttpStatus.BAD_REQUEST, "배분 항목의 상품 코드·이름은 40자 이하, 금액은 0원 이상이어야 합니다."),
     SAVINGS_PLAN_TOO_MANY_ALLOCATIONS(400, HttpStatus.BAD_REQUEST, "배분 항목은 20개까지 둘 수 있습니다."),
     SAVINGS_PLAN_DUPLICATED_PRODUCT(400, HttpStatus.BAD_REQUEST, "같은 상품을 두 번 배분할 수 없습니다."),
+    SAVINGS_PLAN_UNKNOWN_PRODUCT(400, HttpStatus.BAD_REQUEST, "목록에 없는 상품은 배분할 수 없습니다."),
 
     // investProduct
     INVEST_PRODUCT_NOT_FOUND(404, HttpStatus.NOT_FOUND, "투자 상품을 찾을 수 없습니다."),

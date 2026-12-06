@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.moneyminder.AuthHelper;
 import com.moneyminder.ControllerTest;
+import com.moneyminder.SeedData;
 import com.moneyminder.domain.savingsplan.adapter.in.web.dto.SavingsPlanSaveReq;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
@@ -13,6 +14,7 @@ import io.restassured.response.Response;
 import java.time.Year;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,14 @@ public class SavingsPlanControllerTest extends ControllerTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private SeedData seedData;
+
+    @BeforeEach
+    void seed() {
+        seedData.loadInvestSeed();
+    }
 
     private int rowsOf(String table) {
         return jdbcTemplate.queryForObject("select count(*) from " + table, Integer.class);
@@ -131,6 +141,20 @@ public class SavingsPlanControllerTest extends ControllerTest {
         );
     }
 
+    @DisplayName("목록에 없는 상품 코드는 400 을 주고, 비상금 칸은 받는다.")
+    @Test
+    void whenUnknownProduct_thenBadRequest() {
+        assertAll(
+                () -> assertThat(statusOf(계획_저장_요청_빌더()
+                        .allocations(List.of(배분("zzz", "없는 상품", 1_000))).build()))
+                        .isEqualTo(HttpStatus.BAD_REQUEST.value()),
+                () -> assertThat(rowsOf("savings_allocation")).isZero(),
+                () -> assertThat(statusOf(계획_저장_요청_빌더()
+                        .allocations(List.of(배분("emergency", "비상금", 100_000), 배분("isa", "ISA", 1_000))).build()))
+                        .isEqualTo(HttpStatus.OK.value())
+        );
+    }
+
     @DisplayName("규칙을 벗어난 계획은 400 을 주고 저장하지 않는다.")
     @Test
     void whenInvalid_thenBadRequest() {
@@ -225,7 +249,7 @@ public class SavingsPlanControllerTest extends ControllerTest {
         // when
         ExtractableResponse<Response> beforeSave = 계획_조회_요청(USER_B);
         계획_저장_요청(USER_B, 계획_저장_요청_빌더().emergencyMonths(5)
-                .allocations(List.of(배분("gold", "금", 50_000))).build());
+                .allocations(List.of(배분("stock", "개별 주식", 50_000))).build());
 
         // then
         assertAll(
@@ -234,7 +258,7 @@ public class SavingsPlanControllerTest extends ControllerTest {
                 () -> assertThat(계획_조회_요청(USER_A).jsonPath().getList("data.allocations")).hasSize(3),
                 () -> assertThat(계획_조회_요청(USER_A).jsonPath().getInt("data.emergencyMonths")).isEqualTo(4),
                 () -> assertThat(계획_조회_요청(USER_B).jsonPath().getList("data.allocations.productCode", String.class))
-                        .containsExactly("gold")
+                        .containsExactly("stock")
         );
     }
 }

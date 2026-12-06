@@ -4,10 +4,16 @@ import com.moneyminder.domain.savingsplan.application.port.in.SavingsPlanQuery;
 import com.moneyminder.domain.savingsplan.application.port.in.SavingsPlanUseCase;
 import com.moneyminder.domain.savingsplan.application.port.in.dto.request.SavingsPlanServiceSaveReq;
 import com.moneyminder.domain.savingsplan.application.port.in.dto.response.SavingsPlanServiceRes;
+import com.moneyminder.domain.savingsplan.application.port.out.ProductCatalog;
 import com.moneyminder.domain.savingsplan.application.port.out.SavingsPlanRepository;
+import com.moneyminder.domain.savingsplan.domain.SavingsAllocation;
 import com.moneyminder.domain.savingsplan.domain.SavingsPlan;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.time.Clock;
 import java.time.Year;
+import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery {
 
     private final SavingsPlanRepository savingsPlanRepository;
+    private final ProductCatalog productCatalog;
     private final Clock clock;
 
     @Override
@@ -32,6 +39,7 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
                 })
                 .orElseGet(request::toDomain);
 
+        validateProducts(plan.getAllocations());
         plan.rollOverTo(currentYear());
 
         return SavingsPlanServiceRes.fromDomain(savingsPlanRepository.save(plan));
@@ -48,6 +56,17 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
         plan.rollOverTo(currentYear);
 
         return SavingsPlanServiceRes.fromDomain(plan);
+    }
+
+    private void validateProducts(List<SavingsAllocation> allocations) {
+        Set<String> codes = productCatalog.codes();
+
+        boolean hasUnknown = allocations.stream()
+                .anyMatch(allocation -> !allocation.isEmergency() && !codes.contains(allocation.productCode()));
+
+        if (hasUnknown) {
+            throw new BaseException(ResultCode.SAVINGS_PLAN_UNKNOWN_PRODUCT);
+        }
     }
 
     private int currentYear() {

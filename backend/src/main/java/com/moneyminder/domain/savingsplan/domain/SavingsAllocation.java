@@ -11,11 +11,16 @@ public record SavingsAllocation(
 ) {
 
     private static final int MAX_TEXT_LENGTH = 40;
+    private static final String EMERGENCY_CODE = "emergency";
 
     public SavingsAllocation {
         if (isInvalidText(productCode) || isInvalidText(label) || amount < 0) {
             throw new BaseException(ResultCode.SAVINGS_PLAN_INVALID_ALLOCATION);
         }
+    }
+
+    public boolean isEmergency() {
+        return EMERGENCY_CODE.equals(productCode);
     }
 
     private static boolean isInvalidText(String text) {

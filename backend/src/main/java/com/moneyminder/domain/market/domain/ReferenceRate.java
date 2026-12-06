@@ -6,6 +6,7 @@ public record ReferenceRate(
         String code,
         String label,
         double value,
-        LocalDate asOf
+        LocalDate asOf,
+        String source
 ) {
 }

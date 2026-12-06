@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
+import { AppUpdateGate } from '@/features/app-update';
 import { usePaymentCapture } from '@/features/capture';
 import { useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
@@ -41,24 +42,27 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={navTheme(dark)}>
-      {/* 헤더는 화면마다 ScreenHeader 로 그린다. 시안에 네이티브 내비 바가 없다. */}
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
-        {/*
-         * 온보딩 전후를 guard 로 가른다. 예전처럼 내비게이터 대신 <Redirect> 를 반환하면
-         * 온보딩 화면이 마운트될 자리가 없어 라우터가 무한히 다시 그린다.
-         */}
-        <Stack.Protected guard={!onboarded}>
-          <Stack.Screen name="onboarding" />
-          <Stack.Screen name="login" />
-        </Stack.Protected>
-        <Stack.Protected guard={onboarded}>
-          <Stack.Screen name="(tabs)" />
-          {/* 모달이 아니라 화면이다. 안에서 바텀시트를 띄우므로 모달이면 두 겹이 된다. */}
-          <Stack.Screen name="add" options={{ animation: 'slide_from_bottom' }} />
-        </Stack.Protected>
-        {/* 예산 설정은 온보딩의 마지막 단계이자 설정의 "월 예산"이다. 어느 쪽에서도 닿아야 한다. */}
-        <Stack.Screen name="budget-setup" />
-      </Stack>
+      {/* 강제 업데이트면 내비게이터를 그리지 않는다. 뒤로 가기로 빠져나갈 화면이 없다. */}
+      <AppUpdateGate>
+        {/* 헤더는 화면마다 ScreenHeader 로 그린다. 시안에 네이티브 내비 바가 없다. */}
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+          {/*
+           * 온보딩 전후를 guard 로 가른다. 예전처럼 내비게이터 대신 <Redirect> 를 반환하면
+           * 온보딩 화면이 마운트될 자리가 없어 라우터가 무한히 다시 그린다.
+           */}
+          <Stack.Protected guard={!onboarded}>
+            <Stack.Screen name="onboarding" />
+            <Stack.Screen name="login" />
+          </Stack.Protected>
+          <Stack.Protected guard={onboarded}>
+            <Stack.Screen name="(tabs)" />
+            {/* 모달이 아니라 화면이다. 안에서 바텀시트를 띄우므로 모달이면 두 겹이 된다. */}
+            <Stack.Screen name="add" options={{ animation: 'slide_from_bottom' }} />
+          </Stack.Protected>
+          {/* 예산 설정은 온보딩의 마지막 단계이자 설정의 "월 예산"이다. 어느 쪽에서도 닿아야 한다. */}
+          <Stack.Screen name="budget-setup" />
+        </Stack>
+      </AppUpdateGate>
       <StatusBar style="auto" />
     </ThemeProvider>
   );

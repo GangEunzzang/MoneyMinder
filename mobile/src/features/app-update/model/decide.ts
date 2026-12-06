@@ -76,6 +76,16 @@ export function decide(check: UpdateCheck | null, dismissedVersion: string | nul
   };
 }
 
+/**
+ * 서버와 주고받아도 되는가. 첫 확인이 끝나기 전에는 기다린다 — 먼저 보내면 막아야 할 버전이 이미 올린 뒤다.
+ * 확인에 실패했으면 연다. 서버가 없을 때 앱이 멈추면 안 된다.
+ */
+export function syncAllowed(check: UpdateCheck | null, asked: boolean): boolean {
+  if (check?.status === 'FORCE') return false;
+
+  return asked || check !== null;
+}
+
 /** 강제 화면에 갇힌 사람은 정책이 풀렸는지 돌아올 때마다 다시 묻는다. */
 export function shouldCheck(
   lastCheckedAt: number | null,

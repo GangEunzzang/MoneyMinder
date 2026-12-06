@@ -5,6 +5,7 @@ import {
   DEFAULT_RECOMMEND_MESSAGE,
   parseCheck,
   shouldCheck,
+  syncAllowed,
   type UpdateCheck,
 } from './decide';
 
@@ -147,5 +148,24 @@ describe('shouldCheck', () => {
 
   it('강제 화면에서는 돌아올 때마다 묻는다', () => {
     expect(shouldCheck(now - 1, now, check({ status: 'FORCE' }))).toBe(true);
+  });
+});
+
+describe('syncAllowed', () => {
+  it('강제 업데이트가 걸려 있으면 서버와 주고받지 않는다', () => {
+    expect(syncAllowed(check({ status: 'FORCE' }), true)).toBe(false);
+  });
+
+  it('첫 확인이 끝나기 전에는 기다린다', () => {
+    expect(syncAllowed(null, false)).toBe(false);
+  });
+
+  it('확인에 실패했으면 연다', () => {
+    expect(syncAllowed(null, true)).toBe(true);
+  });
+
+  it('강제가 풀리면 다시 연다', () => {
+    expect(syncAllowed(check({ status: 'OK' }), true)).toBe(true);
+    expect(syncAllowed(check({ status: 'RECOMMEND' }), true)).toBe(true);
   });
 });

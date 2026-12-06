@@ -37,3 +37,13 @@ export async function deviceAccount(token: (length: number) => string = randomTo
 
   return account;
 }
+
+export async function storedDeviceAccount(): Promise<DeviceAccount | null> {
+  const stored = await persistStorage?.getItem(KEY);
+
+  return isAccount(stored?.state) ? stored.state : null;
+}
+
+export async function forgetDeviceAccount(): Promise<void> {
+  await persistStorage?.removeItem(KEY);
+}

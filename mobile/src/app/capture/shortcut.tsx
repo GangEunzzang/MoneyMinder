@@ -1,6 +1,7 @@
 import { Linking, ScrollView, Share, StyleSheet } from 'react-native';
 
 import { screenPadding, space } from '@/shared/theme';
+import { useCapture } from '@/entities/capture/store';
 import {
   ActionArea,
   Band,
@@ -12,6 +13,7 @@ import {
   SectionMessage,
   Stack,
   Text,
+  ToggleRow,
 } from '@/shared/ui';
 
 const LINK = 'moneyminder://capture/paste?auto=1&text=';
@@ -45,6 +47,9 @@ const STEPS: { title: string; body: string }[] = [
 ];
 
 export default function CaptureShortcut() {
+  const linkAutoSave = useCapture((s) => s.linkAutoSave);
+  const setLinkAutoSave = useCapture((s) => s.setLinkAutoSave);
+
   return (
     <>
       <ScreenHeader title="iPhone 단축어로 자동 기록" />
@@ -57,6 +62,15 @@ export default function CaptureShortcut() {
           />
           <Note>
             iPhone 은 앱이 문자를 직접 읽을 수 없어요. 대신 단축어 앱의 자동화가 문자를 받으면 그 내용을 머니마인더로 넘겨줄 수 있어요. 한 번만 만들어 두면 돼요.
+          </Note>
+        </Stack>
+
+        <Band />
+
+        <Stack gap="xl" style={styles.group}>
+          <ToggleRow label="링크로 온 문자 바로 저장" on={linkAutoSave} onChange={setLinkAutoSave} />
+          <Note>
+            꺼 두면 단축어가 넘긴 문자를 미리보기로만 보여주고, 저장은 직접 눌러야 해요. 단축어를 만든 뒤에 켜 주세요.
           </Note>
         </Stack>
 

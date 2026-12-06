@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { useCapture } from '@/entities/capture/store';
 import type { CaptureSource } from '@/entities/capture/model';
 import { PENDING_REASON_LABEL, REVIEW_REASON_LABEL } from '@/entities/capture/model';
 import { ingest, type Reading, readMessage, readSharedText, splitMessages } from '@/features/capture';
@@ -73,15 +74,17 @@ export default function CapturePaste() {
   const [done, setDone] = useState<string | null>(null);
   // iOS 의 여러 줄 입력칸은 비워도 늘어난 높이가 남는다. 저장하면 새로 그린다.
   const [round, setRound] = useState(0);
+  const linkAutoSave = useCapture((s) => s.linkAutoSave);
+  const wantsAuto = params.auto === '1' && linkAutoSave;
   const arrival = `${params.at ?? ''}|${shared}`;
   const [handled, setHandled] = useState(arrival);
-  const [autoFor, setAutoFor] = useState(params.auto === '1' && shared !== '' ? arrival : null);
+  const [autoFor, setAutoFor] = useState(wantsAuto && shared !== '' ? arrival : null);
   const autoSaved = useRef<string | null>(null);
 
   // 화면이 떠 있는 채로 다음 문자가 링크로 또 들어온다. 들어올 때마다 새 글로 바꾼다.
   if (shared && handled !== arrival) {
     setHandled(arrival);
-    setAutoFor(params.auto === '1' ? arrival : null);
+    setAutoFor(wantsAuto ? arrival : null);
     setText(shared);
     setDone(null);
   }

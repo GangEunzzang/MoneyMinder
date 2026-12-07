@@ -49,6 +49,7 @@ jobs:
         run: |
           cp -R docs _site
           cp -R mobile/dist _site/prototype/app
+          sed -i "s/__BUILD__/${GITHUB_SHA::7}/" _site/prototype/index.html
 
       - name: Pages 산출물 올리기
         uses: actions/upload-pages-artifact@v3

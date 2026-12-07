@@ -17,8 +17,10 @@ import {
   txnTitle,
   type Transaction,
 } from '@/entities/transaction/model';
+import { monthSummaryFooter } from '@/entities/transaction/monthSummary';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
+import { MonthSummaryBox } from '@/entities/transaction/MonthSummaryBox';
 import {
   defaultWeek,
   monthWeeks,
@@ -50,8 +52,6 @@ import {
   SectionHeader,
   SettingRow,
   Stack,
-  Stat,
-  StatBox,
 } from '@/shared/ui';
 
 /** 월 선택기에 띄울 과거 범위. 이보다 옛날은 기록도 거의 없다. */
@@ -138,9 +138,6 @@ export default function HistoryScreen() {
     if (index >= 0) list.current?.scrollToIndex({ index, animated: true });
   };
 
-  // 천만원대는 세 칸 폭에 본문 크기로 안 들어간다. 한 단계 작은 글씨로 내리고 「원」을 뗀다.
-  const tight = Math.max(view.expense, view.income) >= TIGHT_FROM;
-
   const header = (
     <>
       <Stack gap="xl" style={styles.summary}>
@@ -152,19 +149,14 @@ export default function HistoryScreen() {
             onPress={() => setPicking(true)}
           />
         </Row>
-        <StatBox>
-          <Stat
-            label="지출"
-            value={tight ? won(view.expense) : `${won(view.expense)}원`}
-            tone="inkStrong"
-            tight={tight}
-          />
-          <Stat label="수입" value={`+${won(view.income)}`} tone="positive" tight={tight} divided />
-          {/* 무지출은 한 달 전체로 센다. 걸러 보는 동안은 옆의 걸러진 합계와 기준이 달라 내린다. */}
-          {filters === 0 ? (
-            <Stat label="무지출" value={`${view.noSpendCount}일`} tone="brand" tight={tight} divided />
-          ) : null}
-        </StatBox>
+        <MonthSummaryBox
+          spend={view.expense}
+          income={view.income}
+          footer={monthSummaryFooter(view.expense, view.income, {
+            noSpendDays: view.noSpendCount,
+            filtered: filters > 0,
+          })}
+        />
         {/* 지난달 비교는 한 달 전체 이야기다. 걸러 보는 동안은 옆의 합계와 어긋나니 내린다. */}
         {filters === 0 && pace.previous > 0 ? (
           <ContentBadge
@@ -248,8 +240,6 @@ export default function HistoryScreen() {
     </>
   );
 }
-
-const TIGHT_FROM = 10_000_000;
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },

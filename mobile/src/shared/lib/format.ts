@@ -102,6 +102,13 @@ export function monthHeading(ym: string): string {
   return `${y}년 ${m}월`;
 }
 
+/** 올해는 「12월」, 다른 해는 「2025년 12월」. */
+export function monthShort(ym: string, now: Date = new Date()): string {
+  const [y, m] = ym.split('-').map(Number);
+
+  return y === now.getFullYear() ? `${m}월` : monthHeading(ym);
+}
+
 /** YYYY-MM 에서 offset 개월 이동. */
 export function shiftMonth(ym: string, offset: number): string {
   const [y, m] = ym.split('-').map(Number);

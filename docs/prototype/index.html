@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoneyMinder 프로토타입</title>
+<meta name="description" content="MoneyMinder iOS 앱의 실제 화면으로 만든 클릭 프로토타입">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root {
+  --page: #f2f3f5;
+  --panel: #ffffff;
+  --ink: #17171c;
+  --ink-soft: #5a5c63;
+  --ink-muted: #8a8c93;
+  --line: #e4e5e8;
+  --brand: #0066ff;
+  --brand-soft: #e8f0ff;
+  --frame: #111114;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #0f0f12;
+    --panel: #1a1a1f;
+    --ink: #f2f2f5;
+    --ink-soft: #b4b5bb;
+    --ink-muted: #85868d;
+    --line: #2a2b31;
+    --brand-soft: #14284a;
+    --frame: #000;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 48px;
+  align-items: start;
+}
+.intro h1 { font-size: 32px; letter-spacing: -0.02em; margin: 0 0 10px; }
+.intro p { color: var(--ink-soft); line-height: 1.65; margin: 0 0 14px; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 28px; }
+.chip { font-size: 12px; padding: 5px 10px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-soft); }
+.tips { font-size: 13px; color: var(--ink-muted); line-height: 1.7; margin: 0 0 28px; padding: 0; list-style: none; }
+.tips b { color: var(--ink-soft); font-weight: 600; }
+.nav h2 { font-size: 13px; color: var(--ink-muted); font-weight: 600; margin: 22px 0 8px; }
+.nav .group { display: flex; flex-wrap: wrap; gap: 6px; }
+.nav button {
+  font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer;
+}
+.nav button:hover { border-color: var(--brand); }
+.nav button[aria-current="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.stage { position: sticky; top: 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.phone {
+  --s: 1;
+  width: calc(426px * var(--s));
+  height: calc(898px * var(--s));
+  padding: calc(12px * var(--s));
+  background: var(--frame);
+  border-radius: calc(66px * var(--s));
+  box-shadow: 0 30px 80px rgba(0,0,0,.18), 0 0 0 2px #2b2b30 inset;
+}
+.screen {
+  position: relative;
+  width: 402px;
+  height: 874px;
+  border-radius: 55px;
+  overflow: hidden;
+  background: #fff;
+  transform: scale(var(--s));
+  transform-origin: 0 0;
+}
+.view { position: absolute; inset: 0; background: #fff; will-change: transform; }
+.view img { display: block; width: 402px; user-select: none; -webkit-user-drag: none; }
+.layer-top, .layer-bottom { position: absolute; left: 0; width: 402px; z-index: 2; }
+.layer-top { top: 0; }
+.layer-bottom { bottom: 0; }
+.scroller { position: absolute; left: 0; width: 402px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.scroller::-webkit-scrollbar { display: none; }
+.content { position: relative; }
+.float { position: absolute; z-index: 3; pointer-events: none; }
+.spot { position: absolute; z-index: 4; cursor: pointer; border-radius: 10px; background: transparent; border: 0; padding: 0; }
+.spot:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.screen.hint .spot { background: rgba(0, 102, 255, .16); box-shadow: 0 0 0 1.5px rgba(0, 102, 255, .55) inset; transition: background .2s; }
+.toast {
+  position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); z-index: 9;
+  background: rgba(23,23,28,.88); color: #fff; font-size: 13px; padding: 9px 14px; border-radius: 12px;
+  opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap;
+}
+.toast.on { opacity: 1; }
+.controls { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-muted); }
+.controls button {
+  font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); cursor: pointer;
+}
+.controls button:disabled { opacity: .4; cursor: default; }
+@keyframes push-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes push-out { from { transform: none; } to { transform: translateX(-28%); filter: brightness(.92); } }
+@keyframes pop-in { from { transform: translateX(-28%); filter: brightness(.92); } to { transform: none; } }
+@keyframes pop-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes up-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes down-out { from { transform: none; } to { transform: translateY(100%); } }
+.push-in { animation: push-in .34s cubic-bezier(.2,.8,.2,1) both; z-index: 5; box-shadow: -8px 0 24px rgba(0,0,0,.08); }
+.push-out { animation: push-out .34s cubic-bezier(.2,.8,.2,1) both; }
+.pop-in { animation: pop-in .3s cubic-bezier(.2,.8,.2,1) both; }
+.pop-out { animation: pop-out .3s cubic-bezier(.2,.8,.2,1) both; z-index: 5; }
+.up-in { animation: up-in .36s cubic-bezier(.2,.8,.2,1) both; z-index: 5; }
+.down-out { animation: down-out .3s cubic-bezier(.4,0,1,1) both; z-index: 5; }
+@media (prefers-reduced-motion: reduce) {
+  .push-in, .push-out, .pop-in, .pop-out, .up-in, .down-out { animation-duration: 1ms; }
+}
+@media (max-width: 960px) {
+  .wrap { grid-template-columns: 1fr; gap: 28px; padding: 24px 16px 48px; }
+  .stage { position: static; order: -1; }
+  .intro h1 { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="intro">
+    <h1>MoneyMinder</h1>
+    <p>무지출 미션으로 지출 습관을 바꾸는 가계부 앱입니다. 결제 알림으로 지출을 자동 기록하고, 예산·리포트·투자 첫걸음까지 한 앱에서 봅니다.</p>
+    <p>오른쪽 화면은 iOS 시뮬레이터에서 실제 앱을 데모 데이터로 띄워 캡처한 것입니다. 버튼을 누르면 실제 앱처럼 다음 화면으로 넘어갑니다.</p>
+    <div class="chips">
+      <span class="chip">React Native · Expo</span>
+      <span class="chip">Spring Boot</span>
+      <span class="chip">MySQL · Redis</span>
+      <span class="chip">iOS · Android</span>
+    </div>
+    <ul class="tips">
+      <li><b>누르기</b> — 버튼·목록·탭바를 누르면 이동합니다</li>
+      <li><b>스크롤</b> — 긴 화면은 휠이나 손가락으로 내려 봅니다</li>
+      <li><b>빈 곳 누르기</b> — 누를 수 있는 곳이 잠깐 표시됩니다</li>
+      <li><b>뒤로</b> — 화면 왼쪽 위 뒤로 버튼, 아래 「뒤로」, 또는 Esc</li>
+    </ul>
+    <nav class="nav" id="nav" aria-label="화면 바로 가기"></nav>
+  </section>
+  <section class="stage">
+    <div class="phone" id="phone"><div class="screen" id="screen" aria-live="polite"><div class="toast" id="toast"></div></div></div>
+    <div class="controls">
+      <button id="back" type="button">← 뒤로</button>
+      <button id="home" type="button">처음으로</button>
+      <button id="hint" type="button" aria-pressed="false">누를 곳 보기</button>
+    </div>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

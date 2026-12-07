@@ -3,21 +3,13 @@
 DEPLOY_DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE_DIR="$(cd "$DEPLOY_DIR/../.." && pwd)"
 LOG_FILE="$BASE_DIR/log/deploy.log"
-DOCKER_COMPOSE_FILE="$DEPLOY_DIR/docker-compose-deploy.yml"
-NGINX_CONF="$DEPLOY_DIR/nginx.conf"
 
 cd "$DEPLOY_DIR" || exit 1
+. ./lib.sh
 
-API_DOMAIN=$(grep -E '^API_DOMAIN=' .env 2>/dev/null | cut -d= -f2-)
 if [[ -n "$API_DOMAIN" ]]; then
   switched_domain=$(sed "s#api\\.moneyminder\\.co\\.kr#${API_DOMAIN}#g" "$NGINX_CONF")
   printf '%s\n' "$switched_domain" > "$NGINX_CONF"
-fi
-
-if docker compose version > /dev/null 2>&1; then
-  COMPOSE="docker compose"
-else
-  COMPOSE="docker-compose"
 fi
 
 # 로그 파일이 없으면 생성
@@ -35,7 +27,7 @@ log() {
 docker_compose_cmd() {
   local action=$1  # pull, up 등
   local service=$2  # nginx, moneyMinder-backend-blue 등
-  $COMPOSE -f ${DOCKER_COMPOSE_FILE} $action $service
+  $COMPOSE $action $service
 }
 
 # Health Check
@@ -83,16 +75,16 @@ change_nginx_config() {
   log "Nginx 설정이 ${target} 으로 변경되었습니다."
 
   # 업스트림 컨테이너가 떠 있어야 nginx 가 시작된다. 첫 배포에서는 여기서 처음 띄운다.
-  if [[ -z $(docker ps -q -f name='^nginx$') ]]; then
-    docker rm -f nginx > /dev/null 2>&1
+  if [[ -z $(docker ps -q -f name='^moneyMinder-nginx$') ]]; then
+    docker rm -f moneyMinder-nginx > /dev/null 2>&1
     docker_compose_cmd "pull" "nginx"
     docker_compose_cmd "up -d" "nginx"
     sleep 3
-    [[ -n $(docker ps -q -f name='^nginx$') ]]
+    [[ -n $(docker ps -q -f name='^moneyMinder-nginx$') ]]
   else
     # 배포 때 파일이 통째로 바뀌면 컨테이너는 옛 파일을 물고 있다. 컨테이너 안에도 직접 써 준다.
-    printf '%s\n' "$switched" | docker exec -i nginx tee /etc/nginx/nginx.conf > /dev/null
-    docker exec nginx nginx -t && docker exec nginx nginx -s reload
+    printf '%s\n' "$switched" | docker exec -i moneyMinder-nginx tee /etc/nginx/nginx.conf > /dev/null
+    docker exec moneyMinder-nginx nginx -t && docker exec moneyMinder-nginx nginx -s reload
   fi
 
   if [[ $? -eq 0 ]]; then
@@ -124,7 +116,7 @@ if [[ -n $IS_GREEN ]]; then
   docker_compose_cmd "up -d" "moneyMinder-backend-blue"
 
   log "3. Health Check 시작 \n"
-  health_check "moneyMinder-backend-blue" "8080"
+  health_check "moneyMinder-backend-blue" "$BLUE_PORT"
 
   log "4. Nginx 설정 변경 시작 \n"
   change_nginx_config "blue"
@@ -143,7 +135,7 @@ else
   docker_compose_cmd "up -d" "moneyMinder-backend-green"
 
   log "3. Health Check 시작 "
-  health_check "moneyMinder-backend-green" "8081"
+  health_check "moneyMinder-backend-green" "$GREEN_PORT"
 
   log "4. Nginx 설정 변경 시작 \n"
   change_nginx_config "green"

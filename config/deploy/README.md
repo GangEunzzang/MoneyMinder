@@ -45,3 +45,55 @@ DB 주소와 Redis 주소는 compose 가 정한다(`mysql:3306` · `redis:6379`)
 - 실패하면 `SLACK_WEBHOOK_URL` 로 알리고 `log/backup.log` 에 남는다. 빈 덤프는 올리지 않는다.
 - 목록 보기: `./restore.sh` · 되살리기: `./restore.sh daily/<파일>` — **지금 DB 를 덮어쓴다.**
 - 새 서버로 옮길 때: 배포를 한 번 돌려 빈 DB 를 띄운 뒤 백엔드를 멈추고(`docker stop moneyMinder-backend-blue moneyMinder-backend-green`) 되살리고 다시 배포한다.
+
+## 터널 방식 (포트를 열 수 없는 서버)
+
+`.env` 에 `DEPLOY_MODE=tunnel` 을 두면 nginx 가 80 · 443 을 잡지 않고, Cloudflare Tunnel 연결 프로그램이 바깥 주소를 nginx 로 이어 준다. 인증서가 필요 없다.
+
+| `.env` | 무엇 |
+|---|---|
+| `DEPLOY_MODE=tunnel` | 터널 방식 |
+| `TUNNEL_TOKEN` | Cloudflare 대시보드에서 만든 터널의 토큰. 터널의 공개 호스트 `api.<도메인>` 은 `http://nginx:80` 으로 보낸다 |
+| `BLUE_PORT` `GREEN_PORT` | 8080 · 8081 이 차 있는 서버에서 다른 번호로 (서버 안에서만 보인다) |
+
+배포해도 터널은 켜지지 않는다. **터널을 켠 서버가 트래픽을 받는 서버다.**
+
+## 내 컴퓨터에서 다루기 — `ops.sh`
+
+GitHub 이 SSH 로 못 들어가는 서버는 시크릿 `SERVER_HOST` 를 비워 둔다. 그러면 Actions 는 이미지만 올리고, 배포는 여기서 한다. 서버 이름은 `~/.ssh/config` 의 이름이다.
+
+```sh
+./ops.sh env <서버> <env 파일>       # 처음 한 번
+./ops.sh env-backup <서버> <파일>    # 백업용, 처음 한 번
+./ops.sh deploy <서버>               # 파일 올리고 배포
+./ops.sh tunnel-up <서버>            # 트래픽 받기 시작
+./ops.sh status <서버>
+```
+
+서버 계정이 `docker` 를 sudo 없이 쓸 수 있어야 한다(docker 그룹). 비밀번호를 묻는 sudo 로는 돌지 않는다.
+
+## 서버 바꾸기
+
+앱은 `https://api.<도메인>` 만 안다. 그 주소는 터널에 묶여 있고 터널은 서버를 가리지 않으므로, **앱을 다시 내지 않고** 서버를 바꾼다.
+
+준비(한 번): 새 서버에 Docker 가 있고 `./ops.sh env <새 서버> <파일>` 로 `.env` 를 올려 둔다. `TUNNEL_TOKEN` 은 예전 서버와 같은 값.
+
+```sh
+OPS_PUBLIC_URL=https://api.<도메인> ./ops.sh switch <지금 서버> <새 서버>
+```
+
+| 단계 | 하는 일 | 서비스 |
+|---|---|---|
+| 1 · 2 | 두 서버 확인, 새 서버의 DB 를 띄움 | 예전 서버가 받는 중 |
+| 3 | 예전 서버의 앱을 멈춤 | **멈춤 시작** — 앱은 기기에 저장 |
+| 4 | DB 를 덤프해 새 서버에 넣고 표 수를 맞춰 봄 | 멈춤 |
+| 5 | 새 서버의 앱을 띄우고 health 확인 | 멈춤 |
+| 6 | 예전 서버의 터널을 내리고 새 서버의 터널을 켬 | **새 서버가 받기 시작** |
+| 7 | 바깥 주소로 health 확인 | 정상 |
+
+- 어느 단계든 실패하면 멈추고 되돌리는 명령을 알려 준다. 예전 서버의 데이터는 건드리지 않는다.
+- 덤프 사본이 내 컴퓨터 `~/.moneyminder-switch/` 에 남는다(권한 600). 확인이 끝나면 지운다.
+- 되돌리기: `./ops.sh rollback <예전 서버> <새 서버>` — 전환 뒤 새 서버에만 쌓인 기록은 예전 서버에 없다.
+- 예전 서버 비우기: `./ops.sh wipe <예전 서버> --confirm-delete` — 컨테이너 · 볼륨 · `.env` · 백업 cron 을 지운다.
+
+예전 서버에 들어갈 수 없게 됐을 때는 `switch` 를 쓸 수 없다. 새 서버에 배포한 뒤 `./restore.sh` 로 저장소의 최신 백업을 넣고 `tunnel-up` 을 한다(백업 이후의 기록은 없다).

@@ -15,7 +15,7 @@ certbot certonly --standalone -d "$DOMAIN" -m "$EMAIL" --agree-tos --non-interac
 # 갱신은 nginx 가 80번을 쥔 채로 한다.
 cat > "/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh" <<'HOOK'
 #!/bin/bash
-docker exec nginx nginx -s reload
+docker exec moneyMinder-nginx nginx -s reload
 HOOK
 chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
 

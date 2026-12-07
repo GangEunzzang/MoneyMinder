@@ -11,6 +11,8 @@ jobs:
   build-and-deploy:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[BE]')
     runs-on: ubuntu-latest
+    env:
+      HAS_SERVER: ${{ secrets.SERVER_HOST != '' }}
 
     steps:
       ########################################################
@@ -127,7 +129,9 @@ jobs:
       ########################################################
       # 5) SSH를 통해 서버에 배포 파일 전송 및 deploy.sh 실행
       ########################################################
+      # 바깥에서 SSH 로 못 들어가는 서버는 SERVER_HOST 를 비워 두고 ops.sh 로 배포한다.
       - name: 파일 전송
+        if: env.HAS_SERVER == 'true'
         uses: appleboy/scp-action@master
         with:
           username: ${{ secrets.SERVER_USER }}
@@ -137,6 +141,7 @@ jobs:
           target: /home/${{ secrets.SERVER_USER }}/moneyminder/
 
       - name: 서버에 환경변수 파일 생성 및 deploy.sh 파일 실행
+        if: env.HAS_SERVER == 'true'
         uses: appleboy/ssh-action@master
         with:
           host: ${{ secrets.SERVER_HOST }}

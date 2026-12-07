@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 
-import { koreanDate, useInvest } from "@/features/invest";
+import { koreanDate, textOf, useInvest } from "@/features/invest";
 import { screenPadding, space } from "@/shared/theme";
 import {
   Accordion,
@@ -18,7 +18,7 @@ import {
 } from "@/shared/ui";
 
 export default function MarketScreen() {
-  const { market, loadMarket } = useInvest();
+  const { market, loadMarket, content } = useInvest();
 
   useEffect(() => {
     void loadMarket();
@@ -103,11 +103,7 @@ export default function MarketScreen() {
           description="하루 등락은 장기 수익과 거의 관계가 없어요. 5년 넘게 둘 돈이라면 하루 숫자로 결정하지 않는 편이 좋아요."
         />
 
-        <Note>
-          {
-            "금리는 한국은행 발표 기준이에요.\n일반 정보이고 투자 권유가 아니에요."
-          }
-        </Note>
+        <Note>{textOf(content, "market.note")}</Note>
       </ScrollView>
     </>
   );

@@ -41,6 +41,42 @@ class InvestSeedMigrationTest {
         assertThat(count("reference_rate where code = 'DEPOSIT_NEW' and source is null")).isEqualTo(1);
     }
 
+    @DisplayName("상품 묶음 넷 · 용어 15개 · 기준값 23개 · 문구 46개가 들어가고, 모든 상품이 있는 묶음을 가리킨다.")
+    @Test
+    void seedsContent() throws Exception {
+        assertThat(count("invest_group")).isEqualTo(4);
+        assertThat(count("invest_glossary_term")).isEqualTo(15);
+        assertThat(count("invest_parameter")).isEqualTo(23);
+        assertThat(count("invest_text")).isEqualTo(46);
+        assertThat(count("invest_product where product_group not in (select code from invest_group)")).isZero();
+        assertThat(count("invest_parameter where param_key = 'pension.credit.limit.total' and number_value = 9000000"))
+                .isEqualTo(1);
+        assertThat(count("invest_parameter where number_value < min_value or number_value > max_value")).isZero();
+    }
+
+    @DisplayName("V14 까지 올라가 있던 곳에 상품이 더 있어도 그대로 올라간다.")
+    @Test
+    void upgradesFromV14() throws Exception {
+        String url = "jdbc:h2:mem:flyway_invest_upgrade;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").target("14").load().migrate();
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.execute("update invest_product set summary = '고친 설명' where code = 'isa'");
+        }
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery(
+                        "select product_group, summary from invest_product where code = 'isa'")) {
+            resultSet.next();
+
+            assertThat(resultSet.getString(1)).isEqualTo("TAX");
+            assertThat(resultSet.getString(2)).isEqualTo("고친 설명");
+        }
+    }
+
     private int count(String from) throws Exception {
         try (Connection connection = DriverManager.getConnection(URL, "sa", "");
                 Statement statement = connection.createStatement();

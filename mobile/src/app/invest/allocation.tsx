@@ -10,6 +10,7 @@ import {
   SliceBar,
   sliceColor,
   SliceDot,
+  textOf,
   useInvest,
 } from "@/features/invest";
 import { won } from "@/shared/lib/format";
@@ -30,7 +31,7 @@ import {
 } from "@/shared/ui";
 
 export default function AllocationScreen() {
-  const { plan, surplus, savePlan } = useInvest();
+  const { plan, surplus, savePlan, content } = useInvest();
   const average = surplus?.average ?? 0;
   const cap = Math.max(average, 100000);
   // 고친 금액만 들고 있는다. 목록을 통째로 복사하면 다른 화면에서 넣은 종류가 저장 때 사라진다.
@@ -53,9 +54,7 @@ export default function AllocationScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Summary
-          label={
-            over > 0 ? "남는 돈보다 많이 정했어요" : "아직 정하지 않은 돈"
-          }
+          label={over > 0 ? "남는 돈보다 많이 정했어요" : "아직 정하지 않은 돈"}
           value={won(over > 0 ? over : left)}
           color={over > 0 ? "negative" : undefined}
           caption={`매달 남는 돈 ${manwon(budget)} 중 ${manwon(total)}`}
@@ -122,9 +121,7 @@ export default function AllocationScreen() {
           />
         </Stack>
 
-        <Note>
-          여기서 정한 금액은 계획이에요. 실제 이체는 각 금융회사 앱에서 해요.
-        </Note>
+        <Note>{textOf(content, "allocation.note")}</Note>
       </ScrollView>
 
       <ActionArea>

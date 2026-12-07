@@ -4,7 +4,6 @@ import com.moneyminder.domain.investproduct.adapter.out.persistence.converter.Ri
 import com.moneyminder.domain.investproduct.domain.InvestProduct;
 import com.moneyminder.domain.investproduct.domain.type.CalcType;
 import com.moneyminder.domain.investproduct.domain.type.DetailType;
-import com.moneyminder.domain.investproduct.domain.type.ProductGroup;
 import com.moneyminder.domain.investproduct.domain.type.RiskGrade;
 import com.moneyminder.global.base.BaseTimeEntity;
 import jakarta.persistence.Column;
@@ -41,10 +40,9 @@ public class InvestProductEntity extends BaseTimeEntity {
     @Comment("상품 코드")
     private String code;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 10)
-    @Comment("묶음 (SAFE, POLICY, TAX, MARKET)")
-    private ProductGroup productGroup;
+    @Column(nullable = false, length = 20)
+    @Comment("묶음 코드 (invest_group.code)")
+    private String productGroup;
 
     @Column(nullable = false, length = 40)
     @Comment("상품 이름")

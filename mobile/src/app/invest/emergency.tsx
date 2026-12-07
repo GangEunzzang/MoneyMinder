@@ -9,6 +9,7 @@ import {
   manwon,
   putSlice,
   sliceAmount,
+  textOf,
   useInvest,
 } from "@/features/invest";
 import { percent, won } from "@/shared/lib/format";
@@ -42,7 +43,7 @@ const MONTHS: SegmentItem<Months>[] = [
 ];
 
 export default function EmergencyScreen() {
-  const { plan, surplus, savePlan } = useInvest();
+  const { plan, surplus, savePlan, content } = useInvest();
   const expense = surplus?.expense ?? 0;
   const cap = Math.max(surplus?.average ?? 0, 100000);
   const [months, setMonths] = useState(String(plan.emergencyMonths) as Months);
@@ -150,11 +151,7 @@ export default function EmergencyScreen() {
           />
         </Stack>
 
-        <Note>
-          {
-            "생활비 3~6개월치를 먼저 두는 건 널리 쓰이는 일반 원칙이에요.\n소득이 들쭉날쭉하면 더 길게 잡는 편이 좋아요."
-          }
-        </Note>
+        <Note>{textOf(content, "emergency.note")}</Note>
       </ScrollView>
 
       <ActionArea>

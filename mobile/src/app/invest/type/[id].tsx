@@ -11,6 +11,7 @@ import {
   putSlice,
   RiskMeter,
   useInvest,
+  textOf,
 } from "@/features/invest";
 import { withParticle } from "@/shared/lib/format";
 import { screenPadding, space, useColors } from "@/shared/theme";
@@ -56,7 +57,7 @@ function Bullets({ items }: { items: string[] }) {
 
 export default function TypeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { plan, details, loadProduct, savePlan } = useInvest();
+  const { plan, details, loadProduct, savePlan, content } = useInvest();
   const { allocation } = plan;
   const item = details[id];
   const [monthly, setMonthly] = useState(100000);
@@ -173,7 +174,7 @@ export default function TypeDetailScreen() {
               </Row>
             </Stack>
             <Note>
-              {`점선은 넣은 돈, 띠는 연 ${Math.round(low * 100)}~${Math.round(high * 100)}%로 가정한 범위예요.\n실제 수익은 이 범위를 벗어날 수 있고 원금을 잃을 수 있어요.`}
+              {`점선은 넣은 돈, 띠는 연 ${Math.round(low * 100)}~${Math.round(high * 100)}%로 가정한 범위예요.\n${textOf(content, "type.range.note")}`}
             </Note>
           </>
         ) : null}
@@ -190,8 +191,7 @@ export default function TypeDetailScreen() {
               onPressMeta={() => router.push("/invest/refund")}
             />
             <Text variant="label1Reading" color="inkSoft">
-              연 600만원을 넣으면 총급여 5,500만원 이하는 99만원, 그 밖에는 79만
-              2천원을 돌려받아요.
+              {textOf(content, "type.refund.example")}
             </Text>
           </>
         ) : null}
@@ -212,7 +212,7 @@ export default function TypeDetailScreen() {
           </>
         ) : null}
 
-        <Note>{`${item.source}\n일반 정보이고 투자 권유가 아니에요. 가입은 각 금융회사에서 해요.`}</Note>
+        <Note>{`${item.source}\n${textOf(content, "type.note")}`}</Note>
       </ScrollView>
 
       <ActionArea>

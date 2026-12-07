@@ -44,7 +44,7 @@ public record InvestProductDetailRes(
 
         return InvestProductDetailRes.builder()
                 .code(product.getCode())
-                .group(product.getGroup().name())
+                .group(product.getGroup())
                 .name(product.getName())
                 .icon(product.getIcon())
                 .summary(product.getSummary())

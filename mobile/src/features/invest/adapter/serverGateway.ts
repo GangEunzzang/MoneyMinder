@@ -1,10 +1,9 @@
+import { z } from "zod";
+
 import {
   api,
   ApiError,
-  type ServerInvestProduct,
-  type ServerInvestProductDetail,
   type ServerInvestProfile,
-  type ServerPolicyEligibility,
   type ServerSavingsPlan,
   type ServerSurplus,
   type ServerWorkType,
@@ -18,7 +17,6 @@ import {
   type InvestType,
   type ProductSummary,
   TYPE_ICONS,
-  type TypeGroup,
   type TypeIcon,
 } from "../model/product";
 import type { Profile, Work } from "../model/profile";
@@ -33,13 +31,6 @@ const VERDICT: Record<string, Verdict> = {
   NOT_MET: "notMet",
   NEED_INPUT: "needInput",
   SELF_CHECK: "selfCheck",
-};
-
-const GROUP: Record<string, TypeGroup> = {
-  SAFE: "safe",
-  POLICY: "policy",
-  TAX: "tax",
-  MARKET: "market",
 };
 
 const RISK: Record<string, RiskGrade> = {
@@ -89,20 +80,140 @@ const CONTRIBUTION: Record<string, ContributionType> = {
   UNKNOWN: "unknown",
 };
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const amount = z.number().finite().nonnegative();
+const ratio = z.number().finite().min(0).max(1);
+
+// 숫자가 글자로 오거나 빠진 응답은 통째로 버린다. 반쯤 읽은 값이 화면에 가지 않게 한다.
+const productSchema = z.object({
+  code: z.string().min(1),
+  group: z.string().min(1),
+  name: z.string().min(1),
+  icon: z.string(),
+  summary: z.string(),
+  riskGrade: z.string(),
+  lockText: z.string(),
+  detailType: z.string(),
+});
+
+const detailSchema = productSchema.extend({
+  facts: z.array(z.object({ label: z.string(), value: z.string() })),
+  goods: z.array(z.string()),
+  cautions: z.array(z.string()),
+  faqs: z.array(z.object({ question: z.string(), answer: z.string() })),
+  source: z.string(),
+  asOf: z.string().regex(ISO_DATE),
+  calcType: z.string(),
+  rangeLow: z.number().finite().nullable(),
+  rangeHigh: z.number().finite().nullable(),
+});
+
+const policySchema = z.object({
+  code: z.string().min(1),
+  name: z.string().min(1),
+  monthlyLimit: amount,
+  months: z.number().int().positive(),
+  recruiting: z.boolean(),
+  roundNote: z.string(),
+  asOf: z.string().regex(ISO_DATE),
+  source: z.string(),
+  conditions: z.array(z.object({ key: z.string(), verdict: z.string() })),
+  contributionType: z.string(),
+  contributionRate: ratio,
+  generalRate: ratio,
+  preferredRate: ratio,
+  ageMin: z.number().int().nonnegative().optional(),
+  ageMax: z.number().int().nonnegative().optional(),
+  incomeMax: amount.optional(),
+  generalIncomeMax: amount.optional(),
+  preferredIncomeMax: amount.optional(),
+});
+
+const rateSchema = z.object({
+  code: z.string().min(1),
+  label: z.string().min(1),
+  value: z.number().finite(),
+  asOf: z.string().regex(ISO_DATE),
+});
+
+const quoteSchema = z.object({
+  code: z.string().min(1),
+  name: z.string().min(1),
+  group: z.string(),
+  value: z.number().finite(),
+  changePercent: z.number().finite(),
+});
+
+const marketSchema = z.object({
+  rates: z.array(z.unknown()),
+  quotes: z.array(z.unknown()),
+  quotesAvailable: z.boolean(),
+});
+
+type ServerProduct = z.infer<typeof productSchema>;
+type ServerDetail = z.infer<typeof detailSchema>;
+type ServerPolicy = z.infer<typeof policySchema>;
+
+function each<T>(schema: z.ZodType<T>, items: unknown[]): T[] {
+  return items.flatMap((item) => {
+    const parsed = schema.safeParse(item);
+
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+const lower = (value: unknown) =>
+  typeof value === "string" ? value.toLowerCase() : value;
+
+/** 서버 이름을 앱 이름으로만 옮긴다. 값이 맞는지는 resolveContent 가 본다. */
+function toDocument(raw: Record<string, unknown>) {
+  const groups = Array.isArray(raw.groups)
+    ? raw.groups.map((g) => {
+        const group = record(g);
+
+        return {
+          id: lower(group?.code),
+          label: group?.label,
+          hint: group?.hint,
+        };
+      })
+    : undefined;
+  const texts = Array.isArray(raw.texts)
+    ? Object.fromEntries(
+        raw.texts.flatMap((t) => {
+          const text = record(t);
+
+          return typeof text?.key === "string"
+            ? [[text.key, text.content]]
+            : [];
+        }),
+      )
+    : undefined;
+
+  return {
+    groups,
+    glossary: raw.glossary,
+    parameters: raw.parameters,
+    texts,
+  };
+}
+
 const FALLBACK_ICON: TypeIcon = "tag";
 
 function toIcon(icon: string): TypeIcon {
   return TYPE_ICONS.find((known) => known === icon) ?? FALLBACK_ICON;
 }
 
-function toSummary(p: ServerInvestProduct): ProductSummary | null {
-  const group = GROUP[p.group];
-
-  if (!group) return null;
-
+function toSummary(p: ServerProduct): ProductSummary {
   return {
     id: p.code,
-    group,
+    group: p.group.toLowerCase(),
     name: p.name,
     icon: toIcon(p.icon),
     summary: p.summary,
@@ -112,13 +223,9 @@ function toSummary(p: ServerInvestProduct): ProductSummary | null {
   };
 }
 
-function toDetail(p: ServerInvestProductDetail): InvestType | null {
-  const summary = toSummary(p);
-
-  if (!summary) return null;
-
+function toDetail(p: ServerDetail): InvestType {
   return {
-    ...summary,
+    ...toSummary(p),
     facts: p.facts,
     good: p.goods,
     caution: p.cautions,
@@ -160,7 +267,7 @@ function toPlan(p: ServerSavingsPlan): Plan {
   };
 }
 
-function toPolicy(p: ServerPolicyEligibility): Policy {
+function toPolicy(p: ServerPolicy): Policy {
   const verdict = (key: "AGE" | "INCOME" | "HOUSEHOLD") =>
     VERDICT[p.conditions.find((c) => c.key === key)?.verdict ?? ""] ??
     "selfCheck";
@@ -192,14 +299,20 @@ function toPolicy(p: ServerPolicyEligibility): Policy {
 export const serverReference: InvestReference = {
   surplus: async () => toSurplus(await api.invest.surplus()),
 
-  products: async () =>
-    (await api.invest.products())
-      .map(toSummary)
-      .filter((p): p is ProductSummary => p != null),
+  products: async () => {
+    const products = each(
+      productSchema,
+      z.array(z.unknown()).parse(await api.invest.products()),
+    ).map(toSummary);
+
+    if (products.length === 0) throw new Error("쓸 수 있는 상품이 없어요");
+
+    return products;
+  },
 
   product: async (id) => {
     try {
-      return toDetail(await api.invest.product(id));
+      return toDetail(detailSchema.parse(await api.invest.product(id)));
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) return null;
 
@@ -208,12 +321,33 @@ export const serverReference: InvestReference = {
   },
 
   // 판정은 서버에 저장된 내 조건으로 한다. 넘겨받은 값은 쓰지 않는다.
-  policy: async (code) => toPolicy(await api.invest.policy(code)),
+  policy: async (code) =>
+    toPolicy(policySchema.parse(await api.invest.policy(code))),
 
   market: async () => {
-    const m = await api.invest.market();
+    const m = marketSchema.parse(await api.invest.market());
 
-    return { rates: m.rates, quotes: m.quotesAvailable ? m.quotes : [] };
+    return {
+      rates: each(rateSchema, m.rates),
+      quotes: m.quotesAvailable ? each(quoteSchema, m.quotes) : [],
+    };
+  },
+
+  content: async () => {
+    const raw = record(await api.invest.content());
+
+    if (!raw) throw new Error("투자 정보 응답 모양이 달라요");
+
+    return {
+      version: typeof raw.version === "string" ? raw.version : null,
+      document: toDocument(raw),
+    };
+  },
+
+  contentVersion: async () => {
+    const version = record(await api.invest.contentVersion())?.version;
+
+    return typeof version === "string" && version ? version : null;
   },
 };
 

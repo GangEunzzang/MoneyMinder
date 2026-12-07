@@ -1,22 +1,5 @@
 import type { RiskGrade } from "./risk";
 
-export type TypeGroup = "safe" | "policy" | "tax" | "market";
-
-export const GROUPS: { id: TypeGroup; label: string; hint: string }[] = [
-  { id: "safe", label: "원금 지키기", hint: "곧 쓸 돈과 비상금을 두는 곳" },
-  {
-    id: "policy",
-    label: "정부 지원",
-    hint: "조건이 맞으면 정부가 보태 주는 상품",
-  },
-  { id: "tax", label: "절세 계좌", hint: "세금을 돌려받거나 덜 내는 계좌" },
-  {
-    id: "market",
-    label: "시장 투자",
-    hint: "값이 오르내리고 원금을 잃을 수 있어요",
-  },
-];
-
 export const TYPE_ICONS = [
   "wallet",
   "bank",
@@ -38,7 +21,8 @@ export type TypeIcon = (typeof TYPE_ICONS)[number];
 
 export type ProductSummary = {
   id: string;
-  group: TypeGroup;
+  /** 묶음 코드. 이름과 순서는 서버가 준 묶음 목록에서 찾는다. */
+  group: string;
   name: string;
   icon: TypeIcon;
   summary: string;

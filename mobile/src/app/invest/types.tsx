@@ -3,12 +3,11 @@ import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 
 import {
-  GROUPS,
   type ProductSummary,
   RiskMeter,
-  type TypeGroup,
   TypeIconBadge,
   useInvest,
+  textOf,
 } from "@/features/invest";
 import { screenPadding, space, useColors } from "@/shared/theme";
 import {
@@ -23,12 +22,7 @@ import {
   Text,
 } from "@/shared/ui";
 
-type Filter = "all" | TypeGroup;
-
-const TABS: TabItem<Filter>[] = [
-  { value: "all", label: "전체" },
-  ...GROUPS.map((g) => ({ value: g.id, label: g.label })),
-];
+const ALL = "all";
 
 function TypeRow({ item }: { item: ProductSummary }) {
   const c = useColors();
@@ -53,15 +47,22 @@ function TypeRow({ item }: { item: ProductSummary }) {
 }
 
 export default function TypesScreen() {
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState(ALL);
   const products = useInvest((s) => s.products);
-  const groups = GROUPS.filter((g) => filter === "all" || g.id === filter);
+  const content = useInvest((s) => s.content);
+  const tabs: TabItem<string>[] = [
+    { value: ALL, label: "전체" },
+    ...content.groups.map((g) => ({ value: g.id, label: g.label })),
+  ];
+  const groups = content.groups.filter(
+    (g) => filter === ALL || g.id === filter,
+  );
 
   return (
     <>
       <ScreenHeader title="투자 종류" />
       <Stack style={styles.tabs}>
-        <Tabs items={TABS} value={filter} onChange={setFilter} />
+        <Tabs items={tabs} value={filter} onChange={setFilter} />
       </Stack>
       <ScrollView
         contentContainerStyle={styles.content}
@@ -76,15 +77,11 @@ export default function TypesScreen() {
             {products
               .filter((t) => t.group === g.id)
               .map((t) => (
-              <TypeRow key={t.id} item={t} />
-            ))}
+                <TypeRow key={t.id} item={t} />
+              ))}
           </Stack>
         ))}
-        <Note>
-          {
-            "위험등급은 금융투자상품 6단계 기준이에요. 1등급이 가장 위험해요.\n종류마다 흔한 등급을 적었고, 실제 등급은 상품마다 달라요."
-          }
-        </Note>
+        <Note>{textOf(content, "types.note")}</Note>
       </ScrollView>
     </>
   );

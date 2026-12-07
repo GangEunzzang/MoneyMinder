@@ -11,6 +11,8 @@ import {
   sliceAmount,
   useInvest,
   type Verdict as Judged,
+  faqOf,
+  textOf,
 } from "@/features/invest";
 import { won } from "@/shared/lib/format";
 import { screenPadding, space } from "@/shared/theme";
@@ -51,7 +53,7 @@ function badge(judged: Judged, label: string): Verdict {
 }
 
 export default function PolicyScreen() {
-  const { profile, plan, policy } = useInvest();
+  const { profile, plan, policy, content } = useInvest();
   const [monthly, setMonthly] = useState(
     sliceAmount(plan.allocation, POLICY_CODE) || 300000,
   );
@@ -65,6 +67,7 @@ export default function PolicyScreen() {
     );
   }
 
+  const say = (key: string) => textOf(content, `policy.${policy.code}.${key}`);
   const out = policy.type === "ineligible";
   const prefer = policy.type === "preferred";
   const general = policy.type === "general";
@@ -125,7 +128,7 @@ export default function PolicyScreen() {
           />
           <ListRow
             title="나이"
-            subtitle={`만 ${policy.ageMin}~${policy.ageMax}세 · 병역 기간은 빼고 세요`}
+            subtitle={`만 ${policy.ageMin}~${policy.ageMax}세 · ${say("age.hint")}`}
             trailing={<Badge verdict={age} />}
           />
           <ListRow
@@ -135,15 +138,15 @@ export default function PolicyScreen() {
           />
           <ListRow
             title="가구 소득"
-            subtitle="중위소득 200% 이하 · 맞벌이 2인 250%"
+            subtitle={say("household.hint")}
             trailing={<Badge verdict={SELF} />}
           />
           {out ? (
             <Stack style={styles.message}>
               <SectionMessage
                 variant="info"
-                title="조건에 맞지 않아도 다른 길이 있어요"
-                description="연금저축 · ISA 는 나이와 소득 제한이 거의 없어요. 절세 계좌 비교에서 볼 수 있어요."
+                title={say("out.title")}
+                description={say("out.body")}
               />
             </Stack>
           ) : null}
@@ -155,16 +158,14 @@ export default function PolicyScreen() {
           <SectionHeader first title="정부가 보태는 비율" />
           <ListRow
             title={`일반형 ${percentOf(policy.generalRate)}%`}
-            subtitle={`총급여 ${manwon(policy.generalIncomeMax)} 이하 · 연매출 3억원 이하 소상공인`}
+            subtitle={`총급여 ${manwon(policy.generalIncomeMax)} 이하 · ${say("general.hint")}`}
             trailing={
-              general ? (
-                <ContentBadge label="내 유형" tone="positive" />
-              ) : null
+              general ? <ContentBadge label="내 유형" tone="positive" /> : null
             }
           />
           <ListRow
             title={`우대형 ${percentOf(policy.preferredRate)}%`}
-            subtitle={`중소기업 새 재직자 · 총급여 ${manwon(policy.preferredIncomeMax)} 이하`}
+            subtitle={`${say("preferred.hint")} · 총급여 ${manwon(policy.preferredIncomeMax)} 이하`}
             trailing={
               prefer ? <ContentBadge label="내 유형" tone="positive" /> : null
             }
@@ -206,11 +207,7 @@ export default function PolicyScreen() {
               value={manwon(pay(monthly))}
               divider
             />
-            <DetailRow
-              label="이자"
-              value="은행마다 달라요 · 세금 없음"
-              divider
-            />
+            <DetailRow label="이자" value={say("interest")} divider />
             <DetailRow
               label="한도까지 넣으면 기여금"
               value={manwon(pay(policy.monthlyLimit))}
@@ -222,22 +219,11 @@ export default function PolicyScreen() {
         <Band />
 
         <SectionHeader first title="자주 묻는 것" />
-        <Accordion
-          title="청년도약계좌가 있는데 갈아탈 수 있나요?"
-          description="둘을 함께 가질 수는 없어요. 미래적금 승인을 받고 계좌를 연 뒤 도약계좌를 특별중도해지하면 그동안의 기여금과 비과세는 유지돼요. 5년 만기를 다 채운 사람은 가입할 수 없어요."
-        />
-        <Accordion
-          divider
-          title="2027년에 달라지는 게 있나요?"
-          description="12월 2일 통과된 예산에서 우대형이 12%에서 15%로 오르고 대상이 넓어진다고 보도됐어요. 정부 공고가 나오면 반영할게요."
-        />
-        <Accordion
-          divider
-          title="어디서 가입하나요?"
-          description="기업 · 농협 · 신한 · 우리 · 하나 · 국민 · iM · 부산 · 경남 · 광주 · 전북 · 수협 · 카카오뱅크 · 우체국 앱에서 모집 기간에 신청해요. 심사는 서민금융진흥원이 해요."
-        />
+        {faqOf(content, `policy.${policy.code}.faq`).map((f, i) => (
+          <Accordion key={f.q} title={f.q} description={f.a} divider={i > 0} />
+        ))}
 
-        <Note>{`${koreanDate(policy.asOf)} 기준 · ${policy.source}\n1 · 2차 모집 기준이에요. 일반 정보이고 가입 권유가 아니에요.`}</Note>
+        <Note>{`${koreanDate(policy.asOf)} 기준 · ${policy.source}\n${say("note")}`}</Note>
       </ScrollView>
 
       <ActionArea>

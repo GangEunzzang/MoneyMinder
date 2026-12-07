@@ -4,22 +4,8 @@ import { judge } from "../model/policy";
 import { recentMonths, summarize } from "../model/surplus";
 import type { InvestReference } from "../port/InvestGateway";
 import { BUNDLED_PRODUCTS } from "./bundledCatalog";
+import { BUNDLED_CONTENT, BUNDLED_RATES } from "./bundledContent";
 import { YOUTH } from "./bundledPolicy";
-
-const RATES = [
-  {
-    code: "BOK_BASE",
-    label: "한국은행 기준금리",
-    value: 3.25,
-    asOf: "2026-11-26",
-  },
-  {
-    code: "DEPOSIT_NEW",
-    label: "신규 정기예금 평균",
-    value: 3.56,
-    asOf: "2026-10-31",
-  },
-];
 
 /** 서버가 닿지 않을 때 기기 안 가계부와 앱에 담긴 자료로 같은 답을 낸다. */
 export const deviceReference: InvestReference = {
@@ -51,5 +37,9 @@ export const deviceReference: InvestReference = {
 
   policy: async (_code, profile) => judge(YOUTH, YOUTH, profile),
 
-  market: async () => ({ rates: RATES, quotes: [] }),
+  market: async () => ({ rates: BUNDLED_RATES, quotes: [] }),
+
+  content: async () => ({ version: null, document: BUNDLED_CONTENT }),
+
+  contentVersion: async () => null,
 };

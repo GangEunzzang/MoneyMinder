@@ -2,11 +2,13 @@ import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 
 import {
-  manwon,
-  PENSION,
-  refund,
-  useInvest,
   EdgeBackOnly,
+  koreanDate,
+  manwon,
+  pensionRules,
+  refund,
+  textOf,
+  useInvest,
 } from "@/features/invest";
 import { won } from "@/shared/lib/format";
 import { screenPadding, space } from "@/shared/theme";
@@ -31,22 +33,22 @@ import {
 
 type Band2 = "low" | "high";
 
-const BANDS: SegmentItem<Band2>[] = [
-  { value: "low", label: "5,500만원 이하" },
-  { value: "high", label: "5,500만원 초과" },
-];
-
 export default function RefundScreen() {
-  const { profile, plan, savePlan } = useInvest();
+  const { profile, plan, savePlan, content } = useInvest();
   const { pensionPaid } = plan;
+  const rules = pensionRules(content);
+  const bands: SegmentItem<Band2>[] = [
+    { value: "low", label: `${manwon(rules.incomeLine)} 이하` },
+    { value: "high", label: `${manwon(rules.incomeLine)} 초과` },
+  ];
   const [band, setBand] = useState<Band2>(
-    profile && profile.salary > PENSION.lowIncome ? "high" : "low",
+    profile && profile.salary > rules.incomeLine ? "high" : "low",
   );
   const [yearly, setYearly] = useState(pensionPaid);
   const [saved, setSaved] = useState(false);
-  const salary = band === "low" ? PENSION.lowIncome : PENSION.lowIncome + 1;
-  const back = refund(yearly, salary);
-  const inSavings = Math.min(yearly, PENSION.savingsLimit);
+  const salary = band === "low" ? rules.incomeLine : rules.incomeLine + 1;
+  const back = refund(yearly, salary, rules);
+  const inSavings = Math.min(yearly, rules.savingsLimit);
 
   return (
     <>
@@ -64,7 +66,7 @@ export default function RefundScreen() {
 
         <Stack gap="5xl" style={styles.form}>
           <FormField label="총급여">
-            <Segmented items={BANDS} value={band} onChange={setBand} />
+            <Segmented items={bands} value={band} onChange={setBand} />
           </FormField>
           <FormField
             label="올해 연금 계좌에 넣는 돈"
@@ -77,7 +79,7 @@ export default function RefundScreen() {
             <Slider
               value={yearly}
               min={0}
-              max={PENSION.totalLimit}
+              max={rules.totalLimit}
               step={300000}
               onChange={setYearly}
               accessibilityLabel="올해 연금 계좌에 넣는 돈"
@@ -96,22 +98,20 @@ export default function RefundScreen() {
         />
         <DetailRow
           label="남은 한도"
-          value={manwon(PENSION.totalLimit - yearly)}
+          value={manwon(rules.totalLimit - yearly)}
           divider
         />
 
         <Stack style={styles.message}>
           <SectionMessage
             variant="cautionary"
-            title="만 55세 전에 해지하면 16.5%를 내요"
-            description="돌려받은 세금보다 더 낼 수 있어요. 그때까지 쓰지 않을 돈만 넣어요."
+            title={textOf(content, "refund.early.title")}
+            description={textOf(content, "refund.early.body")}
           />
         </Stack>
 
         <Note>
-          {
-            "2026년 12월 6일 기준 · 국세청\n낸 세금이 없으면 돌려받을 것도 없어요. 실제 환급액은 다른 공제에 따라 달라져요."
-          }
+          {`${koreanDate(rules.asOf)} 기준${rules.source ? ` · ${rules.source}` : ""}\n${textOf(content, "refund.note")}`}
         </Note>
       </ScrollView>
 

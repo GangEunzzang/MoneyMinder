@@ -24,6 +24,8 @@ jest.mock("@/shared/lib/api", () => ({
       product: jest.fn(),
       policy: jest.fn(),
       market: jest.fn(),
+      content: jest.fn(),
+      contentVersion: jest.fn(),
     },
   },
 }));
@@ -106,32 +108,50 @@ describe("상품", () => {
     ]);
   });
 
-  it("모르는 묶음의 상품은 목록에서 뺀다", async () => {
+  it("처음 보는 묶음의 상품도 묶음 코드를 달아 그대로 낸다", async () => {
     invest.products.mockResolvedValue([
-      product({ code: "nft", group: "CRYPTO" }),
+      product({ code: "usd", group: "GLOBAL" }),
       product(),
     ]);
+
+    expect(
+      (await serverReference.products()).map((p) => [p.id, p.group]),
+    ).toEqual([
+      ["usd", "global"],
+      ["parking", "safe"],
+    ]);
+  });
+
+  it("모양이 틀린 상품만 빼고, 하나도 못 쓰면 실패로 친다", async () => {
+    invest.products.mockResolvedValue([
+      product(),
+      { code: "broken" },
+    ] as ServerInvestProduct[]);
 
     expect((await serverReference.products()).map((p) => p.id)).toEqual([
       "parking",
     ]);
+
+    invest.products.mockResolvedValue([{ code: 1 }] as never);
+
+    await expect(serverReference.products()).rejects.toThrow();
   });
 
-  it("모르는 묶음의 상품 설명은 없는 것으로 친다", async () => {
+  it("숫자 자리에 글자가 온 상품 설명은 받지 않는다", async () => {
     invest.product.mockResolvedValue({
-      ...product({ group: "CRYPTO" }),
+      ...product(),
       facts: [],
       goods: [],
       cautions: [],
       faqs: [],
       source: "",
       asOf: "2026-12-06",
-      calcType: "NONE",
-      rangeLow: null,
-      rangeHigh: null,
-    } as ServerInvestProductDetail);
+      calcType: "ACCUMULATE",
+      rangeLow: "0.01",
+      rangeHigh: 0.07,
+    } as unknown as ServerInvestProductDetail);
 
-    expect(await serverReference.product("nft")).toBeNull();
+    await expect(serverReference.product("parking")).rejects.toThrow();
   });
 
   it("서버에 없는 상품(404)은 없는 것으로 친다", async () => {
@@ -208,6 +228,14 @@ describe("정책 판정", () => {
     });
   });
 
+  it("한도가 글자로 온 판정은 받지 않는다", async () => {
+    invest.policy.mockResolvedValue(
+      eligibility({ monthlyLimit: "500000" }) as ServerPolicyEligibility,
+    );
+
+    await expect(serverReference.policy("youth", null)).rejects.toThrow();
+  });
+
   it("모르는 판정 · 유형은 확인 전으로 둔다", async () => {
     invest.policy.mockResolvedValue(
       eligibility({
@@ -221,6 +249,80 @@ describe("정책 판정", () => {
       income: "selfCheck",
       type: "unknown",
     });
+  });
+});
+
+describe("투자 정보", () => {
+  it("서버 이름을 앱 이름으로 옮기고 판을 함께 준다", async () => {
+    invest.content.mockResolvedValue({
+      version: "abc",
+      groups: [{ code: "SAFE", label: "원금 지키기", hint: "" }],
+      glossary: [{ group: "세금", items: [{ term: "비과세", text: "풀이" }] }],
+      parameters: [{ key: "k", type: "MONEY", value: 1 }],
+      texts: [{ key: "type.note", content: "문구" }, { content: "이름 없음" }],
+    });
+
+    expect(await serverReference.content()).toEqual({
+      version: "abc",
+      document: {
+        groups: [{ id: "safe", label: "원금 지키기", hint: "" }],
+        glossary: [
+          { group: "세금", items: [{ term: "비과세", text: "풀이" }] },
+        ],
+        parameters: [{ key: "k", type: "MONEY", value: 1 }],
+        texts: { "type.note": "문구" },
+      },
+    });
+  });
+
+  it("묶음이 통째로 빠진 응답도 받은 만큼만 넘긴다", async () => {
+    invest.content.mockResolvedValue({ parameters: "깨짐" });
+
+    expect(await serverReference.content()).toEqual({
+      version: null,
+      document: {
+        groups: undefined,
+        glossary: undefined,
+        parameters: "깨짐",
+        texts: undefined,
+      },
+    });
+  });
+
+  it("응답이 아예 다른 모양이면 실패로 친다", async () => {
+    invest.content.mockResolvedValue(["?"]);
+
+    await expect(serverReference.content()).rejects.toThrow();
+  });
+
+  it("판을 모르면 null 이다", async () => {
+    invest.contentVersion.mockResolvedValue({ version: "abc" });
+    expect(await serverReference.contentVersion()).toBe("abc");
+
+    invest.contentVersion.mockResolvedValue({});
+    expect(await serverReference.contentVersion()).toBeNull();
+  });
+});
+
+describe("시장 지표", () => {
+  it("값이 숫자가 아닌 금리는 빼고 낸다", async () => {
+    invest.market.mockResolvedValue({
+      rates: [
+        {
+          code: "BOK_BASE",
+          label: "기준금리",
+          value: 3.25,
+          asOf: "2026-11-26",
+        },
+        { code: "X", label: "깨짐", value: "3.5", asOf: "2026-11-26" },
+      ],
+      quotes: [],
+      quotesAvailable: false,
+    } as never);
+
+    expect((await serverReference.market()).rates.map((r) => r.code)).toEqual([
+      "BOK_BASE",
+    ]);
   });
 });
 

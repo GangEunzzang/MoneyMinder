@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useSession } from "@/entities/session/store";
 import { useLedger } from "@/entities/transaction/store";
 
+import { BUNDLED_CONTENT } from "../adapter/bundledContent";
 import { deviceReference } from "../adapter/deviceGateway";
 import { serverAccount, serverReference } from "../adapter/serverGateway";
 import { createInvestStore } from "./store";
@@ -11,6 +12,7 @@ export const useInvest = createInvestStore({
   server: serverReference,
   device: deviceReference,
   account: serverAccount,
+  bundled: BUNDLED_CONTENT,
 });
 
 export function useInvestSync(allowed = true) {

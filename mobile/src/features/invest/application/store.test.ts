@@ -1,5 +1,7 @@
 import { persistStorage } from "@/shared/lib/storage";
 
+import { BUNDLED_CONTENT } from "../adapter/bundledContent";
+import { pensionRules } from "../model/content";
 import { EMPTY_PLAN } from "../model/plan";
 import type { Policy } from "../model/policy";
 import type { Profile } from "../model/profile";
@@ -55,6 +57,8 @@ const reference = (from: string, average: number): InvestReference => ({
   product: async () => null,
   policy: async () => policy(from),
   market: async () => ({ rates: [], quotes: [] }),
+  content: async () => ({ version: null, document: BUNDLED_CONTENT }),
+  contentVersion: async () => null,
 });
 
 const down: InvestReference = {
@@ -63,6 +67,8 @@ const down: InvestReference = {
   product: () => Promise.reject(new Error("down")),
   policy: () => Promise.reject(new Error("down")),
   market: () => Promise.reject(new Error("down")),
+  content: () => Promise.reject(new Error("down")),
+  contentVersion: () => Promise.reject(new Error("down")),
 };
 
 const TODAY = () => new Date(2026, 11, 6);
@@ -88,6 +94,7 @@ describe("invest store", () => {
   it("서버가 닿으면 서버 값을 쓴다", async () => {
     const acc = account({ profile: jest.fn(async () => me) });
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: acc,
@@ -106,6 +113,7 @@ describe("invest store", () => {
 
   it("서버가 죽어 있으면 기기 자료로 낸다", async () => {
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: down,
       device: reference("device", 100000),
       account: account({ plan: () => Promise.reject(new Error("down")) }),
@@ -130,7 +138,11 @@ describe("invest store", () => {
       server: reference("server", 500000),
       device: reference("device", 100000),
     };
-    const store = createInvestStore({ ...ports, account: failing });
+    const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
+      ...ports,
+      account: failing,
+    });
 
     await store.getState().saveProfile(me);
 
@@ -149,6 +161,7 @@ describe("invest store", () => {
   it("계획은 바꾼 부분만 덮어쓰고 통째로 올린다", async () => {
     const acc = account();
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: acc,
@@ -178,6 +191,7 @@ describe("invest store", () => {
       }),
     });
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: acc,
@@ -204,6 +218,7 @@ describe("invest store", () => {
       }),
     });
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: acc,
@@ -229,6 +244,7 @@ describe("invest store", () => {
       }),
     });
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: acc,
@@ -248,6 +264,7 @@ describe("invest store", () => {
     const slow = new Promise<void>((resolve) => (release = resolve));
     const server = reference("server", 500000);
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: {
         ...server,
         surplus: async () => {
@@ -283,6 +300,7 @@ describe("invest store", () => {
 
   it("서버 값이 자리 잡은 뒤에는 기기 자료로 되돌리지 않는다", async () => {
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: account(),
@@ -300,6 +318,7 @@ describe("invest store", () => {
 
   it("서버 계획이 지난해 것이면 올해 넣은 돈은 0 이다", async () => {
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: account({
@@ -324,6 +343,7 @@ describe("invest store", () => {
   it("올해 넣은 돈을 저장하면 올해로 적어 올린다", async () => {
     const acc = account();
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: acc,
@@ -352,6 +372,7 @@ describe("invest store", () => {
     });
 
     const store = createInvestStore({
+      bundled: BUNDLED_CONTENT,
       server: reference("server", 500000),
       device: reference("device", 100000),
       account: account(),
@@ -361,6 +382,132 @@ describe("invest store", () => {
     expect(store.getState().plan).toMatchObject({
       pensionPaid: 1200000,
       pensionYear: 2026,
+    });
+  });
+  describe("투자 정보", () => {
+    const limit = (value: unknown) => ({
+      parameters: [
+        {
+          ...BUNDLED_CONTENT.parameters.find(
+            (p) => p.key === "pension.credit.limit.total",
+          ),
+          value,
+        },
+      ],
+    });
+    const total = (store: ReturnType<typeof createInvestStore>) =>
+      pensionRules(store.getState().content).totalLimit;
+    const item = {
+      id: "usd",
+      group: "global",
+      name: "달러 예금",
+      icon: "globe" as const,
+      summary: "",
+      risk: "none" as const,
+      lock: "",
+    };
+
+    beforeEach(() => persistStorage?.removeItem("moneyminder.invest.v1"));
+
+    it("서버가 준 값을 쓰고, 판이 같으면 다시 내려받지 않는다", async () => {
+      const content = jest.fn(async () => ({
+        version: "v2",
+        document: limit(10000000),
+      }));
+      const store = createInvestStore({
+        bundled: BUNDLED_CONTENT,
+        server: {
+          ...reference("server", 500000),
+          content,
+          contentVersion: async () => "v2",
+        },
+        device: reference("device", 100000),
+        account: account(),
+      });
+
+      expect(total(store)).toBe(9000000);
+
+      await store.getState().load();
+      await store.getState().load();
+
+      expect(total(store)).toBe(10000000);
+      expect(content).toHaveBeenCalledTimes(1);
+    });
+
+    it("서버 값이 깨져 있으면 앱에 담긴 값으로 낸다", async () => {
+      const store = createInvestStore({
+        bundled: BUNDLED_CONTENT,
+        server: {
+          ...reference("server", 500000),
+          content: async () => ({ version: "v3", document: limit("천만원") }),
+          contentVersion: async () => "v3",
+        },
+        device: reference("device", 100000),
+        account: account(),
+      });
+
+      await store.getState().load();
+
+      expect(store.getState().content).toEqual(BUNDLED_CONTENT);
+    });
+
+    it("서버가 닿지 않으면 마지막으로 받은 값과 상품을 쓴다", async () => {
+      const online = createInvestStore({
+        bundled: BUNDLED_CONTENT,
+        server: {
+          ...reference("server", 500000),
+          products: async () => [item],
+          content: async () => ({ version: "v2", document: limit(10000000) }),
+          contentVersion: async () => "v2",
+        },
+        device: reference("device", 100000),
+        account: account(),
+      });
+
+      await online.getState().load();
+
+      const offline = createInvestStore({
+        bundled: BUNDLED_CONTENT,
+        server: down,
+        device: reference("device", 100000),
+        account: account(),
+      });
+
+      await offline.getState().load();
+
+      expect(total(offline)).toBe(10000000);
+      expect(offline.getState().products).toEqual([item]);
+      expect(offline.getState().source).toBe("device");
+    });
+
+    it("기기에 적어 둔 값이 깨져 있으면 그 조각만 버린다", async () => {
+      await persistStorage?.setItem("moneyminder.invest.v1", {
+        state: {
+          profile: null,
+          plan: EMPTY_PLAN,
+          unsynced: false,
+          content: { ...limit(-5), texts: { "type.note": "받아 둔 문구" } },
+          contentVersion: 7,
+          kept: { products: [{ id: "usd" }], details: "?", market: null },
+        },
+        version: 0,
+      } as never);
+
+      const store = createInvestStore({
+        bundled: BUNDLED_CONTENT,
+        server: down,
+        device: reference("device", 100000),
+        account: account(),
+      });
+
+      expect(total(store)).toBe(9000000);
+      expect(store.getState().content.texts["type.note"]).toBe("받아 둔 문구");
+      expect(store.getState().contentVersion).toBeNull();
+      expect(store.getState().kept).toEqual({
+        products: null,
+        details: {},
+        market: null,
+      });
     });
   });
 });

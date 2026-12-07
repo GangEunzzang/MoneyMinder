@@ -38,8 +38,8 @@ import {
 } from '@/shared/lib/format';
 import { type ColorName, radius, space, useColors } from '@/shared/theme';
 import {
+  Band,
   Button,
-  Card,
   FAB,
   IconBell,
   IconButton,
@@ -137,7 +137,7 @@ export default function HomeScreen() {
   const keeping = view.spentToday === 0;
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.bgAlt }]}>
+    <View style={styles.fill}>
       <ScreenHeader
         variant="display"
         title={`${nickname}님`}
@@ -150,7 +150,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ServerBanner />
 
-        <Card raised>
+        <View>
           <Stack gap="3xl">
             <Row gap="md">
               <IconFlame size={24} color={c.brand} />
@@ -181,9 +181,11 @@ export default function HomeScreen() {
               />
             </Row>
           </Stack>
-        </Card>
+        </View>
 
-        <Card raised>
+        <Band />
+
+        <View>
           <Row between gap="xl">
             <Text variant="headline2" weight="bold" color="inkStrong">
               {view.month} {hasBudget ? '예산' : '지출'}
@@ -261,9 +263,11 @@ export default function HomeScreen() {
               </Text>
             ) : null}
           </Stack>
-        </Card>
+        </View>
 
-        <Card raised>
+        <Band />
+
+        <View>
           <Row between gap="xl">
             <Text variant="headline2" weight="bold" color="inkStrong">
               최근 기록
@@ -293,7 +297,7 @@ export default function HomeScreen() {
               })}
             </Stack>
           )}
-        </Card>
+        </View>
       </ScrollView>
 
       <Snackbar

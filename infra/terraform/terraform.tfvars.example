@@ -1,0 +1,12 @@
+# 값은 여기 적지 않는다. terraform.tfvars 로 복사해 채우거나 TF_VAR_* 환경 변수로 준다.
+tenancy_ocid   = "ocid1.tenancy.oc1..xxxx"
+user_ocid      = "ocid1.user.oc1..xxxx"
+fingerprint    = "aa:bb:cc:..."
+ssh_public_key = "ssh-ed25519 AAAA..."
+
+# private_key 는 줄바꿈이 있어 환경 변수로 준다:
+#   export TF_VAR_private_key="$(cat ~/.oci/oci_api_key.pem)"
+
+# cloudflare_zone_id   = ""
+# cloudflare_api_token = ""   # TF_VAR_cloudflare_api_token 권장
+# alert_email          = ""

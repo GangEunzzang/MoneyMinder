@@ -28,7 +28,7 @@ import {
 } from '@/features/mission';
 import { monthPace } from '@/features/report';
 import { dateFull, monthHeading, shiftMonth, signedWon, won, wonUnit } from '@/shared/lib/format';
-import { radius, screenPadding, space, useColors } from '@/shared/theme';
+import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   BottomSheet,
@@ -50,7 +50,8 @@ import {
   SectionHeader,
   SettingRow,
   Stack,
-  Text,
+  Stat,
+  StatBox,
 } from '@/shared/ui';
 
 /** 월 선택기에 띄울 과거 범위. 이보다 옛날은 기록도 거의 없다. */
@@ -151,19 +152,19 @@ export default function HistoryScreen() {
             onPress={() => setPicking(true)}
           />
         </Row>
-        <Row style={[styles.stats, { borderColor: c.line }]}>
-          <SummaryStat
+        <StatBox>
+          <Stat
             label="지출"
             value={tight ? won(view.expense) : `${won(view.expense)}원`}
             tone="inkStrong"
             tight={tight}
           />
-          <SummaryStat label="수입" value={`+${won(view.income)}`} tone="positive" tight={tight} divided />
+          <Stat label="수입" value={`+${won(view.income)}`} tone="positive" tight={tight} divided />
           {/* 무지출은 한 달 전체로 센다. 걸러 보는 동안은 옆의 걸러진 합계와 기준이 달라 내린다. */}
           {filters === 0 ? (
-            <SummaryStat label="무지출" value={`${view.noSpendCount}일`} tone="brand" tight={tight} divided />
+            <Stat label="무지출" value={`${view.noSpendCount}일`} tone="brand" tight={tight} divided />
           ) : null}
-        </Row>
+        </StatBox>
         {/* 지난달 비교는 한 달 전체 이야기다. 걸러 보는 동안은 옆의 합계와 어긋나니 내린다. */}
         {filters === 0 && pace.previous > 0 ? (
           <ContentBadge
@@ -250,43 +251,8 @@ export default function HistoryScreen() {
 
 const TIGHT_FROM = 10_000_000;
 
-/** 라벨은 값의 이름표지 색 코드가 아니다. 색은 값에만 얹는다. */
-function SummaryStat({
-  label,
-  value,
-  tone,
-  tight,
-  divided,
-}: {
-  label: string;
-  value: string;
-  tone: 'inkStrong' | 'positive' | 'brand';
-  tight: boolean;
-  divided?: boolean;
-}) {
-  const c = useColors();
-
-  return (
-    <Stack
-      gap="xxs"
-      accessible
-      accessibilityLabel={`${label} ${value}`}
-      style={[styles.stat, divided && { borderLeftWidth: 1, borderLeftColor: c.line }]}
-    >
-      <Text variant="caption1" color="inkMuted">
-        {label}
-      </Text>
-      <NumText variant={tight ? 'label1' : 'body2'} weight="bold" color={tone} numberOfLines={1}>
-        {value}
-      </NumText>
-    </Stack>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
   summary: { paddingBottom: space.xl },
-  stats: { alignItems: 'stretch', borderWidth: 1, borderRadius: radius.lg },
-  stat: { flex: 1, paddingVertical: space.xl, paddingHorizontal: space.lg },
   day: { paddingTop: space.xs, borderBottomWidth: 1 },
 });

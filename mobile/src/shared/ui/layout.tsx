@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View, type ViewProps, type ViewStyle } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type ColorName, radius, screenPadding, space, useColors } from '../theme';
-import { AmountText, Text } from './Text';
+import { AmountText, NumText, Text } from './Text';
 
 type Gap = keyof typeof space;
 
@@ -223,6 +223,47 @@ export function Summary({
   );
 }
 
+/** 테두리 한 줄 안에 값 두세 개를 나란히 놓는다. 안에는 `Stat` 만 넣는다. */
+export function StatBox({ children }: { children: ReactNode }) {
+  const c = useColors();
+
+  return <Row style={[styles.stats, { borderColor: c.line }]}>{children}</Row>;
+}
+
+/** 라벨은 값의 이름표지 색 코드가 아니다. 색은 값에만 얹는다. */
+export function Stat({
+  label,
+  value,
+  tone = 'inkStrong',
+  tight,
+  divided,
+}: {
+  label: string;
+  value: string;
+  tone?: ColorName;
+  /** 칸 폭에 본문 크기로 안 들어가는 긴 값. */
+  tight?: boolean;
+  divided?: boolean;
+}) {
+  const c = useColors();
+
+  return (
+    <Stack
+      gap="xxs"
+      accessible
+      accessibilityLabel={`${label} ${value}`}
+      style={[styles.stat, divided && styles.statDivided, divided && { borderLeftColor: c.line }]}
+    >
+      <Text variant="caption1" color="inkMuted" numberOfLines={1}>
+        {label}
+      </Text>
+      <NumText variant={tight ? 'label1' : 'body2'} weight="bold" color={tone} numberOfLines={1}>
+        {value}
+      </NumText>
+    </Stack>
+  );
+}
+
 /** 화면이나 섹션 끝의 보조 설명. */
 export function Note({ children }: { children: string }) {
   return (
@@ -271,4 +312,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.card, padding: space['3xl'] },
   raised: { padding: space['4xl'] },
   hero: { borderRadius: radius.card, padding: space['4xl'] },
+  stats: { alignItems: 'stretch', borderWidth: 1, borderRadius: radius.lg },
+  stat: { flex: 1, paddingVertical: space.xl, paddingHorizontal: space.lg },
+  statDivided: { borderLeftWidth: 1 },
 });

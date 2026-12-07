@@ -167,3 +167,55 @@ describe('MERCHANT_LOGOS', () => {
     expect(new Set(words).size).toBe(words.length);
   });
 });
+
+describe('브랜드 낱말이 맞는 자리', () => {
+  const brand = (name: string) => findMerchant(name, MERCHANT_LOGOS)?.words[0] ?? null;
+
+  it('한글 낱말은 다른 낱말 속에 들어 있으면 맞지 않는다', () => {
+    expect(brand('하이마트')).toBeNull();
+    expect(brand('롯데하이마트 잠실점')).toBeNull();
+    expect(brand('성공차량정비')).toBeNull();
+    expect(brand('워터멜론주스')).toBeNull();
+    expect(brand('코나이키즈')).toBeNull();
+  });
+
+  it('이름이나 낱말의 첫머리에서는 맞는다', () => {
+    expect(brand('이마트 성수점')).toBe('이마트');
+    expect(brand('성수 이마트')).toBe('이마트');
+    expect(brand('(주)이마트')).toBe('이마트');
+    expect(brand('주식회사이마트')).toBe('이마트');
+    expect(brand('롯데쇼핑(주)롯데마트')).toBe('롯데마트');
+    expect(brand('스타 벅스')).toBe('스타벅스');
+  });
+
+  it('여러 브랜드가 맞으면 가장 긴 낱말이 이긴다', () => {
+    expect(brand('이마트24 성수점')).toBe('이마트24');
+    expect(brand('이마트 24')).toBe('이마트24');
+    expect(brand('쿠팡이츠')).toBe('쿠팡이츠');
+    expect(brand('카카오뱅크')).toBe('카카오뱅크');
+    expect(brand('신한카드')).toBe('신한카드');
+    expect(brand('신한은행')).toBe('신한');
+    expect(brand('GOOGLE PLAY')).toBe('구글플레이');
+  });
+
+  it('앞에 회사 이름이 붙어 찍히는 결제처는 적어 둔 꼴로 찾는다', () => {
+    expect(brand('아성다이소 강남점')).toBe('다이소');
+    expect(brand('CJ올리브영')).toBe('올리브영');
+    expect(brand('LG유플러스')).toBe('유플러스');
+    expect(brand('한국맥도날드(유)')).toBe('맥도날드');
+    expect(brand('신세계이마트')).toBe('이마트');
+  });
+
+  it('같은 글자로 시작하는 다른 회사에는 붙지 않는다', () => {
+    for (const name of ['GS칼텍스', 'SK주유소', '현대오일뱅크', '삼성전자', '삼성화재', '롯데백화점', '국민건강보험']) {
+      expect(brand(name)).toBeNull();
+    }
+  });
+
+  it('적어 둔 낱말은 모두 제 브랜드를 찾는다', () => {
+    for (const logo of MERCHANT_LOGOS) {
+      for (const word of logo.words) expect([word, findMerchant(word, MERCHANT_LOGOS)]).toEqual([word, logo]);
+    }
+  });
+});
+

@@ -36,7 +36,7 @@ import {
   weekdayIndex,
   wonUnit,
 } from '@/shared/lib/format';
-import { type ColorName, radius, space, useColors } from '@/shared/theme';
+import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   Button,
@@ -150,7 +150,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ServerBanner />
 
-        <View>
+        <View style={styles.first}>
           <Stack gap="3xl">
             <Row gap="md">
               <IconFlame size={24} color={c.brand} />
@@ -185,7 +185,7 @@ export default function HomeScreen() {
 
         <Band />
 
-        <View>
+        <View style={styles.block}>
           <Row between gap="xl">
             <Text variant="headline2" weight="bold" color="inkStrong">
               {view.month} {hasBudget ? '예산' : '지출'}
@@ -267,7 +267,7 @@ export default function HomeScreen() {
 
         <Band />
 
-        <View>
+        <View style={styles.last}>
           <Row between gap="xl">
             <Text variant="headline2" weight="bold" color="inkStrong">
               최근 기록
@@ -318,12 +318,10 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: {
-    paddingHorizontal: space['3xl'],
-    paddingTop: space.md,
-    paddingBottom: FAB + space['6xl'],
-    gap: space.xl,
-  },
+  content: { paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
+  first: { paddingBottom: space['4xl'] },
+  block: { paddingVertical: space['4xl'] },
+  last: { paddingTop: space['4xl'] },
   strip: { padding: space.xl, paddingLeft: space['3xl'], borderRadius: radius.lg },
   bar: { paddingTop: space['3xl'] },
   lines: { paddingVertical: space.md },

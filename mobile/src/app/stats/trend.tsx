@@ -90,7 +90,7 @@ export default function StatsTrend() {
           </Text>
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <SectionHeader first title="평균" meta={`${monthLabel(new Date())} 기준`} />
         <DetailRow label="기간 평균" value={wonUnit(view.average)} />

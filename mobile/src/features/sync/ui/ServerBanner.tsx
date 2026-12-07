@@ -39,6 +39,7 @@ const styles = StyleSheet.create({
     gap: space.md,
     padding: space.xl,
     borderRadius: radius.lg,
+    marginBottom: space.xl,
   },
   dot: { width: 6, height: 6, borderRadius: radius.pill },
   text: { flex: 1 },

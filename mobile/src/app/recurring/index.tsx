@@ -144,7 +144,7 @@ export default function RecurringScreen() {
 
         {view.settled.length > 0 ? (
           <>
-            <Band />
+            <Band thin />
             <Stack style={styles.group}>
               <SectionHeader
                 title="이번 달 완료"

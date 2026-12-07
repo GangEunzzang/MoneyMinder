@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 public class SeedData {
 
     private static final String INVEST_SEED = "db/migration/V10__invest_seed.sql";
+    private static final String INVEST_CONTENT_SEED = "db/migration/V16__invest_content_seed.sql";
 
     private final DataSource dataSource;
 
@@ -21,7 +22,15 @@ public class SeedData {
     }
 
     public void loadInvestSeed() {
-        ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource(INVEST_SEED));
+        load(INVEST_SEED);
+    }
+
+    public void loadInvestContentSeed() {
+        load(INVEST_CONTENT_SEED);
+    }
+
+    private void load(String path) {
+        ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource(path));
         populator.setSqlScriptEncoding("UTF-8");
         populator.execute(dataSource);
     }

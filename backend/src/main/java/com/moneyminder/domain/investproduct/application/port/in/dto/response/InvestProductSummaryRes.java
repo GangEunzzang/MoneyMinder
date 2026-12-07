@@ -16,7 +16,7 @@ public record InvestProductSummaryRes(
     public static InvestProductSummaryRes fromDomain(InvestProduct product) {
         return new InvestProductSummaryRes(
                 product.getCode(),
-                product.getGroup().name(),
+                product.getGroup(),
                 product.getName(),
                 product.getIcon(),
                 product.getSummary(),

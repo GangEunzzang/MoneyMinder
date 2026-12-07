@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { radius, screenPadding, space, useColors } from '../theme';
 import { Row, Stack } from './layout';
 import { IconCheck } from './solar-icons';
-import { NumText, Text } from './Text';
+import { Text } from './Text';
 
 /** 달력은 일요일 시작. 주간 미션(월 시작)과 용도가 다르다. */
 const HEADS = ['일', '월', '화', '수', '목', '금', '토'] as const;
@@ -210,7 +210,7 @@ export function MoneyCalendar({
                   </View>
                   <Stack gap="xxs" style={styles.amounts}>
                     {/* 금액은 줄이지 않고 한 줄에 다 보여야 한다. 7~8자리만 글자를 줄여 맞춘다. */}
-                    <NumText
+                    <Text
                       variant="caption2"
                       color="positive"
                       numberOfLines={1}
@@ -219,8 +219,8 @@ export function MoneyCalendar({
                       style={styles.amount}
                     >
                       {cell.income ?? ' '}
-                    </NumText>
-                    <NumText
+                    </Text>
+                    <Text
                       variant="caption2"
                       color="inkMuted"
                       numberOfLines={1}
@@ -229,7 +229,7 @@ export function MoneyCalendar({
                       style={styles.amount}
                     >
                       {cell.spend ?? ' '}
-                    </NumText>
+                    </Text>
                   </Stack>
                 </Pressable>
               );
@@ -245,8 +245,8 @@ const styles = StyleSheet.create({
   cell: { flex: 1, alignItems: 'center' },
   bleed: { marginHorizontal: -screenPadding },
   money: { paddingVertical: space.md, borderRadius: radius.md },
-  check: { position: 'absolute', left: '100%', top: space.xs },
-  amounts: { alignSelf: 'stretch', paddingTop: space.xs },
+  check: { position: 'absolute', right: -(CHECK + space.xxs), top: space.xs },
+  amounts: { alignSelf: 'stretch', paddingTop: space.xs, paddingHorizontal: space.xxs },
   amount: { textAlign: 'center' },
   disc: {
     width: 32,

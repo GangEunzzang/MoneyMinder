@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/entities/session/store';
+import { DEMO } from '@/shared/lib/api';
 import { radius, space, useColors } from '@/shared/theme';
 import { Text } from '@/shared/ui';
 
@@ -15,7 +16,7 @@ export function ServerBanner() {
   const c = useColors();
   const status = useSession((s) => s.status);
 
-  if (status !== 'offline' && !__DEV__) return null;
+  if (DEMO || (status !== 'offline' && !__DEV__)) return null;
 
   const offline = status === 'offline';
   const tone = offline ? c.cautionSoft : status === 'connected' ? c.positiveSoft : c.fillSoft;

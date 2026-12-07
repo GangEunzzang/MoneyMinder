@@ -15,6 +15,13 @@ describe('출시 빌드의 서버 주소 검사', () => {
     expect(releaseApiUrlProblem({ NODE_ENV: 'production' })).toMatch('비어');
   });
 
+  it('서버 없는 웹 데모는 주소 없이 통과하지만 스토어 빌드에는 데모 표시가 통하지 않는다', () => {
+    expect(releaseApiUrlProblem({ NODE_ENV: 'production', EXPO_PUBLIC_DEMO: '1' })).toBeNull();
+    expect(
+      releaseApiUrlProblem({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_DEMO: '1' }),
+    ).toMatch('비어');
+  });
+
   it('http 주소는 막는다', () => {
     expect(releaseApiUrlProblem(prod('http://api.example.com'))).toMatch('https');
   });

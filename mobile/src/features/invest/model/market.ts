@@ -6,6 +6,8 @@ export type Quote = {
   group: string;
   value: number;
   changePercent: number;
+  asOf?: string;
+  source?: string;
 };
 
 export type Market = { rates: Rate[]; quotes: Quote[] };

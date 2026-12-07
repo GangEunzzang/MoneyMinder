@@ -31,7 +31,7 @@ public class MarketControllerTest extends ControllerTest {
         assertThat(토큰_없이_시장_지표_조회_요청().statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
     }
 
-    @DisplayName("기준 금리 둘을 주고, 시세는 아직 연결하지 않아 비어 있다.")
+    @DisplayName("기준 금리 둘을 주고, ECOS 키가 없으면 시세는 비어 있다.")
     @Test
     void whenGetIndicators_thenRatesWithoutQuotes() {
         ExtractableResponse<Response> response = 시장_지표_조회_요청();

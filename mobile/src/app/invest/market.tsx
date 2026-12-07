@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 
 import { koreanDate, textOf, useInvest } from "@/features/invest";
+import { DEMO } from "@/shared/lib/api";
 import { screenPadding, space } from "@/shared/theme";
 import {
   Accordion,
@@ -15,6 +16,7 @@ import {
   SectionHeader,
   SectionMessage,
   Stack,
+  Text,
 } from "@/shared/ui";
 
 export default function MarketScreen() {
@@ -32,6 +34,8 @@ export default function MarketScreen() {
       </>
     );
   }
+
+  const sources = [...new Set(market.quotes.map((q) => q.source).filter((v): v is string => !!v))];
 
   return (
     <>
@@ -56,8 +60,8 @@ export default function MarketScreen() {
         <SectionHeader first title="지수 · 환율" />
         {market.quotes.length === 0 ? (
           <SectionMessage
-            title="시세는 아직 연결하지 않았어요"
-            description="지수 · 환율 · 가상자산 값은 정식 자료 제공처를 정한 뒤에 보여 드려요. 그때까지 지어낸 숫자는 넣지 않아요."
+            title="시세 없음"
+            description={DEMO ? "웹 데모는 서버 없이 동작해 시세 미표시" : "한국은행 ECOS 응답 없음. 잠시 뒤 다시 확인"}
           />
         ) : (
           <Stack style={styles.list}>
@@ -70,7 +74,7 @@ export default function MarketScreen() {
                 <ListRow
                   key={q.code}
                   title={q.name}
-                  subtitle={q.group}
+                  subtitle={q.asOf ? `${q.group} · ${koreanDate(q.asOf)}` : q.group}
                   trailing={
                     <Stack gap="xxs" style={styles.quote}>
                       <NumText variant="body2" weight="bold">
@@ -84,6 +88,11 @@ export default function MarketScreen() {
                 />
               );
             })}
+            {sources.length > 0 ? (
+              <Text variant="label2" color="inkMuted" style={styles.source}>
+                출처: {sources.join(" · ")}
+              </Text>
+            ) : null}
           </Stack>
         )}
 
@@ -117,4 +126,5 @@ const styles = StyleSheet.create({
   gap: { height: space["4xl"] },
   list: { paddingBottom: space.md },
   quote: { alignItems: "flex-end" },
+  source: { paddingTop: space.md },
 });

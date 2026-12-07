@@ -40,7 +40,9 @@ public record MarketIndicatorsRes(
             String name,
             String group,
             double value,
-            double changePercent
+            double changePercent,
+            LocalDate asOf,
+            String source
     ) {
 
         public static QuoteItem from(Quote quote) {
@@ -50,6 +52,8 @@ public record MarketIndicatorsRes(
                     .group(quote.group())
                     .value(quote.value())
                     .changePercent(quote.changePercent())
+                    .asOf(quote.asOf())
+                    .source(quote.source())
                     .build();
         }
     }

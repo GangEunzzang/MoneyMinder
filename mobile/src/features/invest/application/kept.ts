@@ -54,6 +54,8 @@ const market = z.object({
       group: z.string(),
       value: z.number().finite(),
       changePercent: z.number().finite(),
+      asOf: z.string().optional(),
+      source: z.string().optional(),
     }),
   ),
 });

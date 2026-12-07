@@ -2,7 +2,6 @@ package com.moneyminder.domain.invest.market;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.moneyminder.domain.invest.market.adapter.out.provider.NoQuoteProviderAdapter;
 import com.moneyminder.domain.invest.market.application.port.in.dto.response.MarketIndicatorsRes;
 import com.moneyminder.domain.invest.market.application.service.MarketService;
 import com.moneyminder.domain.invest.market.domain.MarketIndicators;
@@ -21,7 +20,7 @@ class MarketIndicatorsTest {
     @DisplayName("시세가 하나도 없으면 시세를 쓸 수 없다고 답한다.")
     @Test
     void withoutQuotes() {
-        MarketIndicators indicators = MarketIndicators.of(rates, new NoQuoteProviderAdapter().fetch());
+        MarketIndicators indicators = MarketIndicators.of(rates, List.of());
 
         assertThat(indicators.isQuotesAvailable()).isFalse();
         assertThat(indicators.getRates()).hasSize(1);
@@ -31,13 +30,15 @@ class MarketIndicatorsTest {
     @Test
     void withQuotes() {
         MarketService marketService = new MarketService(() -> rates,
-                () -> List.of(new Quote("KOSPI", "코스피", "INDEX", 2750.5, -0.42)));
+                () -> List.of(new Quote("KOSPI", "코스피", "국내 지수", 2750.5, -0.42, LocalDate.of(2026, 12, 4),
+                        "ECOS(한국은행, 한국거래소)")));
 
         MarketIndicatorsRes response = marketService.getIndicators();
 
         assertThat(response.quotesAvailable()).isTrue();
         assertThat(response.quotes()).containsExactly(
-                new MarketIndicatorsRes.QuoteItem("KOSPI", "코스피", "INDEX", 2750.5, -0.42));
+                new MarketIndicatorsRes.QuoteItem("KOSPI", "코스피", "국내 지수", 2750.5, -0.42, LocalDate.of(2026, 12, 4),
+                        "ECOS(한국은행, 한국거래소)"));
         assertThat(response.rates()).containsExactly(
                 new MarketIndicatorsRes.Rate("BOK_BASE", "한국은행 기준금리", 3.25, LocalDate.of(2026, 11, 26), "한국은행"));
     }

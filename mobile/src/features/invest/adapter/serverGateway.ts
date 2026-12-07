@@ -142,6 +142,8 @@ const quoteSchema = z.object({
   group: z.string(),
   value: z.number().finite(),
   changePercent: z.number().finite(),
+  asOf: z.string().regex(ISO_DATE).optional(),
+  source: z.string().min(1).optional(),
 });
 
 const marketSchema = z.object({

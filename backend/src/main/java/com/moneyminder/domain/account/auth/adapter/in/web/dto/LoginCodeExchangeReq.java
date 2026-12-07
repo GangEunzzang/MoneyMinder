@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 
 public record LoginCodeExchangeReq(
         @NotBlank
-        String code
+        String code,
+        String codeVerifier
 ) {
 }

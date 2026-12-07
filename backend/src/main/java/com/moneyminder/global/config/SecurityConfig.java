@@ -3,6 +3,9 @@ package com.moneyminder.global.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.OAuth2FailureHandler;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.Oauth2SuccessHandler;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.AppAuthorizationRequestResolver;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.RedisAuthorizationRequestRepository;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.service.PrincipalOAuth2UserService;
 import com.moneyminder.domain.account.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
 import com.moneyminder.domain.account.auth.adapter.in.web.filter.JwtAuthenticationFilter;
@@ -31,6 +34,8 @@ public class SecurityConfig {
     private final PrincipalOAuth2UserService oAuth2UserService;
     private final Oauth2SuccessHandler oauth2SuccessHandler;
     private final OAuth2FailureHandler oauth2FailureHandler;
+    private final AppAuthorizationRequestResolver authorizationRequestResolver;
+    private final RedisAuthorizationRequestRepository authorizationRequestRepository;
     private final TokenUseCase tokenUseCase;
     private final OAuth2Properties oAuth2Properties;
     private final ObjectMapper objectMapper;
@@ -63,7 +68,10 @@ public class SecurityConfig {
                         .userInfoEndpoint(userInfo -> userInfo.userService(oAuth2UserService))
                         .successHandler(oauth2SuccessHandler)
                         .failureHandler(oauth2FailureHandler)
-                        .authorizationEndpoint(authorization -> authorization.baseUri("/oauth2/authorization"))
+                        .authorizationEndpoint(authorization -> authorization
+                                .baseUri(OAuth2LoginContext.AUTHORIZATION_BASE_URI)
+                                .authorizationRequestResolver(authorizationRequestResolver)
+                                .authorizationRequestRepository(authorizationRequestRepository))
                         .redirectionEndpoint(redirection -> redirection.baseUri("/login/oauth2/code/{registrationId}"))
                 )
 

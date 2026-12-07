@@ -3,19 +3,24 @@ package com.moneyminder.domain.account.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.domain.PrincipalDetails;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.Oauth2SuccessHandler;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.service.OAuth2UserInfoService;
-import com.moneyminder.domain.account.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.type.AccountLink;
 import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import com.moneyminder.global.exception.BaseException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +32,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
@@ -48,7 +54,7 @@ class Oauth2SuccessHandlerTest {
 
         handler = new Oauth2SuccessHandler(authUseCase, properties, new OAuth2UserInfoService());
 
-        when(authUseCase.issueLoginCode(any())).thenReturn("one-time-code");
+        when(authUseCase.issueLoginCode(any(), any())).thenReturn("one-time-code");
     }
 
     @DisplayName("가입 처리된 회원으로 로그인하면 그 회원 앞으로 일회용 코드를 내고, 복귀 주소에는 코드만 싣는다.")
@@ -60,7 +66,38 @@ class Oauth2SuccessHandlerTest {
         handler.onAuthenticationSuccess(request(), response, authentication(principal));
 
         assertThat(issuedFor().id()).isEqualTo(7L);
+        verify(authUseCase).issueLoginCode(any(), isNull());
         assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URI + "?code=one-time-code");
+    }
+
+    @DisplayName("시작할 때 건 확인값을 코드에 묶고, 계정을 이었으면 그 결과를 복귀 주소에 싣는다.")
+    @Test
+    void whenChallengeAndLinked_thenCodeBoundAndLinkReported() throws Exception {
+        PrincipalDetails linked = new PrincipalDetails(new AuthUser(7L, EMAIL, "소셜", ROLE), Map.of(),
+                AccountLink.LINKED);
+        PrincipalDetails existing = new PrincipalDetails(new AuthUser(8L, EMAIL, "소셜", ROLE), Map.of(),
+                AccountLink.EXISTING);
+        MockHttpServletResponse first = new MockHttpServletResponse();
+        MockHttpServletResponse second = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request("challenge-value"), first, authentication(linked));
+        handler.onAuthenticationSuccess(request("challenge-value"), second, authentication(existing));
+
+        verify(authUseCase, times(2)).issueLoginCode(any(), eq("challenge-value"));
+        assertThat(first.getRedirectedUrl()).isEqualTo(REDIRECT_URI + "?code=one-time-code&link=linked");
+        assertThat(second.getRedirectedUrl()).isEqualTo(REDIRECT_URI + "?code=one-time-code&link=existing");
+    }
+
+    @DisplayName("돌아갈 주소를 담은 인가 요청이 없으면 코드를 내지 않는다.")
+    @Test
+    void whenNoAuthorizationRequest_thenNoCode() {
+        PrincipalDetails principal = new PrincipalDetails(new AuthUser(7L, EMAIL, "소셜", ROLE), Map.of());
+
+        assertThatThrownBy(() -> handler.onAuthenticationSuccess(new MockHttpServletRequest(),
+                new MockHttpServletResponse(), authentication(principal)))
+                .isInstanceOf(BaseException.class);
+
+        verify(authUseCase, never()).issueLoginCode(any(), any());
     }
 
     @DisplayName("식별자가 없는 회원으로는 코드를 내지 않는다.")
@@ -72,7 +109,7 @@ class Oauth2SuccessHandlerTest {
         assertThatThrownBy(() -> handler.onAuthenticationSuccess(request(), response, authentication(principal)))
                 .isInstanceOf(BaseException.class);
 
-        verify(authUseCase, never()).issueLoginCode(any());
+        verify(authUseCase, never()).issueLoginCode(any(), any());
         assertThat(response.getRedirectedUrl()).isNull();
     }
 
@@ -84,20 +121,33 @@ class Oauth2SuccessHandlerTest {
         assertThatThrownBy(() -> handler.onAuthenticationSuccess(request(), response, authentication(plainUser())))
                 .isInstanceOf(BaseException.class);
 
-        verify(authUseCase, never()).issueLoginCode(any());
+        verify(authUseCase, never()).issueLoginCode(any(), any());
         assertThat(response.getRedirectedUrl()).isNull();
     }
 
     private AuthUser issuedFor() {
         ArgumentCaptor<AuthUser> captor = ArgumentCaptor.forClass(AuthUser.class);
-        verify(authUseCase).issueLoginCode(captor.capture());
+        verify(authUseCase).issueLoginCode(captor.capture(), any());
 
         return captor.getValue();
     }
 
     private MockHttpServletRequest request() {
+        return request(null);
+    }
+
+    private MockHttpServletRequest request(String codeChallenge) {
+        Map<String, Object> attributes = new HashMap<>();
+        attributes.put(OAuth2LoginContext.FRONTEND_REDIRECT_URI, REDIRECT_URI);
+        if (codeChallenge != null) {
+            attributes.put(OAuth2LoginContext.APP_CODE_CHALLENGE, codeChallenge);
+        }
+
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.getSession().setAttribute(CustomOAuth2RedirectFilter.FRONTEND_REDIRECT_URI, REDIRECT_URI);
+        OAuth2LoginContext.stash(request, OAuth2AuthorizationRequest.authorizationCode()
+                .authorizationUri("https://provider.example/authorize").clientId("client")
+                .attributes(attributes)
+                .build());
 
         return request;
     }

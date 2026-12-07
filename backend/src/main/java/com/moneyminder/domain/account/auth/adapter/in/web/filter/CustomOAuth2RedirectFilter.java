@@ -1,6 +1,7 @@
 package com.moneyminder.domain.account.auth.adapter.in.web.filter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
 import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import com.moneyminder.global.exception.ResultCode;
 import com.moneyminder.global.response.ErrorResponse;
@@ -9,7 +10,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -17,7 +20,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @RequiredArgsConstructor
 public class CustomOAuth2RedirectFilter extends OncePerRequestFilter {
 
-    public static final String FRONTEND_REDIRECT_URI = "frontend_redirect_uri";
+    private static final String S256 = "S256";
+    private static final Pattern S256_CHALLENGE = Pattern.compile("[A-Za-z0-9_-]{43}");
 
     private final OAuth2Properties oAuth2Properties;
     private final ObjectMapper objectMapper;
@@ -25,26 +29,52 @@ public class CustomOAuth2RedirectFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        String frontendRedirectUri = request.getParameter(FRONTEND_REDIRECT_URI);
+        String frontendRedirectUri = request.getParameter(OAuth2LoginContext.FRONTEND_REDIRECT_URI);
 
         // 제공자 화면으로 보내기 전에 끊는다. 로그인을 마친 뒤에 거절하면 사용자는 빈 화면에 남는다.
         if (!oAuth2Properties.isAuthorized(frontendRedirectUri)) {
-            ResultCode resultCode = ResultCode.OAUTH2_REDIRECT_NOT_ALLOWED;
-            response.setStatus(resultCode.getHttpStatus().value());
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            objectMapper.writeValue(response.getWriter(), ErrorResponse.of(resultCode));
+            reject(response, ResultCode.OAUTH2_REDIRECT_NOT_ALLOWED);
             return;
         }
 
-        request.getSession().setAttribute(FRONTEND_REDIRECT_URI, frontendRedirectUri);
+        if (!pkceSatisfied(request, frontendRedirectUri)) {
+            reject(response, ResultCode.OAUTH2_PKCE_REQUIRED);
+            return;
+        }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * 앱 스킴은 다른 앱이 가로챌 수 있어서, 코드를 받은 쪽이 시작한 쪽임을 S256 확인값으로 증명하게 한다.
+     */
+    private boolean pkceSatisfied(HttpServletRequest request, String frontendRedirectUri) {
+        String codeChallenge = request.getParameter(OAuth2LoginContext.CODE_CHALLENGE);
+
+        if (codeChallenge == null) {
+            return isWebScheme(frontendRedirectUri);
+        }
+
+        return S256.equals(request.getParameter(OAuth2LoginContext.CODE_CHALLENGE_METHOD))
+                && S256_CHALLENGE.matcher(codeChallenge).matches();
+    }
+
+    private boolean isWebScheme(String uri) {
+        String scheme = URI.create(uri).getScheme();
+
+        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+    }
+
+    private void reject(HttpServletResponse response, ResultCode resultCode) throws IOException {
+        response.setStatus(resultCode.getHttpStatus().value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        objectMapper.writeValue(response.getWriter(), ErrorResponse.of(resultCode));
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
         return !request.getRequestURI()
-                .startsWith("/oauth2/authorization/");
+                .startsWith(OAuth2LoginContext.AUTHORIZATION_BASE_URI + "/");
     }
 }

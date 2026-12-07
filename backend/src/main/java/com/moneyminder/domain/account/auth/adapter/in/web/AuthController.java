@@ -1,5 +1,6 @@
 package com.moneyminder.domain.account.auth.adapter.in.web;
 
+import com.moneyminder.domain.account.auth.adapter.in.web.dto.LinkTicketRes;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LoginCodeExchangeReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LoginReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LogoutReq;
@@ -33,7 +34,12 @@ public class AuthController {
 
     @PostMapping("/api/v1/auth/exchange")
     public DataResponse<TokenInfo> exchangeLoginCode(@Valid @RequestBody LoginCodeExchangeReq request) {
-        return DataResponse.of(authUseCase.exchangeLoginCode(request.code()));
+        return DataResponse.of(authUseCase.exchangeLoginCode(request.code(), request.codeVerifier()));
+    }
+
+    @PostMapping("/api/v1/auth/link-ticket")
+    public DataResponse<LinkTicketRes> issueLinkTicket(@CurrentUserId Long userId) {
+        return DataResponse.of(new LinkTicketRes(authUseCase.issueLinkTicket(userId)));
     }
 
     @PostMapping("/api/v1/auth/logout")

@@ -2,6 +2,7 @@ package com.moneyminder.domain.account.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.moneyminder.AuthHelper;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.account.auth.application.service.JwtProvider;
@@ -14,10 +15,16 @@ import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 
 class AuthControllerTest extends ControllerTest {
@@ -36,6 +43,9 @@ class AuthControllerTest extends ControllerTest {
 
     @Autowired
     private PaymentMethodRepository paymentMethodRepository;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
 
     @DisplayName("가입한 계정으로 로그인해 받은 토큰으로 보호된 API 를 부를 수 있다.")
     @Test
@@ -171,7 +181,7 @@ class AuthControllerTest extends ControllerTest {
     void whenExchangeLoginCode_thenTokensOnce() {
         가입();
         Long userId = userRepository.findByEmail(EMAIL).orElseThrow().getId();
-        String code = authUseCase.issueLoginCode(new AuthUser(userId, EMAIL, "테스터", "ROLE_USER"));
+        String code = authUseCase.issueLoginCode(new AuthUser(userId, EMAIL, "테스터", "ROLE_USER"), null);
 
         ExtractableResponse<Response> wrong = 코드_교환("not-a-code");
         ExtractableResponse<Response> first = 코드_교환(code);
@@ -189,14 +199,109 @@ class AuthControllerTest extends ControllerTest {
     @DisplayName("코드가 비었으면 400 이고, 코드의 주인이 탈퇴했으면 401 이다.")
     @Test
     void whenBlankOrOwnerGone_thenRejected() {
-        String orphan = authUseCase.issueLoginCode(new AuthUser(987_654L, EMAIL, "없는사람", "ROLE_USER"));
+        String orphan = authUseCase.issueLoginCode(new AuthUser(987_654L, EMAIL, "없는사람", "ROLE_USER"), null);
 
         assertThat(코드_교환(" ").statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(코드_교환(orphan).statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
     }
 
+    @DisplayName("확인값을 걸고 낸 코드는 맞는 verifier 로만 바뀌고, 한 번 바뀌면 다시 쓰지 못한다.")
+    @Test
+    void whenChallengeBound_thenRightVerifierOnce() {
+        Long userId = 가입한_회원();
+        String code = authUseCase.issueLoginCode(회원(userId), s256(VERIFIER));
+
+        ExtractableResponse<Response> right = 코드_교환(code, VERIFIER);
+        ExtractableResponse<Response> reused = 코드_교환(code, VERIFIER);
+
+        assertThat(right.statusCode()).isEqualTo(HttpStatus.OK.value());
+        assertThat(jwtProvider.getAuthentication(right.jsonPath().getString("data.accessToken")).getName())
+                .isEqualTo(String.valueOf(userId));
+        assertThat(reused.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+    }
+
+    @DisplayName("확인값을 걸고 낸 코드는 verifier 가 틀리거나 없으면 401 이고, 그 시도로 코드는 버려진다.")
+    @Test
+    void whenWrongOrMissingVerifier_thenUnauthorizedAndConsumed() {
+        Long userId = 가입한_회원();
+        String wrongCode = authUseCase.issueLoginCode(회원(userId), s256(VERIFIER));
+        String missingCode = authUseCase.issueLoginCode(회원(userId), s256(VERIFIER));
+
+        ExtractableResponse<Response> wrong = 코드_교환(wrongCode, VERIFIER + "x");
+        ExtractableResponse<Response> missing = 코드_교환(missingCode);
+
+        assertThat(wrong.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(wrong.jsonPath().getString("message")).isEqualTo(ResultCode.LOGIN_CODE_INVALID.getMessage());
+        assertThat(missing.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(코드_교환(wrongCode, VERIFIER).statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(코드_교환(missingCode, VERIFIER).statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+    }
+
+    @DisplayName("확인값 없이 낸 코드는 verifier 를 함께 보내도 바뀐다.")
+    @Test
+    void whenNoChallenge_thenVerifierIgnored() {
+        Long userId = 가입한_회원();
+        String code = authUseCase.issueLoginCode(회원(userId), null);
+
+        assertThat(코드_교환(code, "anything").statusCode()).isEqualTo(HttpStatus.OK.value());
+    }
+
+    @DisplayName("로그인한 회원은 5분짜리 연결 티켓을 받고, 토큰이 없으면 받지 못한다.")
+    @Test
+    void whenIssueLinkTicket_thenTicketForCaller() {
+        Long userId = 가입한_회원();
+
+        ExtractableResponse<Response> issued = RestAssured.given()
+                .header("Authorization", "Bearer " + AuthHelper.getAccessToken(userId))
+                .when().post("/api/v1/auth/link-ticket")
+                .then().extract();
+        int anonymous = RestAssured.given()
+                .when().post("/api/v1/auth/link-ticket")
+                .then().extract().statusCode();
+
+        String ticket = issued.jsonPath().getString("data.ticket");
+
+        assertThat(issued.statusCode()).isEqualTo(HttpStatus.OK.value());
+        assertThat(ticket).isNotBlank();
+        assertThat(redisTemplate.opsForValue().get("LinkTicket:" + ticket)).isEqualTo(String.valueOf(userId));
+        assertThat(redisTemplate.getExpire("LinkTicket:" + ticket, TimeUnit.SECONDS)).isBetween(290L, 300L);
+        assertThat(anonymous).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+    }
+
+    private static final String VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+
+    private Long 가입한_회원() {
+        가입();
+
+        return userRepository.findByEmail(EMAIL).orElseThrow().getId();
+    }
+
+    private AuthUser 회원(Long userId) {
+        return new AuthUser(userId, EMAIL, "테스터", "ROLE_USER");
+    }
+
+    private static String s256(String verifier) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
+
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private ExtractableResponse<Response> 코드_교환(String code) {
-        return RestAssured.given().contentType(ContentType.JSON).body(Map.of("code", code))
+        return 코드_교환(code, null);
+    }
+
+    private ExtractableResponse<Response> 코드_교환(String code, String codeVerifier) {
+        Map<String, String> body = new HashMap<>();
+        body.put("code", code);
+        if (codeVerifier != null) {
+            body.put("codeVerifier", codeVerifier);
+        }
+
+        return RestAssured.given().contentType(ContentType.JSON).body(body)
                 .when().post("/api/v1/auth/exchange")
                 .then().extract();
     }

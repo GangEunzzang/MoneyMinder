@@ -1,16 +1,18 @@
 package com.moneyminder.domain.account.auth.adapter.in.oauth2.handler;
 
 
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.service.OAuth2UserInfoService;
-import com.moneyminder.domain.account.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.type.AccountLink;
 import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
@@ -43,18 +45,23 @@ public class Oauth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     @Override
     protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) {
-        String frontendRedirectUri = (String) request.getSession()
-                .getAttribute(CustomOAuth2RedirectFilter.FRONTEND_REDIRECT_URI);
+        String frontendRedirectUri = OAuth2LoginContext.frontendRedirectUri(request);
 
         if (!oAuth2Properties.isAuthorized(frontendRedirectUri)) {
             throw new BaseException(ResultCode.OAUTH2_REDIRECT_NOT_ALLOWED);
         }
 
         AuthUser user = oAuth2UserInfoService.extractUser(authentication);
+        AccountLink link = oAuth2UserInfoService.extractLink(authentication);
 
-        return UriComponentsBuilder
+        UriComponentsBuilder target = UriComponentsBuilder
                 .fromUriString(frontendRedirectUri)
-                .queryParam("code", authUseCase.issueLoginCode(user))
-                .build().toUriString();
+                .queryParam("code", authUseCase.issueLoginCode(user, OAuth2LoginContext.codeChallenge(request)));
+
+        if (link != AccountLink.NONE) {
+            target.queryParam("link", link.name().toLowerCase(Locale.ROOT));
+        }
+
+        return target.build().toUriString();
     }
 }

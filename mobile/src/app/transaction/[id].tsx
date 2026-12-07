@@ -126,10 +126,10 @@ export default function TransactionDetail() {
         right={
           <>
             <IconButton label="수정" onPress={edit}>
-              <IconPencil size={24} color={c.ink} />
+              <IconPencil size={22} color={c.ink} />
             </IconButton>
             <IconButton label="삭제" onPress={() => setConfirming(true)}>
-              <IconTrash size={24} color={c.ink} />
+              <IconTrash size={22} color={c.ink} />
             </IconButton>
           </>
         }

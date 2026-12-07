@@ -186,17 +186,17 @@ export default function HistoryScreen() {
         right={
           <>
             <IconButton label="검색" onPress={() => router.push('/history/search')}>
-              <IconSearch size={24} color={c.ink} />
+              <IconSearch size={22} color={c.ink} />
             </IconButton>
             <IconButton
               label="필터"
               active={filters > 0}
               onPress={() => router.push('/history/filter')}
             >
-              <IconFilter size={24} color={filters > 0 ? c.brand : c.ink} />
+              <IconFilter size={22} color={filters > 0 ? c.brand : c.ink} />
             </IconButton>
             <IconButton label="달력으로 보기" onPress={() => router.push('/history/calendar')}>
-              <IconCalendar size={24} color={c.ink} />
+              <IconCalendar size={22} color={c.ink} />
             </IconButton>
           </>
         }

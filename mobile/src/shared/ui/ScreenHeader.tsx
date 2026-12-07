@@ -21,7 +21,7 @@ export function ScreenHeader({
   variant = 'normal',
 }: {
   title: string;
-  /** 제목 글자 자리에 놓을 것. 화면 이름은 `title` 이 낭독용으로 계속 맡는다. */
+  /** 제목 글자 자리에 놓을 것. 화면 이름을 읽어 주는 일은 넣는 쪽이 맡는다. */
   center?: ReactNode;
   right?: ReactNode;
   onBack?: () => void;
@@ -45,9 +45,7 @@ export function ScreenHeader({
   return (
     <View style={[styles.bar, styles.normal, { paddingTop: insets.top + space['3xl'] }]}>
       {center ? (
-        <View accessibilityRole="header" accessibilityLabel={title} style={styles.center}>
-          {center}
-        </View>
+        <View style={styles.center}>{center}</View>
       ) : (
         <Text variant="headline2" weight="bold" color="inkStrong" numberOfLines={1} style={styles.title}>
           {title}

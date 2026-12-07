@@ -73,6 +73,7 @@ export default function HistoryCalendar() {
         center={
           <MonthPager
             inline
+            screen="내역 달력"
             ym={ym}
             onChange={(next) => {
               setYm(next);

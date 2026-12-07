@@ -13,10 +13,13 @@ export function MonthPager({
   ym,
   onChange,
   inline,
+  screen,
 }: {
   ym: string;
   onChange: (next: string) => void;
   inline?: boolean;
+  /** 제목 자리에 놓일 때 달 앞에 붙여 읽어 줄 화면 이름. */
+  screen?: string;
 }) {
   const c = useColors();
   const atNow = ym >= monthKey(new Date());
@@ -30,7 +33,8 @@ export function MonthPager({
         variant="headline2"
         weight="bold"
         color={inline ? 'inkStrong' : 'ink'}
-        accessibilityLabel={monthHeading(ym)}
+        accessibilityRole={screen ? 'header' : undefined}
+        accessibilityLabel={screen ? `${screen} ${monthHeading(ym)}` : monthHeading(ym)}
       >
         {inline ? monthShort(ym) : monthHeading(ym)}
       </Text>

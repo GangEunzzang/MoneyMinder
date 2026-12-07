@@ -14,6 +14,7 @@ import { useSession } from '@/entities/session/store';
 import { useLedger } from '@/entities/transaction/store';
 import { AccountRow, type LoginOption, PROVIDER_NAME, signOutAccount } from '@/features/auth';
 import { useReviewCount } from '@/features/capture';
+import { LEGAL_DOCUMENTS } from '@/features/legal';
 import { currentStreak } from '@/features/mission';
 import { useInvest } from '@/features/invest';
 import { clearLocalRecords, flushLocalRecords } from '@/features/sync';
@@ -168,6 +169,19 @@ export default function SettingsScreen() {
               onPress={() => setLeaving(true)}
             />
           ) : null}
+        </Stack>
+
+        <Band thin />
+
+        <Stack style={styles.group}>
+          <SectionHeader size="xsmall" title="약관 및 정책" first />
+          {LEGAL_DOCUMENTS.map((doc) => (
+            <SettingRow
+              key={doc.slug}
+              label={doc.title}
+              onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: doc.slug } })}
+            />
+          ))}
         </Stack>
 
         <Band thin />

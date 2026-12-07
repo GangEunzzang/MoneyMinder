@@ -59,7 +59,8 @@
     "icons": "node ./scripts/generate-solar-icons.mjs",
     "test": "jest",
     "test:watch": "jest --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "legal:pages": "node scripts/generate-legal-pages.mjs"
   },
   "private": true,
   "jest": {

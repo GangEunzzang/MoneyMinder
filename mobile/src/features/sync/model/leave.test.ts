@@ -15,7 +15,9 @@ jest.mock('@/shared/lib/storage', () => {
   };
 });
 
-const account = { email: 'device-a@moneyminder.local', name: '내 기기', password: 'pw' };
+jest.mock('expo-secure-store', () => ({}));
+
+const account = { kind: 'guest' as const, guestId: 'g-1', secret: 's-1' };
 
 function fakeServer(login: LeaveServer['login']) {
   const calls: string[] = [];

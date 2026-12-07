@@ -96,6 +96,12 @@ async function request<T>(path: string, init: RequestInit = {}, options?: Reques
 
 export type SocialProvider = 'kakao' | 'naver' | 'google';
 
+export type ServerAccount = {
+  name: string;
+  email: string | null;
+  loginType: 'GOOGLE' | 'KAKAO' | 'NAVER' | 'NORMAL' | 'GUEST';
+};
+
 export function authorizationUrl(provider: SocialProvider, params: Record<string, string>): string {
   const query = Object.entries(params)
     .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
@@ -383,6 +389,30 @@ export const api = {
         { method: 'POST', body: JSON.stringify({ refreshToken }) },
         { token },
       ),
+    guestStart: () =>
+      request<{ guestId: string; secret: string; accessToken: string; refreshToken: string }>(
+        '/api/v1/auth/guest',
+        { method: 'POST' },
+        {},
+      ),
+    guestLogin: (guestId: string, secret: string) =>
+      request<{ accessToken: string; refreshToken: string }>(
+        '/api/v1/auth/guest/login',
+        { method: 'POST', body: JSON.stringify({ guestId, secret }) },
+        {},
+      ),
+    me: (token?: string) =>
+      request<ServerAccount>('/api/v1/users/me', {}, token ? { token } : undefined),
+    recordCount: async (token: string) =>
+      (
+        await collectPages((cursorId) =>
+          request<ServerTransaction[]>(
+            cursorId == null ? '/api/v1/account-books' : `/api/v1/account-books?cursorId=${cursorId}`,
+            {},
+            { token },
+          ),
+        )
+      ).length,
     linkTicket: (token: string) =>
       request<{ ticket: string }>('/api/v1/auth/link-ticket', { method: 'POST' }, { token }),
     withdraw: (token: string) => request<void>('/api/v1/users/me', { method: 'DELETE' }, { token }),

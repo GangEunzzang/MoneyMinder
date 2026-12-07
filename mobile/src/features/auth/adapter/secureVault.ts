@@ -11,9 +11,10 @@ function parse(raw: string | null): StoredSession | null {
   try {
     const value = JSON.parse(raw) as Partial<StoredSession>;
 
-    return typeof value.refreshToken === 'string' &&
-      value.refreshToken !== '' &&
-      PROVIDERS.includes(value.provider as Provider)
+    if (!PROVIDERS.includes(value.provider as Provider)) return null;
+    if (value.refreshToken === null) return { refreshToken: null, provider: value.provider as Provider };
+
+    return typeof value.refreshToken === 'string' && value.refreshToken !== ''
       ? { refreshToken: value.refreshToken, provider: value.provider as Provider }
       : null;
   } catch {

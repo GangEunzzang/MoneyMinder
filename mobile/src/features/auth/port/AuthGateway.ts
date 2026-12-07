@@ -12,13 +12,17 @@ export interface AuthGateway {
   exchange(code: string, verifier: string): Promise<Tokens & { link: LinkOutcome }>;
   reissue(refreshToken: string): Promise<Tokens>;
   logout(accessToken: string, refreshToken: string): Promise<void>;
-  /** 기기 계정으로 로그인해 연결 티켓을 받는다. 서버에 그 계정이 없으면 null. */
-  linkTicket(device: DeviceCredential): Promise<string | null>;
+  /** 게스트 계정으로 로그인해 연결 티켓을 받는다. 서버에 그 계정이 없으면 null. */
+  linkTicket(guest: GuestCredential): Promise<string | null>;
   withdraw(accessToken: string): Promise<void>;
-  withdrawDevice(device: DeviceCredential): Promise<void>;
+  withdrawGuest(guest: GuestCredential): Promise<void>;
+  /** 그 계정에 쌓인 거래 수. 기기 기록과 부딪히는지 가릴 때만 센다. */
+  recordCount(accessToken: string): Promise<number>;
 }
 
-export type DeviceCredential = { email: string; password: string };
+export type GuestCredential =
+  | { kind: 'guest'; guestId: string; secret: string }
+  | { kind: 'legacy'; email: string; password: string };
 
 export type BrowserResult = { type: 'returned'; url: string } | { type: 'dismissed' };
 
@@ -27,7 +31,8 @@ export interface AuthBrowser {
   open(url: string, returnUrl: string): Promise<BrowserResult>;
 }
 
-export type StoredSession = { refreshToken: string; provider: Provider };
+/** refreshToken 이 null 이면 제 손으로 로그아웃한 기기다. 게스트로 내려가지 않게 제공자만 남겨 둔다. */
+export type StoredSession = { refreshToken: string | null; provider: Provider };
 
 export interface SessionVault {
   load(): Promise<StoredSession | null>;
@@ -40,7 +45,7 @@ export interface Pkce {
   challenge(verifier: string): Promise<string>;
 }
 
-export interface DeviceAccountBook {
-  stored(): Promise<DeviceCredential | null>;
+export interface GuestBook {
+  stored(): Promise<GuestCredential | null>;
   forget(): Promise<void>;
 }

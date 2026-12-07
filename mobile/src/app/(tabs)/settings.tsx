@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
@@ -10,13 +10,17 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { monthlyTotal } from '@/entities/recurring/model';
 import { useRecurring } from '@/entities/recurring/store';
 import { useMissions } from '@/entities/mission/store';
+import { useSession } from '@/entities/session/store';
 import { useLedger } from '@/entities/transaction/store';
+import { AccountRow, signOutAccount } from '@/features/auth';
 import { useReviewCount } from '@/features/capture';
 import { currentStreak } from '@/features/mission';
+import { clearLocalRecords } from '@/features/sync';
 import { wonUnit } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
+  ConfirmDialog,
   FAB,
   IconChevronRight,
   IconPersonFill,
@@ -42,6 +46,17 @@ export default function SettingsScreen() {
   const remind = useAppState((s) => s.notify.noSpendRemind);
   const setNotify = useAppState((s) => s.setNotify);
   const captureCount = useReviewCount();
+  const account = useSession((s) => s.account);
+  const [leaving, setLeaving] = useState(false);
+
+  // 로그아웃한 기기는 게스트로 내려가지 않는다. 남은 기록이 다음 계정으로 올라가지 않게 비우고 로그인으로 보낸다.
+  const signOut = async () => {
+    setLeaving(false);
+    await signOutAccount();
+    clearLocalRecords();
+    useSession.getState().setAccount({ kind: 'signedOut', provider: account.provider });
+    router.replace('/login');
+  };
 
   const streak = useMemo(() => currentStreak(transactions, new Date()), [transactions]);
   const cards = methods.filter(isCard).length;
@@ -50,6 +65,8 @@ export default function SettingsScreen() {
     <>
       <ScreenHeader variant="display" title="전체" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <AccountRow account={account} onLogin={() => router.push('/login')} />
+
         <ListRow
           leading={
             <View style={[styles.avatar, { backgroundColor: c.fillStrong }]}>
@@ -124,7 +141,9 @@ export default function SettingsScreen() {
             value="내보내기 · 탈퇴"
             onPress={() => router.push('/data')}
           />
-          <SettingRow label="로그아웃" dimmed />
+          {account.kind === 'social' ? (
+            <SettingRow label="로그아웃" onPress={() => setLeaving(true)} />
+          ) : null}
         </Stack>
 
         <Band thin />
@@ -138,6 +157,17 @@ export default function SettingsScreen() {
           />
         </Stack>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={leaving}
+        title="로그아웃할까요?"
+        message="이 폰의 기록은 지워지고, 다시 로그인하면 계정의 기록을 불러와요."
+        cancelLabel="취소"
+        confirmLabel="로그아웃"
+        tone="primary"
+        onCancel={() => setLeaving(false)}
+        onConfirm={signOut}
+      />
     </>
   );
 }

@@ -49,7 +49,7 @@ services:
     container_name: moneyMinder-backend-blue
     restart: always
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${BLUE_PORT:-8080}:8080"
     volumes:
       - ../../log:/app/log
     networks:
@@ -73,7 +73,7 @@ services:
     container_name: moneyMinder-backend-green
     restart: always
     ports:
-      - "127.0.0.1:8081:8080"
+      - "127.0.0.1:${GREEN_PORT:-8081}:8080"
     volumes:
       - ../../log:/app/log
     networks:
@@ -94,7 +94,7 @@ services:
 
   nginx:
     image: nginx
-    container_name: nginx
+    container_name: moneyMinder-nginx
     restart: always
     ports:
       - '80:80'

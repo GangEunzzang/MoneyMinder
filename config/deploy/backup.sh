@@ -4,6 +4,7 @@ set -euo pipefail
 
 DEPLOY_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DEPLOY_DIR"
+. ./lib.sh
 set -a; . ./.backup.env; set +a
 
 STAMP="$(date -u +%Y-%m-%dT%H%M%SZ)"

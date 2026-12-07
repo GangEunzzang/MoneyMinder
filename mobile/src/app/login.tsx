@@ -1,10 +1,20 @@
 import { router } from 'expo-router';
-import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { type Provider, signInWith } from '@/features/auth';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
-import { ActionArea, IconBadge, IconWallet, Row, Stack, Text, TextButton } from '@/shared/ui';
+import {
+  ActionArea,
+  IconBadge,
+  IconWallet,
+  Row,
+  Snackbar,
+  Stack,
+  Text,
+  TextButton,
+} from '@/shared/ui';
 
 function SocialButton({
   label,
@@ -45,8 +55,31 @@ export default function Login() {
   const c = useColors();
   const insets = useSafeAreaInsets();
 
-  // 로컬 우선 앱이라 로그인은 아직 통과만 시킨다. 동기화를 붙일 때 실제 인증이 들어온다.
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ heading: string; description: string } | null>(null);
+
   const enter = () => router.replace('/budget-setup');
+
+  const start = async (provider: Provider) => {
+    if (busy) return;
+
+    setBusy(true);
+    setNotice(null);
+
+    const result = await signInWith(provider);
+
+    setBusy(false);
+
+    if (result.kind === 'signedIn') enter();
+    else if (result.kind === 'conflict') {
+      setNotice({
+        heading: '이 계정에는 이미 기록이 있어요',
+        description: '이 폰의 기록과 아직 합칠 수 없어요',
+      });
+    } else if (result.kind === 'failed') {
+      setNotice({ heading: '로그인하지 못했어요', description: '잠시 뒤 다시 시도해 주세요' });
+    }
+  };
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -65,8 +98,21 @@ export default function Login() {
       </Stack>
 
       <ActionArea>
-        <SocialButton label="카카오로 시작하기" bg="kakao" fg="kakaoInk" onPress={enter} />
-        <SocialButton label="Apple로 시작하기" bg="inkStrong" fg="bg" onPress={enter} />
+        <SocialButton
+          label="카카오로 시작하기"
+          bg="kakao"
+          fg="kakaoInk"
+          onPress={() => start('kakao')}
+        />
+        <SocialButton
+          label="네이버로 시작하기"
+          bg="naver"
+          fg="onColor"
+          onPress={() => start('naver')}
+        />
+        {Platform.OS === 'ios' ? (
+          <SocialButton label="Apple로 시작하기" bg="inkStrong" fg="bg" onPress={enter} />
+        ) : null}
         <SocialButton
           label="Google로 계속하기"
           bg="surface"
@@ -77,7 +123,7 @@ export default function Login() {
               G
             </Text>
           }
-          onPress={enter}
+          onPress={() => start('google')}
         />
 
         <Text variant="caption1" color="inkMuted" style={styles.terms}>
@@ -88,6 +134,13 @@ export default function Login() {
           <TextButton label="로그인 없이 둘러보기" size="small" color="inkMuted" onPress={enter} />
         </Row>
       </ActionArea>
+
+      <Snackbar
+        visible={notice != null}
+        heading={notice?.heading ?? ''}
+        description={notice?.description}
+        onDismiss={() => setNotice(null)}
+      />
     </View>
   );
 }

@@ -81,6 +81,7 @@ function colors(t: Origin) {
     scrim: montage.dimmer,
     kakao: '#FEE500',
     kakaoInk: '#191600',
+    naver: '#03C75A',
     apple: '#000000',
     google: '#4285F4',
   });

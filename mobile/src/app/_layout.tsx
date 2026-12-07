@@ -8,6 +8,7 @@ import { AppUpdateGate, useSyncAllowed } from '@/features/app-update';
 import { usePaymentCapture } from '@/features/capture';
 import { useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
+import { connectAccount } from '@/features/auth';
 import { useServerSync } from '@/features/sync';
 import { fontAssets, palette } from '@/shared/theme';
 import { Splash } from '@/shared/ui';
@@ -34,7 +35,7 @@ export default function RootLayout() {
   // 강제 업데이트가 걸린 버전은 서버에 올리지도 받지도 않는다.
   const syncAllowed = useSyncAllowed();
 
-  useServerSync(syncAllowed);
+  useServerSync(syncAllowed, connectAccount);
   useInvestSync(syncAllowed);
   useNotifications();
   usePaymentCapture(syncAllowed);

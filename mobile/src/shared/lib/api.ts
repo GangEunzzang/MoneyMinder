@@ -29,13 +29,28 @@ type ApiEnvelope<T> = { code: number; message: string; data: T };
 /** 응답 없는 서버를 기다리다 화면이 멈추지 않게 끊는다. */
 export const REQUEST_TIMEOUT_MS = 10_000;
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** 액세스 토큰이 만료됐을 때 새 토큰을 구해 온다. 못 구하면 null. */
+type SessionRefresher = () => Promise<string | null>;
+
+let refresher: SessionRefresher | null = null;
+
+export function setSessionRefresher(next: SessionRefresher | null): void {
+  refresher = next;
+}
+
+/**
+ * token 을 주면 그 토큰으로만 보낸다 — 기기 계정처럼 지금 세션이 아닌 계정으로 부를 때다.
+ * 그런 호출은 401 이어도 세션을 갱신하지 않는다.
+ */
+type RequestOptions = { token?: string | null };
+
+async function send<T>(path: string, init: RequestInit, token: string | null): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((init.headers as Record<string, string>) ?? {}),
   };
 
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -59,6 +74,34 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function request<T>(path: string, init: RequestInit = {}, options?: RequestOptions): Promise<T> {
+  if (options) return send<T>(path, init, options.token ?? null);
+
+  const sentWith = accessToken;
+
+  try {
+    return await send<T>(path, init, sentWith);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401 || !sentWith || !refresher) throw error;
+
+    // 다른 요청이 먼저 갱신해 뒀으면 그 토큰으로 간다
+    const fresh = accessToken !== sentWith ? accessToken : await refresher();
+    if (!fresh) throw error;
+
+    return send<T>(path, init, fresh);
+  }
+}
+
+export type SocialProvider = 'kakao' | 'naver' | 'google';
+
+export function authorizationUrl(provider: SocialProvider, params: Record<string, string>): string {
+  const query = Object.entries(params)
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join('&');
+
+  return `${BASE_URL}/oauth2/authorization/${provider}?${query}`;
 }
 
 /* 서버 응답 모양 — 앱 모델과 다르므로 그대로 두고 어댑터에서 옮긴다. */
@@ -319,6 +362,31 @@ export const api = {
     }),
 
   withdraw: () => request<void>('/api/v1/users/me', { method: 'DELETE' }),
+
+  /** 토큰을 직접 받는다. 세션을 만들거나 끝내는 호출이라 지금 세션에 기대지 않는다. */
+  auth: {
+    exchange: (code: string, codeVerifier: string) =>
+      request<{ accessToken: string; refreshToken: string; link: 'NONE' | 'LINKED' | 'ACCOUNT_EXISTS' }>(
+        '/api/v1/auth/exchange',
+        { method: 'POST', body: JSON.stringify({ code, codeVerifier }) },
+        {},
+      ),
+    reissue: (refreshToken: string) =>
+      request<{ accessToken: string; refreshToken: string }>(
+        '/api/v1/auth/reissue',
+        { method: 'POST', body: JSON.stringify({ refreshToken }) },
+        {},
+      ),
+    logout: (token: string, refreshToken: string) =>
+      request<void>(
+        '/api/v1/auth/logout',
+        { method: 'POST', body: JSON.stringify({ refreshToken }) },
+        { token },
+      ),
+    linkTicket: (token: string) =>
+      request<{ ticket: string }>('/api/v1/auth/link-ticket', { method: 'POST' }, { token }),
+    withdraw: (token: string) => request<void>('/api/v1/users/me', { method: 'DELETE' }, { token }),
+  },
 
   categories: {
     list: () => request<ServerCategory[]>('/api/v1/categories'),

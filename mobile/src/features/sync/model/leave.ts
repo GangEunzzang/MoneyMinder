@@ -11,7 +11,7 @@ import {
   forgetDeviceAccount,
   storedDeviceAccount,
   type DeviceAccount,
-} from '@/features/sync/model/deviceAccount';
+} from '@/entities/session/deviceAccount';
 import { clearUploadPending } from '@/features/sync/model/upload';
 import { api, ApiError, setAccessToken } from '@/shared/lib/api';
 

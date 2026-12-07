@@ -1,4 +1,4 @@
-import { calendarMonth, cellAmount } from './calendarMonth';
+import { calendarMonth, cellAmount, defaultPick, spendOfIncome } from './calendarMonth';
 import type { Transaction } from './model';
 
 function txn(date: string, amount: number, type: 'expense' | 'income' = 'expense'): Transaction {
@@ -138,5 +138,59 @@ describe('cellAmount', () => {
 
   it('0 은 비운다', () => {
     expect(cellAmount(0)).toBeNull();
+  });
+});
+
+describe('spendOfIncome', () => {
+  it('수입이 없으면 비율을 말하지 않는다', () => {
+    expect(spendOfIncome(50_000, 0)).toBeNull();
+    expect(spendOfIncome(0, 0)).toBeNull();
+  });
+
+  it('쓴 만큼을 수입의 몇 % 로 알린다', () => {
+    expect(spendOfIncome(1_590_400, 2_850_000)).toEqual({
+      ratio: 1_590_400 / 2_850_000,
+      caption: '수입의 56%를 썼어요',
+      over: false,
+    });
+  });
+
+  it('1% 에 못 미쳐도 0% 라고 하지 않는다', () => {
+    expect(spendOfIncome(1_000, 3_000_000)?.caption).toBe('수입의 1%를 썼어요');
+  });
+
+  it('수입을 다 썼으면 100% 다', () => {
+    expect(spendOfIncome(1_000_000, 1_000_000)).toEqual({
+      ratio: 1,
+      caption: '수입의 100%를 썼어요',
+      over: false,
+    });
+  });
+
+  it('수입보다 더 쓰면 막대를 채우고 넘은 금액을 알린다', () => {
+    expect(spendOfIncome(2_430_000, 1_000_000)).toEqual({
+      ratio: 1,
+      caption: '수입보다 1,430,000원 더 썼어요',
+      over: true,
+    });
+  });
+
+  it('쓴 돈이 없으면 빈 막대다', () => {
+    expect(spendOfIncome(0, 3_000_000)).toEqual({
+      ratio: 0,
+      caption: '아직 쓴 돈이 없어요',
+      over: false,
+    });
+  });
+});
+
+describe('defaultPick', () => {
+  it('이번 달이면 오늘을 고른다', () => {
+    expect(defaultPick('2026-12', new Date(2026, 11, 7))).toBe('2026-12-07');
+  });
+
+  it('다른 달이면 고르지 않는다', () => {
+    expect(defaultPick('2026-11', new Date(2026, 11, 7))).toBeNull();
+    expect(defaultPick('2027-12', new Date(2026, 11, 7))).toBeNull();
   });
 });

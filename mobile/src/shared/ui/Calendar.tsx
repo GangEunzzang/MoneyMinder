@@ -212,13 +212,13 @@ export function MoneyCalendar({
                     {/* 금액은 줄이지 않고 한 줄에 다 보여야 한다. 7~8자리만 글자를 줄여 맞춘다. */}
                     <Text
                       variant="caption2"
-                      color="positive"
+                      color={cell.income ? 'positive' : 'inkMuted'}
                       numberOfLines={1}
                       adjustsFontSizeToFit
                       minimumFontScale={SHRINK}
                       style={styles.amount}
                     >
-                      {cell.income ?? ' '}
+                      {cell.income ?? cell.spend ?? ' '}
                     </Text>
                     <Text
                       variant="caption2"
@@ -228,7 +228,7 @@ export function MoneyCalendar({
                       minimumFontScale={SHRINK}
                       style={styles.amount}
                     >
-                      {cell.spend ?? ' '}
+                      {cell.income ? (cell.spend ?? ' ') : ' '}
                     </Text>
                   </Stack>
                 </Pressable>
@@ -243,7 +243,7 @@ export function MoneyCalendar({
 
 const styles = StyleSheet.create({
   cell: { flex: 1, alignItems: 'center' },
-  bleed: { marginHorizontal: -screenPadding },
+  bleed: { marginHorizontal: space.xl - screenPadding },
   money: { paddingVertical: space.md, borderRadius: radius.md },
   check: { position: 'absolute', right: -(CHECK + space.xxs), top: space.xs },
   amounts: { alignSelf: 'stretch', paddingTop: space.xs, paddingHorizontal: space.xxs },

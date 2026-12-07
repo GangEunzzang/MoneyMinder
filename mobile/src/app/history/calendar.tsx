@@ -5,7 +5,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
-import { calendarMonth, cellAmount } from '@/entities/transaction/calendarMonth';
+import {
+  calendarMonth,
+  cellAmount,
+  defaultPick,
+  spendOfIncome,
+} from '@/entities/transaction/calendarMonth';
 import { monthKey, txnMeta, txnTitle } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
@@ -20,6 +25,7 @@ import {
   MoneyCalendar,
   MonthPager,
   Note,
+  ProgressBar,
   Row,
   ScreenHeader,
   SectionHeader,
@@ -35,7 +41,7 @@ export default function HistoryCalendar() {
   const methods = usePaymentMethods((s) => s.methods);
   const transactions = useLedger((s) => s.transactions);
   const [ym, setYm] = useState(() => monthKey(new Date()));
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(() => defaultPick(ym, new Date()));
 
   const view = useMemo(() => {
     const today = new Date();
@@ -57,7 +63,7 @@ export default function HistoryCalendar() {
       }),
     );
 
-    return { cells, month };
+    return { cells, month, share: spendOfIncome(month.spend, month.income) };
   }, [transactions, ym, picked]);
 
   const methodName = useMemo(() => new Map(methods.map((m) => [m.id, m.name])), [methods]);
@@ -77,12 +83,28 @@ export default function HistoryCalendar() {
           ym={ym}
           onChange={(next) => {
             setYm(next);
-            setPicked(null);
+            setPicked(defaultPick(next, new Date()));
           }}
         />
 
         <View style={styles.summary}>
-          <StatBox filled>
+          <StatBox
+            filled
+            footer={
+              view.share ? (
+                <>
+                  <ProgressBar
+                    value={view.share.ratio}
+                    height={4}
+                    color={view.share.over ? 'negative' : 'ink'}
+                  />
+                  <Text variant="caption1" color={view.share.over ? 'negative' : 'inkMuted'}>
+                    {view.share.caption}
+                  </Text>
+                </>
+              ) : undefined
+            }
+          >
             <Stat label="지출" value={`${won(view.month.spend)}원`} />
             <Stat label="수입" value={`${won(view.month.income)}원`} tone="positive" />
           </StatBox>

@@ -227,19 +227,31 @@ export function Summary({
  * 값 두세 개를 나란히 놓는 네모. 안에는 `Stat` 만 넣는다.
  * `filled` 는 테두리 대신 옅은 면으로 묶는다 — 칸막이(`divided`)는 같이 쓰지 않는다.
  */
-export function StatBox({ children, filled }: { children: ReactNode; filled?: boolean }) {
+export function StatBox({
+  children,
+  filled,
+  footer,
+}: {
+  children: ReactNode;
+  filled?: boolean;
+  footer?: ReactNode;
+}) {
   const c = useColors();
+  const frame = [
+    styles.stats,
+    filled ? styles.statsFilled : styles.statsLined,
+    filled ? { backgroundColor: c.fillSoft } : { borderColor: c.line },
+  ];
+
+  if (!footer) return <Row style={frame}>{children}</Row>;
 
   return (
-    <Row
-      style={[
-        styles.stats,
-        filled ? styles.statsFilled : styles.statsLined,
-        filled ? { backgroundColor: c.fillSoft } : { borderColor: c.line },
-      ]}
-    >
-      {children}
-    </Row>
+    <View style={frame}>
+      <Row style={styles.statsRow}>{children}</Row>
+      <Stack gap="sm" style={styles.statsFooter}>
+        {footer}
+      </Stack>
+    </View>
   );
 }
 
@@ -328,6 +340,8 @@ const styles = StyleSheet.create({
   stats: { alignItems: 'stretch', borderRadius: radius.lg },
   statsLined: { borderWidth: 1 },
   statsFilled: { paddingVertical: space.xs, paddingHorizontal: space.sm },
+  statsRow: { alignItems: 'stretch' },
+  statsFooter: { paddingHorizontal: space.lg, paddingBottom: space.xl },
   stat: { flex: 1, paddingVertical: space.xl, paddingHorizontal: space.lg },
   statDivided: { borderLeftWidth: 1 },
 });

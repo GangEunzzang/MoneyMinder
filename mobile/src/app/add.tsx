@@ -17,6 +17,7 @@ import {
   BottomSheet,
   Button,
   Chip,
+  Divider,
   FieldButton,
   FormField,
   IconButton,
@@ -42,6 +43,9 @@ const TYPES: SegmentItem<TransactionType>[] = [
 
 /** 오늘부터 거슬러 4일. 날짜 선택기를 띄우지 않고 한 번에 고르게 한다. */
 const DAY_OFFSETS = [0, -1, -2, -3];
+
+/** 목록 끝 여백. 이만큼만 가려진 것은 넘친 것으로 치지 않는다. */
+const FORM_END = space['3xl'];
 
 /** 저장 버튼 영역 높이. 토스트는 이 위에 뜬다. */
 const FOOTER = 68;
@@ -77,11 +81,14 @@ export default function AddScreen() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [detail, setDetail] = useState(false);
+  const [formHeight, setFormHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
 
   const categories =
     type === 'expense' ? expenseCategories(allCategories) : incomeCategories(allCategories);
   const parsed = Number(amount);
   const canSave = Number.isSafeInteger(parsed) && parsed > 0;
+  const scrolls = contentHeight - formHeight > FORM_END;
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -146,20 +153,34 @@ export default function AddScreen() {
         </View>
 
         <Stack center style={styles.amount}>
-          <Text variant="label1" weight="medium" color={error ? 'negative' : 'inkMuted'}>
-            {error ?? (type === 'expense' ? '얼마를 쓰셨나요?' : '얼마를 받으셨나요?')}
-          </Text>
-          <AmountText
-            value={canSave ? won(parsed) : '0'}
-            size="title1"
-            color={canSave ? 'ink' : 'inkFaint'}
-          />
+          <View
+            accessible
+            accessibilityLabel={`${type === 'expense' ? '지출' : '수입'} 금액 ${canSave ? won(parsed) : '0'}원`}
+          >
+            <AmountText
+              value={canSave ? won(parsed) : '0'}
+              size="title1"
+              color={canSave ? 'ink' : 'inkFaint'}
+            />
+          </View>
+          {error ? (
+            <Text
+              variant="label1"
+              weight="medium"
+              color="negative"
+              accessibilityLiveRegion="polite"
+            >
+              {error}
+            </Text>
+          ) : null}
         </Stack>
 
         <ScrollView
           style={styles.fill}
           contentContainerStyle={styles.form}
           showsVerticalScrollIndicator={false}
+          onLayout={(e) => setFormHeight(e.nativeEvent.layout.height)}
+          onContentSizeChange={(_, height) => setContentHeight(height)}
         >
           <FormField label="카테고리">
             <Row gap="md" style={styles.wrap}>
@@ -199,15 +220,18 @@ export default function AddScreen() {
               </Row>
             </FormField>
           ) : null}
+        </ScrollView>
 
+        <Divider style={scrolls ? undefined : styles.hidden} />
+        <View style={styles.detail}>
           <FieldButton
             leading={<IconPencil size={20} color={c.inkMuted} />}
             value={detailSummary}
             placeholder="결제처 · 메모 · 날짜"
             onPress={() => setDetail(true)}
           />
-        </ScrollView>
-
+        </View>
+        <Divider />
         <Keypad
           value={amount}
           onChange={(next) => {
@@ -271,8 +295,10 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   topbar: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', left: space.lg },
-  amount: { paddingTop: space.md, paddingBottom: space['4xl'] },
-  form: { paddingHorizontal: screenPadding, paddingBottom: space.xl, gap: space['3xl'] },
+  amount: { paddingTop: space.xs, paddingBottom: space['3xl'] },
+  form: { paddingHorizontal: screenPadding, paddingBottom: FORM_END, gap: space['3xl'] },
+  hidden: { opacity: 0 },
+  detail: { paddingHorizontal: screenPadding, paddingTop: space.md, paddingBottom: space['3xl'] },
   wrap: { flexWrap: 'wrap' },
   footer: { height: FOOTER, paddingHorizontal: screenPadding, justifyContent: 'center' },
   sheet: { paddingTop: space.md },

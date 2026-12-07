@@ -1,8 +1,9 @@
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { radius, useColors } from '../theme';
+import { radius, screenPadding, space, useColors } from '../theme';
 import { Row, Stack } from './layout';
+import { IconCheck } from './solar-icons';
 import { Text } from './Text';
 
 /** 달력은 일요일 시작. 주간 미션(월 시작)과 용도가 다르다. */
@@ -121,8 +122,132 @@ export function monthCells(
   return cells;
 }
 
+export type MoneyCell = {
+  /** YYYY-MM-DD */
+  key: string;
+  day: number;
+  /** 앞뒤 달에서 끌어온 날. 누를 수 없다. */
+  outside?: boolean;
+  /** 아직 오지 않은 날. 누를 수 없다. */
+  future?: boolean;
+  today?: boolean;
+  selected?: boolean;
+  /** 날짜 옆의 작은 체크. */
+  check?: boolean;
+  income?: string | null;
+  spend?: string | null;
+};
+
+const CHECK = space.lg;
+const SHRINK = 0.8;
+
+/**
+ * 날마다 수입(위) · 지출(아래) 두 줄을 싣는 달력. 좌우 여백을 가진 부모 안에서 화면 끝까지 넓힌다.
+ */
+export function MoneyCalendar({
+  cells,
+  onPressDay,
+}: {
+  cells: MoneyCell[];
+  onPressDay?: (key: string) => void;
+}) {
+  const c = useColors();
+  const weeks: MoneyCell[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+
+  return (
+    <Stack gap="xs" style={styles.bleed}>
+      <Row>
+        {HEADS.map((h) => (
+          <Stack key={h} center style={styles.cell}>
+            <Text variant="caption2" weight="medium" color="inkMuted">
+              {h}
+            </Text>
+          </Stack>
+        ))}
+      </Row>
+
+      <Stack>
+        {weeks.map((week) => (
+          <Row key={week[0].key}>
+            {week.map((cell) => {
+              const off = cell.outside || cell.future;
+
+              return (
+                <Pressable
+                  key={cell.key}
+                  disabled={!onPressDay || off}
+                  onPress={() => onPressDay?.(cell.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: cell.selected }}
+                  accessibilityLabel={[
+                    `${cell.day}일`,
+                    cell.income ? `수입 ${cell.income}원` : null,
+                    cell.spend ? `지출 ${cell.spend}원` : null,
+                    cell.check ? '쓴 돈 없음' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  style={[
+                    styles.cell,
+                    styles.money,
+                    cell.selected ? { backgroundColor: c.brandSoft } : null,
+                  ]}
+                >
+                  <View>
+                    <Text
+                      variant="label2"
+                      weight={cell.today ? 'bold' : 'medium'}
+                      color={cell.today ? 'brand' : off ? 'inkFaint' : 'ink'}
+                    >
+                      {cell.day}
+                    </Text>
+                    {cell.check ? (
+                      <View style={styles.check}>
+                        <IconCheck size={CHECK} color={c.brand} />
+                      </View>
+                    ) : null}
+                  </View>
+                  <Stack gap="xxs" style={styles.amounts}>
+                    {/* 금액은 줄이지 않고 한 줄에 다 보여야 한다. 7~8자리만 글자를 줄여 맞춘다. */}
+                    <Text
+                      variant="caption2"
+                      color={cell.income ? 'positive' : 'inkMuted'}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={SHRINK}
+                      style={styles.amount}
+                    >
+                      {cell.income ?? cell.spend ?? ' '}
+                    </Text>
+                    <Text
+                      variant="caption2"
+                      color="inkMuted"
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={SHRINK}
+                      style={styles.amount}
+                    >
+                      {cell.income ? (cell.spend ?? ' ') : ' '}
+                    </Text>
+                  </Stack>
+                </Pressable>
+              );
+            })}
+          </Row>
+        ))}
+      </Stack>
+    </Stack>
+  );
+}
+
 const styles = StyleSheet.create({
   cell: { flex: 1, alignItems: 'center' },
+  bleed: { marginHorizontal: space.xl - screenPadding },
+  money: { paddingVertical: space.md, borderRadius: radius.md },
+  check: { position: 'absolute', right: -(CHECK + space.xxs), top: space.xs },
+  amounts: { alignSelf: 'stretch', paddingTop: space.xs, paddingHorizontal: space.xxs },
+  amount: { textAlign: 'center' },
   disc: {
     width: 32,
     height: 32,

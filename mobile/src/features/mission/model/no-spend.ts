@@ -19,14 +19,19 @@ export function firstRecordDate(txns: readonly Transaction[]): string | null {
   return earliest;
 }
 
-export function noSpendDaysInMonth(txns: readonly Transaction[], ym: string, today: Date): number {
+/** 그 달에서 무지출로 치는 날들. 달력의 표시와 합계가 같은 규칙을 쓰도록 여기 한 곳에서 정한다. */
+export function noSpendKeysInMonth(
+  txns: readonly Transaction[],
+  ym: string,
+  today: Date,
+): Set<string> {
+  const keys = new Set<string>();
   const first = firstRecordDate(txns);
-  if (first == null) return 0;
+  if (first == null) return keys;
 
   const [y, m] = ym.split('-').map(Number);
   const lastDay = new Date(y, m, 0).getDate();
   const todayKey = toDateKey(today);
-  let count = 0;
 
   for (let day = 1; day <= lastDay; day += 1) {
     const key = `${ym}-${String(day).padStart(2, '0')}`;
@@ -34,10 +39,14 @@ export function noSpendDaysInMonth(txns: readonly Transaction[], ym: string, tod
     if (key > todayKey) break;
     // 첫 기록 전은 세지 않는다. 기록이 없는 달을 "30일 무지출"이라 부르면 결산이 거짓말을 한다.
     if (key < first) continue;
-    if (isNoSpendDay(txns, key)) count += 1;
+    if (isNoSpendDay(txns, key)) keys.add(key);
   }
 
-  return count;
+  return keys;
+}
+
+export function noSpendDaysInMonth(txns: readonly Transaction[], ym: string, today: Date): number {
+  return noSpendKeysInMonth(txns, ym, today).size;
 }
 
 /**

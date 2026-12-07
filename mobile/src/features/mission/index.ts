@@ -20,6 +20,7 @@ export {
   longestStreak,
   isNoSpendDay,
   noSpendDaysInMonth,
+  noSpendKeysInMonth,
   noSpendSavings,
   savedAmount,
   startOfWeek,

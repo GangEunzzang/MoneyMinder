@@ -1,7 +1,7 @@
 package com.moneyminder;
 
-import com.moneyminder.domain.auth.domain.AuthUser;
-import com.moneyminder.domain.user.domain.User;
+import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.user.domain.User;
 
 public final class AuthUsers {
 

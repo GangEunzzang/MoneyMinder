@@ -68,16 +68,23 @@ final class ArchConditions {
         };
     }
 
+    static ArchCondition<JavaClass> sitInsideASubDomain() {
+        return new ArchCondition<>("하위 도메인의 계층 안에 있다") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                String packageName = item.getPackageName();
+                String subDomain = SubDomains.of(packageName);
+                boolean satisfied = subDomain != null
+                        && packageName.length() > (SubDomains.ROOT + subDomain).length()
+                        && !SubDomains.isLayerName(subDomain.substring(subDomain.lastIndexOf('.') + 1));
+
+                events.add(new SimpleConditionEvent(item, satisfied,
+                        "%s 가 %s 에 있다".formatted(item.getSimpleName(), packageName)));
+            }
+        };
+    }
+
     private static String domainOf(String packageName) {
-        String prefix = "com.moneyminder.domain.";
-
-        if (!packageName.startsWith(prefix)) {
-            return null;
-        }
-
-        String rest = packageName.substring(prefix.length());
-        int dot = rest.indexOf('.');
-
-        return dot < 0 ? rest : rest.substring(0, dot);
+        return SubDomains.of(packageName);
     }
 }

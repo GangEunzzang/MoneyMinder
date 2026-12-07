@@ -1,6 +1,6 @@
 package com.moneyminder.global.config;
 
-import com.moneyminder.domain.auth.properties.CorsProperties;
+import com.moneyminder.domain.account.auth.properties.CorsProperties;
 import com.moneyminder.global.resolver.CurrentUserIdResolver;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

@@ -1,13 +1,13 @@
 package com.moneyminder.global.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moneyminder.domain.auth.adapter.in.oauth2.handler.OAuth2FailureHandler;
-import com.moneyminder.domain.auth.adapter.in.oauth2.handler.Oauth2SuccessHandler;
-import com.moneyminder.domain.auth.adapter.in.oauth2.service.PrincipalOAuth2UserService;
-import com.moneyminder.domain.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
-import com.moneyminder.domain.auth.adapter.in.web.filter.JwtAuthenticationFilter;
-import com.moneyminder.domain.auth.application.port.in.TokenUseCase;
-import com.moneyminder.domain.auth.properties.OAuth2Properties;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.OAuth2FailureHandler;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.Oauth2SuccessHandler;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.service.PrincipalOAuth2UserService;
+import com.moneyminder.domain.account.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
+import com.moneyminder.domain.account.auth.adapter.in.web.filter.JwtAuthenticationFilter;
+import com.moneyminder.domain.account.auth.application.port.in.TokenUseCase;
+import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;

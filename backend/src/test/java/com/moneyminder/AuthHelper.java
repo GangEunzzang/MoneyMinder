@@ -1,8 +1,8 @@
 package com.moneyminder;
 
-import com.moneyminder.domain.auth.application.service.JwtProvider;
-import com.moneyminder.domain.auth.domain.AuthUser;
-import com.moneyminder.domain.user.domain.type.UserRole;
+import com.moneyminder.domain.account.auth.application.service.JwtProvider;
+import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.user.domain.type.UserRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

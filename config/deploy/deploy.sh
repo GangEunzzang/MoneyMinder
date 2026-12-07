@@ -8,6 +8,12 @@ NGINX_CONF="$DEPLOY_DIR/nginx.conf"
 
 cd "$DEPLOY_DIR" || exit 1
 
+API_DOMAIN=$(grep -E '^API_DOMAIN=' .env 2>/dev/null | cut -d= -f2-)
+if [[ -n "$API_DOMAIN" ]]; then
+  switched_domain=$(sed "s#api\\.moneyminder\\.co\\.kr#${API_DOMAIN}#g" "$NGINX_CONF")
+  printf '%s\n' "$switched_domain" > "$NGINX_CONF"
+fi
+
 if docker compose version > /dev/null 2>&1; then
   COMPOSE="docker compose"
 else

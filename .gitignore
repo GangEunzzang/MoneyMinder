@@ -43,3 +43,6 @@ out/
 .context/
 _workspace/
 .claude/
+
+### deploy ###
+config/deploy/.env

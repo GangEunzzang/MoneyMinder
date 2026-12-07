@@ -1,7 +1,7 @@
 package com.moneyminder.domain.invest.surplus.adapter.in.web;
 
 import com.moneyminder.domain.invest.surplus.application.port.in.SurplusQuery;
-import com.moneyminder.domain.invest.surplus.application.port.in.dto.response.SurplusServiceRes;
+import com.moneyminder.domain.invest.surplus.application.port.in.dto.response.SurplusRes;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ public class SurplusController {
     private final SurplusQuery surplusQuery;
 
     @GetMapping
-    public DataResponse<SurplusServiceRes> getRecent(@CurrentUserId Long userId,
+    public DataResponse<SurplusRes> getRecent(@CurrentUserId Long userId,
             @RequestParam(defaultValue = "3") int months) {
         return DataResponse.of(surplusQuery.getRecent(userId, months));
     }

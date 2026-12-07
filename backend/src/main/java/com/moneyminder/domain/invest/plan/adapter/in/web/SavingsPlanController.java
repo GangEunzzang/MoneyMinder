@@ -3,7 +3,7 @@ package com.moneyminder.domain.invest.plan.adapter.in.web;
 import com.moneyminder.domain.invest.plan.adapter.in.web.dto.SavingsPlanSaveReq;
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanQuery;
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanUseCase;
-import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanServiceRes;
+import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanRes;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
@@ -25,12 +25,12 @@ public class SavingsPlanController {
     private final SavingsPlanQuery savingsPlanQuery;
 
     @GetMapping
-    public DataResponse<SavingsPlanServiceRes> getMine(@CurrentUserId Long userId) {
+    public DataResponse<SavingsPlanRes> getMine(@CurrentUserId Long userId) {
         return DataResponse.of(savingsPlanQuery.getByUserId(userId));
     }
 
     @PutMapping
-    public DataResponse<SavingsPlanServiceRes> save(@CurrentUserId Long userId,
+    public DataResponse<SavingsPlanRes> save(@CurrentUserId Long userId,
             @Valid @RequestBody SavingsPlanSaveReq request) {
         return DataResponse.of(savingsPlanUseCase.save(request.toService(userId)));
     }

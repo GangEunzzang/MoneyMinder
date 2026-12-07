@@ -27,7 +27,7 @@ public class AppVersionService implements AppVersionQuery {
         AppVersion installed = AppVersion.parse(version);
 
         return appVersionPolicyRepository.findByPlatform(appPlatform)
-                .map(policy -> AppVersionCheckRes.of(policy, policy.statusOf(installed)))
+                .map(policy -> AppVersionCheckRes.from(policy, policy.statusOf(installed)))
                 .orElseGet(AppVersionCheckRes::withoutPolicy);
     }
 }

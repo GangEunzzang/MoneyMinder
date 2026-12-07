@@ -61,23 +61,22 @@ public class AccountBook {
     /**
      * 거래 유형은 카테고리를 옮길 때만 따라 바뀐다. 같은 카테고리의 유형이 나중에 달라져도 지난 거래는 그대로다.
      */
-    public void update(String categoryCode, TransactionType transactionType, BigInteger amount,
-            LocalDate transactionDate, String memo, Long paymentMethodId, String merchant) {
-        Assert.notNull(categoryCode, "categoryCode must not be null");
-        Assert.notNull(transactionType, "transactionType must not be null");
-        Assert.notNull(amount, "amount must not be null");
-        Assert.notNull(transactionDate, "transactionDate must not be null");
+    public void update(AccountBookChange change) {
+        Assert.notNull(change.categoryCode(), "categoryCode must not be null");
+        Assert.notNull(change.transactionType(), "transactionType must not be null");
+        Assert.notNull(change.amount(), "amount must not be null");
+        Assert.notNull(change.transactionDate(), "transactionDate must not be null");
 
-        if (!this.categoryCode.equals(categoryCode)) {
-            this.transactionType = transactionType;
+        if (!this.categoryCode.equals(change.categoryCode())) {
+            this.transactionType = change.transactionType();
         }
 
-        this.categoryCode = categoryCode;
-        this.amount = amount;
-        this.transactionDate = transactionDate;
-        this.memo = memo;
-        this.paymentMethodId = paymentMethodId;
-        this.merchant = merchant;
+        this.categoryCode = change.categoryCode();
+        this.amount = change.amount();
+        this.transactionDate = change.transactionDate();
+        this.memo = change.memo();
+        this.paymentMethodId = change.paymentMethodId();
+        this.merchant = change.merchant();
     }
 
     /**

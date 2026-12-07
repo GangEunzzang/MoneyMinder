@@ -1,5 +1,6 @@
 package com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response;
 
+import com.moneyminder.domain.ledger.accountbook.domain.AccountBookCategory;
 import java.math.BigInteger;
 import lombok.Builder;
 
@@ -10,13 +11,11 @@ public record AccountBookCategorySummaryRes(
         BigInteger totalSpentAmount
 ) {
 
-    public static AccountBookCategorySummaryRes from(String categoryName, String categoryCode,
-            BigInteger totalSpentAmount) {
+    public static AccountBookCategorySummaryRes from(AccountBookCategory category, BigInteger totalSpentAmount) {
         return AccountBookCategorySummaryRes.builder()
-                .categoryName(categoryName)
-                .categoryCode(categoryCode)
+                .categoryName(category.categoryName())
+                .categoryCode(category.categoryCode())
                 .totalSpentAmount(totalSpentAmount)
                 .build();
     }
-
 }

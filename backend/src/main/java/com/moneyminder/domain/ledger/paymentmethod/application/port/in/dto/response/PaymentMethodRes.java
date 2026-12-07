@@ -5,7 +5,7 @@ import com.moneyminder.domain.ledger.paymentmethod.domain.type.PaymentKind;
 import lombok.Builder;
 
 @Builder
-public record PaymentMethodServiceRes(
+public record PaymentMethodRes(
         Long paymentMethodId,
         String name,
         PaymentKind kind,
@@ -15,8 +15,8 @@ public record PaymentMethodServiceRes(
         String captureAlias
 ) {
 
-    public static PaymentMethodServiceRes fromDomain(PaymentMethod paymentMethod) {
-        return PaymentMethodServiceRes.builder()
+    public static PaymentMethodRes from(PaymentMethod paymentMethod) {
+        return PaymentMethodRes.builder()
                 .paymentMethodId(paymentMethod.getId())
                 .name(paymentMethod.getName())
                 .kind(paymentMethod.getKind())

@@ -2,6 +2,7 @@ package com.moneyminder.domain.invest.plan.application.port.in.dto.request;
 
 import com.moneyminder.domain.invest.plan.domain.SavingsAllocation;
 import com.moneyminder.domain.invest.plan.domain.SavingsPlan;
+import com.moneyminder.domain.invest.plan.domain.SavingsPlanChange;
 import com.moneyminder.domain.invest.plan.domain.type.PortfolioType;
 import java.util.List;
 import lombok.Builder;
@@ -42,4 +43,16 @@ public record SavingsPlanServiceSaveReq(
                 .allocations(toAllocations())
                 .build();
     }
+
+    public SavingsPlanChange toChange() {
+        return SavingsPlanChange.builder()
+                .emergencyMonths(emergencyMonths)
+                .emergencySaved(emergencySaved)
+                .portfolioType(portfolioType)
+                .pensionPaid(pensionPaid)
+                .pensionYear(pensionYear)
+                .allocations(toAllocations())
+                .build();
+    }
+
 }

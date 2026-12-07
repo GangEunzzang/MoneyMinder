@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import lombok.Builder;
 
 @Builder
-public record MissionServiceRes(
+public record MissionRes(
         Long missionId,
         String missionCode,
         int target,
@@ -17,8 +17,8 @@ public record MissionServiceRes(
         String currentPeriodKey
 ) {
 
-    public static MissionServiceRes fromDomain(Mission mission, LocalDate today) {
-        return MissionServiceRes.builder()
+    public static MissionRes from(Mission mission, LocalDate today) {
+        return MissionRes.builder()
                 .missionId(mission.getId())
                 .missionCode(mission.getMissionCode())
                 .target(mission.getTarget())

@@ -5,7 +5,7 @@ import com.moneyminder.domain.ledger.budget.domain.BudgetCategory;
 import java.math.BigInteger;
 import lombok.Builder;
 
-public record BudgetServiceRes(
+public record BudgetRes(
         Long budgetId,
         Integer year,
         Integer month,
@@ -16,12 +16,12 @@ public record BudgetServiceRes(
 ) {
 
     @Builder
-    public BudgetServiceRes {
+    public BudgetRes {
     }
 
     /** 총액 예산은 카테고리가 없다. 기본 카테고리로 채우면 그 달 한도가 "기타" 예산처럼 보인다. */
-    public static BudgetServiceRes withoutCategory(Budget budget) {
-        return BudgetServiceRes.builder()
+    public static BudgetRes withoutCategory(Budget budget) {
+        return BudgetRes.builder()
                 .budgetId(budget.getId())
                 .year(budget.getYear())
                 .month(budget.getMonth())
@@ -29,8 +29,8 @@ public record BudgetServiceRes(
                 .build();
     }
 
-    public static BudgetServiceRes fromDomain(Budget budget, BudgetCategory category) {
-        return BudgetServiceRes.builder()
+    public static BudgetRes from(Budget budget, BudgetCategory category) {
+        return BudgetRes.builder()
                 .budgetId(budget.getId())
                 .year(budget.getYear())
                 .month(budget.getMonth())

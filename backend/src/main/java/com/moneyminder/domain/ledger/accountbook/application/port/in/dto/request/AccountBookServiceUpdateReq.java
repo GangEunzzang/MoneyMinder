@@ -1,5 +1,7 @@
 package com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request;
 
+import com.moneyminder.domain.ledger.accountbook.domain.AccountBookChange;
+import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import lombok.Builder;
@@ -23,5 +25,17 @@ public record AccountBookServiceUpdateReq(
 
         String merchant
 ) {
+
+    public AccountBookChange toChange(TransactionType transactionType) {
+        return AccountBookChange.builder()
+                .categoryCode(categoryCode)
+                .transactionType(transactionType)
+                .amount(amount)
+                .transactionDate(transactionDate)
+                .memo(memo)
+                .paymentMethodId(paymentMethodId)
+                .merchant(merchant)
+                .build();
+    }
 
 }

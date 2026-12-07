@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.ledger.paymentmethod.domain.PaymentMethod;
+import com.moneyminder.domain.ledger.paymentmethod.domain.PaymentMethodChange;
 import com.moneyminder.domain.ledger.paymentmethod.domain.type.PaymentKind;
 import com.moneyminder.global.exception.BaseException;
 import org.junit.jupiter.api.DisplayName;
@@ -58,7 +59,8 @@ class PaymentMethodTest {
         void whenChangeToCashKeepingBillingDay_thenThrow() {
             PaymentMethod card = PaymentMethod.create(1L, "신한카드", PaymentKind.CARD, "violet", 25, 0, null);
 
-            assertThatThrownBy(() -> card.update("현금", PaymentKind.CASH, "ink", 25))
+            assertThatThrownBy(() -> card.update(PaymentMethodChange.builder()
+                    .name("현금").kind(PaymentKind.CASH).color("ink").billingDay(25).build()))
                     .isInstanceOf(BaseException.class);
         }
     }

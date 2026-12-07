@@ -3,7 +3,7 @@ package com.moneyminder.domain.invest.profile.application.service;
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileQuery;
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileUseCase;
 import com.moneyminder.domain.invest.profile.application.port.in.dto.request.InvestProfileServiceSaveReq;
-import com.moneyminder.domain.invest.profile.application.port.in.dto.response.InvestProfileServiceRes;
+import com.moneyminder.domain.invest.profile.application.port.in.dto.response.InvestProfileRes;
 import com.moneyminder.domain.invest.profile.application.port.out.InvestProfileRepository;
 import com.moneyminder.domain.invest.profile.domain.InvestProfile;
 import java.time.Clock;
@@ -24,27 +24,26 @@ public class InvestProfileService implements InvestProfileUseCase, InvestProfile
 
     @Override
     @Transactional
-    public InvestProfileServiceRes save(InvestProfileServiceSaveReq request) {
+    public InvestProfileRes save(InvestProfileServiceSaveReq request) {
         int currentYear = currentYear();
 
         InvestProfile profile = investProfileRepository.findByUserId(request.userId())
                 .map(found -> {
-                    found.update(request.birthYear(), request.annualSalary(), request.workType(),
-                            request.homeless(), currentYear);
+                    found.update(request.toChange(), currentYear);
                     return found;
                 })
                 .orElseGet(() -> request.toDomain(currentYear));
 
-        return InvestProfileServiceRes.fromDomain(investProfileRepository.save(profile), currentYear);
+        return InvestProfileRes.from(investProfileRepository.save(profile), currentYear);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<InvestProfileServiceRes> findByUserId(Long userId) {
+    public Optional<InvestProfileRes> findByUserId(Long userId) {
         int currentYear = currentYear();
 
         return investProfileRepository.findByUserId(userId)
-                .map(profile -> InvestProfileServiceRes.fromDomain(profile, currentYear));
+                .map(profile -> InvestProfileRes.from(profile, currentYear));
     }
 
     private int currentYear() {

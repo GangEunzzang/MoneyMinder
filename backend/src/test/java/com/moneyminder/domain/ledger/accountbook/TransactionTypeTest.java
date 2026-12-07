@@ -13,8 +13,8 @@ import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceSearchReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceUpdateReq;
-import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookDefaultRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookMonthSummaryRes;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookYearSummaryRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.ledger.accountbook.application.port.out.CategoryReader;
@@ -23,7 +23,7 @@ import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
 import com.moneyminder.domain.ledger.category.application.port.in.CategoryUseCase;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceCreateReq;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceUpdateReq;
-import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryServiceRes;
+import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 import com.moneyminder.domain.ledger.category.domain.type.CategoryType;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceCreateReq;
@@ -77,7 +77,7 @@ class TransactionTypeTest {
     @SpyBean
     private CategoryReader categoryReader;
 
-    private CategoryServiceRes expenseCategory;
+    private CategoryRes expenseCategory;
 
     @BeforeEach
     void setUp() {
@@ -87,7 +87,7 @@ class TransactionTypeTest {
         expenseCategory = 카테고리("식비", CategoryType.EXPENSE);
     }
 
-    private CategoryServiceRes 카테고리(String name, CategoryType type) {
+    private CategoryRes 카테고리(String name, CategoryType type) {
         return categoryUseCase.create(CategoryServiceCreateReq.builder()
                 .categoryName(name)
                 .categoryType(type)
@@ -96,7 +96,7 @@ class TransactionTypeTest {
                 .build());
     }
 
-    private AccountBookDefaultRes 거래_기록(String categoryCode) {
+    private AccountBookRes 거래_기록(String categoryCode) {
         return accountBookUseCase.create(AccountBookServiceCreateReq.builder()
                 .userId(USER_ID)
                 .categoryCode(categoryCode)
@@ -106,7 +106,7 @@ class TransactionTypeTest {
                 .build());
     }
 
-    private void 카테고리_유형_변경(CategoryServiceRes category, CategoryType type) {
+    private void 카테고리_유형_변경(CategoryRes category, CategoryType type) {
         categoryUseCase.update(CategoryServiceUpdateReq.builder()
                 .categoryId(category.categoryId())
                 .categoryName(category.categoryName())
@@ -141,7 +141,7 @@ class TransactionTypeTest {
     @DisplayName("거래는 기록할 때의 카테고리 유형을 갖는다.")
     @Test
     void whenCreate_thenTypeComesFromCategory() {
-        AccountBookDefaultRes created = 거래_기록(expenseCategory.categoryCode());
+        AccountBookRes created = 거래_기록(expenseCategory.categoryCode());
 
         assertThat(accountBookRepository.getById(created.accountId()).getTransactionType())
                 .isEqualTo(TransactionType.EXPENSE);
@@ -238,8 +238,8 @@ class TransactionTypeTest {
     @DisplayName("거래를 다른 카테고리로 옮기면 유형이 새 카테고리를 따른다.")
     @Test
     void whenUpdateWithOtherCategory_thenTypeFollows() {
-        AccountBookDefaultRes created = 거래_기록(expenseCategory.categoryCode());
-        CategoryServiceRes incomeCategory = 카테고리("급여", CategoryType.INCOME);
+        AccountBookRes created = 거래_기록(expenseCategory.categoryCode());
+        CategoryRes incomeCategory = 카테고리("급여", CategoryType.INCOME);
 
         accountBookUseCase.update(수정_요청(created.accountId(), incomeCategory.categoryCode()));
 
@@ -267,13 +267,13 @@ class TransactionTypeTest {
     @DisplayName("목록은 카테고리 이름을 담고, 카테고리는 요청 한 번에 한 번만 묻는다.")
     @Test
     void whenList_thenCategoryNamesWithSingleLookup() {
-        CategoryServiceRes incomeCategory = 카테고리("급여", CategoryType.INCOME);
+        CategoryRes incomeCategory = 카테고리("급여", CategoryType.INCOME);
         거래_기록(expenseCategory.categoryCode());
         거래_기록(expenseCategory.categoryCode());
         거래_기록(incomeCategory.categoryCode());
         clearInvocations(categoryReader);
 
-        List<AccountBookDefaultRes> found = accountBookQuery.getByUserIdAndSearch(USER_ID,
+        List<AccountBookRes> found = accountBookQuery.getByUserIdAndSearch(USER_ID,
                 AccountBookServiceSearchReq.builder().build());
 
         assertThat(found).extracting("categoryName").containsExactlyInAnyOrder("식비", "식비", "급여");
@@ -288,7 +288,7 @@ class TransactionTypeTest {
         거래_기록(expenseCategory.categoryCode());
         categoryUseCase.delete(expenseCategory.categoryId(), USER_ID);
 
-        List<AccountBookDefaultRes> found = accountBookQuery.getByUserId(USER_ID);
+        List<AccountBookRes> found = accountBookQuery.getByUserId(USER_ID);
 
         assertThat(found).hasSize(1);
         assertThat(found.get(0).categoryCode()).isEqualTo(AccountBookCategory.UNCLASSIFIED_CODE);
@@ -299,11 +299,11 @@ class TransactionTypeTest {
     @DisplayName("수입 카테고리를 지워도 그 거래는 목록에서 수입으로 남아 합계와 어긋나지 않는다.")
     @Test
     void whenIncomeCategoryDeleted_thenListedTypeMatchesTotals() {
-        CategoryServiceRes incomeCategory = 카테고리("부업", CategoryType.INCOME);
+        CategoryRes incomeCategory = 카테고리("부업", CategoryType.INCOME);
         거래_기록(incomeCategory.categoryCode());
         categoryUseCase.delete(incomeCategory.categoryId(), USER_ID);
 
-        List<AccountBookDefaultRes> found = accountBookQuery.getByUserId(USER_ID);
+        List<AccountBookRes> found = accountBookQuery.getByUserId(USER_ID);
         AccountBookMonthSummaryRes month = accountBookQuery.getMonthSummary(USER_ID, DATE.getYear(), DATE.getMonthValue());
 
         assertThat(found.get(0).categoryType()).isEqualTo(TransactionType.INCOME);

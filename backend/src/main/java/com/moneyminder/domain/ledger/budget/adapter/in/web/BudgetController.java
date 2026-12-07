@@ -5,7 +5,7 @@ import com.moneyminder.domain.ledger.budget.adapter.in.web.dto.BudgetUpdateReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.BudgetQuery;
 import com.moneyminder.domain.ledger.budget.application.port.in.BudgetUseCase;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceSearchReq;
-import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetServiceRes;
+import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetRes;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
@@ -32,13 +32,13 @@ public class BudgetController {
     private final BudgetQuery budgetQuery;
 
     @PostMapping
-    public DataResponse<BudgetServiceRes> create(@CurrentUserId Long userId,
+    public DataResponse<BudgetRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody BudgetCreateReq request) {
         return DataResponse.of(budgetUseCase.create(request.toService(userId)));
     }
 
     @PutMapping("/{budgetId}")
-    public DataResponse<BudgetServiceRes> update(@CurrentUserId Long userId, @PathVariable Long budgetId,
+    public DataResponse<BudgetRes> update(@CurrentUserId Long userId, @PathVariable Long budgetId,
             @Valid @RequestBody BudgetUpdateReq request) {
         return DataResponse.of(budgetUseCase.update(request.toService(budgetId, userId)));
     }
@@ -51,12 +51,12 @@ public class BudgetController {
     }
 
     @GetMapping("/{budgetId}")
-    public DataResponse<BudgetServiceRes> getById(@CurrentUserId Long userId, @PathVariable Long budgetId) {
+    public DataResponse<BudgetRes> getById(@CurrentUserId Long userId, @PathVariable Long budgetId) {
         return DataResponse.of(budgetQuery.getById(budgetId, userId));
     }
 
     @GetMapping
-    public DataResponse<List<BudgetServiceRes>> getMine(
+    public DataResponse<List<BudgetRes>> getMine(
             @CurrentUserId Long userId,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) Integer month,

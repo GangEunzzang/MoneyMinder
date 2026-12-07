@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.invest.profile.domain.InvestProfile;
+import com.moneyminder.domain.invest.profile.domain.InvestProfileChange;
 import com.moneyminder.domain.invest.profile.domain.type.WorkType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -58,16 +59,25 @@ class InvestProfileTest {
     void updateChangesStateUnderSameRules() {
         InvestProfile profile = 프로필(1996, 40_000_000);
 
-        profile.update(1990, 55_000_000, WorkType.SME, false, CURRENT_YEAR);
+        profile.update(변경(1990, 55_000_000), CURRENT_YEAR);
 
         assertThat(profile.getBirthYear()).isEqualTo(1990);
         assertThat(profile.getAnnualSalary()).isEqualTo(55_000_000);
         assertThat(profile.getWorkType()).isEqualTo(WorkType.SME);
         assertThat(profile.isHomeless()).isFalse();
-        assertThatThrownBy(() -> profile.update(2027, 0, WorkType.SME, false, CURRENT_YEAR))
+        assertThatThrownBy(() -> profile.update(변경(2027, 0), CURRENT_YEAR))
                 .isInstanceOf(BaseException.class);
-        assertThatThrownBy(() -> profile.update(1990, -1, WorkType.SME, false, CURRENT_YEAR))
+        assertThatThrownBy(() -> profile.update(변경(1990, -1), CURRENT_YEAR))
                 .isInstanceOf(BaseException.class);
         assertThat(profile.getBirthYear()).isEqualTo(1990);
+    }
+
+    private static InvestProfileChange 변경(int birthYear, long annualSalary) {
+        return InvestProfileChange.builder()
+                .birthYear(birthYear)
+                .annualSalary(annualSalary)
+                .workType(WorkType.SME)
+                .homeless(false)
+                .build();
     }
 }

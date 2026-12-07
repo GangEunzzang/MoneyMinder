@@ -51,14 +51,14 @@ public class PaymentMethod {
                 .build();
     }
 
-    public void update(String name, PaymentKind kind, String color, Integer billingDay) {
-        Assert.hasText(name, "name must not be empty");
-        Assert.notNull(kind, "kind must not be null");
+    public void update(PaymentMethodChange change) {
+        Assert.hasText(change.name(), "name must not be empty");
+        Assert.notNull(change.kind(), "kind must not be null");
 
-        this.name = name;
-        this.kind = kind;
-        this.color = color;
-        this.billingDay = validateBillingDay(kind, billingDay);
+        this.name = change.name();
+        this.kind = change.kind();
+        this.color = change.color();
+        this.billingDay = validateBillingDay(change.kind(), change.billingDay());
     }
 
     /** 수정 요청에 값이 없으면 연결을 건드리지 않는다. 빈 문자열이 와야 끊는다. */

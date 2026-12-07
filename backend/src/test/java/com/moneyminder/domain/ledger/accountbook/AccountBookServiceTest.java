@@ -1,6 +1,7 @@
 package com.moneyminder.domain.ledger.accountbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -9,8 +10,9 @@ import static org.mockito.BDDMockito.willReturn;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceSearchReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceUpdateReq;
-import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookDefaultRes;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookCategorySummaryRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookMonthSummaryRes;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.ledger.accountbook.application.port.out.CategoryReader;
 import com.moneyminder.domain.ledger.accountbook.application.service.AccountBookService;
@@ -23,6 +25,7 @@ import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -136,7 +139,7 @@ public class AccountBookServiceTest {
         @Test
         void whenGetAccountBookById_thenSuccess() {
             // when
-            AccountBookDefaultRes accountBook = accountBookService.getById(1L, 1L);
+            AccountBookRes accountBook = accountBookService.getById(1L, 1L);
 
             // then
             assertThat(accountBook.accountId()).isEqualTo(1L);
@@ -157,10 +160,10 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserId(1L);
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserId(1L);
 
             // then
-            assertThat(accountBookDefaultResList).hasSize(1);
+            assertThat(accountBookResList).hasSize(1);
         }
 
         @DisplayName("조회 - 가계부 조회시 카테고리가 없는 경우 기본 카테고리로 대체한다.")
@@ -177,21 +180,21 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserId(1L);
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserId(1L);
 
             // then
-            assertThat(accountBookDefaultResList).hasSize(2);
-            assertThat(accountBookDefaultResList.get(1).categoryCode()).isEqualTo(AccountBookCategory.UNCLASSIFIED_CODE);
+            assertThat(accountBookResList).hasSize(2);
+            assertThat(accountBookResList.get(1).categoryCode()).isEqualTo(AccountBookCategory.UNCLASSIFIED_CODE);
         }
 
         @DisplayName("조회 - 사용자 식별자로 가계부 조회시 결과가 없으면 빈 리스트를 반환한다.")
         @Test
         void whenGetAccountBookByUserId_thenEmptyList() {
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserId(2L);
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserId(2L);
 
             // then
-            assertThat(accountBookDefaultResList).isEmpty();
+            assertThat(accountBookResList).isEmpty();
         }
 
         @DisplayName("조회 - 검색조건에 카테고리 코드가 없는 경우 전체 카테고리로 조회한다.")
@@ -208,13 +211,13 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserIdAndSearch(
                     1L,
                     AccountBookServiceSearchReq.builder().build()
             );
 
             // then
-            assertThat(accountBookDefaultResList).hasSize(2);
+            assertThat(accountBookResList).hasSize(2);
         }
 
         @DisplayName("조회 - 검색조건에 카테고리 코드가 있는 경우 해당 카테고리로 조회한다.")
@@ -231,11 +234,11 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserIdAndSearch(
                     1L, AccountBookServiceSearchReq.builder().categoryCode("카테고리코드2").build());
 
             // then
-            assertThat(accountBookDefaultResList).hasSize(1);
+            assertThat(accountBookResList).hasSize(1);
         }
 
         @DisplayName("조회 - 검색조건에 메모가 있는 경우 해당 메모로 조회한다.")
@@ -252,11 +255,11 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserIdAndSearch(
                     1L, AccountBookServiceSearchReq.builder().memo("메모2").build());
 
             // then
-            assertThat(accountBookDefaultResList).hasSize(1);
+            assertThat(accountBookResList).hasSize(1);
         }
 
         @DisplayName("조회 - 검색조건에 시작일과 종료일이 있는 경우 해당 기간으로 조회한다.")
@@ -273,13 +276,13 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserIdAndSearch(
                     1L,
                     AccountBookServiceSearchReq.builder().startDate(LocalDate.now().minusDays(1))
                             .endDate(LocalDate.now().plusDays(1)).build());
 
             // then
-            assertThat(accountBookDefaultResList).hasSize(2);
+            assertThat(accountBookResList).hasSize(2);
         }
 
         @DisplayName("조회 - 검색조건에 시작일과 종료일이 없는 경우 전체 기간으로 조회한다.")
@@ -296,12 +299,12 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserIdAndSearch(
                     1L,
                     AccountBookServiceSearchReq.builder().startDate(null).endDate(null).build());
 
             // then
-            assertThat(accountBookDefaultResList).hasSize(2);
+            assertThat(accountBookResList).hasSize(2);
         }
 
         @DisplayName("조회 - 검색조건에 시작일이 종료일보다 큰 경우 빈 리스트를 반환한다.")
@@ -318,13 +321,13 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserIdAndSearch(
                     1L,
                     AccountBookServiceSearchReq.builder().startDate(LocalDate.now().plusDays(1))
                             .endDate(LocalDate.now()).build());
 
             // then
-            assertThat(accountBookDefaultResList).isEmpty();
+            assertThat(accountBookResList).isEmpty();
         }
 
         @DisplayName("조회 - 검색조건에 시작일이 없는 경우 종료일까지 조회한다.")
@@ -341,11 +344,11 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserIdAndSearch(
                     1L, AccountBookServiceSearchReq.builder().endDate(LocalDate.now()).build());
 
             // then
-            assertThat(accountBookDefaultResList).hasSize(2);
+            assertThat(accountBookResList).hasSize(2);
         }
 
         @DisplayName("조회 - 검색조건에 종료일이 없는 경우 시작일부터 조회한다.")
@@ -362,12 +365,12 @@ public class AccountBookServiceTest {
                     .build());
 
             // when
-            List<AccountBookDefaultRes> accountBookDefaultResList = accountBookService.getByUserIdAndSearch(
+            List<AccountBookRes> accountBookResList = accountBookService.getByUserIdAndSearch(
                     1L,
                     AccountBookServiceSearchReq.builder().startDate(LocalDate.now()).build());
 
             // then
-            assertThat(accountBookDefaultResList).hasSize(2);
+            assertThat(accountBookResList).hasSize(2);
         }
 
     }
@@ -483,6 +486,45 @@ public class AccountBookServiceTest {
             assertThat(summary.monthTotalExpense()).isEqualTo(expected);
             assertThat(weeklyTotal).isEqualTo(expected);
             assertThat(summary.monthTotalIncome()).isEqualTo(BigInteger.ZERO);
+        }
+    }
+
+    @Nested
+    class 카테고리별_합계 {
+
+        private static final Long CATEGORY_USER_ID = 88L;
+        private static final LocalDate DAY = LocalDate.of(2026, 11, 10);
+
+        @DisplayName("같은 카테고리는 합치고, 찾지 못한 카테고리는 기본 카테고리로 모은다.")
+        @Test
+        void whenSameCategoryRepeats_thenSumsPerCategory() {
+            기록("식비코드", 3000);
+            기록("없는코드", 500);
+            기록("식비코드", 7000);
+            willReturn(Map.of("식비코드", new AccountBookCategory("식비코드", "식비", TransactionType.EXPENSE)))
+                    .given(categoryReader).findByCodes(any());
+
+            List<AccountBookCategorySummaryRes> summaries = accountBookService.getTotalAmountByCategory(
+                    CATEGORY_USER_ID, DAY, DAY);
+
+            assertThat(summaries).extracting(AccountBookCategorySummaryRes::categoryCode,
+                            AccountBookCategorySummaryRes::categoryName,
+                            AccountBookCategorySummaryRes::totalSpentAmount)
+                    .containsExactlyInAnyOrder(
+                            tuple("식비코드", "식비", BigInteger.valueOf(10000)),
+                            tuple(AccountBookCategory.UNCLASSIFIED_CODE, AccountBookCategory.UNCLASSIFIED_NAME,
+                                    BigInteger.valueOf(500)));
+        }
+
+        private void 기록(String categoryCode, long amount) {
+            accountBookRepository.save(AccountBook.builder()
+                    .userId(CATEGORY_USER_ID)
+                    .categoryCode(categoryCode)
+                    .transactionType(TransactionType.EXPENSE)
+                    .memo("메모")
+                    .transactionDate(DAY)
+                    .amount(BigInteger.valueOf(amount))
+                    .build());
         }
     }
 }

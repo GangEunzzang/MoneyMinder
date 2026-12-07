@@ -3,7 +3,7 @@ package com.moneyminder.domain.invest.profile.adapter.in.web;
 import com.moneyminder.domain.invest.profile.adapter.in.web.dto.InvestProfileSaveReq;
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileQuery;
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileUseCase;
-import com.moneyminder.domain.invest.profile.application.port.in.dto.response.InvestProfileServiceRes;
+import com.moneyminder.domain.invest.profile.application.port.in.dto.response.InvestProfileRes;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
@@ -25,12 +25,12 @@ public class InvestProfileController {
     private final InvestProfileQuery investProfileQuery;
 
     @GetMapping
-    public DataResponse<InvestProfileServiceRes> getMine(@CurrentUserId Long userId) {
+    public DataResponse<InvestProfileRes> getMine(@CurrentUserId Long userId) {
         return DataResponse.of(investProfileQuery.findByUserId(userId).orElse(null));
     }
 
     @PutMapping
-    public DataResponse<InvestProfileServiceRes> save(@CurrentUserId Long userId,
+    public DataResponse<InvestProfileRes> save(@CurrentUserId Long userId,
             @Valid @RequestBody InvestProfileSaveReq request) {
         return DataResponse.of(investProfileUseCase.save(request.toService(userId)));
     }

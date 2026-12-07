@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.mission.application.port.in.MissionUseCase;
 import com.moneyminder.domain.mission.application.port.in.dto.request.MissionServiceStartReq;
-import com.moneyminder.domain.mission.application.port.in.dto.response.MissionServiceRes;
+import com.moneyminder.domain.mission.application.port.in.dto.response.MissionRes;
 import com.moneyminder.domain.mission.application.port.out.MissionRepository;
 import com.moneyminder.domain.mission.domain.Mission;
 import com.moneyminder.domain.mission.domain.type.MissionPeriod;
@@ -63,10 +63,10 @@ class MissionUniquenessTest {
     @DisplayName("멈춘 미션을 다시 시작하면 새 줄을 만들지 않고 있던 줄을 다시 켠다.")
     @Test
     void whenRestartStopped_thenSameRowReused() {
-        MissionServiceRes started = missionUseCase.start(시작_요청());
+        MissionRes started = missionUseCase.start(시작_요청());
         missionUseCase.stop(started.missionId(), USER_ID);
 
-        MissionServiceRes restarted = missionUseCase.start(시작_요청());
+        MissionRes restarted = missionUseCase.start(시작_요청());
 
         assertThat(restarted.missionId()).isEqualTo(started.missionId());
         assertThat(missionRepository.findByUserId(USER_ID)).hasSize(1);

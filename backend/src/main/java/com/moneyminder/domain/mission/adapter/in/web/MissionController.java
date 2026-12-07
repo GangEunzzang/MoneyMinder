@@ -4,7 +4,7 @@ import com.moneyminder.domain.mission.adapter.in.web.dto.MissionStartReq;
 import com.moneyminder.domain.mission.adapter.in.web.dto.MissionUpdateReq;
 import com.moneyminder.domain.mission.application.port.in.MissionQuery;
 import com.moneyminder.domain.mission.application.port.in.MissionUseCase;
-import com.moneyminder.domain.mission.application.port.in.dto.response.MissionServiceRes;
+import com.moneyminder.domain.mission.application.port.in.dto.response.MissionRes;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
@@ -30,13 +30,13 @@ public class MissionController {
     private final MissionQuery missionQuery;
 
     @PostMapping
-    public DataResponse<MissionServiceRes> start(@CurrentUserId Long userId,
+    public DataResponse<MissionRes> start(@CurrentUserId Long userId,
             @Valid @RequestBody MissionStartReq request) {
         return DataResponse.of(missionUseCase.start(request.toService(userId)));
     }
 
     @PutMapping("/{missionId}")
-    public DataResponse<MissionServiceRes> update(@CurrentUserId Long userId, @PathVariable Long missionId,
+    public DataResponse<MissionRes> update(@CurrentUserId Long userId, @PathVariable Long missionId,
             @Valid @RequestBody MissionUpdateReq request) {
         return DataResponse.of(missionUseCase.update(request.toService(missionId, userId)));
     }
@@ -52,12 +52,12 @@ public class MissionController {
     }
 
     @GetMapping("/{missionId}")
-    public DataResponse<MissionServiceRes> getById(@CurrentUserId Long userId, @PathVariable Long missionId) {
+    public DataResponse<MissionRes> getById(@CurrentUserId Long userId, @PathVariable Long missionId) {
         return DataResponse.of(missionQuery.getById(missionId, userId));
     }
 
     @GetMapping
-    public DataResponse<List<MissionServiceRes>> getMine(@CurrentUserId Long userId) {
+    public DataResponse<List<MissionRes>> getMine(@CurrentUserId Long userId) {
         return DataResponse.of(missionQuery.getByUserId(userId));
     }
 }

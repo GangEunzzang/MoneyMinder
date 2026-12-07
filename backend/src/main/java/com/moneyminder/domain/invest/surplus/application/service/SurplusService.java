@@ -1,7 +1,7 @@
 package com.moneyminder.domain.invest.surplus.application.service;
 
 import com.moneyminder.domain.invest.surplus.application.port.in.SurplusQuery;
-import com.moneyminder.domain.invest.surplus.application.port.in.dto.response.SurplusServiceRes;
+import com.moneyminder.domain.invest.surplus.application.port.in.dto.response.SurplusRes;
 import com.moneyminder.domain.invest.surplus.application.port.out.MonthlyFlowReader;
 import com.moneyminder.domain.invest.surplus.domain.Surplus;
 import java.time.Clock;
@@ -22,9 +22,9 @@ public class SurplusService implements SurplusQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public SurplusServiceRes getRecent(Long userId, int months) {
+    public SurplusRes getRecent(Long userId, int months) {
         List<YearMonth> window = Surplus.windowBefore(YearMonth.now(clock), months);
 
-        return SurplusServiceRes.from(Surplus.of(monthlyFlowReader.read(userId, window)));
+        return SurplusRes.from(Surplus.of(monthlyFlowReader.read(userId, window)));
     }
 }

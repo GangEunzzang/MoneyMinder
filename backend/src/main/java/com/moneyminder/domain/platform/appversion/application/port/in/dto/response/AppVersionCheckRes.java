@@ -13,7 +13,7 @@ public record AppVersionCheckRes(
         String message
 ) {
 
-    public static AppVersionCheckRes of(AppVersionPolicy policy, UpdateStatus status) {
+    public static AppVersionCheckRes from(AppVersionPolicy policy, UpdateStatus status) {
         return AppVersionCheckRes.builder()
                 .status(status)
                 .latestVersion(policy.getLatestVersion().toString())

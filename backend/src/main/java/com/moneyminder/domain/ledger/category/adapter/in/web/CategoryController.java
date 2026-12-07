@@ -4,7 +4,7 @@ import com.moneyminder.domain.ledger.category.adapter.in.web.dto.CategoryCreateR
 import com.moneyminder.domain.ledger.category.adapter.in.web.dto.CategoryUpdateReq;
 import com.moneyminder.domain.ledger.category.application.port.in.CategoryQuery;
 import com.moneyminder.domain.ledger.category.application.port.in.CategoryUseCase;
-import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryServiceRes;
+import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
@@ -28,13 +28,13 @@ public class CategoryController {
     private final CategoryQuery categoryQuery;
 
     @PostMapping
-    public DataResponse<CategoryServiceRes> create(@CurrentUserId Long userId,
+    public DataResponse<CategoryRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody CategoryCreateReq request) {
         return DataResponse.of(categoryUseCase.create(request.toService(userId)));
     }
 
     @PutMapping("/{categoryId}")
-    public DataResponse<CategoryServiceRes> update(@CurrentUserId Long userId, @PathVariable Long categoryId,
+    public DataResponse<CategoryRes> update(@CurrentUserId Long userId, @PathVariable Long categoryId,
             @Valid @RequestBody CategoryUpdateReq request) {
         return DataResponse.of(categoryUseCase.update(request.toService(categoryId, userId)));
     }
@@ -47,7 +47,7 @@ public class CategoryController {
     }
 
     @GetMapping("/{categoryId}")
-    public DataResponse<CategoryServiceRes> getById(@CurrentUserId Long userId, @PathVariable Long categoryId) {
+    public DataResponse<CategoryRes> getById(@CurrentUserId Long userId, @PathVariable Long categoryId) {
         return DataResponse.of(categoryQuery.getById(categoryId, userId));
     }
 
@@ -55,7 +55,7 @@ public class CategoryController {
      * 내가 만든 카테고리와 기본 카테고리를 함께 준다.
      */
     @GetMapping
-    public DataResponse<List<CategoryServiceRes>> getMine(@CurrentUserId Long userId) {
+    public DataResponse<List<CategoryRes>> getMine(@CurrentUserId Long userId) {
         return DataResponse.of(categoryQuery.getByUserIdAndDefaultCategories(userId));
     }
 }

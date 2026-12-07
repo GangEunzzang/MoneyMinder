@@ -39,7 +39,7 @@ public class AuthController {
 
     @PostMapping("/api/v1/auth/link-ticket")
     public DataResponse<LinkTicketRes> issueLinkTicket(@CurrentUserId Long userId) {
-        return DataResponse.of(new LinkTicketRes(authUseCase.issueLinkTicket(userId)));
+        return DataResponse.of(LinkTicketRes.from(authUseCase.issueLinkTicket(userId)));
     }
 
     @PostMapping("/api/v1/auth/logout")

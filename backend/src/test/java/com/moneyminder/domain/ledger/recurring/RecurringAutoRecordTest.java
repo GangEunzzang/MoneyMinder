@@ -65,7 +65,7 @@ class RecurringAutoRecordTest {
     @Test
     void whenRecordingFails_thenMonthIsNotStamped() {
         doThrow(new IllegalStateException("저장 실패"))
-                .when(expenseRecorder).record(any(), any(), any(), any(), any(), any());
+                .when(expenseRecorder).record(any(), any());
 
         assertThatThrownBy(() -> recurringUseCase.runAutoRecord(USER_ID)).isInstanceOf(IllegalStateException.class);
 

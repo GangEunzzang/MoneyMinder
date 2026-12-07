@@ -4,7 +4,7 @@ import com.moneyminder.domain.ledger.paymentmethod.adapter.in.web.dto.PaymentMet
 import com.moneyminder.domain.ledger.paymentmethod.adapter.in.web.dto.PaymentMethodUpdateReq;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodQuery;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
-import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodServiceRes;
+import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodRes;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
@@ -30,13 +30,13 @@ public class PaymentMethodController {
     private final PaymentMethodQuery paymentMethodQuery;
 
     @PostMapping
-    public DataResponse<PaymentMethodServiceRes> create(@CurrentUserId Long userId,
+    public DataResponse<PaymentMethodRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody PaymentMethodCreateReq request) {
         return DataResponse.of(paymentMethodUseCase.create(request.toService(userId)));
     }
 
     @PutMapping("/{paymentMethodId}")
-    public DataResponse<PaymentMethodServiceRes> update(@CurrentUserId Long userId,
+    public DataResponse<PaymentMethodRes> update(@CurrentUserId Long userId,
             @PathVariable Long paymentMethodId, @Valid @RequestBody PaymentMethodUpdateReq request) {
         return DataResponse.of(paymentMethodUseCase.update(request.toService(paymentMethodId, userId)));
     }
@@ -49,13 +49,13 @@ public class PaymentMethodController {
     }
 
     @GetMapping("/{paymentMethodId}")
-    public DataResponse<PaymentMethodServiceRes> getById(@CurrentUserId Long userId,
+    public DataResponse<PaymentMethodRes> getById(@CurrentUserId Long userId,
             @PathVariable Long paymentMethodId) {
         return DataResponse.of(paymentMethodQuery.getById(paymentMethodId, userId));
     }
 
     @GetMapping
-    public DataResponse<List<PaymentMethodServiceRes>> getMine(@CurrentUserId Long userId) {
+    public DataResponse<List<PaymentMethodRes>> getMine(@CurrentUserId Long userId) {
         return DataResponse.of(paymentMethodQuery.getByUserId(userId));
     }
 }

@@ -45,13 +45,13 @@ public class InvestProfile {
                 .build();
     }
 
-    public void update(int birthYear, long annualSalary, WorkType workType, boolean homeless, int currentYear) {
-        Assert.notNull(workType, "workType must not be null");
+    public void update(InvestProfileChange change, int currentYear) {
+        Assert.notNull(change.workType(), "workType must not be null");
 
-        this.birthYear = validateBirthYear(birthYear, currentYear);
-        this.annualSalary = validateAnnualSalary(annualSalary);
-        this.workType = workType;
-        this.homeless = homeless;
+        this.birthYear = validateBirthYear(change.birthYear(), currentYear);
+        this.annualSalary = validateAnnualSalary(change.annualSalary());
+        this.workType = change.workType();
+        this.homeless = change.homeless();
     }
 
     public int age(int currentYear) {

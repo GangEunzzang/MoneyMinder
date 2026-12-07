@@ -4,7 +4,7 @@ import com.moneyminder.domain.ledger.accountbook.application.port.out.CategoryRe
 import com.moneyminder.domain.ledger.accountbook.domain.AccountBookCategory;
 import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
 import com.moneyminder.domain.ledger.category.application.port.in.CategoryQuery;
-import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryServiceRes;
+import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 import java.util.Collection;
 import java.util.Map;
 import java.util.function.Function;
@@ -30,7 +30,7 @@ public class AccountBookCategoryReaderAdapter implements CategoryReader {
                 .collect(Collectors.toMap(AccountBookCategory::categoryCode, Function.identity()));
     }
 
-    private AccountBookCategory toAccountBookCategory(CategoryServiceRes category) {
+    private AccountBookCategory toAccountBookCategory(CategoryRes category) {
         return new AccountBookCategory(category.categoryCode(), category.categoryName(),
                 TransactionType.fromValue(category.categoryType()));
     }

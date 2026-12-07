@@ -60,19 +60,18 @@ public class Recurring {
                 .build();
     }
 
-    public void update(String name, BigInteger amount, int cycleDay, String categoryCode, Long paymentMethodId,
-            boolean autoRecord, int remindBeforeDays) {
-        Assert.hasText(name, "name must not be empty");
-        Assert.notNull(amount, "amount must not be null");
-        Assert.hasText(categoryCode, "categoryCode must not be empty");
+    public void update(RecurringChange change) {
+        Assert.hasText(change.name(), "name must not be empty");
+        Assert.notNull(change.amount(), "amount must not be null");
+        Assert.hasText(change.categoryCode(), "categoryCode must not be empty");
 
-        this.name = name;
-        this.amount = amount;
-        this.cycleDay = validateCycleDay(cycleDay);
-        this.categoryCode = categoryCode;
-        this.paymentMethodId = paymentMethodId;
-        this.autoRecord = autoRecord;
-        this.remindBeforeDays = validateRemindBeforeDays(remindBeforeDays);
+        this.name = change.name();
+        this.amount = change.amount();
+        this.cycleDay = validateCycleDay(change.cycleDay());
+        this.categoryCode = change.categoryCode();
+        this.paymentMethodId = change.paymentMethodId();
+        this.autoRecord = change.autoRecord();
+        this.remindBeforeDays = validateRemindBeforeDays(change.remindBeforeDays());
     }
 
     public boolean isOwnedBy(Long userId) {

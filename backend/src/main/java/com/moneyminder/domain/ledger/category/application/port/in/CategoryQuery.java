@@ -1,22 +1,22 @@
 package com.moneyminder.domain.ledger.category.application.port.in;
 
-import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryServiceRes;
+import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 import java.util.Collection;
 import java.util.List;
 
 public interface CategoryQuery {
 
-    List<CategoryServiceRes> getByUserIdAndDefaultCategories(Long userId);
+    List<CategoryRes> getByUserIdAndDefaultCategories(Long userId);
 
-    CategoryServiceRes getById(Long categoryId, Long userId);
+    CategoryRes getById(Long categoryId, Long userId);
 
-    CategoryServiceRes getCategoryByCode(String categoryCode);
+    CategoryRes getCategoryByCode(String categoryCode);
 
-    List<CategoryServiceRes> getDefaultCategories();
+    List<CategoryRes> getDefaultCategories();
 
-    List<CategoryServiceRes> getCategoriesByUserId(Long userId);
+    List<CategoryRes> getCategoriesByUserId(Long userId);
 
     boolean isUsableBy(String categoryCode, Long userId);
 
-    List<CategoryServiceRes> findByCategoryCodes(Collection<String> categoryCodes);
+    List<CategoryRes> findByCategoryCodes(Collection<String> categoryCodes);
 }

@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceCreateReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceSearchReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceUpdateReq;
-import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetServiceRes;
+import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetRes;
 import com.moneyminder.domain.ledger.budget.application.port.out.BudgetRepository;
 import com.moneyminder.domain.ledger.budget.application.service.BudgetService;
 import com.moneyminder.domain.ledger.category.application.port.out.CategoryRepository;
@@ -70,7 +70,7 @@ class TotalBudgetTest {
     @DisplayName("카테고리 없이 그 달 총액을 세울 수 있다.")
     @Test
     void whenNoCategory_thenTotalBudget() {
-        BudgetServiceRes response = budgetService.create(예산(null, 1_200_000));
+        BudgetRes response = budgetService.create(예산(null, 1_200_000));
 
         assertThat(response.categoryCode()).isNull();
         assertThat(response.amount()).isEqualTo(BigInteger.valueOf(1_200_000));
@@ -81,7 +81,7 @@ class TotalBudgetTest {
     void whenTotalBudget_thenListed() {
         budgetService.create(예산(null, 1_200_000));
 
-        List<BudgetServiceRes> found = budgetService.getByUserIdAndSearch(USER_ID,
+        List<BudgetRes> found = budgetService.getByUserIdAndSearch(USER_ID,
                 BudgetServiceSearchReq.builder().year(2026).month(8).build());
 
         assertThat(found).hasSize(1);
@@ -96,7 +96,7 @@ class TotalBudgetTest {
         assertThatCode(() -> budgetService.create(예산(CATEGORY_CODE, 300_000)))
                 .doesNotThrowAnyException();
 
-        List<BudgetServiceRes> found = budgetService.getByUserIdAndSearch(USER_ID,
+        List<BudgetRes> found = budgetService.getByUserIdAndSearch(USER_ID,
                 BudgetServiceSearchReq.builder().year(2026).month(8).build());
 
         assertThat(found).hasSize(2);
@@ -138,10 +138,10 @@ class TotalBudgetTest {
         Long budgetId = budgetService.create(예산(doomed.getCategoryCode(), 300_000)).budgetId();
         categoryRepository.delete(doomed);
 
-        BudgetServiceRes listed = budgetService.getByUserIdAndSearch(USER_ID,
+        BudgetRes listed = budgetService.getByUserIdAndSearch(USER_ID,
                 BudgetServiceSearchReq.builder().year(2026).month(8).build()).get(0);
-        BudgetServiceRes detail = budgetService.getById(budgetId, USER_ID);
-        BudgetServiceRes updated = budgetService.update(BudgetServiceUpdateReq.builder()
+        BudgetRes detail = budgetService.getById(budgetId, USER_ID);
+        BudgetRes updated = budgetService.update(BudgetServiceUpdateReq.builder()
                 .budgetId(budgetId)
                 .userId(USER_ID)
                 .amount(BigInteger.valueOf(500_000))

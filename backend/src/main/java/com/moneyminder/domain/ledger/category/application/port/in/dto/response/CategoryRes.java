@@ -4,7 +4,7 @@ import com.moneyminder.domain.ledger.category.domain.Category;
 import lombok.Builder;
 
 @Builder
-public record CategoryServiceRes(
+public record CategoryRes(
         Long categoryId,
         String categoryName,
         String categoryCode,
@@ -15,8 +15,8 @@ public record CategoryServiceRes(
         Boolean isCustom
 ) {
 
-    public static CategoryServiceRes fromDomain(Category category) {
-        return CategoryServiceRes.builder()
+    public static CategoryRes from(Category category) {
+        return CategoryRes.builder()
                 .categoryId(category.getId())
                 .categoryName(category.getCategoryName())
                 .categoryCode(category.getCategoryCode())

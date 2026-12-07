@@ -4,7 +4,7 @@ import com.moneyminder.domain.ledger.category.application.port.in.CategoryQuery;
 import com.moneyminder.domain.ledger.category.application.port.in.CategoryUseCase;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceCreateReq;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceUpdateReq;
-import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryServiceRes;
+import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 import com.moneyminder.domain.ledger.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.ledger.category.domain.Category;
 import com.moneyminder.global.exception.BaseException;
@@ -26,23 +26,22 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
 
     @Override
     @Transactional
-    public CategoryServiceRes create(CategoryServiceCreateReq request) {
+    public CategoryRes create(CategoryServiceCreateReq request) {
         Category category = categoryRepository.save(request.toDomain());
-        return CategoryServiceRes.fromDomain(category);
+        return CategoryRes.from(category);
     }
 
     @Override
     @Transactional
-    public CategoryServiceRes update(CategoryServiceUpdateReq request) {
+    public CategoryRes update(CategoryServiceUpdateReq request) {
         Category category = categoryRepository.getById(request.categoryId());
 
         category.validateOwner(request.userId());
-        category.update(request.categoryName(), request.categoryType(), request.description(), request.icon(),
-                request.color());
+        category.update(request.toChange());
 
         categoryRepository.save(category);
 
-        return CategoryServiceRes.fromDomain(category);
+        return CategoryRes.from(category);
     }
 
     @Override
@@ -58,46 +57,46 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CategoryServiceRes> getByUserIdAndDefaultCategories(Long userId) {
-        List<CategoryServiceRes> defaultCategories = getDefaultCategories();
-        List<CategoryServiceRes> userCategories = getCategoriesByUserId(userId);
+    public List<CategoryRes> getByUserIdAndDefaultCategories(Long userId) {
+        List<CategoryRes> defaultCategories = getDefaultCategories();
+        List<CategoryRes> userCategories = getCategoriesByUserId(userId);
 
         return Stream.concat(defaultCategories.stream(), userCategories.stream()).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public CategoryServiceRes getById(Long categoryId, Long userId) {
+    public CategoryRes getById(Long categoryId, Long userId) {
         Category category = categoryRepository.getById(categoryId);
 
         if (!category.isDefault()) {
             category.validateOwner(userId);
         }
 
-        return CategoryServiceRes.fromDomain(category);
+        return CategoryRes.from(category);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public CategoryServiceRes getCategoryByCode(String categoryCode) {
+    public CategoryRes getCategoryByCode(String categoryCode) {
         Category category = categoryRepository.getByCategoryCode(categoryCode);
 
-        return CategoryServiceRes.fromDomain(category);
+        return CategoryRes.from(category);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CategoryServiceRes> getDefaultCategories() {
+    public List<CategoryRes> getDefaultCategories() {
         return categoryRepository.findByDefaultCategory().stream()
-                .map(CategoryServiceRes::fromDomain)
+                .map(CategoryRes::from)
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CategoryServiceRes> getCategoriesByUserId(Long userId) {
+    public List<CategoryRes> getCategoriesByUserId(Long userId) {
         return categoryRepository.findByUserId(userId).stream()
-                .map(CategoryServiceRes::fromDomain)
+                .map(CategoryRes::from)
                 .toList();
     }
 
@@ -110,9 +109,9 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CategoryServiceRes> findByCategoryCodes(Collection<String> categoryCodes) {
+    public List<CategoryRes> findByCategoryCodes(Collection<String> categoryCodes) {
         return categoryRepository.findByCategoryCodes(categoryCodes).stream()
-                .map(CategoryServiceRes::fromDomain)
+                .map(CategoryRes::from)
                 .toList();
     }
 

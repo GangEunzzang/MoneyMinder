@@ -5,7 +5,7 @@ import com.moneyminder.domain.ledger.budget.application.port.in.BudgetUseCase;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceCreateReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceSearchReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceUpdateReq;
-import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetServiceRes;
+import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetRes;
 import com.moneyminder.domain.ledger.budget.application.port.out.BudgetRepository;
 import com.moneyminder.domain.ledger.budget.application.port.out.CategoryReader;
 import com.moneyminder.domain.ledger.budget.domain.Budget;
@@ -32,7 +32,7 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
     @Override
     @Transactional
-    public BudgetServiceRes create(BudgetServiceCreateReq request) {
+    public BudgetRes create(BudgetServiceCreateReq request) {
         validateCategoryCode(request.categoryCode(), request.userId());
 
         BudgetServiceSearchReq search = BudgetServiceSearchReq.from(request.categoryCode(), request.year(),
@@ -53,7 +53,7 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
     @Override
     @Transactional
-    public BudgetServiceRes update(BudgetServiceUpdateReq request) {
+    public BudgetRes update(BudgetServiceUpdateReq request) {
         Budget budget = budgetRepository.getById(request.budgetId());
 
         budget.validateOwner(request.userId());
@@ -76,7 +76,7 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public BudgetServiceRes getById(Long budgetId, Long userId) {
+    public BudgetRes getById(Long budgetId, Long userId) {
         Budget budget = budgetRepository.findById(budgetId)
                 .orElseThrow(() -> new BaseException(ResultCode.BUDGET_NOT_FOUND));
 
@@ -87,7 +87,7 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public List<BudgetServiceRes> getByUserIdAndSearch(Long userId, BudgetServiceSearchReq searchReq) {
+    public List<BudgetRes> getByUserIdAndSearch(Long userId, BudgetServiceSearchReq searchReq) {
         List<Budget> budgets = budgetRepository.findByUserIdAndSearch(userId, searchReq.toCond());
         Map<String, BudgetCategory> categories = categoriesOf(budgets);
 
@@ -97,12 +97,12 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
     }
 
     /** 카테고리가 지워진 예산은 총액 예산처럼 카테고리 없이 나간다. 목록과 단건이 같은 답을 한다. */
-    private BudgetServiceRes mapToResponse(Budget budget, BudgetCategory category) {
+    private BudgetRes mapToResponse(Budget budget, BudgetCategory category) {
         if (category == null) {
-            return BudgetServiceRes.withoutCategory(budget);
+            return BudgetRes.withoutCategory(budget);
         }
 
-        return BudgetServiceRes.fromDomain(budget, category);
+        return BudgetRes.from(budget, category);
     }
 
     private Map<String, BudgetCategory> categoriesOf(List<Budget> budgets) {
@@ -114,9 +114,9 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
         return categoryReader.findByCodes(categoryCodes);
     }
 
-    private BudgetServiceRes mapToServiceResponse(Budget budget) {
+    private BudgetRes mapToServiceResponse(Budget budget) {
         if (budget.isTotal()) {
-            return BudgetServiceRes.withoutCategory(budget);
+            return BudgetRes.withoutCategory(budget);
         }
 
         return mapToResponse(budget,

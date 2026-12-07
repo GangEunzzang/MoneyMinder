@@ -37,7 +37,7 @@ const TABS: { name: string; label: string; Icon: IconCmp; ActiveIcon: IconCmp }[
 ];
 
 /** 하단 내비 위에 떠 있는 기록 버튼의 지름. 탭 화면은 이만큼 아래를 비운다. */
-export const FAB = 56;
+export const FAB = 48;
 
 export function TabBar({ state, navigation }: Props) {
   const c = useColors();
@@ -82,7 +82,7 @@ export function TabBar({ state, navigation }: Props) {
         {({ pressed }) => (
           <>
             <PressOverlay pressed={pressed} strength="strong" radius={radius.pill} />
-            <IconPlus size={24} color={c.onColor} />
+            <IconPlus size={22} color={c.onColor} />
           </>
         )}
       </Pressable>

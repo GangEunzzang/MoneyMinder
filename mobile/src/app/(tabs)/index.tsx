@@ -143,7 +143,7 @@ export default function HomeScreen() {
         title={`${nickname}님`}
         right={
           <IconButton label="알림" onPress={() => router.push('/notifications')}>
-            <IconBell size={24} color={c.ink} />
+            <IconBell size={22} color={c.ink} />
           </IconButton>
         }
       />

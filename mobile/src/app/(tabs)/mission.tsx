@@ -90,7 +90,7 @@ export default function MissionScreen() {
         title="미션"
         right={
           <IconButton label="미션 설정" onPress={() => router.push('/missions/settings')}>
-            <IconTune size={24} color={c.ink} />
+            <IconTune size={22} color={c.ink} />
           </IconButton>
         }
       />

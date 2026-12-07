@@ -14,6 +14,7 @@ import org.springframework.util.StringUtils;
 public class User {
 
     private static final String DEVICE_EMAIL_SUFFIX = "@moneyminder.local";
+    private static final String GUEST_NAME = "게스트";
 
     private final Long id;
     private String email;
@@ -76,6 +77,20 @@ public class User {
                 .build();
     }
 
+    public static User guestCreate(String guestId, String hashedSecret) {
+        Assert.hasText(guestId, "guestId must not be empty");
+        Assert.hasText(hashedSecret, "secret must not be empty");
+
+        return User.builder()
+                .name(GUEST_NAME)
+                .password(hashedSecret)
+                .userRole(UserRole.USER)
+                .socialType(SocialType.GUEST)
+                .providerId(guestId)
+                .isEmailVerified(false)
+                .build();
+    }
+
     /**
      * 대조 방식은 바깥이 정하고, 무엇과 대조할지는 도메인이 안다.
      * 소셜 가입자는 비밀번호가 없으므로 어떤 입력으로도 통과하지 않는다.
@@ -101,13 +116,13 @@ public class User {
     }
 
     /**
-     * 로그인 없이 쓰던 기기 계정을 소셜 계정으로 바꾼다. 식별자가 그대로라 기록은 전부 따라온다.
-     * 기기가 갖고 있던 비밀번호는 여기서 끝난다.
+     * 로그인 없이 쓰던 계정을 소셜 계정으로 바꾼다. 식별자가 그대로라 기록은 전부 따라온다.
+     * 기기가 갖고 있던 비밀값은 여기서 끝난다.
      */
     public void attachSocialAccount(SocialType socialType, String providerId, String email, String name) {
         Assert.hasText(providerId, "providerId must not be empty");
         Assert.isTrue(socialType.isEmailOptional() || StringUtils.hasText(email), "email must not be empty");
-        if (!isDeviceAccount()) {
+        if (!isGuest()) {
             throw new BaseException(ResultCode.EMAIL_REGISTERED_WITH_OTHER_LOGIN);
         }
 
@@ -119,12 +134,16 @@ public class User {
         this.isEmailVerified = true;
     }
 
-    public boolean isDeviceAccount() {
-        return socialType == SocialType.NORMAL && email != null && email.endsWith(DEVICE_EMAIL_SUFFIX);
+    /**
+     * 로그인 없이 쓰는 계정. 예전 앱은 지어낸 이메일로 일반 가입을 했으므로 그 계정도 같이 본다.
+     */
+    public boolean isGuest() {
+        return socialType == SocialType.GUEST
+                || (socialType == SocialType.NORMAL && email != null && email.endsWith(DEVICE_EMAIL_SUFFIX));
     }
 
     public boolean isSocial() {
-        return socialType != SocialType.NORMAL;
+        return socialType != SocialType.NORMAL && socialType != SocialType.GUEST;
     }
 
     public void changeName(String name) {

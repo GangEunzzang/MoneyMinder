@@ -242,7 +242,7 @@ class SocialLoginRoundTripTest extends ControllerTest {
         assertThat(userRepository.findBySocialAccount(SocialType.KAKAO, "4242")).isEmpty();
         assertThat(교환(code, "someone-elses-verifier-0123456789-abcdefghijkl").statusCode()).isEqualTo(401);
         assertThat(userRepository.findBySocialAccount(SocialType.KAKAO, "4242")).isEmpty();
-        assertThat(userRepository.findById(device.id()).orElseThrow().isDeviceAccount()).isTrue();
+        assertThat(userRepository.findById(device.id()).orElseThrow().isGuest()).isTrue();
     }
 
     @DisplayName("그 소셜 계정으로 이미 가입한 회원이 있으면 기기 계정을 붙이지 않는다. 두 계정 모두 그대로 남는다.")
@@ -257,8 +257,97 @@ class SocialLoginRoundTripTest extends ControllerTest {
         assertThat(tokens.jsonPath().getString("data.link")).isEqualTo("ACCOUNT_EXISTS");
         assertThat(userRepository.findBySocialAccount(SocialType.KAKAO, "4242").orElseThrow().getId())
                 .isEqualTo(memberId);
-        assertThat(userRepository.findById(device.id()).orElseThrow().isDeviceAccount()).isTrue();
+        assertThat(userRepository.findById(device.id()).orElseThrow().isGuest()).isTrue();
         assertThat(기기_로그인(device.email()).statusCode()).isEqualTo(200);
+    }
+
+    @DisplayName("게스트로 시작하면 식별자와 비밀값을 한 번 받고, 그 둘로 다시 들어온다. 서버에는 비밀값의 해시만 남는다.")
+    @Test
+    void guestStartsAndComesBack() {
+        ExtractableResponse<Response> start = 게스트_시작();
+        String guestId = start.jsonPath().getString("data.guestId");
+        String secret = start.jsonPath().getString("data.secret");
+
+        User guest = userRepository.findBySocialAccount(SocialType.GUEST, guestId).orElseThrow();
+        assertThat(guest.getEmail()).isNull();
+        assertThat(guest.getPassword()).isNotEqualTo(secret).doesNotContain(secret);
+        assertThat(guest.isGuest()).isTrue();
+
+        int withToken = RestAssured.given()
+                .header("Authorization", "Bearer " + start.jsonPath().getString("data.accessToken"))
+                .when().get("/api/v1/payment-methods").then().extract().statusCode();
+        assertThat(withToken).isEqualTo(200);
+
+        ExtractableResponse<Response> again = 게스트_로그인(guestId, secret);
+        assertThat(again.statusCode()).isEqualTo(200);
+        assertThat(again.jsonPath().getString("data.refreshToken")).isNotBlank();
+    }
+
+    @DisplayName("틀린 비밀값과 없는 게스트는 같은 응답을 받는다.")
+    @Test
+    void wrongGuestSecretLooksLikeMissingGuest() {
+        String guestId = 게스트_시작().jsonPath().getString("data.guestId");
+
+        ExtractableResponse<Response> wrongSecret = 게스트_로그인(guestId, "wrong-secret");
+        ExtractableResponse<Response> noGuest = 게스트_로그인("no-such-guest", "wrong-secret");
+
+        assertThat(wrongSecret.statusCode()).isEqualTo(401);
+        assertThat(noGuest.statusCode()).isEqualTo(401);
+        assertThat(wrongSecret.jsonPath().getString("message")).isEqualTo(noGuest.jsonPath().getString("message"));
+    }
+
+    @DisplayName("게스트가 처음 소셜 로그인하면 그 계정이 소셜 계정이 된다. 게스트 비밀값과 옛 세션은 거기서 끝난다.")
+    @Test
+    void guestBecomesSocialAccount() {
+        ExtractableResponse<Response> start = 게스트_시작();
+        String guestId = start.jsonPath().getString("data.guestId");
+        String secret = start.jsonPath().getString("data.secret");
+        Long guestUserId = userRepository.findBySocialAccount(SocialType.GUEST, guestId).orElseThrow().getId();
+
+        ExtractableResponse<Response> tokens = 교환(
+                로그인("kakao", 연결_티켓(start.jsonPath().getString("data.accessToken"))), VERIFIER);
+
+        assertThat(tokens.jsonPath().getString("data.link")).isEqualTo("LINKED");
+        User linked = userRepository.findBySocialAccount(SocialType.KAKAO, "4242").orElseThrow();
+        assertThat(linked.getId()).isEqualTo(guestUserId);
+        assertThat(linked.getPassword()).isNull();
+        assertThat(userRepository.findBySocialAccount(SocialType.GUEST, guestId)).isEmpty();
+        assertThat(게스트_로그인(guestId, secret).statusCode()).isEqualTo(401);
+        assertThat(재발급(start.jsonPath().getString("data.refreshToken")).statusCode()).isEqualTo(401);
+    }
+
+    @DisplayName("그 소셜 계정으로 이미 가입한 회원이 있으면 게스트를 붙이지 않는다. 게스트는 계속 들어올 수 있다.")
+    @Test
+    void guestIsNotAttachedToExistingMember() {
+        교환(로그인("kakao", null), VERIFIER);
+        ExtractableResponse<Response> start = 게스트_시작();
+
+        ExtractableResponse<Response> tokens = 교환(
+                로그인("kakao", 연결_티켓(start.jsonPath().getString("data.accessToken"))), VERIFIER);
+
+        assertThat(tokens.jsonPath().getString("data.link")).isEqualTo("ACCOUNT_EXISTS");
+        assertThat(게스트_로그인(start.jsonPath().getString("data.guestId"), start.jsonPath().getString("data.secret"))
+                .statusCode()).isEqualTo(200);
+    }
+
+    @DisplayName("게스트는 이메일 로그인 길로 들어오지 못하고, 소셜 회원은 게스트 길로 들어오지 못한다.")
+    @Test
+    void guestAndSocialDoorsDoNotCross() {
+        교환(로그인("kakao", null), VERIFIER);
+
+        assertThat(게스트_로그인("4242", "anything").statusCode()).isEqualTo(401);
+    }
+
+    @DisplayName("내 계정 조회는 로그인 종류와 이름을 돌려준다.")
+    @Test
+    void meTellsLoginType() {
+        String guestToken = 게스트_시작().jsonPath().getString("data.accessToken");
+        String kakaoToken = 교환(로그인("kakao", null), VERIFIER).jsonPath().getString("data.accessToken");
+
+        assertThat(내_계정(guestToken).jsonPath().getString("data.loginType")).isEqualTo("GUEST");
+        assertThat(내_계정(kakaoToken).jsonPath().getString("data.loginType")).isEqualTo("KAKAO");
+        assertThat(내_계정(kakaoToken).jsonPath().getString("data.name")).isEqualTo("카카오별명");
+        assertThat(RestAssured.given().when().get("/api/v1/users/me").then().extract().statusCode()).isEqualTo(401);
     }
 
     @DisplayName("연결 티켓은 한 번만 쓰인다. 다시 쓰면 그냥 로그인이다.")
@@ -343,6 +432,29 @@ class SocialLoginRoundTripTest extends ControllerTest {
         return RestAssured.given().contentType(ContentType.JSON).body(Map.of("refreshToken", refreshToken))
                 .when().post("/api/v1/auth/reissue")
                 .then().extract();
+    }
+
+    private ExtractableResponse<Response> 게스트_시작() {
+        return RestAssured.given().when().post("/api/v1/auth/guest").then().statusCode(200).extract();
+    }
+
+    private ExtractableResponse<Response> 게스트_로그인(String guestId, String secret) {
+        return RestAssured.given().contentType(ContentType.JSON)
+                .body(Map.of("guestId", guestId, "secret", secret))
+                .when().post("/api/v1/auth/guest/login")
+                .then().extract();
+    }
+
+    private ExtractableResponse<Response> 내_계정(String accessToken) {
+        return RestAssured.given().header("Authorization", "Bearer " + accessToken)
+                .when().get("/api/v1/users/me")
+                .then().extract();
+    }
+
+    private String 연결_티켓(String accessToken) {
+        return RestAssured.given().header("Authorization", "Bearer " + accessToken)
+                .when().post("/api/v1/auth/link-ticket")
+                .then().statusCode(200).extract().jsonPath().getString("data.ticket");
     }
 
     private ExtractableResponse<Response> 기기_로그인(String email) {

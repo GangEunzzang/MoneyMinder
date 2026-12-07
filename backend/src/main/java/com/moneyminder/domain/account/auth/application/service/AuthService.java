@@ -7,6 +7,8 @@ import com.moneyminder.domain.account.auth.application.port.out.RefreshTokenRepo
 import com.moneyminder.domain.account.auth.application.port.out.UserDirectory;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
 import com.moneyminder.domain.account.auth.domain.CodeChallenge;
+import com.moneyminder.domain.account.auth.domain.GuestCredential;
+import com.moneyminder.domain.account.auth.domain.GuestStart;
 import com.moneyminder.domain.account.auth.domain.LoginGrant;
 import com.moneyminder.domain.account.auth.domain.LoginResult;
 import com.moneyminder.domain.account.auth.domain.SocialLogin;
@@ -37,6 +39,18 @@ public class AuthService implements AuthUseCase {
     @Override
     public TokenInfo login(String email, String rawPassword) {
         return jwtProvider.generateToken(userDirectory.authenticate(email, rawPassword));
+    }
+
+    @Override
+    public GuestStart startGuest() {
+        GuestCredential guest = userDirectory.registerGuest();
+
+        return GuestStart.of(guest, jwtProvider.generateToken(guest.user()));
+    }
+
+    @Override
+    public TokenInfo loginGuest(String guestId, String rawSecret) {
+        return jwtProvider.generateToken(userDirectory.authenticateGuest(guestId, rawSecret));
     }
 
     @Override

@@ -1,11 +1,13 @@
 package com.moneyminder.domain.account.auth.adapter.in.web;
 
+import com.moneyminder.domain.account.auth.adapter.in.web.dto.GuestLoginReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LinkTicketRes;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LoginCodeExchangeReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LoginReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LogoutReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.TokenReissueReq;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
+import com.moneyminder.domain.account.auth.domain.GuestStart;
 import com.moneyminder.domain.account.auth.domain.LoginResult;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
 import com.moneyminder.global.annotation.CurrentUserId;
@@ -26,6 +28,16 @@ public class AuthController {
     @PostMapping("/api/v1/users/login")
     public DataResponse<TokenInfo> login(@Valid @RequestBody LoginReq request) {
         return DataResponse.of(authUseCase.login(request.email(), request.password()));
+    }
+
+    @PostMapping("/api/v1/auth/guest")
+    public DataResponse<GuestStart> startGuest() {
+        return DataResponse.of(authUseCase.startGuest());
+    }
+
+    @PostMapping("/api/v1/auth/guest/login")
+    public DataResponse<TokenInfo> loginGuest(@Valid @RequestBody GuestLoginReq request) {
+        return DataResponse.of(authUseCase.loginGuest(request.guestId(), request.secret()));
     }
 
     @PostMapping("/api/v1/auth/reissue")

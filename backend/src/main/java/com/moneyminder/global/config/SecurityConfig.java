@@ -48,6 +48,8 @@ public class SecurityConfig {
                                         "/actuator/health",
                                         "/api/v1/auth/reissue",
                                         "/api/v1/auth/exchange",
+                                        "/api/v1/auth/guest",
+                                        "/api/v1/auth/guest/login",
                                         "/api/v1/users/signup",
                                         "/api/v1/users/login",
                                         "/api/v1/app-versions/check"

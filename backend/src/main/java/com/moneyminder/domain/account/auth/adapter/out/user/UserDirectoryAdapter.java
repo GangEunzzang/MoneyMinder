@@ -2,11 +2,13 @@ package com.moneyminder.domain.account.auth.adapter.out.user;
 
 import com.moneyminder.domain.account.auth.application.port.out.UserDirectory;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.GuestCredential;
 import com.moneyminder.domain.account.auth.domain.SocialLogin;
 import com.moneyminder.domain.account.auth.domain.SocialProfile;
 import com.moneyminder.domain.account.auth.domain.type.LinkOutcome;
 import com.moneyminder.domain.account.user.application.port.in.UserQuery;
 import com.moneyminder.domain.account.user.application.port.in.UserUseCase;
+import com.moneyminder.domain.account.user.application.port.in.dto.response.GuestRegistration;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.SocialRegistration;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
 import java.util.Optional;
@@ -23,6 +25,18 @@ public class UserDirectoryAdapter implements UserDirectory {
     @Override
     public AuthUser authenticate(String email, String rawPassword) {
         return toAuthUser(userQuery.authenticate(email, rawPassword));
+    }
+
+    @Override
+    public GuestCredential registerGuest() {
+        GuestRegistration guest = userUseCase.registerGuest();
+
+        return new GuestCredential(toAuthUser(guest.user()), guest.guestId(), guest.secret());
+    }
+
+    @Override
+    public AuthUser authenticateGuest(String guestId, String rawSecret) {
+        return toAuthUser(userQuery.authenticateGuest(guestId, rawSecret));
     }
 
     @Override

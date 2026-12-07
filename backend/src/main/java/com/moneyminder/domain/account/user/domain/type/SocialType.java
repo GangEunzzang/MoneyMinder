@@ -12,7 +12,8 @@ public enum SocialType {
     GOOGLE("구글", false),
     KAKAO("카카오", true),
     NAVER("네이버", false),
-    NORMAL("일반", false);
+    NORMAL("일반", false),
+    GUEST("게스트", true);
 
     public static SocialType fromName(String key) {
         for (SocialType socialType : SocialType.values()) {

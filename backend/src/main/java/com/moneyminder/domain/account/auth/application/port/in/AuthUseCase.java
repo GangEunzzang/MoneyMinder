@@ -1,6 +1,7 @@
 package com.moneyminder.domain.account.auth.application.port.in;
 
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.GuestStart;
 import com.moneyminder.domain.account.auth.domain.LoginResult;
 import com.moneyminder.domain.account.auth.domain.SocialProfile;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
@@ -9,6 +10,10 @@ import java.util.Optional;
 public interface AuthUseCase {
 
     TokenInfo login(String email, String rawPassword);
+
+    GuestStart startGuest();
+
+    TokenInfo loginGuest(String guestId, String rawSecret);
 
     TokenInfo reissueToken(String refreshToken);
 

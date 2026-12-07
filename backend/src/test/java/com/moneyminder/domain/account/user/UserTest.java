@@ -115,4 +115,39 @@ class UserTest {
             assertThatThrownBy(() -> user.changeName("")).isInstanceOf(IllegalArgumentException.class);
         }
     }
+
+    @Nested
+    class 기기_계정_전환 {
+
+        @DisplayName("기기 계정은 식별자는 그대로 두고 소셜 계정으로 바뀐다.")
+        @Test
+        void whenDeviceAccount_thenConvertedInPlace() {
+            User device = User.builder().id(3L).email("device-a@moneyminder.local").name("내 기기")
+                    .password("hashed").socialType(SocialType.NORMAL).build();
+
+            device.convertToSocial("me@moneyminder.com", "나", SocialType.KAKAO, "k-1");
+
+            assertThat(device.getId()).isEqualTo(3L);
+            assertThat(device.getEmail()).isEqualTo("me@moneyminder.com");
+            assertThat(device.getSocialType()).isEqualTo(SocialType.KAKAO);
+            assertThat(device.getProviderId()).isEqualTo("k-1");
+            assertThat(device.isEmailVerified()).isTrue();
+            assertThat(device.getPassword()).isNull();
+            assertThat(device.isDeviceAccount()).isFalse();
+        }
+
+        @DisplayName("기기 계정이 아니면 소셜 계정으로 바꾸지 못한다.")
+        @Test
+        void whenNotDeviceAccount_thenRejected() {
+            User normal = User.normalCreate("test@moneyminder.com", "테스터", "비밀번호");
+            User social = User.socialCreate("x@moneyminder.local", "소셜", SocialType.GOOGLE, "g-1");
+
+            assertThat(normal.isDeviceAccount()).isFalse();
+            assertThat(social.isDeviceAccount()).isFalse();
+            assertThatThrownBy(() -> normal.convertToSocial("a@moneyminder.com", "a", SocialType.GOOGLE, "g-2"))
+                    .isInstanceOf(BaseException.class);
+            assertThatThrownBy(() -> social.convertToSocial("a@moneyminder.com", "a", SocialType.NAVER, "n-1"))
+                    .isInstanceOf(BaseException.class);
+        }
+    }
 }

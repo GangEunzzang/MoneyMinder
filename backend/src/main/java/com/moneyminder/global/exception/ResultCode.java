@@ -28,6 +28,8 @@ public enum ResultCode {
     OAUTH2_PROFILE_INCOMPLETE(400, HttpStatus.BAD_REQUEST, "로그인 제공자가 이메일이나 계정 식별자를 주지 않았습니다."),
     EMAIL_REGISTERED_WITH_OTHER_LOGIN(409, HttpStatus.CONFLICT, "이미 다른 방법으로 가입한 이메일입니다."),
     LOGIN_CODE_INVALID(401, HttpStatus.UNAUTHORIZED, "로그인 코드가 틀렸거나 이미 썼거나 시간이 지났습니다."),
+    OAUTH2_PKCE_REQUIRED(400, HttpStatus.BAD_REQUEST, "앱 로그인에는 S256 code_challenge 가 필요합니다."),
+    ACCOUNT_LINK_NOT_ALLOWED(409, HttpStatus.CONFLICT, "기기 계정만 소셜 계정으로 바꿀 수 있습니다."),
 
 
     // jwt

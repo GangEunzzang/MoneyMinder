@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.OAuth2FailureHandler;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.info.OAuth2UserInfo;
-import com.moneyminder.domain.account.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
 import com.moneyminder.domain.account.auth.domain.type.OAuthProvider;
 import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
@@ -23,6 +23,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 
 class OAuth2FailureHandlerTest {
 
@@ -41,13 +42,17 @@ class OAuth2FailureHandlerTest {
     @Test
     void whenAppRedirectKnown_thenRedirectsWithError() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.getSession().setAttribute(CustomOAuth2RedirectFilter.FRONTEND_REDIRECT_URI, "moneyminder://oauth");
+        OAuth2LoginContext.stash(request, OAuth2AuthorizationRequest.authorizationCode()
+                .authorizationUri("https://provider.example/authorize").clientId("client")
+                .attributes(Map.of(OAuth2LoginContext.FRONTEND_REDIRECT_URI, "moneyminder://oauth"))
+                .build());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         handler.onAuthenticationFailure(request, response,
                 new OAuth2AuthenticationException(new OAuth2Error("access_denied")));
 
         assertThat(response.getRedirectedUrl()).isEqualTo("moneyminder://oauth?error=OAUTH2_LOGIN_FAILED");
+        assertThat(request.getSession(false)).isNull();
     }
 
     @DisplayName("소셜 로그인이 실패하면 빈 200 이 아니라 401 과 오류 본문을 준다.")
@@ -82,12 +87,30 @@ class OAuth2FailureHandlerTest {
         assertThat(body.get("message").asText()).isEqualTo(ResultCode.UNSUPPORTED_LOGIN_TYPE.getMessage());
     }
 
-    @DisplayName("사용자 정보를 읽을 줄 모르는 제공자는 null 이 아니라 400 예외다.")
+    @DisplayName("카카오는 id 를 식별자로, kakao_account 의 이메일과 프로필 닉네임을 쓴다.")
     @Test
-    void whenKakao_thenUnsupported() {
-        assertThatThrownBy(() -> OAuth2UserInfo.of(OAuthProvider.KAKAO, Map.of("email", "a@moneyminder.com")))
-                .isInstanceOf(BaseException.class)
-                .hasFieldOrPropertyWithValue("resultCode", ResultCode.UNSUPPORTED_LOGIN_TYPE);
+    void whenKakao_thenNestedAccountMapped() {
+        OAuth2UserInfo info = OAuth2UserInfo.of(OAuthProvider.KAKAO, Map.of(
+                "id", 4_312_345_678L,
+                "kakao_account", Map.of("email", "kakao@moneyminder.com", "profile", Map.of("nickname", "카카오"))));
+
+        assertThat(info.providerId()).isEqualTo("4312345678");
+        assertThat(info.email()).isEqualTo("kakao@moneyminder.com");
+        assertThat(info.name()).isEqualTo("카카오");
+        assertThat(info.provider()).isEqualTo(OAuthProvider.KAKAO);
+    }
+
+    @DisplayName("카카오 닉네임 동의가 없으면 이름은 비고, 이메일 동의가 없으면 이메일이 빈다.")
+    @Test
+    void whenKakaoWithoutProfile_thenNameNull() {
+        OAuth2UserInfo emailOnly = OAuth2UserInfo.of(OAuthProvider.KAKAO, Map.of(
+                "id", 1L, "kakao_account", Map.of("email", "kakao@moneyminder.com")));
+        OAuth2UserInfo nothing = OAuth2UserInfo.of(OAuthProvider.KAKAO, Map.of("id", 2L));
+
+        assertThat(emailOnly.name()).isNull();
+        assertThat(emailOnly.email()).isEqualTo("kakao@moneyminder.com");
+        assertThat(nothing.email()).isNull();
+        assertThat(nothing.providerId()).isEqualTo("2");
     }
 
     @DisplayName("모르는 제공자 이름은 500 이 아니라 400 예외다.")

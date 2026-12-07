@@ -1,6 +1,7 @@
 package com.moneyminder.domain.account.auth.adapter.in.oauth2.domain;
 
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.type.AccountLink;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
@@ -12,6 +13,7 @@ public class PrincipalDetails implements UserDetails, OAuth2User {
 
     private AuthUser user;
     private Map<String, Object> attributes;
+    private AccountLink link = AccountLink.NONE;
 
     public PrincipalDetails(AuthUser user) {
         this.user = user;
@@ -22,8 +24,18 @@ public class PrincipalDetails implements UserDetails, OAuth2User {
         this.attributes = attributes;
     }
 
+    public PrincipalDetails(AuthUser user, Map<String, Object> attributes, AccountLink link) {
+        this.user = user;
+        this.attributes = attributes;
+        this.link = link;
+    }
+
     public AuthUser getUser() {
         return user;
+    }
+
+    public AccountLink getLink() {
+        return link;
     }
 
     @Override

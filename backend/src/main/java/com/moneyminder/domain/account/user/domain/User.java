@@ -12,9 +12,11 @@ import lombok.Getter;
 @Getter
 public class User {
 
+    private static final String DEVICE_EMAIL_DOMAIN = "@moneyminder.local";
+
     private final Long id;
-    private final String email;
-    private final SocialType socialType;
+    private String email;
+    private SocialType socialType;
     private String providerId;
     private String name;
     private String password;
@@ -96,6 +98,30 @@ public class User {
         }
 
         this.providerId = providerId;
+    }
+
+    /**
+     * 기기 계정만 소셜 계정으로 바뀐다. 식별자가 그대로여야 기기에서 쌓은 데이터가 따라온다.
+     */
+    public void convertToSocial(String email, String name, SocialType socialType, String providerId) {
+        Assert.hasText(email, "email must not be empty");
+        Assert.hasText(name, "name must not be empty");
+        Assert.hasText(providerId, "providerId must not be empty");
+
+        if (!isDeviceAccount() || socialType == null || socialType == SocialType.NORMAL) {
+            throw new BaseException(ResultCode.ACCOUNT_LINK_NOT_ALLOWED);
+        }
+
+        this.email = email;
+        this.name = name;
+        this.socialType = socialType;
+        this.providerId = providerId;
+        this.password = null;
+        this.isEmailVerified = true;
+    }
+
+    public boolean isDeviceAccount() {
+        return socialType == SocialType.NORMAL && email.endsWith(DEVICE_EMAIL_DOMAIN);
     }
 
     public boolean isSocial() {

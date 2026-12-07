@@ -1,6 +1,6 @@
 package com.moneyminder.domain.user.adapter.out.category;
 
-import com.moneyminder.domain.category.application.port.in.CategoryUseCase;
+import com.moneyminder.domain.ledger.category.application.port.in.CategoryUseCase;
 import com.moneyminder.domain.user.application.port.out.OwnedDataEraser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

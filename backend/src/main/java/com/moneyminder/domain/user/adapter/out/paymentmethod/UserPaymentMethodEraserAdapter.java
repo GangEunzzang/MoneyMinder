@@ -1,6 +1,6 @@
 package com.moneyminder.domain.user.adapter.out.paymentmethod;
 
-import com.moneyminder.domain.paymentmethod.application.port.in.PaymentMethodUseCase;
+import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
 import com.moneyminder.domain.user.application.port.out.OwnedDataEraser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

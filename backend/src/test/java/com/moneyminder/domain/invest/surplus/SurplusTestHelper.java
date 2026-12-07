@@ -1,8 +1,8 @@
 package com.moneyminder.domain.invest.surplus;
 
 import com.moneyminder.AuthHelper;
-import com.moneyminder.domain.accountbook.domain.AccountBook;
-import com.moneyminder.domain.accountbook.domain.type.TransactionType;
+import com.moneyminder.domain.ledger.accountbook.domain.AccountBook;
+import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;

@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.moneyminder.ControllerTest;
-import com.moneyminder.domain.accountbook.application.port.out.AccountBookRepository;
-import com.moneyminder.domain.accountbook.domain.type.TransactionType;
+import com.moneyminder.domain.ledger.accountbook.application.port.out.AccountBookRepository;
+import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import java.time.YearMonth;

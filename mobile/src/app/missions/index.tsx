@@ -85,7 +85,7 @@ export default function MissionPicker() {
 
         {view.available.length > 0 ? (
           <>
-            <Band />
+            <Band thin />
             <Stack style={styles.group}>
               <SectionHeader title="더 고를 수 있어요" meta={`${view.available.length}개`} first />
               {view.available.map((spec) => (

@@ -105,7 +105,7 @@ export default function PaymentMethodsScreen() {
 
         {view.others.length > 0 ? (
           <>
-            <Band />
+            <Band thin />
             <Stack style={styles.group}>
               <SectionHeader
                 title="현금 · 계좌"

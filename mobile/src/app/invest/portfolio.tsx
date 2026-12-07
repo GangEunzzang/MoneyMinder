@@ -108,7 +108,7 @@ export default function PortfolioScreen() {
           </FormField>
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.parts}>
           <SectionHeader first title="어떻게 섞을까" />

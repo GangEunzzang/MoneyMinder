@@ -57,7 +57,7 @@ export default function CategoryManage() {
           {expense.map(renderRow)}
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader title="수입" meta={`${income.length}개`} first />

@@ -121,7 +121,7 @@ export default function TypeDetailScreen() {
           />
         ))}
 
-        <Band />
+        <Band thin />
 
         <SectionHeader first title="이럴 때 살펴봐요" />
         <Bullets items={item.good} />
@@ -182,7 +182,7 @@ export default function TypeDetailScreen() {
         {item.calc === "refund" ? (
           <>
             <Stack style={styles.gap} />
-            <Band />
+            <Band thin />
             <SectionHeader
               first
               title="얼마나 돌려받을까"

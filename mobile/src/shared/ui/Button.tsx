@@ -5,7 +5,7 @@ import { type ColorName, type MontageType, radius, space, useColors } from '../t
 import { PressOverlay } from './interaction';
 import { Text } from './Text';
 
-type Variant = 'primary' | 'secondary' | 'outlined' | 'danger';
+type Variant = 'primary' | 'secondary' | 'outlined' | 'danger' | 'negative';
 type Size = 'large' | 'medium' | 'small';
 
 const SIZE: Record<Size, { height: number; px: number; gap: number; radius: number; text: MontageType }> = {
@@ -48,6 +48,7 @@ export function Button({
     secondary: { bg: c.fill, fg: 'inkSoft', strength: 'normal' },
     outlined: { bg: 'transparent', fg: 'ink', strength: 'light' },
     danger: { bg: c.negativeFill, fg: 'negativeStrong', strength: 'strong' },
+    negative: { bg: c.negative, fg: 'onColor', strength: 'strong' },
   } as const;
   const off = disabled || muted;
   const shown = off

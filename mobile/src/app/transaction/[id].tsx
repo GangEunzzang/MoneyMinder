@@ -20,22 +20,20 @@ import { dateFull, dateHeading, signedWon, won } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
-  BottomSheet,
   Button,
   ConfirmDialog,
   DetailRow,
   EmptyState,
   IconButton,
-  IconMore,
   IconPencil,
   IconReceipt,
+  IconTrash,
   NumText,
   PressOverlay,
   Row,
   ScreenHeader,
   SectionHeader,
   SectionMessage,
-  SettingRow,
   Stack,
   Stat,
   StatBox,
@@ -69,7 +67,6 @@ export default function TransactionDetail() {
   const remove = useLedger((s) => s.remove);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
-  const [menu, setMenu] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   const txn = useMemo(() => transactions.find((t) => t.id === id), [transactions, id]);
@@ -112,7 +109,6 @@ export default function TransactionDetail() {
 
   const history = shop ?? month;
   const listed = history && history.total > 1 ? history.rows : [];
-  const searchWord = shop ? shopName(txn.merchant) : cat.label;
 
   const tight = Math.max(shop?.monthTotal ?? 0, shop?.usual ?? 0) >= TIGHT_FROM;
   const cell = (n: number) => (tight ? won(n) : `${won(n)}원`);
@@ -120,7 +116,6 @@ export default function TransactionDetail() {
   const onDelete = () => {
     remove(txn.id);
     setConfirming(false);
-    setMenu(false);
     router.back();
   };
 
@@ -133,8 +128,8 @@ export default function TransactionDetail() {
             <IconButton label="수정" onPress={edit}>
               <IconPencil size={24} color={c.ink} />
             </IconButton>
-            <IconButton label="더 보기" onPress={() => setMenu(true)}>
-              <IconMore size={24} color={c.ink} />
+            <IconButton label="삭제" onPress={() => setConfirming(true)}>
+              <IconTrash size={24} color={c.ink} />
             </IconButton>
           </>
         }
@@ -190,7 +185,7 @@ export default function TransactionDetail() {
           title={shop ? historyTitle(shopName(txn.merchant), income) : `이번 달 ${cat.label}`}
           meta={history && history.total > HISTORY_ROWS ? '전체 보기' : undefined}
           accent
-          onPressMeta={() => router.push({ pathname: '/history/search', params: { q: searchWord } })}
+          onPressMeta={() => router.push(`/transaction/history?of=${txn.id}`)}
         />
         {shop ? (
           <StatBox>
@@ -247,29 +242,14 @@ export default function TransactionDetail() {
         ) : null}
       </ScrollView>
 
-      <BottomSheet visible={menu} onClose={() => setMenu(false)}>
-        <SettingRow
-          label="수정"
-          trailing={<View />}
-          onPress={() => {
-            setMenu(false);
-            edit();
-          }}
-        />
-        <SettingRow label="삭제" danger trailing={<View />} onPress={() => setConfirming(true)} />
-        {/* 시트가 닫히는 도중에 다른 모달을 띄우면 iOS 가 무시한다. 시트 안에서 겹쳐 띄운다. */}
-        <ConfirmDialog
-          visible={confirming}
-          title="이 거래를 삭제할까요?"
-          message="삭제하면 되돌릴 수 없어요"
-          confirmLabel="삭제"
-          onCancel={() => {
-            setConfirming(false);
-            setMenu(false);
-          }}
-          onConfirm={onDelete}
-        />
-      </BottomSheet>
+      <ConfirmDialog
+        visible={confirming}
+        title="거래를 삭제할까요?"
+        message={`${txn.merchant || cat.label} · ${won(txn.amount)}원\n삭제하면 되돌릴 수 없어요`}
+        confirmLabel="삭제"
+        onCancel={() => setConfirming(false)}
+        onConfirm={onDelete}
+      />
     </>
   );
 }

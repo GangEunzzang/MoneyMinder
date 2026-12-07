@@ -56,8 +56,10 @@ function windowAround(rows: readonly Transaction[], current: Transaction): Trans
 }
 
 export type ShopHistory = {
-  /** 이번 거래를 포함해 최신순. */
+  /** 이번 거래를 포함해 최신순으로 몇 줄만. */
   rows: Transaction[];
+  /** 같은 가게의 기록 전부, 최신순. */
+  all: Transaction[];
   total: number;
   monthCount: number;
   monthTotal: number;
@@ -80,6 +82,7 @@ export function shopHistory(txns: readonly Transaction[], current: Transaction):
 
   return {
     rows: windowAround(all, current),
+    all,
     total: all.length,
     monthCount: month.length,
     monthTotal: sum(month),
@@ -90,6 +93,7 @@ export function shopHistory(txns: readonly Transaction[], current: Transaction):
 
 export type CategoryMonth = {
   rows: Transaction[];
+  all: Transaction[];
   total: number;
   monthCount: number;
   monthTotal: number;
@@ -106,6 +110,7 @@ export function categoryMonth(txns: readonly Transaction[], current: Transaction
 
   return {
     rows: windowAround(month, current),
+    all: month,
     total: month.length,
     monthCount: month.length,
     monthTotal: sum(month),

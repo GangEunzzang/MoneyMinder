@@ -27,6 +27,12 @@ describe('shopKey', () => {
     expect(shopKey('이마트24 성수점')).not.toBe(shopKey('이마트'));
   });
 
+  it('이름이 겹쳐 보여도 다른 가게다', () => {
+    expect(shopKey('하이마트')).not.toBe(shopKey('이마트'));
+    expect(shopKey('롯데하이마트')).not.toBe(shopKey('하이마트'));
+    expect(shopKey('이마트24')).toBe(shopKey('이마트 24 성수점'));
+  });
+
   it('로고가 없으면 이름이 똑같을 때만 한 가게다', () => {
     expect(shopKey('김밥천국 역삼점')).not.toBe(shopKey('김밥천국 강남점'));
     expect(shopKey('  동네   꽃집 ')).toBe(shopKey('동네 꽃집'));
@@ -56,6 +62,7 @@ describe('shopHistory', () => {
     const h = shopHistory([a, other, c, b], c);
 
     expect(h?.rows.map((t) => t.id)).toEqual([c.id, b.id, a.id]);
+    expect(h?.all).toEqual(h?.rows);
     expect(h?.total).toBe(3);
     expect(h?.daysSinceLast).toBe(7);
   });
@@ -127,6 +134,26 @@ describe('shopHistory', () => {
     expect(ids(all[5])).toEqual(['06', '05', '04', '03']);
     expect(ids(all[3])).toEqual(['04', '03', '02', '01']);
     expect(ids(all[0])).toEqual(['04', '03', '02', '01']);
+  });
+
+  it('하이마트와 이마트24 는 이마트 이력에 들어오지 않는다', () => {
+    const mart = txn({ merchant: '이마트 성수점', date: '2026-12-05' });
+    const hi = txn({ merchant: '하이마트', date: '2026-12-04' });
+    const conv = txn({ merchant: '이마트24 성수점', date: '2026-12-03' });
+    const all = [mart, hi, conv];
+
+    expect(shopHistory(all, mart)?.all).toEqual([mart]);
+    expect(shopHistory(all, hi)?.all).toEqual([hi]);
+    expect(shopHistory(all, conv)?.all).toEqual([conv]);
+  });
+
+  it('전체 목록은 구역이 센 수와 같다', () => {
+    const all = ['01', '02', '03', '04', '05', '06'].map((d) => txn({ merchant: '스타벅스', date: `2026-12-${d}` }));
+    const h = shopHistory(all, all[2]);
+
+    expect(h?.all).toHaveLength(6);
+    expect(h?.total).toBe(h?.all.length);
+    expect(h?.rows).toHaveLength(4);
   });
 
   it('가게 이름이 없으면 이력이 없다', () => {

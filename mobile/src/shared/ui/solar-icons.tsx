@@ -732,18 +732,6 @@ export function IconPencil({ size = 24, color = DEFAULT, strokeWidth = 1.5 }: Ic
   );
 }
 
-export function IconMore({ size = 24, color = DEFAULT, strokeWidth = 1.5 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <G fill="none" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth}>
-        <Circle cx="5" cy="12" r="2" />
-        <Circle cx="12" cy="12" r="2" />
-        <Circle cx="19" cy="12" r="2" />
-      </G>
-    </Svg>
-  );
-}
-
 export function IconShare({ size = 24, color = DEFAULT, strokeWidth = 1.5 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

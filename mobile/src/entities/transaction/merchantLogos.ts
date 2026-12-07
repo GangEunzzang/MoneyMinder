@@ -9,7 +9,10 @@ export type MerchantTone = 'any' | 'ink' | 'light' | 'dark' | 'full';
 
 export type MerchantLogo = { words: readonly string[]; source: ImageSourcePropType; tone: MerchantTone };
 
-/** 앞에 있는 줄이 먼저 맞는다. 「유튜브뮤직」처럼 더 긴 이름을 위에 둔다. */
+/**
+ * 여러 줄이 맞으면 가장 긴 낱말이 이긴다. 한글 낱말은 이름이나 낱말의 첫머리에서만 맞으니,
+ * 「아성다이소」처럼 앞에 회사 이름이 붙어 찍히는 결제처는 그 꼴도 같이 적는다.
+ */
 export const MERCHANT_LOGOS: readonly MerchantLogo[] = [
   { words: ['네이버웹툰', 'NAVER WEBTOON', 'NAVERWEBTOON'], source: require('../../../assets/images/merchants/naverwebtoon.png'), tone: 'full' },
   { words: ['네이버페이', '네이버파이낸셜', 'NAVERPAY', 'NAVER PAY'], source: require('../../../assets/images/merchants/naverpay.png'), tone: 'full' },
@@ -23,7 +26,7 @@ export const MERCHANT_LOGOS: readonly MerchantLogo[] = [
   { words: ['배달의민족', '배민', '우아한형제들', 'BAEMIN'], source: require('../../../assets/images/merchants/baemin.png'), tone: 'full' },
   { words: ['요기요', 'YOGIYO'], source: require('../../../assets/images/merchants/yogiyo.png'), tone: 'full' },
   { words: ['이마트24', 'EMART24'], source: require('../../../assets/images/merchants/emart24.png'), tone: 'full' },
-  { words: ['이마트', 'EMART'], source: require('../../../assets/images/merchants/emart.png'), tone: 'full' },
+  { words: ['이마트', '신세계이마트', 'EMART'], source: require('../../../assets/images/merchants/emart.png'), tone: 'full' },
   { words: ['쓱닷컴', '에스에스지닷컴', 'SSG'], source: require('../../../assets/images/merchants/ssg.png'), tone: 'full' },
   { words: ['신세계백화점'], source: require('../../../assets/images/merchants/shinsegae.png'), tone: 'full' },
   { words: ['홈플러스', 'HOMEPLUS'], source: require('../../../assets/images/merchants/homeplus.png'), tone: 'full' },
@@ -33,7 +36,7 @@ export const MERCHANT_LOGOS: readonly MerchantLogo[] = [
   { words: ['롯데시네마', '롯데컬처웍스'], source: require('../../../assets/images/merchants/lottecinema.png'), tone: 'full' },
   { words: ['롯데온', '롯데ON', 'LOTTEON'], source: require('../../../assets/images/merchants/lotteon.png'), tone: 'full' },
   { words: ['코스트코', 'COSTCO'], source: require('../../../assets/images/merchants/costco.png'), tone: 'full' },
-  { words: ['올리브영', 'OLIVEYOUNG', 'OLIVE YOUNG'], source: require('../../../assets/images/merchants/oliveyoung.png'), tone: 'full' },
+  { words: ['올리브영', 'CJ올리브영', 'OLIVEYOUNG', 'OLIVE YOUNG'], source: require('../../../assets/images/merchants/oliveyoung.png'), tone: 'full' },
   { words: ['무신사', 'MUSINSA'], source: require('../../../assets/images/merchants/musinsa.png'), tone: 'full' },
   { words: ['마켓컬리', '뷰티컬리', '컬리페이', 'KURLY'], source: require('../../../assets/images/merchants/kurly.png'), tone: 'full' },
   { words: ['메가커피', '메가MGC', 'MEGACOFFEE', 'MEGA COFFEE'], source: require('../../../assets/images/merchants/megacoffee.png'), tone: 'full' },
@@ -90,7 +93,7 @@ export const MERCHANT_LOGOS: readonly MerchantLogo[] = [
   { words: ['수서고속철도', 'SRT'], source: require('../../../assets/images/merchants/srt.png'), tone: 'full' },
   { words: ['씨지브이', 'CGV'], source: require('../../../assets/images/merchants/cgv.png'), tone: 'full' },
   { words: ['메가박스', 'MEGABOX'], source: require('../../../assets/images/merchants/megabox.png'), tone: 'full' },
-  { words: ['스타벅스', 'STARBUCKS'], source: require('../../../assets/images/merchants/starbucks.png'), tone: 'light' },
+  { words: ['스타벅스', '한국스타벅스', 'STARBUCKS'], source: require('../../../assets/images/merchants/starbucks.png'), tone: 'light' },
   { words: ['투썸', 'TWOSOME'], source: require('../../../assets/images/merchants/twosome.png'), tone: 'full' },
   { words: ['넷플릭스', 'NETFLIX'], source: require('../../../assets/images/merchants/netflix.png'), tone: 'any' },
   { words: ['유튜브뮤직', 'YOUTUBE MUSIC', 'YOUTUBEMUSIC'], source: require('../../../assets/images/merchants/youtubemusic.png'), tone: 'any' },
@@ -102,7 +105,7 @@ export const MERCHANT_LOGOS: readonly MerchantLogo[] = [
   { words: ['구글플레이', 'GOOGLE PLAY', 'GOOGLEPLAY'], source: require('../../../assets/images/merchants/googleplay.png'), tone: 'ink' },
   { words: ['구글페이', 'GOOGLE PAY'], source: require('../../../assets/images/merchants/googlepay.png'), tone: 'any' },
   { words: ['구글', 'GOOGLE'], source: require('../../../assets/images/merchants/google.png'), tone: 'any' },
-  { words: ['맥도날드', 'MCDONALD', 'MCDONALDS'], source: require('../../../assets/images/merchants/mcdonalds.png'), tone: 'any' },
+  { words: ['맥도날드', '한국맥도날드', 'MCDONALD', 'MCDONALDS'], source: require('../../../assets/images/merchants/mcdonalds.png'), tone: 'any' },
   { words: ['버거킹', 'BURGER KING', 'BURGERKING'], source: require('../../../assets/images/merchants/burgerking.png'), tone: 'any' },
   { words: ['네이버', 'NAVER'], source: require('../../../assets/images/merchants/naver.png'), tone: 'any' },
   { words: ['카카오뱅크', 'KAKAOBANK', 'KAKAO BANK'], source: require('../../../assets/images/merchants/kakaobank.png'), tone: 'ink' },
@@ -121,10 +124,10 @@ export const MERCHANT_LOGOS: readonly MerchantLogo[] = [
   { words: ['씨유', 'BGF리테일', 'CU'], source: require('../../../assets/images/merchants/cu.png'), tone: 'any' },
   { words: ['세븐일레븐', '코리아세븐', '7-ELEVEN', '7ELEVEN'], source: require('../../../assets/images/merchants/seveneleven.png'), tone: 'any' },
   { words: ['지에스25', 'GS25'], source: require('../../../assets/images/merchants/gs25.png'), tone: 'any' },
-  { words: ['유플러스', 'LG U+', 'LGU+'], source: require('../../../assets/images/merchants/lguplus.png'), tone: 'any' },
+  { words: ['유플러스', 'LG유플러스', 'LG U+', 'LGU+'], source: require('../../../assets/images/merchants/lguplus.png'), tone: 'any' },
   { words: ['농협', 'NH'], source: require('../../../assets/images/merchants/nh.png'), tone: 'any' },
   { words: ['비씨카드', 'BC카드', 'BC'], source: require('../../../assets/images/merchants/bc.png'), tone: 'any' },
-  { words: ['다이소', 'DAISO'], source: require('../../../assets/images/merchants/daiso.png'), tone: 'any' },
+  { words: ['다이소', '아성다이소', 'DAISO'], source: require('../../../assets/images/merchants/daiso.png'), tone: 'any' },
   { words: ['국민카드', '국민은행', 'KB국민', 'KB카드', 'KB'], source: require('../../../assets/images/merchants/kb.png'), tone: 'any' },
   { words: ['우리카드', '우리은행', '우리금융', 'WOORI'], source: require('../../../assets/images/merchants/woori.png'), tone: 'any' },
   { words: ['케이티', 'KT'], source: require('../../../assets/images/merchants/kt.png'), tone: 'light' },

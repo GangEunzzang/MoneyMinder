@@ -1,8 +1,9 @@
 import { addHexOpacity } from '@montage-ui/theme';
-import { Modal, Pressable, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Modal, Pressable, StyleSheet } from 'react-native';
 
 import { radius, space, useColors } from '../theme';
-import { TextButton } from './Button';
+import { Button } from './Button';
 import { Row, Stack } from './layout';
 import { Text } from './Text';
 
@@ -17,6 +18,8 @@ type Props = {
   onConfirm: () => void;
 };
 
+const FROM_SCALE = 0.94;
+
 export function ConfirmDialog({
   visible,
   title,
@@ -28,6 +31,19 @@ export function ConfirmDialog({
   onConfirm,
 }: Props) {
   const c = useColors();
+  const [scale] = useState(() => new Animated.Value(FROM_SCALE));
+
+  useEffect(() => {
+    if (!visible) return;
+
+    scale.setValue(FROM_SCALE);
+    Animated.timing(scale, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [visible, scale]);
 
   return (
     <Modal
@@ -41,36 +57,47 @@ export function ConfirmDialog({
         style={[styles.dimmer, { backgroundColor: addHexOpacity(c.dimmer, 0.43) }]}
         onPress={onCancel}
       >
-        <Pressable style={[styles.alert, { backgroundColor: c.surface }]} onPress={() => {}}>
-          <Stack gap="sm" style={styles.content}>
-            <Text variant="headline1" weight="bold">
-              {title}
-            </Text>
-            <Text variant="body2" color="inkMuted">
-              {message}
-            </Text>
-          </Stack>
-          <Row gap="5xl" style={styles.actions}>
-            <TextButton label={cancelLabel} color="inkMuted" onPress={onCancel} />
-            <TextButton
-              label={confirmLabel}
-              color={tone === 'danger' ? 'negative' : 'brand'}
-              onPress={onConfirm}
-            />
-          </Row>
-        </Pressable>
+        <Animated.View style={[styles.frame, { transform: [{ scale }] }]}>
+          <Pressable
+            accessibilityViewIsModal
+            style={[styles.alert, { backgroundColor: c.surface }]}
+            onPress={() => {}}
+          >
+            <Stack gap="md" style={styles.content}>
+              <Text variant="headline1" weight="bold" color="inkStrong" style={styles.centered}>
+                {title}
+              </Text>
+              <Text variant="body2Reading" color="inkSoft" style={styles.centered}>
+                {message}
+              </Text>
+            </Stack>
+            <Row gap="md">
+              <Button label={cancelLabel} variant="secondary" style={styles.action} onPress={onCancel} />
+              <Button
+                label={confirmLabel}
+                variant={tone === 'danger' ? 'negative' : 'primary'}
+                style={styles.action}
+                onPress={onConfirm}
+              />
+            </Row>
+          </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  dimmer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space['4xl'] },
-  alert: { alignSelf: 'stretch', maxWidth: 400, borderRadius: radius.lg },
-  content: { padding: space['4xl'] },
-  actions: {
-    justifyContent: 'flex-end',
-    paddingHorizontal: space['4xl'],
-    paddingBottom: space.xl,
+  dimmer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space['5xl'] },
+  frame: { alignSelf: 'stretch', alignItems: 'center' },
+  alert: {
+    alignSelf: 'stretch',
+    maxWidth: 400,
+    borderRadius: radius['4xl'],
+    padding: space['4xl'],
+    gap: space['4xl'],
   },
+  content: { paddingTop: space.md, paddingHorizontal: space.xs },
+  centered: { textAlign: 'center' },
+  action: { flex: 1 },
 });

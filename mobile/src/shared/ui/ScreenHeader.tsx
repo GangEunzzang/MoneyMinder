@@ -15,11 +15,14 @@ import { Text } from './Text';
  */
 export function ScreenHeader({
   title,
+  center,
   right,
   onBack,
   variant = 'normal',
 }: {
   title: string;
+  /** 제목 글자 자리에 놓을 것. 화면 이름을 읽어 주는 일은 넣는 쪽이 맡는다. */
+  center?: ReactNode;
   right?: ReactNode;
   onBack?: () => void;
   /** display 는 탭 최상위 화면. 왼쪽 제목, 뒤로 가기 없음. */
@@ -41,9 +44,13 @@ export function ScreenHeader({
 
   return (
     <View style={[styles.bar, styles.normal, { paddingTop: insets.top + space['3xl'] }]}>
-      <Text variant="headline2" weight="bold" color="inkStrong" numberOfLines={1} style={styles.title}>
-        {title}
-      </Text>
+      {center ? (
+        <View style={styles.center}>{center}</View>
+      ) : (
+        <Text variant="headline2" weight="bold" color="inkStrong" numberOfLines={1} style={styles.title}>
+          {title}
+        </Text>
+      )}
       <View style={[styles.side, styles.left, { top: insets.top + space.lg }]}>
         <IconButton
           label="뒤로"
@@ -67,6 +74,7 @@ const styles = StyleSheet.create({
   normal: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   display: { flex: 1, paddingHorizontal: space.xs },
   title: { width: '64%', textAlign: 'center' },
+  center: { marginVertical: -space.sm },
   side: { position: 'absolute', height: 36, alignItems: 'center', justifyContent: 'center' },
   left: { left: space.lg },
   right: { right: space['3xl'] },

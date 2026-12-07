@@ -1,4 +1,4 @@
-import { toDateKey, won, wonUnit } from '@/shared/lib/format';
+import { toDateKey, won } from '@/shared/lib/format';
 
 import { isExpense, type Transaction } from './model';
 
@@ -64,26 +64,6 @@ export function calendarMonth(txns: readonly Transaction[], ym: string): Calenda
 /** 달력 칸의 금액. 부호도 단위도 없이 숫자만 — 색과 줄 위치가 뜻을 전한다. 0 은 비운다. */
 export function cellAmount(n: number): string | null {
   return n > 0 ? won(n) : null;
-}
-
-export type SpendOfIncome = {
-  /** 0~1 */
-  ratio: number;
-  caption: string;
-  over: boolean;
-};
-
-/** 수입이 없으면 비율을 말할 수 없어 null. */
-export function spendOfIncome(spend: number, income: number): SpendOfIncome | null {
-  if (income <= 0) return null;
-  if (spend <= 0) return { ratio: 0, caption: '아직 쓴 돈이 없어요', over: false };
-  if (spend > income) {
-    return { ratio: 1, caption: `수입보다 ${wonUnit(spend - income)} 더 썼어요`, over: true };
-  }
-
-  const pct = Math.max(1, Math.round((spend / income) * 100));
-
-  return { ratio: spend / income, caption: `수입의 ${pct}%를 썼어요`, over: false };
 }
 
 /** 이번 달을 열면 오늘이 골라져 있다. 다른 달은 고른 날 없이 연다. */

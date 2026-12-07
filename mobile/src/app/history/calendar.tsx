@@ -5,17 +5,14 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
-import {
-  calendarMonth,
-  cellAmount,
-  defaultPick,
-  spendOfIncome,
-} from '@/entities/transaction/calendarMonth';
+import { calendarMonth, cellAmount, defaultPick } from '@/entities/transaction/calendarMonth';
 import { monthKey, txnMeta, txnTitle } from '@/entities/transaction/model';
+import { monthSummaryFooter } from '@/entities/transaction/monthSummary';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
+import { MonthSummaryBox } from '@/entities/transaction/MonthSummaryBox';
 import { noSpendKeysInMonth } from '@/features/mission';
-import { dateFull, signedWon, toDateKey, won } from '@/shared/lib/format';
+import { dateFull, signedWon, toDateKey } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -25,12 +22,9 @@ import {
   MoneyCalendar,
   MonthPager,
   Note,
-  ProgressBar,
   Row,
   ScreenHeader,
   SectionHeader,
-  Stat,
-  StatBox,
   Text,
   TextButton,
 } from '@/shared/ui';
@@ -63,7 +57,7 @@ export default function HistoryCalendar() {
       }),
     );
 
-    return { cells, month, share: spendOfIncome(month.spend, month.income) };
+    return { cells, month, footer: monthSummaryFooter(month.spend, month.income) };
   }, [transactions, ym, picked]);
 
   const methodName = useMemo(() => new Map(methods.map((m) => [m.id, m.name])), [methods]);
@@ -76,38 +70,22 @@ export default function HistoryCalendar() {
     <>
       <ScreenHeader
         title="내역 달력"
+        center={
+          <MonthPager
+            inline
+            screen="내역 달력"
+            ym={ym}
+            onChange={(next) => {
+              setYm(next);
+              setPicked(defaultPick(next, new Date()));
+            }}
+          />
+        }
         right={<TextButton label="목록" size="small" onPress={() => router.back()} />}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <MonthPager
-          ym={ym}
-          onChange={(next) => {
-            setYm(next);
-            setPicked(defaultPick(next, new Date()));
-          }}
-        />
-
         <View style={styles.summary}>
-          <StatBox
-            filled
-            footer={
-              view.share ? (
-                <>
-                  <ProgressBar
-                    value={view.share.ratio}
-                    height={4}
-                    color={view.share.over ? 'negative' : 'ink'}
-                  />
-                  <Text variant="caption1" color={view.share.over ? 'negative' : 'inkMuted'}>
-                    {view.share.caption}
-                  </Text>
-                </>
-              ) : undefined
-            }
-          >
-            <Stat label="지출" value={`${won(view.month.spend)}원`} />
-            <Stat label="수입" value={`${won(view.month.income)}원`} tone="positive" />
-          </StatBox>
+          <MonthSummaryBox spend={view.month.spend} income={view.month.income} footer={view.footer} />
         </View>
 
         <MoneyCalendar

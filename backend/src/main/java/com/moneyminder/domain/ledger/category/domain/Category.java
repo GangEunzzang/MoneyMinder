@@ -76,19 +76,19 @@ public class Category {
                 .build();
     }
 
-    public void update(String categoryName, CategoryType categoryType, String description, String icon, String color) {
-        Assert.hasText(categoryName, "categoryName must not be empty");
-        Assert.notNull(categoryType, "categoryType must not be empty");
-        Assert.notNull(description, "description must not be empty");
+    public void update(CategoryChange change) {
+        Assert.hasText(change.categoryName(), "categoryName must not be empty");
+        Assert.notNull(change.categoryType(), "categoryType must not be empty");
+        Assert.notNull(change.description(), "description must not be empty");
 
-        if (this.categoryType != categoryType) {
+        if (this.categoryType != change.categoryType()) {
             throw new BaseException(ResultCode.CATEGORY_TYPE_IMMUTABLE);
         }
 
-        this.categoryName = categoryName;
-        this.description = description;
-        this.icon = icon;
-        this.color = color;
+        this.categoryName = change.categoryName();
+        this.description = change.description();
+        this.icon = change.icon();
+        this.color = change.color();
     }
 
     public boolean isOwnedBy(Long userId) {

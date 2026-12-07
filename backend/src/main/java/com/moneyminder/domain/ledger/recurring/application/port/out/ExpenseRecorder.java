@@ -1,10 +1,9 @@
 package com.moneyminder.domain.ledger.recurring.application.port.out;
 
-import java.math.BigInteger;
-import java.time.LocalDate;
+import com.moneyminder.domain.ledger.recurring.domain.Recurring;
+import java.time.YearMonth;
 
 public interface ExpenseRecorder {
 
-    void record(Long userId, String categoryCode, BigInteger amount, LocalDate date, String merchant,
-            Long paymentMethodId);
+    void record(Recurring recurring, YearMonth month);
 }

@@ -20,13 +20,13 @@ public class InvestContentService implements InvestContentQuery {
     @Override
     @Transactional(readOnly = true)
     public InvestContentRes getContent() {
-        return InvestContentRes.fromDomain(load());
+        return InvestContentRes.from(load());
     }
 
     @Override
     @Transactional(readOnly = true)
     public InvestContentVersionRes getVersion() {
-        return new InvestContentVersionRes(load().version());
+        return InvestContentVersionRes.from(load());
     }
 
     private InvestContent load() {

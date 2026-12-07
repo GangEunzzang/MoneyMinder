@@ -32,7 +32,14 @@ public class SavingsPlan {
 
         this.id = id;
         this.userId = userId;
-        replace(emergencyMonths, emergencySaved, portfolioType, pensionPaid, pensionYear, allocations);
+        replace(SavingsPlanChange.builder()
+                .emergencyMonths(emergencyMonths)
+                .emergencySaved(emergencySaved)
+                .portfolioType(portfolioType)
+                .pensionPaid(pensionPaid)
+                .pensionYear(pensionYear)
+                .allocations(allocations)
+                .build());
     }
 
     public static SavingsPlan defaultOf(Long userId, int currentYear) {
@@ -47,17 +54,16 @@ public class SavingsPlan {
                 .build();
     }
 
-    public void replace(int emergencyMonths, long emergencySaved, PortfolioType portfolioType, long pensionPaid,
-            int pensionYear, List<SavingsAllocation> allocations) {
-        Assert.notNull(portfolioType, "portfolioType must not be null");
-        Assert.notNull(allocations, "allocations must not be null");
+    public void replace(SavingsPlanChange change) {
+        Assert.notNull(change.portfolioType(), "portfolioType must not be null");
+        Assert.notNull(change.allocations(), "allocations must not be null");
 
-        this.emergencyMonths = validateEmergencyMonths(emergencyMonths);
-        this.emergencySaved = validateEmergencySaved(emergencySaved);
-        this.portfolioType = portfolioType;
-        this.pensionPaid = validatePensionPaid(pensionPaid);
-        this.pensionYear = pensionYear;
-        this.allocations = validateAllocations(allocations);
+        this.emergencyMonths = validateEmergencyMonths(change.emergencyMonths());
+        this.emergencySaved = validateEmergencySaved(change.emergencySaved());
+        this.portfolioType = change.portfolioType();
+        this.pensionPaid = validatePensionPaid(change.pensionPaid());
+        this.pensionYear = change.pensionYear();
+        this.allocations = validateAllocations(change.allocations());
     }
 
     /** 연금 세액공제 한도는 해마다 새로 센다. 지난해에 넣은 돈을 올해 것으로 보여 주면 한도가 찬 것처럼 보인다. */

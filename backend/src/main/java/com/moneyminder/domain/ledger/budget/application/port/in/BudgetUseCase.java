@@ -2,13 +2,13 @@ package com.moneyminder.domain.ledger.budget.application.port.in;
 
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceCreateReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceUpdateReq;
-import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetServiceRes;
+import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetRes;
 
 public interface BudgetUseCase {
 
-    BudgetServiceRes create(BudgetServiceCreateReq request);
+    BudgetRes create(BudgetServiceCreateReq request);
 
-    BudgetServiceRes update(BudgetServiceUpdateReq request);
+    BudgetRes update(BudgetServiceUpdateReq request);
 
     void delete(Long budgetId, Long userId);
 

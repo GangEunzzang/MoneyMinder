@@ -21,7 +21,7 @@ public class MarketService implements MarketQuery {
     @Override
     @Transactional(readOnly = true)
     public MarketIndicatorsRes getIndicators() {
-        return MarketIndicatorsRes.fromDomain(
+        return MarketIndicatorsRes.from(
                 MarketIndicators.of(referenceRateRepository.findAllInOrder(), quoteProvider.fetch()));
     }
 }

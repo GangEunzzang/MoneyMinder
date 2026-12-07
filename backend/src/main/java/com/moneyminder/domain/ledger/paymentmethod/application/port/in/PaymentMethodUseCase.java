@@ -2,13 +2,13 @@ package com.moneyminder.domain.ledger.paymentmethod.application.port.in;
 
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceCreateReq;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceUpdateReq;
-import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodServiceRes;
+import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodRes;
 
 public interface PaymentMethodUseCase {
 
-    PaymentMethodServiceRes create(PaymentMethodServiceCreateReq request);
+    PaymentMethodRes create(PaymentMethodServiceCreateReq request);
 
-    PaymentMethodServiceRes update(PaymentMethodServiceUpdateReq request);
+    PaymentMethodRes update(PaymentMethodServiceUpdateReq request);
 
     void delete(Long paymentMethodId, Long userId);
 

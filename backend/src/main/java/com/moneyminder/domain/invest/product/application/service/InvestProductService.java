@@ -23,7 +23,7 @@ public class InvestProductService implements InvestProductQuery {
     @Transactional(readOnly = true)
     public List<InvestProductSummaryRes> getAll() {
         return investProductRepository.findAllInOrder().stream()
-                .map(InvestProductSummaryRes::fromDomain)
+                .map(InvestProductSummaryRes::from)
                 .toList();
     }
 
@@ -31,7 +31,7 @@ public class InvestProductService implements InvestProductQuery {
     @Transactional(readOnly = true)
     public InvestProductDetailRes getByCode(String code) {
         return investProductRepository.findDetailByCode(code)
-                .map(InvestProductDetailRes::fromDomain)
+                .map(InvestProductDetailRes::from)
                 .orElseThrow(() -> new BaseException(ResultCode.INVEST_PRODUCT_NOT_FOUND));
     }
 }

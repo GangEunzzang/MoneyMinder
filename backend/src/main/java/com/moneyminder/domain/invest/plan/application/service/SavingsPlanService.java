@@ -3,7 +3,7 @@ package com.moneyminder.domain.invest.plan.application.service;
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanQuery;
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanUseCase;
 import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServiceSaveReq;
-import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanServiceRes;
+import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanRes;
 import com.moneyminder.domain.invest.plan.application.port.out.ProductCatalog;
 import com.moneyminder.domain.invest.plan.application.port.out.SavingsPlanRepository;
 import com.moneyminder.domain.invest.plan.domain.SavingsAllocation;
@@ -30,11 +30,10 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
 
     @Override
     @Transactional
-    public SavingsPlanServiceRes save(SavingsPlanServiceSaveReq request) {
+    public SavingsPlanRes save(SavingsPlanServiceSaveReq request) {
         SavingsPlan plan = savingsPlanRepository.findByUserId(request.userId())
                 .map(found -> {
-                    found.replace(request.emergencyMonths(), request.emergencySaved(), request.portfolioType(),
-                            request.pensionPaid(), request.pensionYear(), request.toAllocations());
+                    found.replace(request.toChange());
                     return found;
                 })
                 .orElseGet(request::toDomain);
@@ -42,12 +41,12 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
         validateProducts(plan.getAllocations());
         plan.rollOverTo(currentYear());
 
-        return SavingsPlanServiceRes.fromDomain(savingsPlanRepository.save(plan));
+        return SavingsPlanRes.from(savingsPlanRepository.save(plan));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public SavingsPlanServiceRes getByUserId(Long userId) {
+    public SavingsPlanRes getByUserId(Long userId) {
         int currentYear = currentYear();
 
         SavingsPlan plan = savingsPlanRepository.findByUserId(userId)
@@ -55,7 +54,7 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
 
         plan.rollOverTo(currentYear);
 
-        return SavingsPlanServiceRes.fromDomain(plan);
+        return SavingsPlanRes.from(plan);
     }
 
     private void validateProducts(List<SavingsAllocation> allocations) {

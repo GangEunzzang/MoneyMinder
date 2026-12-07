@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.invest.plan.domain.SavingsAllocation;
 import com.moneyminder.domain.invest.plan.domain.SavingsPlan;
+import com.moneyminder.domain.invest.plan.domain.SavingsPlanChange;
 import com.moneyminder.domain.invest.plan.domain.type.PortfolioType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -124,9 +125,9 @@ class SavingsPlanTest {
     void replaceKeepsOrderUnderSameRules() {
         SavingsPlan plan = 계획(3, 0, 0, CURRENT_YEAR, 배분(2));
 
-        plan.replace(5, 2_000_000, PortfolioType.STABLE, 6_000_000, CURRENT_YEAR, List.of(
+        plan.replace(변경(5, 2_000_000, 6_000_000, List.of(
                 new SavingsAllocation("pension", "연금저축", 500_000),
-                new SavingsAllocation("isa", "ISA", 300_000)));
+                new SavingsAllocation("isa", "ISA", 300_000))));
 
         assertThat(plan.getEmergencyMonths()).isEqualTo(5);
         assertThat(plan.getEmergencySaved()).isEqualTo(2_000_000);
@@ -134,7 +135,7 @@ class SavingsPlanTest {
         assertThat(plan.getPensionPaid()).isEqualTo(6_000_000);
         assertThat(plan.getAllocations()).extracting(SavingsAllocation::productCode)
                 .containsExactly("pension", "isa");
-        assertThatThrownBy(() -> plan.replace(7, 0, PortfolioType.STABLE, 0, CURRENT_YEAR, List.of()))
+        assertThatThrownBy(() -> plan.replace(변경(7, 0, 0, List.of())))
                 .isInstanceOf(BaseException.class);
         assertThat(plan.getEmergencyMonths()).isEqualTo(5);
     }
@@ -159,5 +160,17 @@ class SavingsPlanTest {
 
         assertThat(plan.getPensionPaid()).isEqualTo(6_000_000);
         assertThat(plan.getPensionYear()).isEqualTo(CURRENT_YEAR);
+    }
+
+    private static SavingsPlanChange 변경(int emergencyMonths, long emergencySaved, long pensionPaid,
+            List<SavingsAllocation> allocations) {
+        return SavingsPlanChange.builder()
+                .emergencyMonths(emergencyMonths)
+                .emergencySaved(emergencySaved)
+                .portfolioType(PortfolioType.STABLE)
+                .pensionPaid(pensionPaid)
+                .pensionYear(CURRENT_YEAR)
+                .allocations(allocations)
+                .build();
     }
 }

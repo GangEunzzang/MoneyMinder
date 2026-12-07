@@ -4,7 +4,7 @@ import com.moneyminder.domain.ledger.recurring.application.port.in.RecurringQuer
 import com.moneyminder.domain.ledger.recurring.application.port.in.RecurringUseCase;
 import com.moneyminder.domain.ledger.recurring.application.port.in.dto.request.RecurringServiceCreateReq;
 import com.moneyminder.domain.ledger.recurring.application.port.in.dto.request.RecurringServiceUpdateReq;
-import com.moneyminder.domain.ledger.recurring.application.port.in.dto.response.RecurringServiceRes;
+import com.moneyminder.domain.ledger.recurring.application.port.in.dto.response.RecurringRes;
 import com.moneyminder.domain.ledger.recurring.application.port.out.CategoryReader;
 import com.moneyminder.domain.ledger.recurring.application.port.out.ExpenseRecorder;
 import com.moneyminder.domain.ledger.recurring.application.port.out.PaymentMethodReader;
@@ -35,27 +35,26 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
 
     @Override
     @Transactional
-    public RecurringServiceRes create(RecurringServiceCreateReq request) {
+    public RecurringRes create(RecurringServiceCreateReq request) {
         validateReferences(request.categoryCode(), request.paymentMethodId(), request.userId());
 
         Recurring recurring = recurringRepository.save(request.toDomain());
 
-        return RecurringServiceRes.fromDomain(recurring, today());
+        return RecurringRes.from(recurring, today());
     }
 
     @Override
     @Transactional
-    public RecurringServiceRes update(RecurringServiceUpdateReq request) {
+    public RecurringRes update(RecurringServiceUpdateReq request) {
         Recurring recurring = recurringRepository.getById(request.recurringId());
 
         recurring.validateOwner(request.userId());
         validateReferences(request.categoryCode(), request.paymentMethodId(), request.userId());
-        recurring.update(request.name(), request.amount(), request.cycleDay(), request.categoryCode(),
-                request.paymentMethodId(), request.autoRecord(), request.remindBeforeDays());
+        recurring.update(request.toChange());
 
         recurringRepository.save(recurring);
 
-        return RecurringServiceRes.fromDomain(recurring, today());
+        return RecurringRes.from(recurring, today());
     }
 
     @Override
@@ -70,22 +69,22 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RecurringServiceRes> getByUserId(Long userId) {
+    public List<RecurringRes> getByUserId(Long userId) {
         LocalDate today = today();
 
         return recurringRepository.findByUserId(userId).stream()
-                .map(recurring -> RecurringServiceRes.fromDomain(recurring, today))
+                .map(recurring -> RecurringRes.from(recurring, today))
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public RecurringServiceRes getById(Long recurringId, Long userId) {
+    public RecurringRes getById(Long recurringId, Long userId) {
         Recurring recurring = recurringRepository.getById(recurringId);
 
         recurring.validateOwner(userId);
 
-        return RecurringServiceRes.fromDomain(recurring, today());
+        return RecurringRes.from(recurring, today());
     }
 
     @Override
@@ -94,7 +93,7 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
      * 같은 요청이 동시에 들어와도 그 달을 먼저 찍은 쪽만 기록한다. 찍기와 거래 저장은 한 트랜잭션이라 함께 남거나 함께 사라진다.
      */
     @Transactional
-    public List<RecurringServiceRes> runAutoRecord(Long userId) {
+    public List<RecurringRes> runAutoRecord(Long userId) {
         LocalDate today = today();
         YearMonth thisMonth = YearMonth.from(today);
         List<Recurring> recorded = new ArrayList<>();
@@ -104,20 +103,14 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
                 continue;
             }
 
-            expenseRecorder.record(
-                    recurring.getUserId(),
-                    recurring.getCategoryCode(),
-                    recurring.getAmount(),
-                    recurring.billingDateOf(thisMonth),
-                    recurring.getName(),
-                    recurring.getPaymentMethodId());
+            expenseRecorder.record(recurring, thisMonth);
 
             recurring.markRecorded(thisMonth);
             recorded.add(recurring);
         }
 
         return recorded.stream()
-                .map(recurring -> RecurringServiceRes.fromDomain(recurring, today))
+                .map(recurring -> RecurringRes.from(recurring, today))
                 .toList();
     }
 

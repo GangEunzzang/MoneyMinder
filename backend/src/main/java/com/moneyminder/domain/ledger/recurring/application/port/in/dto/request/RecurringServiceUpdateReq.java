@@ -1,5 +1,6 @@
 package com.moneyminder.domain.ledger.recurring.application.port.in.dto.request;
 
+import com.moneyminder.domain.ledger.recurring.domain.RecurringChange;
 import java.math.BigInteger;
 import lombok.Builder;
 
@@ -15,4 +16,17 @@ public record RecurringServiceUpdateReq(
         boolean autoRecord,
         int remindBeforeDays
 ) {
+
+    public RecurringChange toChange() {
+        return RecurringChange.builder()
+                .name(name)
+                .amount(amount)
+                .cycleDay(cycleDay)
+                .categoryCode(categoryCode)
+                .paymentMethodId(paymentMethodId)
+                .autoRecord(autoRecord)
+                .remindBeforeDays(remindBeforeDays)
+                .build();
+    }
+
 }

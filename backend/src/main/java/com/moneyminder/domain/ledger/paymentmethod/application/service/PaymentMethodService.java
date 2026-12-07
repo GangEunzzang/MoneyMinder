@@ -4,7 +4,7 @@ import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMe
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceCreateReq;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceUpdateReq;
-import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodServiceRes;
+import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodRes;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.out.PaymentMethodRepository;
 import com.moneyminder.domain.ledger.paymentmethod.domain.PaymentMethod;
 import com.moneyminder.global.exception.BaseException;
@@ -24,30 +24,30 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
 
     @Override
     @Transactional
-    public PaymentMethodServiceRes create(PaymentMethodServiceCreateReq request) {
+    public PaymentMethodRes create(PaymentMethodServiceCreateReq request) {
         PaymentMethod created = request.toDomain(nextSortOrder(request.userId()));
 
         validateAliasFree(created);
 
         PaymentMethod paymentMethod = paymentMethodRepository.save(created);
 
-        return PaymentMethodServiceRes.fromDomain(paymentMethod);
+        return PaymentMethodRes.from(paymentMethod);
     }
 
     @Override
     @Transactional
-    public PaymentMethodServiceRes update(PaymentMethodServiceUpdateReq request) {
+    public PaymentMethodRes update(PaymentMethodServiceUpdateReq request) {
         PaymentMethod paymentMethod = paymentMethodRepository.getById(request.paymentMethodId());
 
         paymentMethod.validateOwner(request.userId());
-        paymentMethod.update(request.name(), request.kind(), request.color(), request.billingDay());
+        paymentMethod.update(request.toChange());
         paymentMethod.changeCaptureAlias(request.captureAlias());
 
         validateAliasFree(paymentMethod);
 
         paymentMethodRepository.save(paymentMethod);
 
-        return PaymentMethodServiceRes.fromDomain(paymentMethod);
+        return PaymentMethodRes.from(paymentMethod);
     }
 
     @Override
@@ -62,20 +62,20 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
 
     @Override
     @Transactional(readOnly = true)
-    public List<PaymentMethodServiceRes> getByUserId(Long userId) {
+    public List<PaymentMethodRes> getByUserId(Long userId) {
         return paymentMethodRepository.findByUserId(userId).stream()
-                .map(PaymentMethodServiceRes::fromDomain)
+                .map(PaymentMethodRes::from)
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PaymentMethodServiceRes getById(Long paymentMethodId, Long userId) {
+    public PaymentMethodRes getById(Long paymentMethodId, Long userId) {
         PaymentMethod paymentMethod = paymentMethodRepository.getById(paymentMethodId);
 
         paymentMethod.validateOwner(userId);
 
-        return PaymentMethodServiceRes.fromDomain(paymentMethod);
+        return PaymentMethodRes.from(paymentMethod);
     }
 
     /**

@@ -1,8 +1,8 @@
 package com.moneyminder.domain.invest.plan.application.port.in;
 
-import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanServiceRes;
+import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanRes;
 
 public interface SavingsPlanQuery {
 
-    SavingsPlanServiceRes getByUserId(Long userId);
+    SavingsPlanRes getByUserId(Long userId);
 }

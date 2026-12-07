@@ -4,7 +4,9 @@ import com.moneyminder.domain.ledger.accountbook.domain.AccountBook;
 import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
 import java.math.BigInteger;
 import java.time.LocalDate;
+import lombok.Builder;
 
+@Builder
 public record AccountBookServiceAutoRecordReq(
         Long userId,
         String categoryCode,

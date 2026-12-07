@@ -7,8 +7,8 @@ import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBook
 import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBookUseCase;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceSearchReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookCategorySummaryRes;
-import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookDefaultRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookMonthSummaryRes;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookYearSummaryRes;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
@@ -37,13 +37,13 @@ public class AccountBookController {
     private final AccountBookQuery accountBookQuery;
 
     @PostMapping
-    public DataResponse<AccountBookDefaultRes> create(@CurrentUserId Long userId,
+    public DataResponse<AccountBookRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody AccountBookCreateReq request) {
         return DataResponse.of(accountBookUseCase.create(request.toService(userId)));
     }
 
     @PutMapping("/{accountId}")
-    public DataResponse<AccountBookDefaultRes> update(@CurrentUserId Long userId, @PathVariable Long accountId,
+    public DataResponse<AccountBookRes> update(@CurrentUserId Long userId, @PathVariable Long accountId,
             @Valid @RequestBody AccountBookUpdateReq request) {
         return DataResponse.of(accountBookUseCase.update(request.toService(accountId, userId)));
     }
@@ -56,19 +56,19 @@ public class AccountBookController {
     }
 
     @PutMapping("/{accountId}/reviewed")
-    public DataResponse<AccountBookDefaultRes> markReviewed(@CurrentUserId Long userId,
+    public DataResponse<AccountBookRes> markReviewed(@CurrentUserId Long userId,
             @PathVariable Long accountId) {
         return DataResponse.of(accountBookUseCase.markReviewed(accountId, userId));
     }
 
     @PostMapping("/captures/cancel")
-    public DataResponse<AccountBookDefaultRes> cancelCapture(@CurrentUserId Long userId,
+    public DataResponse<AccountBookRes> cancelCapture(@CurrentUserId Long userId,
             @Valid @RequestBody AccountBookCancelCaptureReq request) {
         return DataResponse.of(accountBookUseCase.cancelCapture(request.toService(userId)));
     }
 
     @GetMapping("/{accountId}")
-    public DataResponse<AccountBookDefaultRes> getById(@CurrentUserId Long userId, @PathVariable Long accountId) {
+    public DataResponse<AccountBookRes> getById(@CurrentUserId Long userId, @PathVariable Long accountId) {
         return DataResponse.of(accountBookQuery.getById(accountId, userId));
     }
 
@@ -76,7 +76,7 @@ public class AccountBookController {
      * 내 거래 목록. 주인은 경로가 아니라 토큰에서 온다.
      */
     @GetMapping
-    public DataResponse<List<AccountBookDefaultRes>> getMine(
+    public DataResponse<List<AccountBookRes>> getMine(
             @CurrentUserId Long userId,
             @RequestParam(required = false) Long cursorId,
             @RequestParam(required = false) String categoryCode,

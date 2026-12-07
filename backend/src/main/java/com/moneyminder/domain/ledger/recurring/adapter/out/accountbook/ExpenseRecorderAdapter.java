@@ -3,8 +3,8 @@ package com.moneyminder.domain.ledger.recurring.adapter.out.accountbook;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBookUseCase;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceAutoRecordReq;
 import com.moneyminder.domain.ledger.recurring.application.port.out.ExpenseRecorder;
-import java.math.BigInteger;
-import java.time.LocalDate;
+import com.moneyminder.domain.ledger.recurring.domain.Recurring;
+import java.time.YearMonth;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -15,9 +15,14 @@ public class ExpenseRecorderAdapter implements ExpenseRecorder {
     private final AccountBookUseCase accountBookUseCase;
 
     @Override
-    public void record(Long userId, String categoryCode, BigInteger amount, LocalDate date, String merchant,
-            Long paymentMethodId) {
-        accountBookUseCase.autoRecord(
-                new AccountBookServiceAutoRecordReq(userId, categoryCode, amount, date, merchant, paymentMethodId));
+    public void record(Recurring recurring, YearMonth month) {
+        accountBookUseCase.autoRecord(AccountBookServiceAutoRecordReq.builder()
+                .userId(recurring.getUserId())
+                .categoryCode(recurring.getCategoryCode())
+                .amount(recurring.getAmount())
+                .transactionDate(recurring.billingDateOf(month))
+                .merchant(recurring.getName())
+                .paymentMethodId(recurring.getPaymentMethodId())
+                .build());
     }
 }

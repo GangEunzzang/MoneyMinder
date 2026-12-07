@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.Builder;
 
-public record AccountBookDefaultRes(
+public record AccountBookRes(
 
         Long accountId,
 
@@ -36,15 +36,15 @@ public record AccountBookDefaultRes(
 ) {
 
     @Builder
-    public AccountBookDefaultRes {
+    public AccountBookRes {
         source = source == null ? RecordSource.MANUAL : source;
         categoryCode = categoryCode == null ? AccountBookCategory.UNCLASSIFIED_CODE : categoryCode;
         categoryName = categoryName == null ? AccountBookCategory.UNCLASSIFIED_NAME : categoryName;
         categoryType = categoryType == null ? TransactionType.ETC : categoryType;
     }
 
-    public static AccountBookDefaultRes fromDomain(AccountBook accountBook, AccountBookCategory category) {
-        return AccountBookDefaultRes.builder()
+    public static AccountBookRes from(AccountBook accountBook, AccountBookCategory category) {
+        return AccountBookRes.builder()
                 .accountId(accountBook.getAccountId())
                 .amount(accountBook.getAmount())
                 .transactionDate(accountBook.getTransactionDate())

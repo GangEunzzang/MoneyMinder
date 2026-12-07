@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceCreateReq;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceUpdateReq;
-import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryServiceRes;
+import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 import com.moneyminder.domain.ledger.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.ledger.category.application.service.CategoryService;
 import com.moneyminder.domain.ledger.category.domain.Category;
@@ -64,7 +64,7 @@ class CategoryServiceTest {
                     .build();
 
             // when
-            CategoryServiceRes createdCategory = categoryService.create(request);
+            CategoryRes createdCategory = categoryService.create(request);
             Category fetchedCategory = categoryRepository.findById(createdCategory.categoryId()).get();
 
             // then
@@ -87,7 +87,7 @@ class CategoryServiceTest {
                     .build();
 
             // when
-            CategoryServiceRes updatedCategory = categoryService.update(request);
+            CategoryRes updatedCategory = categoryService.update(request);
 
             // then
             assertThat(updatedCategory.categoryName()).isEqualTo("수정된 카테고리");
@@ -115,7 +115,7 @@ class CategoryServiceTest {
             Long categoryId = setupCategory.getId();
 
             // when
-            CategoryServiceRes category = categoryService.getById(categoryId, setupCategory.getUserId());
+            CategoryRes category = categoryService.getById(categoryId, setupCategory.getUserId());
 
             // then
             assertThat(category.categoryName()).isEqualTo(setupCategory.getCategoryName());
@@ -129,7 +129,7 @@ class CategoryServiceTest {
             String categoryCode = setupCategory.getCategoryCode();
 
             // when
-            CategoryServiceRes category = categoryService.getCategoryByCode(categoryCode);
+            CategoryRes category = categoryService.getCategoryByCode(categoryCode);
 
             // then
             assertThat(category.categoryName()).isEqualTo(setupCategory.getCategoryName());

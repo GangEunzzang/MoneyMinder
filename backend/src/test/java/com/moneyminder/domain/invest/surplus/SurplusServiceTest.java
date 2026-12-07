@@ -10,7 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.moneyminder.domain.invest.surplus.adapter.out.accountbook.MonthlyFlowReaderAdapter;
-import com.moneyminder.domain.invest.surplus.application.port.in.dto.response.SurplusServiceRes;
+import com.moneyminder.domain.invest.surplus.application.port.in.dto.response.SurplusRes;
 import com.moneyminder.domain.invest.surplus.application.service.SurplusService;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBookQuery;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookYearSummaryRes;
@@ -52,14 +52,14 @@ class SurplusServiceTest {
                 1, new long[]{3_000_000, 1_500_000},
                 2, new long[]{9_999_999, 1})));
 
-        SurplusServiceRes response = surplusService.getRecent(USER_ID, 3);
+        SurplusRes response = surplusService.getRecent(USER_ID, 3);
 
-        assertThat(response.months()).extracting(SurplusServiceRes.Month::year, SurplusServiceRes.Month::month)
+        assertThat(response.months()).extracting(SurplusRes.Month::year, SurplusRes.Month::month)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple(2026, 11),
                         org.assertj.core.groups.Tuple.tuple(2026, 12),
                         org.assertj.core.groups.Tuple.tuple(2027, 1));
-        assertThat(response.months()).extracting(SurplusServiceRes.Month::surplus)
+        assertThat(response.months()).extracting(SurplusRes.Month::surplus)
                 .containsExactly(1_000_000L, 800_000L, 1_500_000L);
         assertThat(response.income()).isEqualTo(3_100_000);
         assertThat(response.expense()).isEqualTo(2_000_000);
@@ -75,7 +75,7 @@ class SurplusServiceTest {
         given(accountBookQuery.getYearSummary(eq(USER_ID), any()))
                 .willAnswer(call -> yearOf(call.getArgument(1), Map.of()));
 
-        SurplusServiceRes response = surplusService.getRecent(USER_ID, 3);
+        SurplusRes response = surplusService.getRecent(USER_ID, 3);
 
         assertThat(response.months()).hasSize(3);
         assertThat(response.average()).isZero();
@@ -97,8 +97,10 @@ class SurplusServiceTest {
 
         for (int month = 1; month <= 12; month++) {
             long[] amount = amounts.getOrDefault(month, new long[]{0, 0});
-            monthly.put(month, AccountBookYearSummaryRes.MonthSummary.from(
-                    BigInteger.valueOf(amount[0]), BigInteger.valueOf(amount[1])));
+            monthly.put(month, AccountBookYearSummaryRes.MonthSummary.builder()
+                    .monthTotalIncome(BigInteger.valueOf(amount[0]))
+                    .monthTotalExpense(BigInteger.valueOf(amount[1]))
+                    .build());
         }
 
         return AccountBookYearSummaryRes.builder().year(year).monthlySummary(monthly).build();

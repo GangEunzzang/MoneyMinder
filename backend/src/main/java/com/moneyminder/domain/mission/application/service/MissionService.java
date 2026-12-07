@@ -4,7 +4,7 @@ import com.moneyminder.domain.mission.application.port.in.MissionQuery;
 import com.moneyminder.domain.mission.application.port.in.MissionUseCase;
 import com.moneyminder.domain.mission.application.port.in.dto.request.MissionServiceStartReq;
 import com.moneyminder.domain.mission.application.port.in.dto.request.MissionServiceUpdateReq;
-import com.moneyminder.domain.mission.application.port.in.dto.response.MissionServiceRes;
+import com.moneyminder.domain.mission.application.port.in.dto.response.MissionRes;
 import com.moneyminder.domain.mission.application.port.out.MissionRepository;
 import com.moneyminder.domain.mission.domain.Mission;
 import com.moneyminder.global.exception.BaseException;
@@ -30,19 +30,19 @@ public class MissionService implements MissionUseCase, MissionQuery {
      * 같은 미션을 두 번 시작하면 진행 상태가 갈린다. 멈춰 둔 것이 있으면 다시 켠다.
      */
     @Transactional
-    public MissionServiceRes start(MissionServiceStartReq request) {
+    public MissionRes start(MissionServiceStartReq request) {
         Mission mission = missionRepository
                 .findByUserIdAndMissionCode(request.userId(), request.missionCode())
                 .map(existing -> resume(existing, request))
                 .orElseGet(() -> Mission.start(request.userId(), request.missionCode(), request.target(),
                         request.period(), today()));
 
-        return MissionServiceRes.fromDomain(missionRepository.save(mission), today());
+        return MissionRes.from(missionRepository.save(mission), today());
     }
 
     @Override
     @Transactional
-    public MissionServiceRes update(MissionServiceUpdateReq request) {
+    public MissionRes update(MissionServiceUpdateReq request) {
         Mission mission = missionRepository.getById(request.missionId());
 
         mission.validateOwner(request.userId());
@@ -50,7 +50,7 @@ public class MissionService implements MissionUseCase, MissionQuery {
 
         missionRepository.save(mission);
 
-        return MissionServiceRes.fromDomain(mission, today());
+        return MissionRes.from(mission, today());
     }
 
     @Override
@@ -66,22 +66,22 @@ public class MissionService implements MissionUseCase, MissionQuery {
 
     @Override
     @Transactional(readOnly = true)
-    public List<MissionServiceRes> getByUserId(Long userId) {
+    public List<MissionRes> getByUserId(Long userId) {
         LocalDate today = today();
 
         return missionRepository.findByUserId(userId).stream()
-                .map(mission -> MissionServiceRes.fromDomain(mission, today))
+                .map(mission -> MissionRes.from(mission, today))
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public MissionServiceRes getById(Long missionId, Long userId) {
+    public MissionRes getById(Long missionId, Long userId) {
         Mission mission = missionRepository.getById(missionId);
 
         mission.validateOwner(userId);
 
-        return MissionServiceRes.fromDomain(mission, today());
+        return MissionRes.from(mission, today());
     }
 
     private Mission resume(Mission existing, MissionServiceStartReq request) {

@@ -1,6 +1,7 @@
 package com.moneyminder.domain.invest.policy.application.port.in.dto.response;
 
 import com.moneyminder.domain.invest.policy.domain.Eligibility;
+import com.moneyminder.domain.invest.policy.domain.EligibilityCondition;
 import com.moneyminder.domain.invest.policy.domain.PolicyProduct;
 import java.time.LocalDate;
 import java.util.List;
@@ -29,13 +30,21 @@ public record PolicyEligibilityRes(
         long preferredIncomeMax
 ) {
 
+    @Builder
     public record Condition(
             String key,
             String verdict
     ) {
+
+        public static Condition from(EligibilityCondition condition) {
+            return Condition.builder()
+                    .key(condition.key().name())
+                    .verdict(condition.verdict().name())
+                    .build();
+        }
     }
 
-    public static PolicyEligibilityRes of(PolicyProduct product, Eligibility eligibility) {
+    public static PolicyEligibilityRes from(PolicyProduct product, Eligibility eligibility) {
         return PolicyEligibilityRes.builder()
                 .code(product.getCode())
                 .name(product.getName())
@@ -46,9 +55,7 @@ public record PolicyEligibilityRes(
                 .asOf(product.getAsOf())
                 .source(product.getSource())
                 .profileEntered(eligibility.profileEntered())
-                .conditions(eligibility.conditions().stream()
-                        .map(condition -> new Condition(condition.key().name(), condition.verdict().name()))
-                        .toList())
+                .conditions(eligibility.conditions().stream().map(Condition::from).toList())
                 .contributionType(eligibility.contributionType().name())
                 .contributionRate(eligibility.contributionRate())
                 .generalRate(product.getGeneralRate())

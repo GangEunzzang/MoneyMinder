@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import lombok.Builder;
 
 @Builder
-public record RecurringServiceRes(
+public record RecurringRes(
         Long recurringId,
         String name,
         BigInteger amount,
@@ -20,8 +20,8 @@ public record RecurringServiceRes(
         boolean settledThisMonth
 ) {
 
-    public static RecurringServiceRes fromDomain(Recurring recurring, LocalDate today) {
-        return RecurringServiceRes.builder()
+    public static RecurringRes from(Recurring recurring, LocalDate today) {
+        return RecurringRes.builder()
                 .recurringId(recurring.getId())
                 .name(recurring.getName())
                 .amount(recurring.getAmount())

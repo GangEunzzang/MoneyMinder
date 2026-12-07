@@ -9,7 +9,7 @@ import static org.mockito.BDDMockito.willReturn;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceCreateReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceSearchReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceUpdateReq;
-import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetServiceRes;
+import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetRes;
 import com.moneyminder.domain.ledger.budget.application.port.out.BudgetRepository;
 import com.moneyminder.domain.ledger.budget.application.port.out.CategoryReader;
 import com.moneyminder.domain.ledger.budget.application.service.BudgetService;
@@ -97,7 +97,7 @@ public class BudgetServiceTest {
                     .build();
 
             // when
-            BudgetServiceRes response = budgetService.create(request);
+            BudgetRes response = budgetService.create(request);
             Budget findBudget = budgetRepository.findById(response.budgetId()).get();
 
             // then
@@ -143,7 +143,7 @@ public class BudgetServiceTest {
             Long budgetId = 1L;
 
             // when
-            BudgetServiceRes response = budgetService.getById(budgetId, 1L);
+            BudgetRes response = budgetService.getById(budgetId, 1L);
 
             // then
             assertThat(response.budgetId()).isEqualTo(budgetId);
@@ -168,7 +168,7 @@ public class BudgetServiceTest {
             budgetRepository.save(budget);
 
             // when
-            List<BudgetServiceRes> yearBudgetList = budgetService.getByUserIdAndSearch(userId,
+            List<BudgetRes> yearBudgetList = budgetService.getByUserIdAndSearch(userId,
                     BudgetServiceSearchReq.builder()
                             .year(year)
                             .build()
@@ -188,7 +188,7 @@ public class BudgetServiceTest {
             Integer month = setupBudget.getMonth();
 
             // when
-            List<BudgetServiceRes> response = budgetService.getByUserIdAndSearch(userId,
+            List<BudgetRes> response = budgetService.getByUserIdAndSearch(userId,
                     BudgetServiceSearchReq.builder()
                             .year(year)
                             .month(month)
@@ -207,7 +207,7 @@ public class BudgetServiceTest {
             Long userId = 99L;
 
             // when
-            List<BudgetServiceRes> response = budgetService.getByUserIdAndSearch(userId, BudgetServiceSearchReq.builder().build());
+            List<BudgetRes> response = budgetService.getByUserIdAndSearch(userId, BudgetServiceSearchReq.builder().build());
 
             // then
             assertThat(response).isEmpty();
@@ -220,7 +220,7 @@ public class BudgetServiceTest {
             Long userId = 99L;
 
             // when
-            List<BudgetServiceRes> response = budgetService.getByUserIdAndSearch(userId, BudgetServiceSearchReq.builder().build());
+            List<BudgetRes> response = budgetService.getByUserIdAndSearch(userId, BudgetServiceSearchReq.builder().build());
 
             // then
             assertThat(response).isEmpty();

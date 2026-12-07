@@ -31,6 +31,6 @@ public class PolicyProductService implements PolicyProductQuery {
                 .orElseThrow(() -> new BaseException(ResultCode.POLICY_PRODUCT_NOT_FOUND));
         ApplicantProfile profile = investProfileReader.findByUserId(userId).orElse(null);
 
-        return PolicyEligibilityRes.of(product, product.judge(profile, Year.now(clock).getValue()));
+        return PolicyEligibilityRes.from(product, product.judge(profile, Year.now(clock).getValue()));
     }
 }

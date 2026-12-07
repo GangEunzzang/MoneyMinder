@@ -6,7 +6,7 @@ services:
       - ../../logs/nginx/:/var/log/nginx/
 
   cloudflared:
-    image: cloudflare/cloudflared:2024.12.2
+    image: cloudflare/cloudflared:2026.8.3
     container_name: moneyMinder-tunnel
     # 멈춰 둔 서버가 재부팅 뒤에 다시 트래픽을 받지 않게 always 를 쓰지 않는다.
     restart: unless-stopped

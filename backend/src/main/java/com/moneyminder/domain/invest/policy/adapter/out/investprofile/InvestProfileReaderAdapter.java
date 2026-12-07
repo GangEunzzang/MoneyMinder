@@ -1,8 +1,8 @@
 package com.moneyminder.domain.invest.policy.adapter.out.investprofile;
 
-import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileQuery;
 import com.moneyminder.domain.invest.policy.application.port.out.InvestProfileReader;
 import com.moneyminder.domain.invest.policy.domain.ApplicantProfile;
+import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileQuery;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

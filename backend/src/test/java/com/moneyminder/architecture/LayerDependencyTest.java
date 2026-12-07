@@ -3,6 +3,7 @@ package com.moneyminder.architecture;
 import static com.moneyminder.architecture.ArchConditions.beInLowerCasePackage;
 import static com.moneyminder.architecture.ArchConditions.beReadOnlyTransactional;
 import static com.moneyminder.architecture.ArchConditions.meetOtherDomainsOnlyThroughPorts;
+import static com.moneyminder.architecture.ArchConditions.sitInsideASubDomain;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -20,37 +21,26 @@ import com.tngtech.archunit.library.freeze.FreezingArchRule;
 @AnalyzeClasses(packages = "com.moneyminder", importOptions = ImportOption.DoNotIncludeTests.class)
 class LayerDependencyTest {
 
-    private static final String DOMAIN = "com.moneyminder.domain.*.domain..";
-    private static final String APPLICATION = "com.moneyminder.domain.*.application..";
-    private static final String SERVICE = "com.moneyminder.domain.*.application.service..";
-    private static final String[] PRESENTATION = {
-            "com.moneyminder.domain.*.presentation..",
-            "com.moneyminder.domain.*.adapter.in.."
-    };
-    private static final String[] INFRASTRUCTURE = {
-            "com.moneyminder.domain.*.infrastructure..",
-            "com.moneyminder.domain.*.Infrastructure..",
-            "com.moneyminder.domain.*.adapter.out.."
-    };
-    private static final String[] OUTSIDE_APPLICATION = {
-            "com.moneyminder.domain.*.presentation..",
-            "com.moneyminder.domain.*.infrastructure..",
-            "com.moneyminder.domain.*.Infrastructure..",
-            "com.moneyminder.domain.*.adapter.."
-    };
+    private static final String[] DOMAIN = SubDomains.layer("domain..");
+    private static final String[] APPLICATION = SubDomains.layer("application..");
+    private static final String[] SERVICE = SubDomains.layer("application.service..");
+    private static final String[] PRESENTATION = SubDomains.layer("adapter.in..");
+    private static final String[] INFRASTRUCTURE = SubDomains.layer("adapter.out..");
+    private static final String[] OUTSIDE_APPLICATION = SubDomains.layer("adapter..");
+    private static final String[] APPLICATION_AND_PRESENTATION =
+            SubDomains.layer("application..", "adapter.in..");
 
     @ArchTest
     static final ArchRule 도메인은_인프라를_모른다 = FreezingArchRule.freeze(
-            noClasses().that().resideInAPackage(DOMAIN)
+            noClasses().that().resideInAnyPackage(DOMAIN)
                     .should().dependOnClassesThat().resideInAnyPackage(INFRASTRUCTURE)
                     .as("domain 계층은 infrastructure 를 import 하지 않는다")
                     .because("의존은 안쪽으로만 흐른다 — 저장소를 바꿔도 도메인은 그대로여야 한다"));
 
     @ArchTest
     static final ArchRule 도메인은_서비스를_모른다 = FreezingArchRule.freeze(
-            noClasses().that().resideInAPackage(DOMAIN)
-                    .should().dependOnClassesThat().resideInAnyPackage(
-                            APPLICATION, "com.moneyminder.domain.*.presentation..", "com.moneyminder.domain.*.adapter.in..")
+            noClasses().that().resideInAnyPackage(DOMAIN)
+                    .should().dependOnClassesThat().resideInAnyPackage(APPLICATION_AND_PRESENTATION)
                     .as("domain 계층은 application·presentation 을 import 하지 않는다")
                     .because("조회 결과를 DTO 로 바로 받으려다 계층이 뒤집혔다"));
 
@@ -62,7 +52,7 @@ class LayerDependencyTest {
 
     @ArchTest
     static final ArchRule 애플리케이션은_어댑터를_모른다 = FreezingArchRule.freeze(
-            noClasses().that().resideInAPackage(APPLICATION)
+            noClasses().that().resideInAnyPackage(APPLICATION)
                     .should().dependOnClassesThat().resideInAnyPackage(OUTSIDE_APPLICATION)
                     .as("application 은 adapter 를 import 하지 않는다")
                     .because("바깥은 포트를 구현하거나 호출할 뿐, 안쪽이 바깥을 알면 교체할 수 없다"));
@@ -70,9 +60,9 @@ class LayerDependencyTest {
     @ArchTest
     static final ArchRule 웹은_들어오는_포트만_부른다 = FreezingArchRule.freeze(
             noClasses().that().resideInAnyPackage(PRESENTATION)
-                    .should().dependOnClassesThat().resideInAPackage(SERVICE)
+                    .should().dependOnClassesThat().resideInAnyPackage(SERVICE)
                     .orShould().dependOnClassesThat(
-                            com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage(APPLICATION)
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage(APPLICATION)
                                     .and(com.tngtech.archunit.core.domain.properties.HasName.Predicates
                                             .nameMatching(".*Service")))
                     .as("Controller 는 Service 구현이 아니라 UseCase·Query 포트를 부른다"));
@@ -82,6 +72,12 @@ class LayerDependencyTest {
             classes().that().resideInAPackage("com.moneyminder.domain..")
                     .should(meetOtherDomainsOnlyThroughPorts())
                     .because("다른 도메인은 adapter.out 에서 상대의 application.port.in 으로만 부른다"));
+
+    @ArchTest
+    static final ArchRule 맥락_패키지에는_하위_도메인만_있다 =
+            classes().that().resideInAPackage("com.moneyminder.domain..")
+                    .should(sitInsideASubDomain())
+                    .because("맥락은 하위 도메인을 묶는 이름일 뿐, 맥락 바로 아래에 클래스나 계층을 두지 않는다");
 
     @ArchTest
     static final ArchRule 패키지는_소문자다 = FreezingArchRule.freeze(

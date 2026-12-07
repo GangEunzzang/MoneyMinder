@@ -1,7 +1,7 @@
 package com.moneyminder.domain.account.user.adapter.out.accountbook;
 
-import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBookUseCase;
 import com.moneyminder.domain.account.user.application.port.out.OwnedDataEraser;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBookUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

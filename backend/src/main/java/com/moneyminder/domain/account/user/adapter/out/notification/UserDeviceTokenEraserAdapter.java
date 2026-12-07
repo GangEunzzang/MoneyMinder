@@ -1,7 +1,7 @@
 package com.moneyminder.domain.account.user.adapter.out.notification;
 
-import com.moneyminder.domain.notification.application.port.in.DeviceTokenUseCase;
 import com.moneyminder.domain.account.user.application.port.out.OwnedDataEraser;
+import com.moneyminder.domain.notification.application.port.in.DeviceTokenUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

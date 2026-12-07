@@ -1,8 +1,8 @@
 package com.moneyminder.domain.invest.policy;
 
+import static com.moneyminder.domain.invest.policy.PolicyProductTestHelper.*;
 import static com.moneyminder.domain.invest.profile.InvestProfileTestHelper.프로필_저장_요청;
 import static com.moneyminder.domain.invest.profile.InvestProfileTestHelper.프로필_저장_요청_생성;
-import static com.moneyminder.domain.invest.policy.PolicyProductTestHelper.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertAll;

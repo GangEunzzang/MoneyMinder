@@ -65,7 +65,7 @@ export default function CaptureShortcut() {
           </Note>
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack gap="xl" style={styles.group}>
           <ToggleRow label="링크로 온 문자 바로 저장" on={linkAutoSave} onChange={setLinkAutoSave} />
@@ -74,7 +74,7 @@ export default function CaptureShortcut() {
           </Note>
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="만드는 순서" first />
@@ -92,7 +92,7 @@ export default function CaptureShortcut() {
           ))}
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="이렇게 움직여요" first />
@@ -102,7 +102,7 @@ export default function CaptureShortcut() {
           <Note>문자 원문은 저장하지 않아요. 금액 · 가맹점 · 시각 · 카드 끝자리만 남겨요.</Note>
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="알아 둘 점" first />

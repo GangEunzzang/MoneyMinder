@@ -62,7 +62,7 @@ export default function SettingsScreen() {
           onPress={() => router.push('/profile')}
         />
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="가계부" first />
@@ -94,7 +94,7 @@ export default function SettingsScreen() {
           />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="돌아보기" first />
@@ -102,7 +102,7 @@ export default function SettingsScreen() {
           <SettingRow label="월 결산" onPress={() => router.push('/monthly')} />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="알림 · 화면" first />
@@ -115,7 +115,7 @@ export default function SettingsScreen() {
           <SettingRow label="홈 위젯 · 빠른 기록" value="준비 중" dimmed />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="계정" first />
@@ -127,7 +127,7 @@ export default function SettingsScreen() {
           <SettingRow label="로그아웃" dimmed />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="정보" first />

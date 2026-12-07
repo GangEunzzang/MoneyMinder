@@ -85,14 +85,14 @@ export default function DataScreen() {
           <SettingRow label="전체 데이터 백업" value="준비 중" dimmed />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="가져오기" first />
           <SettingRow label="백업에서 복원" value="준비 중" dimmed />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="계정" first />

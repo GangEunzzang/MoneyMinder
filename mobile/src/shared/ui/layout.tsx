@@ -57,9 +57,14 @@ export function Divider({ style }: { style?: ViewStyle }) {
   return <View style={[styles.divider, { backgroundColor: c.line }, style]} />;
 }
 
-/** 화면 폭을 가로지르는 8px 구획 띠. 좌우 여백을 가진 부모 안에서 쓴다. */
-export function Band() {
+/**
+ * 화면 폭을 가로지르는 8px 구획 띠. 좌우 여백을 가진 부모 안에서 쓴다.
+ * 성격이 다른 덩어리 사이에만 쓴다 — 메뉴 묶음끼리는 `thin` 으로 가는 선만 긋는다.
+ */
+export function Band({ thin }: { thin?: boolean }) {
   const c = useColors();
+
+  if (thin) return <View style={[styles.bandThin, { backgroundColor: c.line }]} />;
 
   return <View style={[styles.band, { backgroundColor: c.band }]} />;
 }
@@ -259,6 +264,7 @@ const styles = StyleSheet.create({
   spring: { flex: 1 },
   divider: { height: 1 },
   band: { height: space.md, marginHorizontal: -screenPadding },
+  bandThin: { height: 1, marginVertical: space.sm },
   sectionHeader: { alignItems: 'flex-end', paddingBottom: space.md },
   sectionTitle: { flex: 1 },
   body: { flex: 1, paddingHorizontal: screenPadding },

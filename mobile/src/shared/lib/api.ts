@@ -5,6 +5,9 @@
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
+/** 서버 없이 기기 데이터로만 도는 웹 데모 빌드. 요청은 보내지 않고 오프라인처럼 실패한다. */
+export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -30,6 +33,8 @@ type ApiEnvelope<T> = { code: number; message: string; data: T };
 export const REQUEST_TIMEOUT_MS = 10_000;
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (DEMO) throw new Error('데모에서는 서버에 연결하지 않아요');
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((init.headers as Record<string, string>) ?? {}),

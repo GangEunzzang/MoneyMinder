@@ -4,8 +4,12 @@ function isReleaseBuild(env) {
   return RELEASE_PROFILES.has(env.EAS_BUILD_PROFILE) || env.NODE_ENV === 'production';
 }
 
+function isWebDemo(env) {
+  return env.EXPO_PUBLIC_DEMO === '1' && !env.EAS_BUILD_PROFILE;
+}
+
 function releaseApiUrlProblem(env) {
-  if (!isReleaseBuild(env)) return null;
+  if (!isReleaseBuild(env) || isWebDemo(env)) return null;
 
   const raw = env.EXPO_PUBLIC_API_URL;
   if (!raw) return 'EXPO_PUBLIC_API_URL 이 비어 있어요.';

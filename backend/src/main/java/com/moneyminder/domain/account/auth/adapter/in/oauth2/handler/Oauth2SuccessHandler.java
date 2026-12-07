@@ -1,10 +1,10 @@
 package com.moneyminder.domain.account.auth.adapter.in.oauth2.handler;
 
 
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.domain.PrincipalDetails;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.service.OAuth2UserInfoService;
 import com.moneyminder.domain.account.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
-import com.moneyminder.domain.account.auth.domain.AuthUser;
 import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -50,11 +50,17 @@ public class Oauth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             throw new BaseException(ResultCode.OAUTH2_REDIRECT_NOT_ALLOWED);
         }
 
-        AuthUser user = oAuth2UserInfoService.extractUser(authentication);
+        String codeChallenge = (String) request.getSession()
+                .getAttribute(CustomOAuth2RedirectFilter.CODE_CHALLENGE);
+        PrincipalDetails principal = oAuth2UserInfoService.principalOf(authentication);
+        String code = principal.waitsForLink()
+                ? authUseCase.issueLinkLoginCode(
+                        principal.getPendingProfile(), principal.getLinkUserId(), codeChallenge)
+                : authUseCase.issueLoginCode(principal.getUser(), codeChallenge);
 
         return UriComponentsBuilder
                 .fromUriString(frontendRedirectUri)
-                .queryParam("code", authUseCase.issueLoginCode(user))
+                .queryParam("code", code)
                 .build().toUriString();
     }
 }

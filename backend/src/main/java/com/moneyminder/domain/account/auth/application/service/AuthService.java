@@ -1,14 +1,23 @@
 package com.moneyminder.domain.account.auth.application.service;
 
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
+import com.moneyminder.domain.account.auth.application.port.out.LinkTicketRepository;
 import com.moneyminder.domain.account.auth.application.port.out.LoginCodeRepository;
+import com.moneyminder.domain.account.auth.application.port.out.RefreshTokenRepository;
 import com.moneyminder.domain.account.auth.application.port.out.UserDirectory;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.CodeChallenge;
+import com.moneyminder.domain.account.auth.domain.LoginGrant;
+import com.moneyminder.domain.account.auth.domain.LoginResult;
+import com.moneyminder.domain.account.auth.domain.SocialLogin;
+import com.moneyminder.domain.account.auth.domain.SocialProfile;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
+import com.moneyminder.domain.account.auth.domain.type.LinkOutcome;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +31,8 @@ public class AuthService implements AuthUseCase {
     private final JwtProvider jwtProvider;
     private final UserDirectory userDirectory;
     private final LoginCodeRepository loginCodeRepository;
+    private final LinkTicketRepository linkTicketRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     @Override
     public TokenInfo login(String email, String rawPassword) {
@@ -41,22 +52,73 @@ public class AuthService implements AuthUseCase {
     }
 
     @Override
-    public String issueLoginCode(AuthUser user) {
-        byte[] bytes = new byte[LOGIN_CODE_BYTES];
-        RANDOM.nextBytes(bytes);
-        String code = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    public AuthUser registerSocial(SocialProfile profile) {
+        return userDirectory.registerSocial(profile, null).user();
+    }
 
-        loginCodeRepository.save(code, user.id());
+    @Override
+    public String issueLoginCode(AuthUser user, String codeChallenge) {
+        return issue(LoginGrant.forUser(user.id(), codeChallenge));
+    }
+
+    @Override
+    public String issueLinkLoginCode(SocialProfile profile, Long linkUserId, String codeChallenge) {
+        if (!CodeChallenge.isWellFormed(codeChallenge)) {
+            throw new BaseException(ResultCode.OAUTH2_CODE_CHALLENGE_REQUIRED);
+        }
+
+        return issue(LoginGrant.forLink(profile, linkUserId, codeChallenge));
+    }
+
+    /**
+     * 코드는 맞든 틀리든 한 번 내면 사라진다. 틀린 난수로 여러 번 맞혀 볼 수 없다.
+     */
+    @Override
+    public LoginResult exchangeLoginCode(String code, String codeVerifier) {
+        LoginGrant grant = loginCodeRepository.consume(code)
+                .filter(found -> found.accepts(codeVerifier))
+                .orElseThrow(() -> new BaseException(ResultCode.LOGIN_CODE_INVALID));
+
+        if (grant.waitsForLink()) {
+            SocialLogin login = userDirectory.registerSocial(grant.pendingProfile(), grant.linkUserId());
+
+            if (login.link() == LinkOutcome.LINKED) {
+                refreshTokenRepository.deleteAllByUserId(login.user().id());
+            }
+
+            return LoginResult.of(jwtProvider.generateToken(login.user()), login.link());
+        }
+
+        AuthUser user = userDirectory.findById(grant.userId())
+                .orElseThrow(() -> new BaseException(ResultCode.LOGIN_CODE_INVALID));
+
+        return LoginResult.of(jwtProvider.generateToken(user), LinkOutcome.NONE);
+    }
+
+    @Override
+    public String issueLinkTicket(Long userId) {
+        String ticket = randomText();
+        linkTicketRepository.save(ticket, userId);
+
+        return ticket;
+    }
+
+    @Override
+    public Optional<Long> consumeLinkTicket(String ticket) {
+        return linkTicketRepository.consume(ticket);
+    }
+
+    private String issue(LoginGrant grant) {
+        String code = randomText();
+        loginCodeRepository.save(code, grant);
 
         return code;
     }
 
-    @Override
-    public TokenInfo exchangeLoginCode(String code) {
-        AuthUser user = loginCodeRepository.consume(code)
-                .flatMap(userDirectory::findById)
-                .orElseThrow(() -> new BaseException(ResultCode.LOGIN_CODE_INVALID));
+    private String randomText() {
+        byte[] bytes = new byte[LOGIN_CODE_BYTES];
+        RANDOM.nextBytes(bytes);
 
-        return jwtProvider.generateToken(user);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 }

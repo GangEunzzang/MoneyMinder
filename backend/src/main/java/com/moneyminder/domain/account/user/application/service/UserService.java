@@ -2,6 +2,8 @@ package com.moneyminder.domain.account.user.application.service;
 
 import com.moneyminder.domain.account.user.application.port.in.UserUseCase;
 import com.moneyminder.domain.account.user.application.port.in.dto.request.UserServiceSignupReq;
+import com.moneyminder.domain.account.user.application.port.in.dto.response.SocialRegistration;
+import com.moneyminder.domain.account.user.application.port.in.dto.response.SocialRegistration.Link;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
 import com.moneyminder.domain.account.user.application.port.out.PasswordHasher;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
@@ -10,6 +12,7 @@ import com.moneyminder.domain.account.user.domain.event.UserRegistered;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationEventPublisher;
@@ -37,16 +40,53 @@ public class UserService implements UserUseCase {
     @Override
     public UserResult registerSocial(String email, String name, String provider, String providerId) {
         SocialType socialType = SocialType.fromName(provider);
-
-        if (StringUtils.isAnyBlank(email, providerId)) {
-            throw new BaseException(ResultCode.OAUTH2_PROFILE_INCOMPLETE);
-        }
+        String knownEmail = StringUtils.trimToNull(email);
+        requireProfile(socialType, knownEmail, providerId);
 
         User user = userRepository.findBySocialAccount(socialType, providerId)
-                .or(() -> userRepository.findByEmail(email).map(found -> bind(found, socialType, providerId)))
-                .orElseGet(() -> register(User.socialCreate(email, nameOf(name, email), socialType, providerId)));
+                .or(() -> findByEmail(knownEmail).map(found -> bind(found, socialType, providerId)))
+                .orElseGet(() -> register(
+                        User.socialCreate(knownEmail, nameOf(name, knownEmail, socialType), socialType, providerId)));
 
         return UserResult.from(user);
+    }
+
+    @Transactional
+    @Override
+    public SocialRegistration linkSocial(Long linkUserId, String email, String name, String provider,
+            String providerId) {
+        SocialType socialType = SocialType.fromName(provider);
+        String knownEmail = StringUtils.trimToNull(email);
+        requireProfile(socialType, knownEmail, providerId);
+
+        Optional<User> member = userRepository.findBySocialAccount(socialType, providerId);
+        if (member.isPresent()) {
+            Link link = member.get().getId().equals(linkUserId) ? Link.NONE : Link.ACCOUNT_EXISTS;
+
+            return new SocialRegistration(UserResult.from(member.get()), link);
+        }
+
+        Optional<User> device = userRepository.findById(linkUserId).filter(User::isDeviceAccount);
+        if (device.isEmpty() || findByEmail(knownEmail).isPresent()) {
+            return new SocialRegistration(registerSocial(email, name, provider, providerId), Link.NONE);
+        }
+
+        User linked = device.get();
+        linked.attachSocialAccount(socialType, providerId, knownEmail, nameOf(name, knownEmail, socialType));
+        User saved = userRepository.save(linked);
+        eventPublisher.publishEvent(new UserRegistered(saved.getEmail(), saved.getName()));
+
+        return new SocialRegistration(UserResult.from(saved), Link.LINKED);
+    }
+
+    private void requireProfile(SocialType socialType, String email, String providerId) {
+        if (StringUtils.isBlank(providerId) || (email == null && !socialType.isEmailOptional())) {
+            throw new BaseException(ResultCode.OAUTH2_PROFILE_INCOMPLETE);
+        }
+    }
+
+    private Optional<User> findByEmail(String email) {
+        return email == null ? Optional.empty() : userRepository.findByEmail(email);
     }
 
     private User bind(User user, SocialType socialType, String providerId) {
@@ -55,8 +95,12 @@ public class UserService implements UserUseCase {
         return userRepository.save(user);
     }
 
-    private String nameOf(String name, String email) {
-        return StringUtils.isBlank(name) ? StringUtils.substringBefore(email, "@") : name;
+    private String nameOf(String name, String email, SocialType socialType) {
+        if (StringUtils.isNotBlank(name)) {
+            return name;
+        }
+
+        return email == null ? socialType.getDescription() + " 사용자" : StringUtils.substringBefore(email, "@");
     }
 
     private User register(User newUser) {

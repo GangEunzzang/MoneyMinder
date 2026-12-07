@@ -31,7 +31,7 @@ public class WelcomeMailListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void on(UserRegistered event) throws MessagingException, IOException {
-        if (mailUsername.isBlank()) {
+        if (mailUsername.isBlank() || event.email() == null || event.email().isBlank()) {
             return;
         }
 

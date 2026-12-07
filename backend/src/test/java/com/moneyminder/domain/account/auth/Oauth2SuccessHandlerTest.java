@@ -48,7 +48,7 @@ class Oauth2SuccessHandlerTest {
 
         handler = new Oauth2SuccessHandler(authUseCase, properties, new OAuth2UserInfoService());
 
-        when(authUseCase.issueLoginCode(any())).thenReturn("one-time-code");
+        when(authUseCase.issueLoginCode(any(), any())).thenReturn("one-time-code");
     }
 
     @DisplayName("가입 처리된 회원으로 로그인하면 그 회원 앞으로 일회용 코드를 내고, 복귀 주소에는 코드만 싣는다.")
@@ -72,7 +72,7 @@ class Oauth2SuccessHandlerTest {
         assertThatThrownBy(() -> handler.onAuthenticationSuccess(request(), response, authentication(principal)))
                 .isInstanceOf(BaseException.class);
 
-        verify(authUseCase, never()).issueLoginCode(any());
+        verify(authUseCase, never()).issueLoginCode(any(), any());
         assertThat(response.getRedirectedUrl()).isNull();
     }
 
@@ -84,13 +84,13 @@ class Oauth2SuccessHandlerTest {
         assertThatThrownBy(() -> handler.onAuthenticationSuccess(request(), response, authentication(plainUser())))
                 .isInstanceOf(BaseException.class);
 
-        verify(authUseCase, never()).issueLoginCode(any());
+        verify(authUseCase, never()).issueLoginCode(any(), any());
         assertThat(response.getRedirectedUrl()).isNull();
     }
 
     private AuthUser issuedFor() {
         ArgumentCaptor<AuthUser> captor = ArgumentCaptor.forClass(AuthUser.class);
-        verify(authUseCase).issueLoginCode(captor.capture());
+        verify(authUseCase).issueLoginCode(captor.capture(), any());
 
         return captor.getValue();
     }

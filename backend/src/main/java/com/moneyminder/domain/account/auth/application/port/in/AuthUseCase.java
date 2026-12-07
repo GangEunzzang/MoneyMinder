@@ -1,7 +1,10 @@
 package com.moneyminder.domain.account.auth.application.port.in;
 
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.LoginResult;
+import com.moneyminder.domain.account.auth.domain.SocialProfile;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
+import java.util.Optional;
 
 public interface AuthUseCase {
 
@@ -11,7 +14,15 @@ public interface AuthUseCase {
 
     void logout(Long userId, String refreshToken);
 
-    String issueLoginCode(AuthUser user);
+    AuthUser registerSocial(SocialProfile profile);
 
-    TokenInfo exchangeLoginCode(String code);
+    String issueLoginCode(AuthUser user, String codeChallenge);
+
+    String issueLinkLoginCode(SocialProfile profile, Long linkUserId, String codeChallenge);
+
+    LoginResult exchangeLoginCode(String code, String codeVerifier);
+
+    String issueLinkTicket(Long userId);
+
+    Optional<Long> consumeLinkTicket(String ticket);
 }

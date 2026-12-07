@@ -15,7 +15,9 @@
 | `SPRING_DATASOURCE_USERNAME` `SPRING_DATASOURCE_PASSWORD` | 앱이 쓰는 DB 계정. **`root` 는 안 된다** — MySQL 이 처음 뜰 때 이 이름으로 계정을 만든다 |
 | `MYSQL_ROOT_PASSWORD` | DB 관리자 비밀번호(백업 · 복구용) |
 | `AUTH_TOKEN_SECRET_KEY` | 토큰 서명 키 |
-| `GOOGLE_OAUTH2_CLIENT_ID` `GOOGLE_OAUTH2_CLIENT_SECRET` `NAVER_OAUTH2_CLIENT_ID` `NAVER_OAUTH2_CLIENT_SECRET` | 소셜 로그인 |
+| `GOOGLE_OAUTH2_CLIENT_ID` `GOOGLE_OAUTH2_CLIENT_SECRET` `NAVER_OAUTH2_CLIENT_ID` `NAVER_OAUTH2_CLIENT_SECRET` `KAKAO_OAUTH2_CLIENT_ID` `KAKAO_OAUTH2_CLIENT_SECRET` | 소셜 로그인. 카카오 두 값은 배포 워크플로가 아직 `.env` 에 쓰지 않는다 — 콘솔 앱을 만든 뒤 두 줄을 더한다. 빈 값으로 쓰면 서버가 뜨지 않는다 |
+| `KAKAO_OAUTH2_SCOPE` | 카카오에 요청할 동의항목. 기본 `profile_nickname`. 이메일 심사가 끝나면 `profile_nickname,account_email` |
+| `AUTH_AUTHORIZED_REDIRECT_URIS` | 로그인 뒤 돌아갈 수 있는 주소. 앱만 쓰면 `moneyminder://oauth` 하나 |
 | `MAIL_USER_NAME` `MAIL_PASSWORD` `SLACK_WEBHOOK_URL` | (선택) 메일 · 배포 알림 |
 | `DOCKER_HUB_USERNAME` `DOCKER_HUB_ACCESS_TOKEN` | 이미지 올리기 |
 

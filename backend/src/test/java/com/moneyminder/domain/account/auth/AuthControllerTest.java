@@ -171,7 +171,7 @@ class AuthControllerTest extends ControllerTest {
     void whenExchangeLoginCode_thenTokensOnce() {
         가입();
         Long userId = userRepository.findByEmail(EMAIL).orElseThrow().getId();
-        String code = authUseCase.issueLoginCode(new AuthUser(userId, EMAIL, "테스터", "ROLE_USER"));
+        String code = authUseCase.issueLoginCode(new AuthUser(userId, EMAIL, "테스터", "ROLE_USER"), null);
 
         ExtractableResponse<Response> wrong = 코드_교환("not-a-code");
         ExtractableResponse<Response> first = 코드_교환(code);
@@ -189,7 +189,7 @@ class AuthControllerTest extends ControllerTest {
     @DisplayName("코드가 비었으면 400 이고, 코드의 주인이 탈퇴했으면 401 이다.")
     @Test
     void whenBlankOrOwnerGone_thenRejected() {
-        String orphan = authUseCase.issueLoginCode(new AuthUser(987_654L, EMAIL, "없는사람", "ROLE_USER"));
+        String orphan = authUseCase.issueLoginCode(new AuthUser(987_654L, EMAIL, "없는사람", "ROLE_USER"), null);
 
         assertThat(코드_교환(" ").statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(코드_교환(orphan).statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());

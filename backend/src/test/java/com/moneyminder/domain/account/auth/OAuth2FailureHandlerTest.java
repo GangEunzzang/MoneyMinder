@@ -82,12 +82,17 @@ class OAuth2FailureHandlerTest {
         assertThat(body.get("message").asText()).isEqualTo(ResultCode.UNSUPPORTED_LOGIN_TYPE.getMessage());
     }
 
-    @DisplayName("사용자 정보를 읽을 줄 모르는 제공자는 null 이 아니라 400 예외다.")
+    @DisplayName("카카오 응답에 계정 정보가 통째로 없어도 예외 없이 회원번호만 읽는다. 응답 자체가 없으면 400 예외다.")
     @Test
-    void whenKakao_thenUnsupported() {
-        assertThatThrownBy(() -> OAuth2UserInfo.of(OAuthProvider.KAKAO, Map.of("email", "a@moneyminder.com")))
+    void whenKakaoWithoutAccount_thenIdOnly() {
+        OAuth2UserInfo info = OAuth2UserInfo.of(OAuthProvider.KAKAO, Map.of("id", 7L));
+
+        assertThat(info.providerId()).isEqualTo("7");
+        assertThat(info.email()).isNull();
+        assertThat(info.name()).isNull();
+        assertThatThrownBy(() -> OAuth2UserInfo.of(OAuthProvider.NAVER, null))
                 .isInstanceOf(BaseException.class)
-                .hasFieldOrPropertyWithValue("resultCode", ResultCode.UNSUPPORTED_LOGIN_TYPE);
+                .hasFieldOrPropertyWithValue("resultCode", ResultCode.OAUTH2_PROFILE_INCOMPLETE);
     }
 
     @DisplayName("모르는 제공자 이름은 500 이 아니라 400 예외다.")

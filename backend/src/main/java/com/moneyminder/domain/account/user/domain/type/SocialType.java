@@ -9,10 +9,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum SocialType {
 
-    GOOGLE("구글"),
-    KAKAO("카카오"),
-    NAVER("네이버"),
-    NORMAL("일반");
+    GOOGLE("구글", false),
+    KAKAO("카카오", true),
+    NAVER("네이버", false),
+    NORMAL("일반", false);
 
     public static SocialType fromName(String key) {
         for (SocialType socialType : SocialType.values()) {
@@ -24,4 +24,5 @@ public enum SocialType {
     }
 
     private final String description;
+    private final boolean emailOptional;
 }

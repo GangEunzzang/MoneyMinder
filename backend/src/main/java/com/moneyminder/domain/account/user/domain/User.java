@@ -8,13 +8,16 @@ import io.jsonwebtoken.lang.Assert;
 import java.util.function.BiPredicate;
 import lombok.Builder;
 import lombok.Getter;
+import org.springframework.util.StringUtils;
 
 @Getter
 public class User {
 
+    private static final String DEVICE_EMAIL_SUFFIX = "@moneyminder.local";
+
     private final Long id;
-    private final String email;
-    private final SocialType socialType;
+    private String email;
+    private SocialType socialType;
     private String providerId;
     private String name;
     private String password;
@@ -24,10 +27,9 @@ public class User {
     @Builder
     private User(Long id, String email, String name, String password, UserRole userRole, SocialType socialType,
             String providerId, boolean isEmailVerified) {
-        Assert.hasText(email, "email must not be empty");
-        Assert.hasText(name, "name must not be empty");
         Assert.notNull(socialType, "socialType must not be null");
-
+        Assert.isTrue(socialType.isEmailOptional() || StringUtils.hasText(email), "email must not be empty");
+        Assert.hasText(name, "name must not be empty");
         this.id = id;
         this.email = email;
         this.name = name;
@@ -96,6 +98,29 @@ public class User {
         }
 
         this.providerId = providerId;
+    }
+
+    /**
+     * 로그인 없이 쓰던 기기 계정을 소셜 계정으로 바꾼다. 식별자가 그대로라 기록은 전부 따라온다.
+     * 기기가 갖고 있던 비밀번호는 여기서 끝난다.
+     */
+    public void attachSocialAccount(SocialType socialType, String providerId, String email, String name) {
+        Assert.hasText(providerId, "providerId must not be empty");
+        Assert.isTrue(socialType.isEmailOptional() || StringUtils.hasText(email), "email must not be empty");
+        if (!isDeviceAccount()) {
+            throw new BaseException(ResultCode.EMAIL_REGISTERED_WITH_OTHER_LOGIN);
+        }
+
+        this.socialType = socialType;
+        this.providerId = providerId;
+        this.email = email;
+        this.name = name;
+        this.password = null;
+        this.isEmailVerified = true;
+    }
+
+    public boolean isDeviceAccount() {
+        return socialType == SocialType.NORMAL && email != null && email.endsWith(DEVICE_EMAIL_SUFFIX);
     }
 
     public boolean isSocial() {

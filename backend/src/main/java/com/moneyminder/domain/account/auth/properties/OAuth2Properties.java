@@ -20,6 +20,12 @@ public class OAuth2Properties {
     /**
      * 로그인 뒤 토큰을 실어 보낼 주소다. 스킴까지 같아야 한다 — 호스트만 보면 다른 앱의 스킴으로 토큰이 샌다.
      */
+    public boolean isAppScheme(String redirectUri) {
+        String scheme = URI.create(redirectUri).getScheme();
+
+        return !"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme);
+    }
+
     public boolean isAuthorized(String redirectUri) {
         if (redirectUri == null) {
             return false;

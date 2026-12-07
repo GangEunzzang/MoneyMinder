@@ -5,6 +5,7 @@ import {
   isNoSpendDay,
   longestStreak,
   noSpendDaysInMonth,
+  noSpendKeysInMonth,
   noSpendSavings,
   savedAmount,
   startOfWeek,
@@ -200,5 +201,48 @@ describe('longestStreak', () => {
 
   it('첫 기록 전의 날은 세지 않는다', () => {
     expect(longestStreak([txn('2026-07-19')], today)).toBe(1);
+  });
+});
+
+describe('noSpendKeysInMonth', () => {
+  const today = new Date(2026, 11, 15);
+
+  it('수입만 있는 날은 무지출이다', () => {
+    const txns = [txn('2026-12-01'), txn('2026-12-10', { type: 'income', amount: 3_200_000 })];
+
+    expect(noSpendKeysInMonth(txns, '2026-12', today).has('2026-12-10')).toBe(true);
+  });
+
+  it('수입과 지출이 같이 있는 날은 무지출이 아니다', () => {
+    const txns = [
+      txn('2026-12-01'),
+      txn('2026-12-10', { type: 'income', amount: 50_000 }),
+      txn('2026-12-10', { amount: 4_500 }),
+    ];
+
+    expect(noSpendKeysInMonth(txns, '2026-12', today).has('2026-12-10')).toBe(false);
+  });
+
+  it('오지 않은 날과 첫 기록 전은 넣지 않는다', () => {
+    const keys = noSpendKeysInMonth([txn('2026-12-05')], '2026-12', today);
+
+    expect(keys.has('2026-12-04')).toBe(false);
+    expect(keys.has('2026-12-05')).toBe(false);
+    expect(keys.has('2026-12-06')).toBe(true);
+    expect(keys.has('2026-12-15')).toBe(true);
+    expect(keys.has('2026-12-16')).toBe(false);
+  });
+
+  it('날 수는 noSpendDaysInMonth 와 같다', () => {
+    const txns = [txn('2026-11-20'), txn('2026-12-03'), txn('2026-12-09', { type: 'income' })];
+
+    expect(noSpendKeysInMonth(txns, '2026-12', today).size).toBe(
+      noSpendDaysInMonth(txns, '2026-12', today),
+    );
+    expect(noSpendDaysInMonth(txns, '2026-12', today)).toBe(14);
+  });
+
+  it('기록이 하나도 없으면 비어 있다', () => {
+    expect(noSpendKeysInMonth([], '2026-12', today).size).toBe(0);
   });
 });

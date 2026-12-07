@@ -223,11 +223,24 @@ export function Summary({
   );
 }
 
-/** 테두리 한 줄 안에 값 두세 개를 나란히 놓는다. 안에는 `Stat` 만 넣는다. */
-export function StatBox({ children }: { children: ReactNode }) {
+/**
+ * 값 두세 개를 나란히 놓는 네모. 안에는 `Stat` 만 넣는다.
+ * `filled` 는 테두리 대신 옅은 면으로 묶는다 — 칸막이(`divided`)는 같이 쓰지 않는다.
+ */
+export function StatBox({ children, filled }: { children: ReactNode; filled?: boolean }) {
   const c = useColors();
 
-  return <Row style={[styles.stats, { borderColor: c.line }]}>{children}</Row>;
+  return (
+    <Row
+      style={[
+        styles.stats,
+        filled ? styles.statsFilled : styles.statsLined,
+        filled ? { backgroundColor: c.fillSoft } : { borderColor: c.line },
+      ]}
+    >
+      {children}
+    </Row>
+  );
 }
 
 /** 라벨은 값의 이름표지 색 코드가 아니다. 색은 값에만 얹는다. */
@@ -312,7 +325,9 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.card, padding: space['3xl'] },
   raised: { padding: space['4xl'] },
   hero: { borderRadius: radius.card, padding: space['4xl'] },
-  stats: { alignItems: 'stretch', borderWidth: 1, borderRadius: radius.lg },
+  stats: { alignItems: 'stretch', borderRadius: radius.lg },
+  statsLined: { borderWidth: 1 },
+  statsFilled: { paddingVertical: space.xs, paddingHorizontal: space.sm },
   stat: { flex: 1, paddingVertical: space.xl, paddingHorizontal: space.lg },
   statDivided: { borderLeftWidth: 1 },
 });

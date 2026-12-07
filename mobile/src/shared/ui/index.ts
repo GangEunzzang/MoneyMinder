@@ -1,7 +1,7 @@
 export { Accordion } from './Accordion';
 export { ContentBadge } from './Badge';
 export { Button, IconButton, TextButton } from './Button';
-export { Calendar, type DayCell, monthCells } from './Calendar';
+export { Calendar, type DayCell, monthCells, type MoneyCell, MoneyCalendar } from './Calendar';
 export { CategoryIcon, type IconKey } from './CategoryIcon';
 export { Chip, ChipRow, PayChip } from './Chip';
 export { ConfirmDialog } from './ConfirmDialog';

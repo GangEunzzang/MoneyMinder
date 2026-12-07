@@ -43,7 +43,7 @@ body {
   margin: 0 auto;
   padding: 40px 24px 64px;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 48px;
   align-items: start;
 }
@@ -69,6 +69,7 @@ body {
   padding: calc(12px * var(--s));
   background: var(--frame);
   border-radius: calc(66px * var(--s));
+  overflow: hidden;
   box-shadow: 0 30px 80px rgba(0,0,0,.18), 0 0 0 2px #2b2b30 inset;
 }
 .screen {
@@ -92,7 +93,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .push-in, .push-out, .pop-in, .pop-out, .up-in, }
 @media (max-width: 960px) {
-  .wrap { grid-template-columns: 1fr; gap: 28px; padding: 24px 16px 48px; }
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 24px 16px 48px; }
   .stage { position: static; order: -1; }
   .intro h1 { font-size: 26px; }
 }

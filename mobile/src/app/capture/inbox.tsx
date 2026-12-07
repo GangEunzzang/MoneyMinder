@@ -112,7 +112,7 @@ export default function CaptureInbox() {
 
           {pending.length > 0 ? (
             <>
-              {review.length > 0 ? <Band /> : null}
+              {review.length > 0 ? <Band thin /> : null}
               <Stack style={styles.group}>
                 <SectionHeader title="아직 넣지 않은 것" meta={`${pending.length}건`} first />
                 {pending.map((item, index) => (
@@ -132,7 +132,7 @@ export default function CaptureInbox() {
 
           {cards.length > 0 ? (
             <>
-              {review.length + pending.length > 0 ? <Band /> : null}
+              {review.length + pending.length > 0 ? <Band thin /> : null}
               <Stack style={styles.group}>
                 <SectionHeader title="결제수단에 연결할 카드" meta={`${cards.length}개`} first />
                 {cards.map(([label, keys], index) => (

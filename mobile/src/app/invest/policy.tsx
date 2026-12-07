@@ -152,7 +152,7 @@ export default function PolicyScreen() {
           ) : null}
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.list}>
           <SectionHeader first title="정부가 보태는 비율" />

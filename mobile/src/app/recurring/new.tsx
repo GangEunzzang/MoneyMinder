@@ -126,7 +126,7 @@ export default function NewRecurring() {
           ) : null}
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.toggles}>
           <ToggleRow

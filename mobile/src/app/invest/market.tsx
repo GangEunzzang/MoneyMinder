@@ -51,7 +51,7 @@ export default function MarketScreen() {
         ))}
 
         <Stack style={styles.gap} />
-        <Band />
+        <Band thin />
 
         <SectionHeader first title="지수 · 환율" />
         {market.quotes.length === 0 ? (

@@ -12,6 +12,7 @@ import { useRecurring } from '@/entities/recurring/store';
 import { useMissions } from '@/entities/mission/store';
 import { useLedger } from '@/entities/transaction/store';
 import { useReviewCount } from '@/features/capture';
+import { LEGAL_DOCUMENTS } from '@/features/legal';
 import { currentStreak } from '@/features/mission';
 import { wonUnit } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
@@ -125,6 +126,19 @@ export default function SettingsScreen() {
             onPress={() => router.push('/data')}
           />
           <SettingRow label="로그아웃" dimmed />
+        </Stack>
+
+        <Band thin />
+
+        <Stack style={styles.group}>
+          <SectionHeader size="xsmall" title="약관 및 정책" first />
+          {LEGAL_DOCUMENTS.map((doc) => (
+            <SettingRow
+              key={doc.slug}
+              label={doc.title}
+              onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: doc.slug } })}
+            />
+          ))}
         </Stack>
 
         <Band thin />

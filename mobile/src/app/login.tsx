@@ -6,6 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
 import { ActionArea, IconBadge, IconWallet, Row, Stack, Text, TextButton } from '@/shared/ui';
 
+function openLegal(slug: string) {
+  router.push({ pathname: '/legal/[slug]', params: { slug } });
+}
+
 function SocialButton({
   label,
   bg,
@@ -81,7 +85,27 @@ export default function Login() {
         />
 
         <Text variant="caption1" color="inkMuted" style={styles.terms}>
-          가입 시 이용약관 및 개인정보처리방침에 동의합니다
+          가입 시{' '}
+          <Text
+            variant="caption1"
+            color="inkSoft"
+            accessibilityRole="link"
+            style={styles.link}
+            onPress={() => openLegal('terms')}
+          >
+            이용약관
+          </Text>
+          {' 및 '}
+          <Text
+            variant="caption1"
+            color="inkSoft"
+            accessibilityRole="link"
+            style={styles.link}
+            onPress={() => openLegal('privacy')}
+          >
+            개인정보처리방침
+          </Text>
+          에 동의합니다
         </Text>
 
         <Row center>
@@ -104,4 +128,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   terms: { textAlign: 'center', paddingTop: space.md },
+  link: { textDecorationLine: 'underline' },
 });

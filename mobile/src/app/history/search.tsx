@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,7 +34,8 @@ export default function HistorySearch() {
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
   const transactions = useLedger((s) => s.transactions);
-  const [query, setQuery] = useState('');
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(q ?? '');
 
   const trimmed = query.trim().toLowerCase();
 
@@ -59,7 +60,7 @@ export default function HistorySearch() {
             placeholder="결제처 · 메모 · 카테고리"
             accessibilityLabel="검색어"
             returnKeyType="search"
-            autoFocus
+            autoFocus={!q}
           />
         </View>
         <TextButton label="취소" color="inkMuted" onPress={() => router.back()} />

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'rea
 
 import { won } from '../lib/format';
 import { type ColorName, radius, space, useColors } from '../theme';
+import { TextButton } from './Button';
 import { Row, Stack } from './layout';
 import { Text, textStyle } from './Text';
 
@@ -82,19 +83,26 @@ export function DetailRow({
   label,
   value,
   divider,
+  onPressValue,
 }: {
   label: string;
   value: string;
   divider?: boolean;
+  /** 값이 비어 채우러 가는 줄. 값 자리가 누르는 글자가 된다. */
+  onPressValue?: () => void;
 }) {
   return (
     <Row between gap="3xl" py="xl" divider={divider} style={styles.fieldRow}>
       <Text variant="body2" color="inkMuted">
         {label}
       </Text>
-      <Text variant="body2" weight="medium" numberOfLines={1} style={styles.detailValue}>
-        {value}
-      </Text>
+      {onPressValue ? (
+        <TextButton label={value} onPress={onPressValue} />
+      ) : (
+        <Text variant="body2" weight="medium" numberOfLines={1} style={styles.detailValue}>
+          {value}
+        </Text>
+      )}
     </Row>
   );
 }

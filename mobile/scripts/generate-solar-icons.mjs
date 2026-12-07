@@ -90,6 +90,7 @@ const ICONS = [
   ['IconTune', 'tuning-2', LINE],
   ['IconSettings', 'settings', LINE],
   ['IconPencil', 'pen', LINE],
+  ['IconMore', 'menu-dots', LINE],
   ['IconShare', 'share', LINE],
   ['IconTrash', 'trash-bin-minimalistic', LINE],
   ['IconPerson', 'user', LINE],

@@ -160,6 +160,17 @@ jobs:
             echo "MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD }}" >> .env
             echo "SLACK_WEBHOOK_URL=${{ secrets.SLACK_WEBHOOK_URL }}" >> .env
 
+            if [ -n "${{ secrets.BACKUP_BUCKET }}" ]; then
+              echo "BACKUP_ENDPOINT=${{ secrets.BACKUP_ENDPOINT }}" > .backup.env
+              echo "BACKUP_BUCKET=${{ secrets.BACKUP_BUCKET }}" >> .backup.env
+              echo "BACKUP_ACCESS_KEY_ID=${{ secrets.BACKUP_ACCESS_KEY_ID }}" >> .backup.env
+              echo "BACKUP_SECRET_ACCESS_KEY=${{ secrets.BACKUP_SECRET_ACCESS_KEY }}" >> .backup.env
+              echo "SLACK_WEBHOOK_URL=${{ secrets.SLACK_WEBHOOK_URL }}" >> .backup.env
+              chmod +x backup.sh restore.sh
+              mkdir -p ../../log
+              ( crontab -l 2>/dev/null | grep -v 'config/deploy/backup.sh'; echo "0 18 * * * $PWD/backup.sh >> $PWD/../../log/backup.log 2>&1" ) | crontab -
+            fi
+
             chmod +x deploy.sh
             ./deploy.sh
 

@@ -30,3 +30,18 @@ DB 주소와 Redis 주소는 compose 가 정한다(`mysql:3306` · `redis:6379`)
 - MySQL · Redis 는 바깥으로 포트를 열지 않는다. 백엔드의 8080 · 8081 도 서버 안(`127.0.0.1`)에서만 보인다.
 - 데이터는 Docker 볼륨 `mysql-data` · `redis-data` 에 있다. `docker compose down -v` 는 데이터를 지운다.
 - DB 계정 비밀번호는 MySQL 이 처음 뜰 때만 적용된다. 나중에 시크릿만 바꾸면 앱이 접속하지 못한다 — DB 안에서도 같이 바꾼다.
+
+## 백업
+
+매일 03:00(한국 시간)에 `backup.sh` 가 DB 를 덤프해 S3 호환 저장소(Cloudflare R2)에 올린다. 서버가 사라져도 백업은 남는다.
+
+| 시크릿 | 무엇 |
+|---|---|
+| `BACKUP_BUCKET` | 버킷 이름. 비어 있으면 백업을 설치하지 않는다 |
+| `BACKUP_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
+| `BACKUP_ACCESS_KEY_ID` `BACKUP_SECRET_ACCESS_KEY` | 그 버킷만 읽고 쓰는 API 토큰 |
+
+- 오래된 백업은 스크립트가 지우지 않는다. 버킷의 수명 규칙(예: `daily/` 30일 뒤 삭제)으로 지운다.
+- 실패하면 `SLACK_WEBHOOK_URL` 로 알리고 `log/backup.log` 에 남는다. 빈 덤프는 올리지 않는다.
+- 목록 보기: `./restore.sh` · 되살리기: `./restore.sh daily/<파일>` — **지금 DB 를 덮어쓴다.**
+- 새 서버로 옮길 때: 배포를 한 번 돌려 빈 DB 를 띄운 뒤 백엔드를 멈추고(`docker stop moneyMinder-backend-blue moneyMinder-backend-green`) 되살리고 다시 배포한다.

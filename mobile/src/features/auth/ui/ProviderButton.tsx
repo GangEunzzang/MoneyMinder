@@ -3,8 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { radius, space, useColors } from '@/shared/theme';
 import { Text } from '@/shared/ui';
 
-import type { Provider } from '../port/AuthGateway';
-import { PROVIDER_BUTTON } from './providerBrand';
+import { type LoginOption, PROVIDER_BUTTON } from './providerBrand';
 import { ProviderMark } from './ProviderMark';
 
 export function ProviderButton({
@@ -13,7 +12,7 @@ export function ProviderButton({
   disabled,
   onPress,
 }: {
-  provider: Provider;
+  provider: LoginOption;
   /** 이 버튼으로 로그인하는 중이다. */
   busy?: boolean;
   /** 다른 버튼이 로그인 중이라 누를 수 없다. */

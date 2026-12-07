@@ -86,17 +86,14 @@ export async function signIn(provider: Provider, deps: AuthDeps): Promise<SignIn
     const { accessToken, refreshToken, link } = await gateway.exchange(code, verifier);
     const phoneRecords = deps.localRecordCount();
 
+    // 계정이 비어 있어도 묻는다. 이 폰의 기록은 게스트 계정의 것으로 서버에 올라가 있어, 그냥 들어가면 다른 계정의 빈 목록에 덮여 사라진다.
     if (link === 'ACCOUNT_EXISTS' && phoneRecords > 0) {
-      const accountRecords = await gateway.recordCount(accessToken);
-
-      if (accountRecords > 0) {
-        return {
-          kind: 'conflict',
-          accountRecords,
-          phoneRecords,
-          pending: { accessToken, refreshToken, provider },
-        };
-      }
+      return {
+        kind: 'conflict',
+        accountRecords: await gateway.recordCount(accessToken),
+        phoneRecords,
+        pending: { accessToken, refreshToken, provider },
+      };
     }
 
     await vault.save({ refreshToken, provider });

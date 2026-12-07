@@ -2,11 +2,11 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useColors } from '@/shared/theme';
 
-import type { Provider } from '../port/AuthGateway';
+import type { LoginOption } from './providerBrand';
 
 const SIZE = 18;
 
-export function ProviderMark({ provider }: { provider: Provider }) {
+export function ProviderMark({ provider }: { provider: LoginOption }) {
   const c = useColors();
 
   if (provider === 'kakao') {
@@ -15,6 +15,17 @@ export function ProviderMark({ provider }: { provider: Provider }) {
         <Path
           fill={c.kakaoSymbol}
           d="M9 1.2C4.36 1.2.6 4.13.6 7.74c0 2.3 1.53 4.33 3.84 5.49l-.94 3.45c-.08.31.27.55.54.37l4.12-2.72c.28.03.56.04.84.04 4.64 0 8.4-2.93 8.4-6.63S13.64 1.2 9 1.2Z"
+        />
+      </Svg>
+    );
+  }
+
+  if (provider === 'apple') {
+    return (
+      <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24">
+        <Path
+          fill={c.onColor}
+          d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
         />
       </Svg>
     );

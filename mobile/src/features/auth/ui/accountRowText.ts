@@ -1,10 +1,9 @@
 import type { Account } from '@/entities/session/store';
 
-import type { Provider } from '../port/AuthGateway';
-import { PROVIDER_NAME } from './providerBrand';
+import { type LoginOption, PROVIDER_NAME } from './providerBrand';
 
 function providerName(provider?: string): string {
-  return PROVIDER_NAME[provider as Provider] ?? '소셜';
+  return PROVIDER_NAME[provider as LoginOption] ?? '소셜';
 }
 
 export function accountRowText(account: Account): { title: string; subtitle: string } | null {

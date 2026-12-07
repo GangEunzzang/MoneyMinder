@@ -1,4 +1,4 @@
-import { conflictMessage, guestChoice, noticeFor } from './loginCopy';
+import { conflictCopy, guestChoice, noticeFor } from './loginCopy';
 
 describe('noticeFor', () => {
   it('브라우저를 닫았거나 로그인됐으면 아무 말도 하지 않는다', () => {
@@ -12,9 +12,19 @@ describe('noticeFor', () => {
   });
 });
 
-describe('conflictMessage', () => {
+describe('conflictCopy', () => {
   it('양쪽의 실제 건수를 넣는다', () => {
-    expect(conflictMessage(1215, 48)).toBe('계정의 기록 1,215건을 쓰고, 이 폰의 기록 48건은 지워져요.');
+    expect(conflictCopy(1215, 48)).toEqual({
+      title: '이 계정에 이미 기록이 있어요',
+      message: '계정의 기록 1,215건을 쓰고, 이 폰의 기록 48건은 지워져요.',
+    });
+  });
+
+  it('계정이 비어 있으면 잃는 것만 말한다', () => {
+    expect(conflictCopy(0, 3)).toEqual({
+      title: '이미 가입한 계정이에요',
+      message: '계정에는 기록이 없어요. 이 계정으로 들어가면 이 폰의 기록 3건은 지워져요.',
+    });
   });
 });
 

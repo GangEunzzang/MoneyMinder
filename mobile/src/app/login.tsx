@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,13 +7,15 @@ import { useAppState } from '@/entities/app/store';
 import { useSession } from '@/entities/session/store';
 import {
   adoptAccountRecords,
-  conflictMessage,
+  conflictCopy,
   continueWithoutLogin,
   guestChoice,
   LINKED_FLASH,
+  type LoginOption,
   noticeFor,
   type Provider,
-  ProviderButton,
+  ProviderArea,
+  type ProviderLayout,
   signInWith,
   type SignInResult,
   stayGuest,
@@ -38,17 +40,32 @@ const PROVIDERS: Provider[] = ['kakao', 'naver', 'google'];
 
 type Conflict = Extract<SignInResult, { kind: 'conflict' }>;
 
+/** 개발 빌드에서만 주소로 배치를 바꿔 본다. 출시 빌드는 늘 격자에 세 제공자다. */
+function usePreview(): { layout: ProviderLayout; providers: LoginOption[]; phrase: boolean } {
+  const params = useLocalSearchParams<{ layout?: string; apple?: string; phrase?: string }>();
+
+  if (!__DEV__) return { layout: 'grid', providers: PROVIDERS, phrase: false };
+
+  return {
+    layout: params.layout === 'stacked' ? 'stacked' : 'grid',
+    providers: params.apple === '1' ? [...PROVIDERS, 'apple'] : PROVIDERS,
+    phrase: params.phrase === '1',
+  };
+}
+
 export default function Login() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const onboarded = useAppState((s) => s.onboarded);
   const account = useSession((s) => s.account.kind);
 
+  const preview = usePreview();
   const [busy, setBusy] = useState<Provider | null>(null);
   const [notice, setNotice] = useState<{ heading: string; description: string } | null>(null);
   const [conflict, setConflict] = useState<Conflict | null>(null);
 
   const guest = guestChoice(onboarded, account);
+  const conflictText = conflict ? conflictCopy(conflict.accountRecords, conflict.phoneRecords) : null;
 
   const enter = (flash?: string) => {
     const session = useSession.getState();
@@ -60,8 +77,8 @@ export default function Login() {
     router.replace(onboarded ? '/' : '/budget-setup');
   };
 
-  const start = async (provider: Provider) => {
-    if (busy) return;
+  const start = async (provider: LoginOption) => {
+    if (busy || provider === 'apple') return;
 
     setBusy(provider);
     setNotice(null);
@@ -95,7 +112,7 @@ export default function Login() {
   const withoutLogin = async () => {
     if (!guest || busy) return;
 
-    if (guest.action === 'close') return router.back();
+    if (guest.action === 'close') return router.canGoBack() ? router.back() : router.replace('/');
     if (guest.action === 'startOver') {
       await continueWithoutLogin();
 
@@ -107,16 +124,16 @@ export default function Login() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <Stack gap="4xl" center style={styles.brand}>
-        <IconBadge tone="brandFill" size={64} round="2xl">
-          <IconWallet size={32} color={c.onColor} />
+      <Stack gap="3xl" style={styles.brand}>
+        <IconBadge tone="brandFill" size={56} round="2xl">
+          <IconWallet size={28} color={c.onColor} />
         </IconBadge>
-        <Stack gap="xs" center>
-          <Text variant="heading1" weight="bold" color="inkStrong">
-            머니마인더
+        <Stack gap="md">
+          <Text variant="title3" weight="bold" color="inkStrong">
+            오늘 쓴 돈,{'\n'}한 번에 정리해요
           </Text>
           <Text variant="body2" color="inkMuted">
-            무지출 미션이 있는 가계부
+            결제 알림을 자동으로 기록하고{'\n'}무지출 미션으로 아껴요
           </Text>
         </Stack>
       </Stack>
@@ -129,15 +146,20 @@ export default function Login() {
           />
         ) : null}
 
-        {PROVIDERS.map((provider) => (
-          <ProviderButton
-            key={provider}
-            provider={provider}
-            busy={busy === provider}
-            disabled={busy != null && busy !== provider}
-            onPress={() => start(provider)}
+        <Stack gap="sm">
+          {account === 'expired' ? null : (
+            <Text variant="caption1" color="inkMuted">
+              로그인하고 기록 보관하기
+            </Text>
+          )}
+          <ProviderArea
+            providers={preview.providers}
+            layout={preview.layout}
+            phrase={preview.phrase}
+            busy={busy}
+            onPress={start}
           />
-        ))}
+        </Stack>
 
         <Text variant="caption1" color="inkMuted" style={styles.terms}>
           계속하면{' '}
@@ -172,10 +194,10 @@ export default function Login() {
 
       <ConfirmDialog
         visible={conflict != null}
-        title="이 계정에 이미 기록이 있어요"
-        message={conflict ? conflictMessage(conflict.accountRecords, conflict.phoneRecords) : ''}
+        title={conflictText?.title ?? ''}
+        message={conflictText?.message ?? ''}
         cancelLabel="취소"
-        confirmLabel="계정의 기록 쓰기"
+        confirmLabel={conflict?.accountRecords === 0 ? '들어가기' : '계정의 기록 쓰기'}
         tone="primary"
         onCancel={keepPhone}
         onConfirm={takeAccount}
@@ -193,7 +215,7 @@ export default function Login() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  brand: { flex: 1, paddingHorizontal: screenPadding },
+  brand: { flex: 1, justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: screenPadding },
   terms: { textAlign: 'center', paddingTop: space.md },
   link: { textDecorationLine: 'underline' },
 });

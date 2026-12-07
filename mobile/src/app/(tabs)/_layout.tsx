@@ -32,7 +32,8 @@ export default function TabsLayout() {
         <Tabs.Screen name="invest" />
         <Tabs.Screen name="settings" />
       </Tabs>
-      {flash ? <Toast message={flash} offset={FAB} /> : null}
+      {/* 탭 바와 기록 버튼 위에 띄운다 */}
+      {flash ? <Toast message={flash} offset={FAB * 2} /> : null}
     </>
   );
 }

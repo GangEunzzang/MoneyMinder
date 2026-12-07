@@ -13,8 +13,20 @@ export function noticeFor(result: SignInResult): LoginNotice | null {
     : { heading: '로그인하지 못했어요', description: '잠시 뒤 다시 시도해 주세요' };
 }
 
-export function conflictMessage(accountRecords: number, phoneRecords: number): string {
-  return `계정의 기록 ${accountRecords.toLocaleString('ko-KR')}건을 쓰고, 이 폰의 기록 ${phoneRecords.toLocaleString('ko-KR')}건은 지워져요.`;
+export function conflictCopy(accountRecords: number, phoneRecords: number): { title: string; message: string } {
+  const phone = phoneRecords.toLocaleString('ko-KR');
+
+  if (accountRecords === 0) {
+    return {
+      title: '이미 가입한 계정이에요',
+      message: `계정에는 기록이 없어요. 이 계정으로 들어가면 이 폰의 기록 ${phone}건은 지워져요.`,
+    };
+  }
+
+  return {
+    title: '이 계정에 이미 기록이 있어요',
+    message: `계정의 기록 ${accountRecords.toLocaleString('ko-KR')}건을 쓰고, 이 폰의 기록 ${phone}건은 지워져요.`,
+  };
 }
 
 export type GuestChoice = { label: string; action: 'start' | 'startOver' | 'close' } | null;

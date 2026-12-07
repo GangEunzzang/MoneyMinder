@@ -9,7 +9,7 @@ export {
 } from './application/live';
 export type { Connection, PendingSession, SignInResult } from './application/session';
 export type { Provider } from './port/AuthGateway';
-export { ProviderButton } from './ui/ProviderButton';
-export { PROVIDER_NAME } from './ui/providerBrand';
+export { ProviderArea } from './ui/ProviderArea';
+export { type LoginOption, PROVIDER_NAME, type ProviderLayout } from './ui/providerBrand';
 export { AccountRow } from './ui/AccountRow';
-export { conflictMessage, guestChoice, LINKED_FLASH, noticeFor } from './ui/loginCopy';
+export { conflictCopy, guestChoice, LINKED_FLASH, noticeFor } from './ui/loginCopy';

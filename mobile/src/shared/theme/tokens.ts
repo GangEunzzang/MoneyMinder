@@ -85,6 +85,7 @@ function colors(t: Origin) {
     kakaoSymbol: '#000000',
     naver: '#03C75A',
     apple: '#000000',
+    appleLine: '#3A3A3C',
     google: '#4285F4',
     googleRed: '#EA4335',
     googleYellow: '#FBBC05',

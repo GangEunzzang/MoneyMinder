@@ -222,13 +222,14 @@ describe('signIn', () => {
     expect(w.device.value).toEqual(DEVICE);
   });
 
-  it('소셜 계정에 회원은 있지만 기록이 없으면 묻지 않고 들어간다. 이 기기의 기록이 그 계정으로 올라간다', async () => {
+  it('소셜 계정에 회원은 있지만 기록이 없어도 묻는다. 그냥 들어가면 이 폰의 기록이 빈 목록에 덮인다', async () => {
     const w = world({ device: DEVICE, link: 'ACCOUNT_EXISTS', localRecords: 48, accountRecords: 0 });
 
     const result = await signIn('kakao', w.deps);
 
-    expect(result).toEqual({ kind: 'signedIn', link: 'ACCOUNT_EXISTS' });
-    expect(w.vault.value).toEqual({ refreshToken: 'refresh-1', provider: 'kakao' });
+    expect(result).toMatchObject({ kind: 'conflict', accountRecords: 0, phoneRecords: 48 });
+    expect(w.vault.value).toBeNull();
+    expect(w.device.value).toEqual(DEVICE);
   });
 
   it('예전 방식의 기기 계정도 같은 길로 붙는다', async () => {

@@ -274,7 +274,15 @@ export type ServerPolicyEligibility = {
 
 export type ServerMarket = {
   rates: { code: string; label: string; value: number; asOf: string }[];
-  quotes: { code: string; name: string; group: string; value: number; changePercent: number }[];
+  quotes: {
+    code: string;
+    name: string;
+    group: string;
+    value: number;
+    changePercent: number;
+    asOf?: string;
+    source?: string;
+  }[];
   quotesAvailable: boolean;
 };
 

@@ -1,0 +1,81 @@
+package com.moneyminder.domain.invest.plan.application.service;
+
+import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanQuery;
+import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanUseCase;
+import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServiceSaveReq;
+import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanServiceRes;
+import com.moneyminder.domain.invest.plan.application.port.out.ProductCatalog;
+import com.moneyminder.domain.invest.plan.application.port.out.SavingsPlanRepository;
+import com.moneyminder.domain.invest.plan.domain.SavingsAllocation;
+import com.moneyminder.domain.invest.plan.domain.SavingsPlan;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
+import java.time.Clock;
+import java.time.Year;
+import java.util.List;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Slf4j
+@RequiredArgsConstructor
+@Service
+public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery {
+
+    private final SavingsPlanRepository savingsPlanRepository;
+    private final ProductCatalog productCatalog;
+    private final Clock clock;
+
+    @Override
+    @Transactional
+    public SavingsPlanServiceRes save(SavingsPlanServiceSaveReq request) {
+        SavingsPlan plan = savingsPlanRepository.findByUserId(request.userId())
+                .map(found -> {
+                    found.replace(request.emergencyMonths(), request.emergencySaved(), request.portfolioType(),
+                            request.pensionPaid(), request.pensionYear(), request.toAllocations());
+                    return found;
+                })
+                .orElseGet(request::toDomain);
+
+        validateProducts(plan.getAllocations());
+        plan.rollOverTo(currentYear());
+
+        return SavingsPlanServiceRes.fromDomain(savingsPlanRepository.save(plan));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SavingsPlanServiceRes getByUserId(Long userId) {
+        int currentYear = currentYear();
+
+        SavingsPlan plan = savingsPlanRepository.findByUserId(userId)
+                .orElseGet(() -> SavingsPlan.defaultOf(userId, currentYear));
+
+        plan.rollOverTo(currentYear);
+
+        return SavingsPlanServiceRes.fromDomain(plan);
+    }
+
+    private void validateProducts(List<SavingsAllocation> allocations) {
+        Set<String> codes = productCatalog.codes();
+
+        boolean hasUnknown = allocations.stream()
+                .anyMatch(allocation -> !allocation.isEmergency() && !codes.contains(allocation.productCode()));
+
+        if (hasUnknown) {
+            throw new BaseException(ResultCode.SAVINGS_PLAN_UNKNOWN_PRODUCT);
+        }
+    }
+
+    private int currentYear() {
+        return Year.now(clock).getValue();
+    }
+
+    @Transactional
+    @Override
+    public void deleteAllByUser(Long userId) {
+        savingsPlanRepository.deleteAllByUserId(userId);
+    }
+}

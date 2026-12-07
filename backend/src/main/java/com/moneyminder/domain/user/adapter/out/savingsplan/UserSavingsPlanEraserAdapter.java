@@ -1,6 +1,6 @@
 package com.moneyminder.domain.user.adapter.out.savingsplan;
 
-import com.moneyminder.domain.savingsplan.application.port.in.SavingsPlanUseCase;
+import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanUseCase;
 import com.moneyminder.domain.user.application.port.out.OwnedDataEraser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

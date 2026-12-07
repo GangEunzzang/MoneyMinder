@@ -1,7 +1,7 @@
 package com.moneyminder.domain.user;
 
-import static com.moneyminder.domain.savingsplan.SavingsPlanTestHelper.계획_저장_요청;
-import static com.moneyminder.domain.savingsplan.SavingsPlanTestHelper.계획_저장_요청_빌더;
+import static com.moneyminder.domain.invest.plan.SavingsPlanTestHelper.계획_저장_요청;
+import static com.moneyminder.domain.invest.plan.SavingsPlanTestHelper.계획_저장_요청_빌더;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.moneyminder.ControllerTest;
@@ -15,9 +15,9 @@ import com.moneyminder.domain.budget.domain.Budget;
 import com.moneyminder.domain.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.category.domain.Category;
 import com.moneyminder.domain.category.domain.type.CategoryType;
-import com.moneyminder.domain.investprofile.application.port.out.InvestProfileRepository;
-import com.moneyminder.domain.investprofile.domain.InvestProfile;
-import com.moneyminder.domain.investprofile.domain.type.WorkType;
+import com.moneyminder.domain.invest.profile.application.port.out.InvestProfileRepository;
+import com.moneyminder.domain.invest.profile.domain.InvestProfile;
+import com.moneyminder.domain.invest.profile.domain.type.WorkType;
 import com.moneyminder.domain.mission.application.port.out.MissionRepository;
 import com.moneyminder.domain.mission.domain.Mission;
 import com.moneyminder.domain.mission.domain.type.MissionPeriod;

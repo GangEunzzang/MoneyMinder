@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 
 import { persistStorage } from "@/shared/lib/storage";
 
+import { type ContentDocument, resolveContent } from "../model/content";
 import type { Market } from "../model/market";
 import { EMPTY_PLAN, forYear, type Plan, restorePlan } from "../model/plan";
 import type { Policy } from "../model/policy";
@@ -10,6 +11,7 @@ import type { InvestType, ProductSummary } from "../model/product";
 import type { Profile } from "../model/profile";
 import type { Surplus } from "../model/surplus";
 import type { InvestAccount, InvestReference } from "../port/InvestGateway";
+import { type Kept, NOTHING_KEPT, restoreKept } from "./kept";
 
 export const POLICY_CODE = "youth";
 
@@ -17,6 +19,8 @@ export type InvestPorts = {
   server: InvestReference;
   device: InvestReference;
   account: InvestAccount;
+  /** 서버 값을 받기 전에, 그리고 서버 값이 깨졌을 때 쓰는 앱에 담긴 값. */
+  bundled: ContentDocument;
   today?: () => Date;
 };
 
@@ -29,6 +33,10 @@ type State = {
   details: Record<string, InvestType | null>;
   policy: Policy | null;
   market: Market | null;
+  /** 용어 · 기준값 · 문구 · 묶음. 언제나 빠진 데 없이 채워져 있다. */
+  content: ContentDocument;
+  contentVersion: string | null;
+  kept: Kept;
   profile: Profile | null;
   plan: Plan;
   /** 서버에 못 올린 내 조건 · 계획이 기기에 남아 있다. */
@@ -49,17 +57,19 @@ export function createInvestStore({
   server,
   device,
   account,
+  bundled,
   today = () => new Date(),
 }: InvestPorts) {
   const year = () => today().getFullYear();
 
   async function prefer<T>(
     pick: (from: InvestReference) => Promise<T>,
+    kept?: () => T | null | undefined,
   ): Promise<{ value: T; source: State["source"] }> {
     try {
       return { value: await pick(server), source: "server" };
     } catch {
-      return { value: await pick(device), source: "device" };
+      return { value: kept?.() ?? (await pick(device)), source: "device" };
     }
   }
 
@@ -80,10 +90,31 @@ export function createInvestStore({
           set({ policy });
         }
 
+        function keep(patch: Partial<Kept>) {
+          set((s) => ({ kept: { ...s.kept, ...patch } }));
+        }
+
+        async function refreshContent() {
+          try {
+            const latest = await server.contentVersion();
+
+            if (latest && latest === get().contentVersion) return;
+
+            const { version, document } = await server.content();
+
+            set({
+              content: resolveContent(bundled, document),
+              contentVersion: version,
+            });
+          } catch {
+            // 마지막으로 받은 값, 없으면 앱에 담긴 값으로 계속 간다.
+          }
+        }
+
         async function showDevice() {
           const [surplus, products, policy] = await Promise.all([
             device.surplus(),
-            device.products(),
+            get().kept.products ?? device.products(),
             device.policy(POLICY_CODE, get().profile),
           ]);
 
@@ -155,6 +186,9 @@ export function createInvestStore({
           details: {},
           policy: null,
           market: null,
+          content: bundled,
+          contentVersion: null,
+          kept: NOTHING_KEPT,
           profile: null,
           plan: EMPTY_PLAN,
           unsynced: false,
@@ -171,11 +205,18 @@ export function createInvestStore({
 
             const [surplus, products] = await Promise.all([
               prefer((r) => r.surplus()),
-              prefer((r) => r.products()),
+              prefer(
+                (r) => r.products(),
+                () => get().kept.products,
+              ),
+              refreshContent(),
             ]);
 
             await refreshPolicy();
             upgraded = true;
+            if (products.source === "server" && products.value.length > 0) {
+              keep({ products: products.value });
+            }
             set({
               status: "ready",
               source: surplus.source,
@@ -185,13 +226,25 @@ export function createInvestStore({
           },
 
           loadProduct: async (id) => {
-            const { value } = await prefer((r) => r.product(id));
+            const { value, source } = await prefer(
+              (r) => r.product(id),
+              () => get().kept.details[id],
+            );
 
             set((s) => ({ details: { ...s.details, [id]: value } }));
+            if (source === "server" && value) {
+              keep({ details: { ...get().kept.details, [id]: value } });
+            }
           },
 
           loadMarket: async () => {
-            set({ market: (await prefer((r) => r.market())).value });
+            const { value, source } = await prefer(
+              (r) => r.market(),
+              () => get().kept.market,
+            );
+
+            set({ market: value });
+            if (source === "server") keep({ market: value });
           },
 
           saveProfile: async (profile) => {
@@ -210,6 +263,9 @@ export function createInvestStore({
           profile: s.profile,
           plan: s.plan,
           unsynced: s.unsynced,
+          content: s.content,
+          contentVersion: s.contentVersion,
+          kept: s.kept,
         }),
         merge: (persisted, current) => {
           const stored = persisted as Partial<State> | undefined;
@@ -218,6 +274,12 @@ export function createInvestStore({
             ...current,
             ...stored,
             plan: restorePlan(stored?.plan, year()),
+            content: resolveContent(bundled, stored?.content),
+            contentVersion:
+              typeof stored?.contentVersion === "string"
+                ? stored.contentVersion
+                : null,
+            kept: restoreKept(stored?.kept),
           };
         },
       },

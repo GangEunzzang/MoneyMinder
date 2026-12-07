@@ -3,12 +3,13 @@ export { useInvest, useInvestSync } from "./application/useInvest";
 export {
   accumulate,
   manwon,
-  PENSION,
+  PORTFOLIO_LABEL,
   type PortfolioKind,
-  PORTFOLIOS,
+  portfolioParts,
   project,
   refund,
 } from "./model/calc";
+export { faqOf, pensionRules, portfolioRule, textOf } from "./model/content";
 export { koreanDate } from "./model/date";
 export {
   allocated,
@@ -27,10 +28,8 @@ export {
   type Verdict,
 } from "./model/policy";
 export {
-  GROUPS,
   type InvestType,
   type ProductSummary,
-  type TypeGroup,
   type TypeIcon,
 } from "./model/product";
 export { type Profile, type Work, WORK_LABEL } from "./model/profile";

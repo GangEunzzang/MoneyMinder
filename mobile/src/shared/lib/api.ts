@@ -220,7 +220,8 @@ export type ServerSavingsPlan = {
 
 export type ServerInvestProduct = {
   code: string;
-  group: 'SAFE' | 'POLICY' | 'TAX' | 'MARKET';
+  /** 묶음 코드. 서버에서 늘 수 있다. */
+  group: string;
   name: string;
   icon: string;
   summary: string;
@@ -461,5 +462,8 @@ export const api = {
         `/api/v1/policy-products/${encodeURIComponent(code)}/eligibility`,
       ),
     market: () => request<ServerMarket>('/api/v1/market-indicators'),
+    /** 모양은 받는 쪽에서 검사한다. */
+    content: () => request<unknown>('/api/v1/invest-contents'),
+    contentVersion: () => request<unknown>('/api/v1/invest-contents/version'),
   },
 };

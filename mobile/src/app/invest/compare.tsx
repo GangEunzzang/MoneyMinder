@@ -1,7 +1,14 @@
 import { router } from "expo-router";
 import { ScrollView, StyleSheet } from "react-native";
 
-import { manwon, PENSION, refund, useInvest } from "@/features/invest";
+import {
+  koreanDate,
+  manwon,
+  pensionRules,
+  refund,
+  textOf,
+  useInvest,
+} from "@/features/invest";
 import { percent } from "@/shared/lib/format";
 import { screenPadding, space } from "@/shared/theme";
 import {
@@ -22,37 +29,31 @@ import {
 const HEAD = ["", "연금 계좌", "ISA"];
 
 const ROWS = [
-  ["혜택", "넣은 돈의 13.2~16.5% 환급", "수익 200만원까지 세금 없음"],
-  ["연 한도", "900만원", "2,000만원"],
-  ["묶이는 기간", "만 55세까지", "3년"],
-  ["중간에 빼면", "16.5% 세금", "넣은 원금은 뺄 수 있어요"],
-  ["누가", "소득이 있는 사람", "만 19세 이상"],
+  ["혜택", "benefit"],
+  ["연 한도", "limit"],
+  ["묶이는 기간", "lock"],
+  ["중간에 빼면", "withdraw"],
+  ["누가", "who"],
 ];
 
-const PENSIONS = [
-  {
-    title: "연금저축",
-    subtitle: "연 600만원까지 · 누구나 · 일부만 뺄 수 있어요",
-    id: "pension",
-  },
-  {
-    title: "IRP",
-    subtitle: "연금저축과 합쳐 900만원 · 위험자산 70%까지",
-    id: "irp",
-  },
-  {
-    title: "ISA",
-    subtitle: "서민형은 400만원까지 세금 없음 · 넘으면 9.9%",
-    id: "isa",
-  },
+const PICKS = [
+  { title: "연금저축", id: "pension" },
+  { title: "IRP", id: "irp" },
+  { title: "ISA", id: "isa" },
 ] as const;
 
 export default function CompareScreen() {
-  const { plan, profile } = useInvest();
+  const { plan, profile, content } = useInvest();
   const { pensionPaid } = plan;
+  const rules = pensionRules(content);
   const salary = profile?.salary ?? 0;
-  const back = refund(pensionPaid, salary);
-  const full = refund(PENSION.totalLimit, salary);
+  const back = refund(pensionPaid, salary, rules);
+  const full = refund(rules.totalLimit, salary, rules);
+  const rows = ROWS.map(([label, key]) => [
+    label,
+    textOf(content, `compare.${key}.pension`),
+    textOf(content, `compare.${key}.isa`),
+  ]);
 
   return (
     <>
@@ -63,15 +64,14 @@ export default function CompareScreen() {
       >
         <Stack gap="md" style={styles.lead}>
           <Text variant="headline2" weight="bold" color="inkStrong">
-            빨리 쓸 돈이면 ISA, 노후까지 둘 돈이면 연금 계좌예요
+            {textOf(content, "compare.lead.title")}
           </Text>
           <Text variant="label1Reading" color="inkSoft">
-            연금 계좌는 넣을 때 세금을 돌려받고, ISA 는 불어난 돈에 붙는 세금을
-            줄여요.
+            {textOf(content, "compare.lead.body")}
           </Text>
         </Stack>
 
-        <Table head={HEAD} rows={ROWS} firstWidth={100} />
+        <Table head={HEAD} rows={rows} firstWidth={100} />
 
         <Stack style={styles.gap} />
         <Band />
@@ -80,10 +80,10 @@ export default function CompareScreen() {
           <SectionHeader
             first
             title="올해 연금 계좌 한도"
-            meta={`${percent(pensionPaid, PENSION.totalLimit)}%`}
+            meta={`${percent(pensionPaid, rules.totalLimit)}%`}
           />
           <ProgressBar
-            value={pensionPaid / PENSION.totalLimit}
+            value={pensionPaid / rules.totalLimit}
             height={space.xs}
           />
           <Row between gap="xl" style={styles.numbers}>
@@ -91,7 +91,7 @@ export default function CompareScreen() {
               넣은 돈 {manwon(pensionPaid)}
             </NumText>
             <NumText variant="label2" color="inkMuted">
-              남은 한도 {manwon(PENSION.totalLimit - pensionPaid)}
+              남은 한도 {manwon(rules.totalLimit - pensionPaid)}
             </NumText>
           </Row>
           <ListRow
@@ -105,7 +105,7 @@ export default function CompareScreen() {
           />
           <ListRow
             title="한도까지 채우면"
-            subtitle="12월 31일까지 넣은 돈만 올해 몫이에요"
+            subtitle={textOf(content, "compare.full.hint")}
             value={manwon(full.amount)}
           />
           <SettingRow
@@ -118,20 +118,18 @@ export default function CompareScreen() {
 
         <Stack style={styles.list}>
           <SectionHeader first title="하나씩 보기" />
-          {PENSIONS.map((p) => (
+          {PICKS.map((p) => (
             <ListRow
               key={p.id}
               title={p.title}
-              subtitle={p.subtitle}
+              subtitle={textOf(content, `compare.pick.${p.id}`)}
               onPress={() => router.push(`/invest/type/${p.id}`)}
             />
           ))}
         </Stack>
 
         <Note>
-          {
-            "2026년 12월 6일 기준 · 국세청 · 조세특례제한법\n다른 금융회사에 넣은 돈은 직접 적어야 반영돼요. 세법이 바뀌면 달라질 수 있어요."
-          }
+          {`${koreanDate(rules.asOf)} 기준 · ${textOf(content, "compare.source")}\n${textOf(content, "compare.note")}`}
         </Note>
       </ScrollView>
     </>

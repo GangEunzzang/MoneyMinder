@@ -4,13 +4,16 @@ import { ScrollView, StyleSheet } from "react-native";
 import {
   manwon,
   type PortfolioKind,
-  PORTFOLIOS,
   project,
   ProjectionChart,
   SliceBar,
   SliceDot,
   useInvest,
   EdgeBackOnly,
+  PORTFOLIO_LABEL,
+  portfolioParts,
+  portfolioRule,
+  textOf,
 } from "@/features/invest";
 import { screenPadding, space } from "@/shared/theme";
 import {
@@ -34,21 +37,27 @@ import {
 } from "@/shared/ui";
 
 const KINDS: SegmentItem<PortfolioKind>[] = [
-  { value: "stable", label: PORTFOLIOS.stable.label },
-  { value: "balanced", label: PORTFOLIOS.balanced.label },
-  { value: "growth", label: PORTFOLIOS.growth.label },
+  { value: "stable", label: PORTFOLIO_LABEL.stable },
+  { value: "balanced", label: PORTFOLIO_LABEL.balanced },
+  { value: "growth", label: PORTFOLIO_LABEL.growth },
 ];
 
 const YEARS = [3, 5, 10, 20];
 
 export default function PortfolioScreen() {
-  const { plan, savePlan } = useInvest();
+  const { plan, savePlan, content } = useInvest();
   const { portfolio } = plan;
   const [kind, setKind] = useState<PortfolioKind>(portfolio);
   const [years, setYears] = useState(10);
   const [monthly, setMonthly] = useState(200000);
   const [saved, setSaved] = useState(false);
-  const model = PORTFOLIOS[kind];
+  const rule = portfolioRule(content, kind);
+  const model = {
+    label: PORTFOLIO_LABEL[kind],
+    parts: portfolioParts(rule.shares),
+    low: rule.low,
+    high: rule.high,
+  };
   const series = project(monthly, years, model.low, model.high);
 
   return (
@@ -124,7 +133,7 @@ export default function PortfolioScreen() {
         </Stack>
 
         <Note>
-          {`점선은 넣은 돈, 띠는 연 ${Math.round(model.low * 100)}~${Math.round(model.high * 100)}%로 가정한 범위예요.\n구성은 모든 사용자에게 같은 예시이고 유형은 직접 골라요. 원금을 잃을 수 있어요.`}
+          {`점선은 넣은 돈, 띠는 연 ${Math.round(model.low * 100)}~${Math.round(model.high * 100)}%로 가정한 범위예요.\n${textOf(content, "portfolio.note")}`}
         </Note>
       </ScrollView>
 

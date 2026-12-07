@@ -2,38 +2,29 @@ import type { ColorName } from "@/shared/theme";
 
 export type PortfolioKind = "stable" | "balanced" | "growth";
 
-type Part = { label: string; ratio: number; color: ColorName };
-
-const PARTS = (a: number, b: number, c: number, d: number): Part[] => [
-  { label: "예·적금", ratio: a, color: "brandFill" },
-  { label: "해외 주식", ratio: b, color: "accentViolet" },
-  { label: "국내 주식", ratio: c, color: "positive" },
-  { label: "채권", ratio: d, color: "caution" },
-];
-
-export const PORTFOLIOS: Record<
-  PortfolioKind,
-  { label: string; parts: Part[]; low: number; high: number }
-> = {
-  stable: {
-    label: "안정형",
-    parts: PARTS(60, 15, 10, 15),
-    low: 0.01,
-    high: 0.04,
-  },
-  balanced: {
-    label: "균형형",
-    parts: PARTS(40, 30, 20, 10),
-    low: 0.01,
-    high: 0.07,
-  },
-  growth: {
-    label: "성장형",
-    parts: PARTS(20, 45, 25, 10),
-    low: -0.01,
-    high: 0.1,
-  },
+export const PORTFOLIO_LABEL: Record<PortfolioKind, string> = {
+  stable: "안정형",
+  balanced: "균형형",
+  growth: "성장형",
 };
+
+type Shares = {
+  deposit: number;
+  global: number;
+  domestic: number;
+  bond: number;
+};
+
+export function portfolioParts(
+  shares: Shares,
+): { label: string; ratio: number; color: ColorName }[] {
+  return [
+    { label: "예·적금", ratio: shares.deposit, color: "brandFill" },
+    { label: "해외 주식", ratio: shares.global, color: "accentViolet" },
+    { label: "국내 주식", ratio: shares.domestic, color: "positive" },
+    { label: "채권", ratio: shares.bond, color: "caution" },
+  ];
+}
 
 /** 매달 같은 금액을 넣었을 때 연 수익률 r 로 n 년 뒤 모이는 돈. */
 export function accumulate(monthly: number, years: number, rate: number) {
@@ -72,17 +63,19 @@ export function manwon(n: number) {
   return `${Math.round(n / 10000).toLocaleString("ko-KR")}만원`;
 }
 
-export const PENSION = {
-  savingsLimit: 6000000,
-  totalLimit: 9000000,
-  lowIncome: 55000000,
+export type RefundRules = {
+  totalLimit: number;
+  incomeLine: number;
+  lowIncomeRate: number;
+  highIncomeRate: number;
 };
 
-export function refund(yearly: number, salary: number) {
-  const rate = salary <= PENSION.lowIncome ? 0.165 : 0.132;
+export function refund(yearly: number, salary: number, rules: RefundRules) {
+  const rate =
+    salary <= rules.incomeLine ? rules.lowIncomeRate : rules.highIncomeRate;
 
   return {
     rate,
-    amount: Math.round(Math.min(yearly, PENSION.totalLimit) * rate),
+    amount: Math.round(Math.min(yearly, rules.totalLimit) * rate),
   };
 }

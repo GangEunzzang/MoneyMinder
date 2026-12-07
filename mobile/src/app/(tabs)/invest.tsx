@@ -14,6 +14,7 @@ import {
   sliceColor,
   SliceDot,
   useInvest,
+  textOf,
 } from "@/features/invest";
 import { percent, won, wonUnit } from "@/shared/lib/format";
 import { screenPadding, space, useColors } from "@/shared/theme";
@@ -57,7 +58,8 @@ function Caption({ children }: { children: string }) {
 
 export default function InvestScreen() {
   const c = useColors();
-  const { plan, profile, surplus, products, policy, source } = useInvest();
+  const { plan, profile, surplus, products, policy, source, content } =
+    useInvest();
   const { allocation, emergencyMonths, emergencySaved } = plan;
 
   if (!surplus) {
@@ -231,10 +233,7 @@ export default function InvestScreen() {
           <Stack style={styles.tracker}>
             <ProgressTracker steps={steps} />
           </Stack>
-          <Note>
-            위에서부터 채우는 걸 권하는 일반 원칙이에요. 사람마다 사정에 따라
-            달라요.
-          </Note>
+          <Note>{textOf(content, "home.order.note")}</Note>
         </Stack>
 
         <Band />
@@ -283,7 +282,7 @@ export default function InvestScreen() {
           <SectionHeader first title="알아보기" />
           <SettingRow
             label="투자 종류"
-            value={`${products.length}가지`}
+            value={`${products.filter((p) => content.groups.some((g) => g.id === p.group)).length}가지`}
             onPress={() => router.push("/invest/types")}
           />
           <SettingRow
@@ -318,9 +317,7 @@ export default function InvestScreen() {
         </Stack>
 
         <Note>
-          {
-            `${source === "server" ? "서버에 올라간 가계부" : "이 기기의 가계부"}로 계산했어요. 일반 정보이고 투자 권유가 아니에요.\n원금을 잃을 수 있고, 지난 수익률이 앞으로를 보장하지 않아요.`
-          }
+          {`${source === "server" ? "서버에 올라간 가계부" : "이 기기의 가계부"}로 계산했어요. ${textOf(content, "home.note")}`}
         </Note>
       </ScrollView>
     </>

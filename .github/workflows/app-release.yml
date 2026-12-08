@@ -1,0 +1,130 @@
+name: App Release Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: '빌드 번호 (안드로이드 versionCode · iOS buildNumber). 비우면 실행 번호를 쓴다'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  EXPO_PUBLIC_API_URL: https://mm-api.piletech.kr
+  APP_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      NODE_ENV: production
+      HAS_UPLOAD_KEY: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+
+      - run: npx expo prebuild --platform android --clean --no-install
+
+      - name: 업로드 키 준비
+        if: env.HAS_UPLOAD_KEY == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          keystore="$RUNNER_TEMP/upload.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          {
+            echo
+            echo "android.injected.signing.store.file=$keystore"
+            echo "android.injected.signing.store.password=$KEYSTORE_PASSWORD"
+            echo "android.injected.signing.key.alias=$KEY_ALIAS"
+            echo "android.injected.signing.key.password=$KEY_PASSWORD"
+          } >> android/gradle.properties
+
+      - name: AAB 빌드
+        working-directory: mobile/android
+        run: ./gradlew :app:bundleRelease --no-daemon
+
+      - name: 서명 확인
+        run: |
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          if [ "$HAS_UPLOAD_KEY" = 'true' ]; then
+            echo '업로드 키로 서명했다.'
+          else
+            echo '::warning::ANDROID_UPLOAD_KEYSTORE_BASE64 가 없어 debug 키로 서명했다. 플레이에 올릴 수 없는 파일이다.'
+          fi
+          keytool -printcert -jarfile "$aab" | grep 'SHA256:'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moneyminder-android-${{ env.APP_BUILD_NUMBER }}${{ env.HAS_UPLOAD_KEY != 'true' && '-debug-signed' || '' }}
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: 업로드 키 지우기
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" android/gradle.properties
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - run: xcodebuild -version
+
+      - run: npm ci
+
+      - run: npx expo prebuild --platform ios --clean
+
+      - name: 시뮬레이터용 컴파일 (서명 없음)
+        working-directory: mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace MoneyMinder.xcworkspace \
+            -scheme MoneyMinder \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 200

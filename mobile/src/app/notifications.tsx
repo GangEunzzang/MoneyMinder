@@ -52,7 +52,7 @@ export default function NotificationSettings() {
         ))}
 
         <Note>
-          알림은 이 기기에서 울려요. 기기 설정에서 알림을 허용해야 받을 수 있어요.
+          알림은 이 기기에서 울려요. 기기 설정에서 알림을 허용해 주세요.
         </Note>
       </ScrollView>
     </>

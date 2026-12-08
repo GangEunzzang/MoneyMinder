@@ -69,7 +69,7 @@ export function missionProgress(
   return { done, target, ratio: clamp(done / target), ceiling: true, achieved: done <= target };
 }
 
-/** "2잔 남았어요" / "1일 더 하면 달성" — 남은 몫을 사람 말로. */
+/** "2잔 남았어요" / "달성까지 1일" — 남은 몫을 사람 말로. */
 export function remainingLabel(spec: MissionSpec, progress: Progress): string {
   const left = progress.target - progress.done;
 
@@ -84,5 +84,5 @@ export function remainingLabel(spec: MissionSpec, progress: Progress): string {
 
   if (left <= 0) return '목표 달성!';
 
-  return `${left}${spec.unitLabel} 더 하면 달성`;
+  return `달성까지 ${left}${spec.unitLabel}`;
 }

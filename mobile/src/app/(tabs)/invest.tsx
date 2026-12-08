@@ -149,7 +149,7 @@ export default function InvestScreen() {
         <Caption>
           {policy
             ? `${policy.name} · 넣은 돈의 ${ratePercent(policy.generalRate)}~${ratePercent(policy.preferredRate)}%를 정부가 더해요`
-            : "조건이 맞으면 정부가 돈을 더해 주는 상품"}
+            : "정부가 돈을 더해 주는 상품 · 조건이 맞을 때"}
         </Caption>
       ),
       onPress: () => router.push("/invest/policy"),

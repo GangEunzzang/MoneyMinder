@@ -118,7 +118,7 @@ describe('remainingLabel', () => {
   it('하한형은 더 해야 할 몫을 말한다', () => {
     const p = missionProgress(NO_SPEND, { target: 4 }, [spend('2026-07-27', 6_100)], WED);
 
-    expect(remainingLabel(NO_SPEND, p)).toBe('2일 더 하면 달성');
+    expect(remainingLabel(NO_SPEND, p)).toBe('달성까지 2일');
   });
 
   it('금액형은 원 단위로 말한다', () => {

@@ -209,7 +209,7 @@ export default function PolicyScreen() {
             />
             <DetailRow label="이자" value={say("interest")} divider />
             <DetailRow
-              label="한도까지 넣으면 기여금"
+              label="최대 기여금"
               value={manwon(pay(policy.monthlyLimit))}
               divider
             />

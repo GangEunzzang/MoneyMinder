@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View, type ViewProps, type ViewStyle } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type ColorName, radius, screenPadding, space, useColors } from '../theme';
-import { AmountText, NumText, Text } from './Text';
+import { NumText, Text } from './Text';
 
 type Gap = keyof typeof space;
 
@@ -165,13 +165,19 @@ export function HeroCard({
   );
 }
 
-/** 화면 맨 위 요약. 면 없이 이름표 · 금액 · 보조 문구를 쌓는다. */
+/** 맨 위 요약 값의 글자 단계. 한 줄만 바꾸면 요약을 쓰는 화면이 모두 바뀐다(D87). */
+const SUMMARY_VALUE = 'heading2' as const;
+
+/**
+ * 화면 맨 위 요약. 상자 없이 이름표 한 줄 + 값 한 줄. 큰 대표 숫자는 쓰지 않는다(D67 · D87).
+ * 값 하나를 오른쪽에 더 둘 때는 `side`, 배지처럼 붙일 것은 `trailing`.
+ */
 export function Summary({
   label,
   value,
   unit = '원',
-  size = 'title2Soft',
   color,
+  side,
   caption,
   captionColor = 'inkMuted',
   trailing,
@@ -180,8 +186,8 @@ export function Summary({
   label: string;
   value: string;
   unit?: string;
-  size?: 'title1' | 'title2Soft' | 'title3';
   color?: ColorName;
+  side?: { label: string; value: string; tone?: ColorName };
   caption?: string;
   captionColor?: ColorName;
   trailing?: ReactNode;
@@ -190,12 +196,25 @@ export function Summary({
   return (
     <Stack gap="md" style={styles.summary}>
       <Row between gap="xl" style={styles.summaryTop}>
-        <Stack style={styles.sectionTitle}>
+        <Stack gap="xxs" style={styles.sectionTitle}>
           <Text variant="label1" weight="medium" color="inkMuted">
             {label}
           </Text>
-          <AmountText value={value} unit={unit} size={size} color={color} />
+          <NumText variant={SUMMARY_VALUE} weight="bold" color={color ?? 'inkStrong'}>
+            {value}
+            {unit}
+          </NumText>
         </Stack>
+        {side ? (
+          <Stack gap="xxs" style={styles.summarySide}>
+            <Text variant="caption1" color="inkMuted">
+              {side.label}
+            </Text>
+            <NumText variant="label1" weight="bold" color={side.tone ?? 'inkStrong'}>
+              {side.value}
+            </NumText>
+          </Stack>
+        ) : null}
         {trailing}
       </Row>
       {caption ? (
@@ -308,6 +327,7 @@ export function ActionArea({ children, row }: { children: ReactNode; row?: boole
 const styles = StyleSheet.create({
   summary: { paddingTop: space.md, paddingBottom: space['4xl'] },
   summaryTop: { alignItems: 'flex-end' },
+  summarySide: { alignItems: 'flex-end' },
   summaryBody: { paddingTop: space.md },
   note: { paddingTop: space['3xl'] },
   action: { paddingHorizontal: screenPadding, paddingTop: space.xl, gap: space.md },

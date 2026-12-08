@@ -146,7 +146,6 @@ export default function TypeDetailScreen() {
               label={`월 ${manwon(monthly)} · ${years}년 뒤`}
               value={`${manwon(series.low[last]).replace("만원", "")}~${manwon(series.high[last])}`}
               unit=""
-              size="title3"
               caption={`넣은 돈 ${manwon(series.principal[last])}`}
             />
             <ProjectionChart

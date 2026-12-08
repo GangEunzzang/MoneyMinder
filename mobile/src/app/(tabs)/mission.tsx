@@ -21,16 +21,14 @@ import {
 import { weekdayIndex, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
-  AmountText,
   Band,
   FAB,
   ContentBadge,
   IconButton,
+  IconFlame,
   IconTune,
-  NumText,
   Row,
   ScreenHeader,
-  SectionHeader,
   SettingRow,
   Snackbar,
   Stack,
@@ -95,40 +93,31 @@ export default function MissionScreen() {
         }
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack style={styles.hero}>
-          <Text variant="label1" weight="medium" color="inkMuted">
-            연속 무지출
-          </Text>
-          <AmountText value={String(view.streak)} size="title3" unit="일째" />
-          <Text variant="label2" color="inkMuted">
-            최장 {view.longest}일 · 이번 달 {view.noSpend}일
-          </Text>
-        </Stack>
-
-        <Band />
-
-        <Stack gap="3xl" style={styles.block}>
-          <SectionHeader
-            title="이번 주 목표"
-            first
-            trailing={reached ? <ContentBadge label="달성" tone="brand" /> : undefined}
-          />
-          <WeekDots week={view.week} todayIndex={view.todayIndex} />
-          <Row between>
-            <Text variant="label2" color="inkMuted">
-              주 {weeklyGoal}일 목표
+        {/* 홈과 같은 꼴(17pt 한 줄 + 이번 주 띠). 같은 숫자가 탭마다 다른 크기로 보이지 않게 한다. */}
+        <Stack gap="3xl" style={styles.hero}>
+          <Row gap="md">
+            <IconFlame size={24} color={c.brand} />
+            <Text variant="headline2" weight="bold" color="inkStrong" style={styles.fill}>
+              무지출{' '}
+              <Text variant="headline2" weight="bold" color="brand">
+                {view.streak}일째
+              </Text>
             </Text>
-            <NumText variant="label2" weight="bold">
-              {view.achieved}일 달성
-            </NumText>
+            <Text variant="label1" color="inkMuted">
+              최장 {view.longest}일
+            </Text>
           </Row>
-          {reached ? null : (
-            <Text variant="label2" color="inkMuted">
-              {view.spentToday
-                ? `오늘은 지출이 있어요. 목표까지 ${weeklyGoal - view.achieved}일 남았어요`
-                : '오늘은 아직 지출이 없어요'}
+          <WeekDots week={view.week} todayIndex={view.todayIndex} />
+          <Row between gap="xl">
+            <Text variant="label2" color="inkMuted" style={styles.fill}>
+              {reached
+                ? `이번 주 목표 ${weeklyGoal}일을 채웠어요`
+                : view.spentToday
+                  ? `오늘은 지출이 있어요 · 목표까지 ${weeklyGoal - view.achieved}일 남았어요`
+                  : `이번 주 ${view.achieved}일 · 목표까지 ${weeklyGoal - view.achieved}일 남았어요`}
             </Text>
-          )}
+            {reached ? <ContentBadge label="달성" /> : null}
+          </Row>
         </Stack>
 
         <Band />
@@ -175,7 +164,7 @@ export default function MissionScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
-  hero: { paddingBottom: space['4xl'] },
-  block: { paddingVertical: space['4xl'] },
+  hero: { paddingTop: space.md, paddingBottom: space['4xl'] },
+  fill: { flex: 1 },
   list: { paddingTop: space.md },
 });

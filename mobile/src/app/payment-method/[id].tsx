@@ -16,7 +16,6 @@ import {
   Band,
   BottomSheet,
   Button,
-  ColorSwatch,
   ConfirmDialog,
   EmptyState,
   ListRow,
@@ -90,7 +89,6 @@ export default function PaymentMethodDetail() {
           label={detail ? `${KIND_LABEL[method.kind]} · ${detail}` : KIND_LABEL[method.kind]}
           value={won(view.total)}
           caption={`이번 달 · 이 수단으로 ${view.rows.length}건 결제했어요`}
-          trailing={<ColorSwatch color={method.color} />}
         />
 
         <Band />

@@ -136,7 +136,6 @@ export default function MissionDetail() {
           label={`${PERIOD_LABEL[active.period]} 진행`}
           value={spec.unit === 'won' ? won(progress.done) : String(progress.done)}
           unit={spec.unitLabel}
-          size="title3"
           color={over ? 'negative' : undefined}
           trailing={
             reached ? (

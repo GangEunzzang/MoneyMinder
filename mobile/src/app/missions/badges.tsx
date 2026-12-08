@@ -51,7 +51,7 @@ export default function BadgeCollection() {
     <>
       <ScreenHeader title="배지 컬렉션" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Summary label="획득한 배지" value={String(earned)} unit="개" size="title3">
+        <Summary label="획득한 배지" value={String(earned)} unit="개">
           <ProgressBar value={earned / states.length} height={space.xs} />
           <Row between>
             <Text variant="label2" color="inkMuted">

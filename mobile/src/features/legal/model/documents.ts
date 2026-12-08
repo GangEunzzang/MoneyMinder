@@ -1,3 +1,5 @@
+import { type LegalSlug } from '@/shared/lib/legal';
+
 import source from '../content/legal.json';
 
 export type LegalBlock =
@@ -8,7 +10,7 @@ export type LegalBlock =
 export type LegalSection = { heading: string; blocks: LegalBlock[] };
 
 export type LegalDocument = {
-  slug: string;
+  slug: LegalSlug;
   title: string;
   effective: string;
   intro: string;
@@ -35,7 +37,7 @@ function fillBlock(block: LegalBlock, operator: Operator): LegalBlock {
 const operator = source.operator as Operator;
 
 export const LEGAL_DOCUMENTS: LegalDocument[] = source.documents.map((doc) => ({
-  slug: doc.slug,
+  slug: doc.slug as LegalSlug,
   title: doc.title,
   effective: operator.effective ?? EFFECTIVE_PENDING,
   intro: fill(doc.intro, operator),

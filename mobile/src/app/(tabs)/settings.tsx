@@ -19,6 +19,7 @@ import { currentStreak } from '@/features/mission';
 import { useInvest } from '@/features/invest';
 import { clearLocalRecords, flushLocalRecords } from '@/features/sync';
 import { wonUnit } from '@/shared/lib/format';
+import { openLegal } from '@/shared/lib/legal';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -179,7 +180,7 @@ export default function SettingsScreen() {
             <SettingRow
               key={doc.slug}
               label={doc.title}
-              onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: doc.slug } })}
+              onPress={() => openLegal(doc.slug)}
             />
           ))}
         </Stack>

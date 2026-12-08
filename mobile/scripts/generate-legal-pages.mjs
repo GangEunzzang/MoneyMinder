@@ -53,7 +53,7 @@ function page(doc) {
     .map((s) => `<h2>${esc(s.heading)}</h2>\n${s.blocks.map(block).join('\n')}`)
     .join('\n');
   const nav = documents
-    .map((d) => (d.slug === doc.slug ? `<span>${esc(d.title)}</span>` : `<a href="${d.slug}.html">${esc(d.title)}</a>`))
+    .map((d) => (d.slug === doc.slug ? `<span>${esc(d.title)}</span>` : `<a href="${d.slug}">${esc(d.title)}</a>`))
     .join('\n');
 
   return `<!DOCTYPE html>

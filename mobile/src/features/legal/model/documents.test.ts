@@ -39,6 +39,12 @@ describe('LEGAL_DOCUMENTS', () => {
     expect(headings).toEqual(expect.arrayContaining(['앱에서 지우기', '앱 없이 요청하기', '지워지는 것']));
   });
 
+  it('개인정보처리방침이 앱의 로그인 서비스를 모두 적는다', () => {
+    const text = JSON.stringify(findLegalDocument('privacy'));
+
+    expect(['카카오', '네이버', 'Google', 'Apple'].filter((name) => !text.includes(name))).toEqual([]);
+  });
+
   it('없는 주소는 찾지 못한다', () => {
     expect(findLegalDocument('nope')).toBeUndefined();
   });

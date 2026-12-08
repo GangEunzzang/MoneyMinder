@@ -167,6 +167,13 @@ jobs:
             echo "MAIL_USER_NAME=${{ secrets.MAIL_USER_NAME }}" >> .env
             echo "MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD }}" >> .env
             echo "SLACK_WEBHOOK_URL=${{ secrets.SLACK_WEBHOOK_URL }}" >> .env
+            echo "APPLE_TEAM_ID=${{ secrets.APPLE_TEAM_ID }}" >> .env
+            echo "APPLE_KEY_ID=${{ secrets.APPLE_KEY_ID }}" >> .env
+            echo "APPLE_PRIVATE_KEY=${{ secrets.APPLE_PRIVATE_KEY }}" >> .env
+            # 빈 값으로 적으면 기본 bundle id 를 덮는다
+            if [ -n "${{ secrets.APPLE_BUNDLE_ID }}" ]; then
+              echo "APPLE_BUNDLE_ID=${{ secrets.APPLE_BUNDLE_ID }}" >> .env
+            fi
 
             if [ -n "${{ secrets.BACKUP_BUCKET }}" ]; then
               echo "BACKUP_ENDPOINT=${{ secrets.BACKUP_ENDPOINT }}" > .backup.env

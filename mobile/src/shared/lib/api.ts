@@ -384,6 +384,18 @@ export const api = {
         { method: 'POST', body: JSON.stringify({ code, codeVerifier }) },
         {},
       ),
+    apple: (body: {
+      identityToken: string;
+      authorizationCode: string | null;
+      nonce: string;
+      fullName: string | null;
+      linkTicket?: string;
+    }) =>
+      request<{ accessToken: string; refreshToken: string; link: string | null }>(
+        '/api/v1/auth/apple',
+        { method: 'POST', body: JSON.stringify(body) },
+        {},
+      ),
     reissue: (refreshToken: string) =>
       request<{ accessToken: string; refreshToken: string }>(
         '/api/v1/auth/reissue',

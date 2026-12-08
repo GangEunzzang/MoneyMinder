@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.SeedData;
 import com.moneyminder.domain.account.auth.adapter.out.persistence.redis.repository.WithdrawnUserRedisRepository;
+import com.moneyminder.domain.account.auth.application.port.out.AppleCredentialRepository;
 import com.moneyminder.domain.invest.profile.application.port.out.InvestProfileRepository;
 import com.moneyminder.domain.invest.profile.domain.InvestProfile;
 import com.moneyminder.domain.invest.profile.domain.type.WorkType;
@@ -88,6 +89,9 @@ class UserWithdrawControllerTest extends ControllerTest {
 
     @Autowired
     private InvestProfileRepository investProfileRepository;
+
+    @Autowired
+    private AppleCredentialRepository appleCredentialRepository;
 
     // 테스트는 사용자 id 를 1 부터 다시 쓴다. 탈퇴 표시가 남으면 다음 테스트의 1번 사용자가 막힌다
     @AfterEach
@@ -211,6 +215,7 @@ class UserWithdrawControllerTest extends ControllerTest {
         deviceTokenRepository.save(DeviceToken.register(userId, "device-token-" + userId, DevicePlatform.IOS));
         investProfileRepository.save(InvestProfile.create(userId, 1995, 40_000_000L, WorkType.EMPLOYEE, true, 2026));
         계획_저장_요청(userId, 계획_저장_요청_빌더().build());
+        appleCredentialRepository.save(userId, "apple-refresh-" + userId);
         return userId;
     }
 

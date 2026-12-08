@@ -1,4 +1,4 @@
-import { isServerProvider, LOGIN_OPTIONS } from './providerBrand';
+import { loginOptionsFor } from './providerBrand';
 import { gridRows, layoutFor } from './splitProviders';
 
 describe('gridRows', () => {
@@ -11,13 +11,16 @@ describe('gridRows', () => {
   });
 });
 
-describe('LOGIN_OPTIONS', () => {
-  it('어느 기기에서나 카카오 · 네이버 · Google · Apple 넷을 그린다', () => {
-    expect(LOGIN_OPTIONS).toEqual(['kakao', 'naver', 'google', 'apple']);
+describe('loginOptionsFor', () => {
+  it('Apple 로그인을 쓸 수 있는 iOS 는 넷을 두 줄로 그린다', () => {
+    expect(gridRows(loginOptionsFor(true))).toEqual([
+      ['kakao', 'naver'],
+      ['google', 'apple'],
+    ]);
   });
 
-  it('서버가 받지 않는 Apple 은 서버 제공자가 아니다', () => {
-    expect(LOGIN_OPTIONS.filter(isServerProvider)).toEqual(['kakao', 'naver', 'google']);
+  it('안드로이드는 Apple 을 빼고, Google 이 둘째 줄을 혼자 채운다', () => {
+    expect(gridRows(loginOptionsFor(false))).toEqual([['kakao', 'naver'], ['google']]);
   });
 });
 

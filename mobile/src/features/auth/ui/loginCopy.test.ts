@@ -1,4 +1,4 @@
-import { conflictCopy, guestChoice, NOT_READY, noticeFor, signedInFlash } from './loginCopy';
+import { conflictCopy, guestChoice, noticeFor, signedInFlash } from './loginCopy';
 
 describe('noticeFor', () => {
   it('브라우저를 닫았거나 로그인됐으면 아무 말도 하지 않는다', () => {
@@ -43,12 +43,6 @@ describe('signedInFlash', () => {
   it('계정에 붙었으면 연결한 것을, 아니면 로그인한 것을 말한다', () => {
     expect(signedInFlash('카카오', true)).toBe('기록을 카카오 계정에 연결했어요');
     expect(signedInFlash('카카오', false)).toBe('카카오로 로그인했어요');
-  });
-});
-
-describe('NOT_READY', () => {
-  it('준비 안 된 Apple 은 다른 길을 알려 준다', () => {
-    expect(NOT_READY.heading).toBe('Apple 로그인은 아직 준비 중이에요');
   });
 });
 

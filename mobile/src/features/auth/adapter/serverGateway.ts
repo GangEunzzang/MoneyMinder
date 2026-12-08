@@ -29,6 +29,21 @@ export const serverGateway: AuthGateway = {
 
   exchange: (code, verifier) => api.auth.exchange(code, verifier),
 
+  apple: async (request) => {
+    try {
+      const { accessToken, refreshToken, link } = await api.auth.apple(request);
+
+      return { kind: 'tokens', tokens: { accessToken, refreshToken }, link };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        return { kind: 'refused', reason: 'EMAIL_REGISTERED_WITH_OTHER_LOGIN' };
+      }
+      if (error instanceof ApiError && error.status === 401) return { kind: 'refused', reason: 'APPLE_IDENTITY_INVALID' };
+
+      throw error;
+    }
+  },
+
   reissue: (refreshToken) => api.auth.reissue(refreshToken),
 
   logout: (accessToken, refreshToken) => api.auth.logout(accessToken, refreshToken),

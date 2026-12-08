@@ -1,15 +1,19 @@
-export type Provider = 'kakao' | 'naver' | 'google';
+export type Provider = 'kakao' | 'naver' | 'google' | 'apple';
+
+/** 시스템 브라우저로 서버 OAuth 를 도는 제공자. Apple 은 iOS 네이티브 창으로 받는다. */
+export type BrowserProvider = Exclude<Provider, 'apple'>;
 
 export type Tokens = { accessToken: string; refreshToken: string };
 
 /** 서버가 돌려보내는 주소의 link 값. LINKED: 기기 계정이 소셜 계정이 됐다. ACCOUNT_EXISTS: 그 소셜 계정에 이미 회원이 있어 붙이지 않았다. */
 export type LinkOutcome = 'NONE' | 'LINKED' | 'ACCOUNT_EXISTS';
 
-export type StartOptions = { provider: Provider; challenge: string; returnUrl: string; linkTicket?: string };
+export type StartOptions = { provider: BrowserProvider; challenge: string; returnUrl: string; linkTicket?: string };
 
 export interface AuthGateway {
   startUrl(options: StartOptions): string;
   exchange(code: string, verifier: string): Promise<Tokens>;
+  apple(request: AppleLoginRequest): Promise<AppleAnswer>;
   reissue(refreshToken: string): Promise<Tokens>;
   logout(accessToken: string, refreshToken: string): Promise<void>;
   /** 게스트 계정으로 로그인해 연결 티켓을 받는다. 서버에 그 계정이 없으면 null. */
@@ -21,6 +25,34 @@ export interface AuthGateway {
 }
 
 export type GuestCredential = { email: string; password: string };
+
+export type AppleLoginRequest = {
+  identityToken: string;
+  authorizationCode: string | null;
+  /** Apple 에는 이 값의 SHA-256 을 넘겼다. 서버가 토큰의 nonce 와 맞춰 본다. */
+  nonce: string;
+  fullName: string | null;
+  linkTicket?: string;
+};
+
+/** link 는 다른 제공자의 복귀 주소에 붙는 값과 같다(linked · existing). */
+export type AppleAnswer =
+  | { kind: 'tokens'; tokens: Tokens; link: string | null }
+  /** 서버가 받지 않았다. reason 은 사용자에게 할 말을 고르는 열쇠다. */
+  | { kind: 'refused'; reason: string };
+
+export type AppleCredential = { identityToken: string; authorizationCode: string | null; fullName: string | null };
+
+/** iOS 의 Sign in with Apple 창. 사용자가 닫으면 null. */
+export interface AppleAuthenticator {
+  available(): Promise<boolean>;
+  signIn(hashedNonce: string): Promise<AppleCredential | null>;
+}
+
+export interface Nonce {
+  raw(): Promise<string>;
+  hash(raw: string): Promise<string>;
+}
 
 export type BrowserResult = { type: 'returned'; url: string } | { type: 'dismissed' };
 

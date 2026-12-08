@@ -40,6 +40,11 @@ auth:
     refreshTokenExpiry: 604800000
   oauth2:
     authorizedRedirectUris: ${AUTH_AUTHORIZED_REDIRECT_URIS:moneyminder://oauth,http://localhost:8080,http://localhost:3000,http://localhost:3001,https://www.moneyminder.co.kr}
+  apple:
+    bundle-id: ${APPLE_BUNDLE_ID:com.gangeunzzang.moneyminder}
+    team-id: ${APPLE_TEAM_ID:}
+    key-id: ${APPLE_KEY_ID:}
+    private-key: ${APPLE_PRIVATE_KEY:}
   cors:
     allowed-origins: ${AUTH_CORS_ALLOWED_ORIGINS:http://localhost:3001,https://www.moneyminder.co.kr}
     allowed-methods:

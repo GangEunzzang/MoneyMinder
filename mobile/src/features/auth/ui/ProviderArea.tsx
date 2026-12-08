@@ -37,28 +37,30 @@ function Tile({
       disabled={busy || disabled}
       onPress={onPress}
       style={({ pressed }) => [
+        styles.cell,
         styles.tile,
         { backgroundColor: c[brand.fill] },
-        brand.line ? { borderWidth: 1, borderColor: c[brand.line] } : null,
         pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
       ]}
     >
-      {busy ? <ActivityIndicator size="small" color={c[brand.ink]} /> : <ProviderMark provider={provider} />}
-      {busy ? null : (
-        <Text
-          variant="label1"
-          weight="bold"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.85}
-          maxFontSizeMultiplier={GRID_FONT_LIMIT}
-          style={styles.label}
-          color={brand.ink}
-        >
-          {brand.label}
-        </Text>
-      )}
+      <View style={[styles.content, brand.line ? { borderWidth: 1, borderColor: c[brand.line] } : null]}>
+        {busy ? <ActivityIndicator size="small" color={c[brand.ink]} /> : <ProviderMark provider={provider} />}
+        {busy ? null : (
+          <Text
+            variant="label1"
+            weight="bold"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            maxFontSizeMultiplier={GRID_FONT_LIMIT}
+            style={styles.label}
+            color={brand.ink}
+          >
+            {brand.label}
+          </Text>
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -105,9 +107,12 @@ export function ProviderArea({ providers, layout = 'grid', busy, onPress }: Prop
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.sm },
-  tile: {
-    flex: 1,
-    height: 48,
+  // 칸 너비는 내용과 무관하게 줄을 똑같이 나눈다. 문구가 긴 칸이 옆 칸을 밀지 않게 한다
+  cell: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, height: 48 },
+  tile: { borderRadius: radius.lg },
+  // 내용과 테두리를 칸 위에 덮어 그린다. 칸 너비 계산에 끼면 긴 문구 · 테두리 칸이 옆 칸을 줄인다
+  content: {
+    ...StyleSheet.absoluteFill,
     borderRadius: radius.lg,
     flexDirection: 'row',
     alignItems: 'center',

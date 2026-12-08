@@ -109,6 +109,28 @@ class FlywayBaselineTest {
         }
     }
 
+    @DisplayName("Apple 가입자를 받고, Apple 리프레시 토큰은 회원마다 하나다.")
+    @Test
+    void appleSocialTypeAndCredential() throws Exception {
+        String url = "jdbc:h2:mem:flyway_apple;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.execute("insert into users (id, email, name, social_type, provider_id, create_time, update_time) "
+                    + "values (11, 'a@privaterelay.appleid.com', 'A', 'APPLE', 'apple-sub', now(), now())");
+            statement.execute("insert into apple_credential (user_id, refresh_token, create_time, update_time) "
+                    + "values (11, 'r1', now(), now())");
+
+            assertThat(rows(statement, "select email, social_type from users"))
+                    .containsExactly("a@privaterelay.appleid.com=APPLE");
+            assertThatThrownBy(() -> statement.execute("insert into apple_credential (user_id, refresh_token, "
+                    + "create_time, update_time) values (11, 'r2', now(), now())"))
+                    .isInstanceOf(SQLException.class);
+        }
+    }
+
     @DisplayName("캡처 컬럼이 붙어도 있던 거래는 남고, 고정지출 자동기록은 출처가 RECURRING 으로 채워진다.")
     @Test
     void captureColumnsKeepExistingRows() throws Exception {

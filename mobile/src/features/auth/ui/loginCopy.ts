@@ -27,11 +27,6 @@ export function noticeFor(result: SignInResult): LoginNotice | null {
   return REFUSED[result.reason] ?? { heading: '로그인하지 못했어요', description: '잠시 뒤 다시 시도해 주세요' };
 }
 
-export const NOT_READY: LoginNotice = {
-  heading: 'Apple 로그인은 아직 준비 중이에요',
-  description: '카카오 · 네이버 · Google로 로그인해 주세요',
-};
-
 export function conflictCopy(
   accountRecords: number,
   phoneRecords: number,

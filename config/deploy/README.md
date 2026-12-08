@@ -18,6 +18,8 @@
 | `ECOS_API_KEY` | (선택) 한국은행 ECOS 인증키. 없으면 시장 지표의 지수 · 환율 비어 있음 |
 | `GOOGLE_OAUTH2_CLIENT_ID` `GOOGLE_OAUTH2_CLIENT_SECRET` `NAVER_OAUTH2_CLIENT_ID` `NAVER_OAUTH2_CLIENT_SECRET` `KAKAO_OAUTH2_CLIENT_ID` `KAKAO_OAUTH2_CLIENT_SECRET` | 소셜 로그인 |
 | `MAIL_USER_NAME` `MAIL_PASSWORD` `SLACK_WEBHOOK_URL` | (선택) 메일 · 배포 알림 |
+| `APPLE_TEAM_ID` `APPLE_KEY_ID` `APPLE_PRIVATE_KEY` | (선택) Apple 로그인 키. 없으면 Apple 로그인은 되고 탈퇴 때 Apple 토큰 폐기만 건너뛴다. `APPLE_PRIVATE_KEY` 는 .p8 파일에서 `BEGIN` · `END` 줄과 줄바꿈을 뺀 한 줄 |
+| `APPLE_BUNDLE_ID` | (선택) iOS bundle id. 없으면 `com.gangeunzzang.moneyminder` |
 | `DOCKER_HUB_USERNAME` `DOCKER_HUB_ACCESS_TOKEN` | 이미지 올리기 |
 
 DB 주소와 Redis 주소는 compose 가 정한다(`mysql:3306` · `redis:6379`). 시크릿으로 받지 않는다.

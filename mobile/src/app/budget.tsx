@@ -147,7 +147,7 @@ export default function BudgetScreen() {
     );
   }
 
-  const overall = budget - view.spent < 0;
+  const overall = !past && budget - view.spent < 0;
   const urgentCat = view.urgent ? catById.get(view.urgent.id) : null;
 
   return (
@@ -157,7 +157,7 @@ export default function BudgetScreen() {
         <Stack gap="xs">
           <Row gap="md" style={styles.wrap}>
             <Text variant="headline2" weight="bold" color={overall ? 'negative' : 'inkStrong'}>
-              {headlineText(budget, view.spent)}
+              {headlineText(budget, view.spent, past ? Number(ym.slice(5)) : undefined)}
             </Text>
             {!past && !overall ? (
               <ContentBadge label={STATUS_LABEL[view.pace.status]} tone={TONE[view.pace.status]} />
@@ -261,7 +261,11 @@ export default function BudgetScreen() {
                           {cat.label}
                         </Text>
                         <NumText variant="label2" color={row.over ? 'negative' : 'inkMuted'}>
-                          {rowSub(row, view.catPerDay(row.limit, row.used))}
+                          {rowSub(
+                            row,
+                            view.catPerDay(row.limit, row.used),
+                            past ? Number(ym.slice(5)) : undefined,
+                          )}
                         </NumText>
                       </Stack>
                       <Stack gap="xxs" style={styles.right}>

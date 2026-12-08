@@ -64,6 +64,17 @@ export function BurnDownChart({
               strokeDasharray="4 4"
             />
             <Path d={path} stroke={over ? c.negative : c.brand} strokeWidth={2.5} fill="none" />
+            {planAtToday != null && today != null ? (
+              <Line
+                x1={dotX}
+                y1={y(planAtToday)}
+                x2={dotX}
+                y2={y(last.left)}
+                stroke={c.inkFaint}
+                strokeWidth={1}
+                strokeDasharray="2 3"
+              />
+            ) : null}
             {today != null ? (
               <Circle cx={dotX} cy={y(last.left)} r={5} fill={over ? c.negative : c.brand} />
             ) : null}
@@ -90,12 +101,12 @@ export function BurnDownChart({
               style={[
                 styles.dotLabel,
                 {
-                  left: Math.min(Math.max(0, x(today) - LABEL_W / 2), Math.max(0, width - LABEL_W)),
-                  top: Math.max(0, y(planAtToday) - space['3xl']),
+                  left: Math.min(dotX + space.sm, Math.max(0, width - LABEL_W)),
+                  top: Math.max(0, y(planAtToday) - space['4xl']),
                 },
               ]}
             >
-              <NumText variant="caption1" color="inkMuted" style={styles.center}>
+              <NumText variant="caption1" color="inkMuted">
                 계획 {wonShort(planAtToday)}
               </NumText>
             </View>

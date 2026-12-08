@@ -2,7 +2,9 @@ import { wonShort } from '@/shared/lib/format';
 
 import type { CategoryBudgetRow, Pace, PaceStatus } from './budgetView';
 
-export function headlineText(budget: number, spent: number): string {
+/** 지난 달은 남은 돈이 아니라 그 달에 쓴 돈이 결론이다. */
+export function headlineText(budget: number, spent: number, pastMonth?: number): string {
+  if (pastMonth != null) return `${pastMonth}월에 ${wonShort(spent)} 썼어요`;
   const left = budget - spent;
 
   return left >= 0 ? `${wonShort(left)} 남았어요` : `예산보다 ${wonShort(-left)} 더 썼어요`;
@@ -50,8 +52,10 @@ export function rowRight(row: CategoryBudgetRow): {
   };
 }
 
-export function rowSub(row: CategoryBudgetRow, perDay: number | null): string {
-  if (row.over || perDay == null) return `이번 달 ${row.count}건`;
+export function rowSub(row: CategoryBudgetRow, perDay: number | null, pastMonth?: number): string {
+  if (pastMonth != null) return `${pastMonth}월 ${row.count}건`;
+  // 하루 몫이 100원 아래면 「하루 0원까지」가 된다. 그때는 건수가 더 쓸모 있다.
+  if (row.over || perDay == null || perDay < 100) return `이번 달 ${row.count}건`;
 
   return `하루 ${wonShort(perDay)}까지`;
 }

@@ -193,6 +193,7 @@ describe('문구', () => {
   it('맨 위 한 줄', () => {
     expect(headlineText(1_200_000, 742_000)).toBe('45.8만 남았어요');
     expect(headlineText(1_200_000, 1_300_000)).toBe('예산보다 10만 더 썼어요');
+    expect(headlineText(1_200_000, 639_000, 11)).toBe('11월에 63.9만 썼어요');
   });
 
   it('판정 칩', () => {
@@ -234,6 +235,8 @@ describe('문구', () => {
     expect(rowSub(over, 1_000)).toBe('이번 달 17건');
     expect(rowSub(ok, 1_500)).toBe('하루 1,500원까지');
     expect(rowSub(ok, null)).toBe('이번 달 23건');
+    expect(rowSub(ok, 0)).toBe('이번 달 23건');
+    expect(rowSub(ok, null, 11)).toBe('11월 23건');
     expect(urgentText('카페·간식', over)).toBe('카페·간식 1.8만 넘김');
     expect(unbudgetedLine(3)).toBe('예산 없는 카테고리 3개');
   });

@@ -7,10 +7,16 @@ import { space, useColors } from '@/shared/theme';
 import { NumText, Row, Text } from '@/shared/ui';
 
 import type { BurnPoint } from '../model/budgetView';
+import { labelBand, placeChartLabels, type ChartLabelKind } from '../model/chartLabels';
 
-const H = 140;
+const H = 172;
 const PAD = 6;
+const DOT_R = 5;
 const LABEL_W = 92;
+const MERGED_W = 148;
+const LABEL_H = 16;
+const LABEL_GAP = space.md;
+const BAND = labelBand(LABEL_H, LABEL_GAP) + DOT_R;
 
 /**
  * 한 달 동안 줄어드는 남은 돈. 점선은 매일 똑같이 썼을 때, 실선은 실제.
@@ -36,13 +42,31 @@ export function BurnDownChart({
   const lowest = Math.min(0, ...points.map((p) => p.left));
   const span = budget - lowest || 1;
   const x = (day: number) => PAD + (day / days) * (width - PAD * 2);
-  const y = (v: number) => PAD + ((budget - v) / span) * (H - PAD * 2);
+  const y = (v: number) => BAND + ((budget - v) / span) * (H - BAND * 2);
   const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.day)},${y(p.left)}`).join(' ');
   const last = points[points.length - 1];
   const over = last.left < 0;
   const planAtToday = today != null ? budget * (1 - today / days) : null;
   const dotX = x(last.day);
-  const labelLeft = Math.min(Math.max(0, dotX - LABEL_W / 2), Math.max(0, width - LABEL_W));
+  const labels =
+    today != null && planAtToday != null
+      ? placeChartLabels({
+          width,
+          dotX,
+          actual: { y: y(last.left), value: last.left },
+          plan: { y: y(planAtToday), value: planAtToday },
+          labelW: LABEL_W,
+          mergedW: MERGED_W,
+          labelH: LABEL_H,
+          gap: LABEL_GAP,
+        })
+      : [];
+  const todayText = `오늘 ${last.left < 0 ? '-' : ''}${wonShort(last.left)}`;
+  const text: Record<ChartLabelKind, string> = {
+    today: todayText,
+    plan: planAtToday != null ? `계획 ${wonShort(planAtToday)}` : '',
+    merged: `${todayText} · 계획대로`,
+  };
 
   return (
     <View
@@ -76,41 +100,27 @@ export function BurnDownChart({
               />
             ) : null}
             {today != null ? (
-              <Circle cx={dotX} cy={y(last.left)} r={5} fill={over ? c.negative : c.brand} />
+              <Circle cx={dotX} cy={y(last.left)} r={DOT_R} fill={over ? c.negative : c.brand} />
             ) : null}
           </Svg>
-          {today != null ? (
+          {labels.map((l) => (
             <View
+              key={l.kind}
               pointerEvents="none"
-              style={[styles.dotLabel, { left: labelLeft, top: y(last.left) + space.md }]}
+              style={[styles.label, { left: l.left, top: l.top, width: l.width }]}
             >
-              <NumText
-                variant="caption1"
-                weight="bold"
-                color={over ? 'negative' : 'brand'}
-                style={styles.center}
-              >
-                오늘 {last.left < 0 ? '-' : ''}
-                {wonShort(last.left)}
-              </NumText>
+              <View style={[styles.chip, { backgroundColor: c.bg }]}>
+                <NumText
+                  variant="caption1"
+                  weight={l.kind === 'plan' ? undefined : 'bold'}
+                  color={l.kind === 'plan' ? 'inkMuted' : over ? 'negative' : 'brand'}
+                  numberOfLines={1}
+                >
+                  {text[l.kind]}
+                </NumText>
+              </View>
             </View>
-          ) : null}
-          {planAtToday != null && today != null ? (
-            <View
-              pointerEvents="none"
-              style={[
-                styles.dotLabel,
-                {
-                  left: Math.min(dotX + space.sm, Math.max(0, width - LABEL_W)),
-                  top: Math.max(0, y(planAtToday) - space['4xl']),
-                },
-              ]}
-            >
-              <NumText variant="caption1" color="inkMuted">
-                계획 {wonShort(planAtToday)}
-              </NumText>
-            </View>
-          ) : null}
+          ))}
         </View>
       ) : (
         <View style={styles.blank} />
@@ -130,6 +140,6 @@ export function BurnDownChart({
 const styles = StyleSheet.create({
   blank: { height: H },
   axis: { paddingTop: space.sm },
-  dotLabel: { position: 'absolute', width: LABEL_W },
-  center: { textAlign: 'center' },
+  label: { position: 'absolute', height: LABEL_H, alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingHorizontal: space.xs, borderRadius: space.xs },
 });

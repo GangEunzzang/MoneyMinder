@@ -71,8 +71,8 @@ export default function BadgeCollection() {
             <Row key={row[0].id} style={styles.row}>
               {row.map((b) => (
                 <Stack key={b.id} gap="md" center style={styles.cell}>
-                  <View style={[styles.disc, { backgroundColor: b.earned ? c.brandSoft : c.fill }]}>
-                    <Glyph badge={b} color={b.earned ? c.brand : c.inkFaint} />
+                  <View style={[styles.disc, { backgroundColor: b.earned ? c.brandSoft : c.fillStrong }]}>
+                    <Glyph badge={b} color={b.earned ? c.brand : c.inkMuted} />
                   </View>
                   <Stack center>
                     <Text variant="caption1" weight="medium" color={b.earned ? 'ink' : 'inkMuted'}>

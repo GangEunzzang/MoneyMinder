@@ -82,7 +82,7 @@ export default function RecurringDetail() {
               ? `이번 달은 결제됐어요 · 다음은 ${relativeDay(daysUntilBilling(item, today))}`
               : `${relativeDay(daysUntilBilling(item, today))}에 빠져나가요 (${nextBillingDate(item, today).getMonth() + 1}월 ${item.cycleDay}일)`
           }
-          captionColor={settled ? 'inkMuted' : 'accentViolet'}
+          captionColor={settled ? 'inkMuted' : 'brand'}
           trailing={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} size={44} />}
         />
 

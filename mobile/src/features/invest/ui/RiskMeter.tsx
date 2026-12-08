@@ -19,22 +19,22 @@ export function RiskMeter({
 
   return (
     <Row gap="md">
-      <Row gap="xxs" accessibilityElementsHidden>
-        {CELLS.map((cell) => (
-          <View
-            key={cell}
-            style={[
-              compact ? styles.small : styles.cell,
-              {
-                backgroundColor:
-                  typeof grade === "number" && cell >= grade
-                    ? c.inkSoft
-                    : c.fill,
-              },
-            ]}
-          />
-        ))}
-      </Row>
+      {/* 등급이 없는 상품에 빈 칸 여섯을 그리면 깨진 막대처럼 보인다. 그때는 이름만 쓴다. */}
+      {typeof grade === "number" ? (
+        <Row gap="xxs" accessibilityElementsHidden>
+          {CELLS.map((cell) => (
+            <View
+              key={cell}
+              style={[
+                compact ? styles.small : styles.cell,
+                {
+                  backgroundColor: cell >= grade ? c.inkSoft : c.fill,
+                },
+              ]}
+            />
+          ))}
+        </Row>
+      ) : null}
       <Text
         variant={compact ? "caption1" : "label2"}
         weight="medium"

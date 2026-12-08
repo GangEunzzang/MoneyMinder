@@ -37,7 +37,7 @@ export default function MissionCalendar() {
       const before = first == null || key < first;
       const quiet = !future && !before && isNoSpendDay(transactions, key);
 
-      return { muted: future || before, filled: quiet, tone: 'violet' };
+      return { muted: future || before, filled: quiet, tone: 'brand' };
     });
 
     return {

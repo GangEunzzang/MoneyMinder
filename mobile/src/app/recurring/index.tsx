@@ -120,7 +120,7 @@ export default function RecurringScreen() {
               <Text variant="caption1" color="inkMuted">
                 이번 달 남은
               </Text>
-              <NumText variant="label1" weight="bold" color="accentViolet">
+              <NumText variant="label1" weight="bold" color="brand">
                 {won(view.remaining)}원
               </NumText>
             </Stack>

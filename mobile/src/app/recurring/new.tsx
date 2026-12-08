@@ -65,7 +65,7 @@ export default function NewRecurring() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <AmountField eyebrow="매월 얼마씩 나가나요?" value={amount} onChange={setAmount} />
+        <AmountField eyebrow="매월 나가는 금액" value={amount} onChange={setAmount} />
 
         <Stack gap="5xl" style={styles.form}>
           <FormField label="이름">

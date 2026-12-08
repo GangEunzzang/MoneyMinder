@@ -346,10 +346,10 @@ export default function BudgetScreen() {
         title={`${editingCat?.label ?? ''} 한 달 예산`}
         onClose={commit}
       >
-        <Stack center style={styles.sheetAmount}>
+        <Stack style={styles.sheetAmount}>
           <AmountText
             value={Number(draft) > 0 ? won(Number(draft)) : '0'}
-            size="title1"
+            size="title3"
             color={Number(draft) > 0 ? 'ink' : 'inkFaint'}
           />
         </Stack>

@@ -1,18 +1,25 @@
 name: BE CD Pipeline
 
+# 이미지만 올린다. 서버의 autodeploy.sh 가 새 이미지를 보고 스스로 배포한다.
 on:
   push:
     branches:
       - master
-  # 머지 커밋은 [BE] 로 시작하지 않아 자동으로는 배포되지 않는다. 그때는 손으로 돌린다.
+    paths:
+      - 'backend/**'
+      - 'config/deploy/**'
+      - '!config/deploy/**.md'
+      - '.github/workflows/be-deploy.yml'
   workflow_dispatch:
 
+# 늦게 시작한 빌드가 먼저 끝나 :latest 를 예전 코드로 덮지 않게 한 줄로 세운다.
+concurrency:
+  group: be-deploy
+  cancel-in-progress: false
+
 jobs:
-  build-and-deploy:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[BE]')
+  build-and-push:
     runs-on: ubuntu-latest
-    env:
-      HAS_SERVER: ${{ secrets.SERVER_HOST != '' }}
 
     steps:
       ########################################################
@@ -44,9 +51,9 @@ jobs:
           restore-keys: ${{ runner.os }}-gradle
 
       ########################################################
-      # 3) 배포 진행 중 알림 (배포 시작 시)
+      # 3) 빌드 시작 알림
       ########################################################
-      - name: Deploy in progress (Slack)
+      - name: Build in progress (Slack)
         uses: slackapi/slack-github-action@v1.24.0
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -59,7 +66,7 @@ jobs:
                   "type": "section",
                   "text": {
                     "type": "mrkdwn",
-                    "text": ":hourglass_flowing_sand: *MoneyMinder 서버 배포를 진행 중입니다...*"
+                    "text": ":hourglass_flowing_sand: *MoneyMinder 백엔드 이미지를 만드는 중입니다...*"
                   }
                 },
                 {
@@ -98,7 +105,7 @@ jobs:
                   "elements": [
                     {
                       "type": "mrkdwn",
-                      "text": "배포 작업 진행 중입니다. 잠시만 기다려주세요. 🚀"
+                      "text": "이미지가 올라가면 서버가 몇 분 안에 가져가 배포합니다. 🚀"
                     }
                   ]
                 }
@@ -124,73 +131,14 @@ jobs:
 
       - name: 백엔드 Docker 이미지 빌드 및 푸쉬
         run: |
-          docker buildx build --platform linux/amd64,linux/arm64 -t gangeunlee/moneyminder-backend:latest -f config/deploy/be-Dockerfile --push .
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            -t gangeunlee/moneyminder-backend:latest \
+            -t gangeunlee/moneyminder-backend:sha-${GITHUB_SHA::7} \
+            --label org.opencontainers.image.revision=${GITHUB_SHA} \
+            -f config/deploy/be-Dockerfile --push .
 
       ########################################################
-      # 5) SSH를 통해 서버에 배포 파일 전송 및 deploy.sh 실행
-      ########################################################
-      # 바깥에서 SSH 로 못 들어가는 서버는 SERVER_HOST 를 비워 두고 ops.sh 로 배포한다.
-      - name: 파일 전송
-        if: env.HAS_SERVER == 'true'
-        uses: appleboy/scp-action@master
-        with:
-          username: ${{ secrets.SERVER_USER }}
-          host: ${{ secrets.SERVER_HOST }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          source: config/deploy,docs/legal
-          target: /home/${{ secrets.SERVER_USER }}/moneyminder/
-
-      - name: 서버에 환경변수 파일 생성 및 deploy.sh 파일 실행
-        if: env.HAS_SERVER == 'true'
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: 22
-          script: |
-            cd /home/${{ secrets.SERVER_USER }}/moneyminder/config/deploy
-            umask 077
-            echo "SPRING_PROFILES_ACTIVE=dev" > .env
-            echo "SPRING_DATASOURCE_USERNAME=${{ secrets.SPRING_DATASOURCE_USERNAME }}" >> .env
-            echo "SPRING_DATASOURCE_PASSWORD=${{ secrets.SPRING_DATASOURCE_PASSWORD }}" >> .env
-            echo "MYSQL_ROOT_PASSWORD=${{ secrets.MYSQL_ROOT_PASSWORD }}" >> .env
-            echo "API_DOMAIN=${{ secrets.API_DOMAIN }}" >> .env
-            echo "GOOGLE_OAUTH2_CLIENT_ID=${{ secrets.GOOGLE_OAUTH2_CLIENT_ID }}" >> .env
-            echo "GOOGLE_OAUTH2_CLIENT_SECRET=${{ secrets.GOOGLE_OAUTH2_CLIENT_SECRET }}" >> .env
-            echo "NAVER_OAUTH2_CLIENT_ID=${{ secrets.NAVER_OAUTH2_CLIENT_ID }}" >> .env
-            echo "NAVER_OAUTH2_CLIENT_SECRET=${{ secrets.NAVER_OAUTH2_CLIENT_SECRET }}" >> .env
-            echo "KAKAO_OAUTH2_CLIENT_ID=${{ secrets.KAKAO_OAUTH2_CLIENT_ID }}" >> .env
-            echo "KAKAO_OAUTH2_CLIENT_SECRET=${{ secrets.KAKAO_OAUTH2_CLIENT_SECRET }}" >> .env
-            echo "AUTH_TOKEN_SECRET_KEY=${{ secrets.AUTH_TOKEN_SECRET_KEY }}" >> .env
-            echo "ECOS_API_KEY=${{ secrets.ECOS_API_KEY }}" >> .env
-            echo "MAIL_USER_NAME=${{ secrets.MAIL_USER_NAME }}" >> .env
-            echo "MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD }}" >> .env
-            echo "SLACK_WEBHOOK_URL=${{ secrets.SLACK_WEBHOOK_URL }}" >> .env
-            echo "APPLE_TEAM_ID=${{ secrets.APPLE_TEAM_ID }}" >> .env
-            echo "APPLE_KEY_ID=${{ secrets.APPLE_KEY_ID }}" >> .env
-            echo "APPLE_PRIVATE_KEY=${{ secrets.APPLE_PRIVATE_KEY }}" >> .env
-            # 빈 값으로 적으면 기본 bundle id 를 덮는다
-            if [ -n "${{ secrets.APPLE_BUNDLE_ID }}" ]; then
-              echo "APPLE_BUNDLE_ID=${{ secrets.APPLE_BUNDLE_ID }}" >> .env
-            fi
-
-            if [ -n "${{ secrets.BACKUP_BUCKET }}" ]; then
-              echo "BACKUP_ENDPOINT=${{ secrets.BACKUP_ENDPOINT }}" > .backup.env
-              echo "BACKUP_BUCKET=${{ secrets.BACKUP_BUCKET }}" >> .backup.env
-              echo "BACKUP_ACCESS_KEY_ID=${{ secrets.BACKUP_ACCESS_KEY_ID }}" >> .backup.env
-              echo "BACKUP_SECRET_ACCESS_KEY=${{ secrets.BACKUP_SECRET_ACCESS_KEY }}" >> .backup.env
-              echo "SLACK_WEBHOOK_URL=${{ secrets.SLACK_WEBHOOK_URL }}" >> .backup.env
-              chmod +x backup.sh restore.sh
-              mkdir -p ../../log
-              ( crontab -l 2>/dev/null | grep -v 'config/deploy/backup.sh'; echo "0 18 * * * $PWD/backup.sh >> $PWD/../../log/backup.log 2>&1" ) | crontab -
-            fi
-
-            chmod +x deploy.sh
-            ./deploy.sh
-
-      ########################################################
-      # 6) 배포 완료 시간 측정 (작업 소요 시간 계산)
+      # 5) 완료 시간 측정 (작업 소요 시간 계산)
       ########################################################
       - name: Calculate elapsed time
         id: calculate-time
@@ -198,12 +146,12 @@ jobs:
           END_TIME=$(date +%s)
           ELAPSED_TIME=$(($END_TIME - $START_TIME))
           echo "Elapsed Time: $ELAPSED_TIME seconds"
-          echo "::set-output name=time::$ELAPSED_TIME"
+          echo "time=$ELAPSED_TIME" >> "$GITHUB_OUTPUT"
 
       ########################################################
-      # 7) 배포 성공 알림 (Slack)
+      # 6) 빌드 성공 알림 (Slack)
       ########################################################
-      - name: 배포 성공 알림
+      - name: 빌드 성공 알림
         if: success()
         uses: slackapi/slack-github-action@v1.24.0
         env:
@@ -217,7 +165,7 @@ jobs:
                   "type": "section",
                   "text": {
                     "type": "mrkdwn",
-                    "text": "> :green_heart: *MoneyMinder 서버 배포 성공!*"
+                    "text": "> :green_heart: *MoneyMinder 백엔드 이미지 올림*"
                   }
                 },
                 {
@@ -256,7 +204,7 @@ jobs:
                   "elements": [
                     {
                       "type": "mrkdwn",
-                      "text": "*배포 작업 완료* :white_check_mark:"
+                      "text": "*이미지 푸시 완료* :white_check_mark: 서버 배포 결과는 따로 알린다"
                     },
                     {
                       "type": "mrkdwn",
@@ -268,9 +216,9 @@ jobs:
             }
 
       ########################################################
-      # 8) 배포 실패 알림 (Slack)
+      # 7) 빌드 실패 알림 (Slack)
       ########################################################
-      - name: 배포 실패 알림
+      - name: 빌드 실패 알림
         if: failure()
         uses: slackapi/slack-github-action@v1.24.0
         env:
@@ -284,7 +232,7 @@ jobs:
                   "type": "section",
                   "text": {
                     "type": "mrkdwn",
-                    "text": "> :x: *MoneyMinder 서버 배포 실패!*"
+                    "text": "> :x: *MoneyMinder 백엔드 이미지 빌드 실패!*"
                   }
                 },
                 {
@@ -323,7 +271,7 @@ jobs:
                   "elements": [
                     {
                       "type": "mrkdwn",
-                      "text": "*배포 작업 완료* :warning:"
+                      "text": "*이미지를 올리지 못했다 — 서버는 그대로* :warning:"
                     },
                     {
                       "type": "mrkdwn",

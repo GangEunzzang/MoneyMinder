@@ -84,21 +84,12 @@ export default function DataScreen() {
             onPress={transactions.length > 0 ? exportCsv : undefined}
             dimmed={transactions.length === 0}
           />
-          <SettingRow label="전체 데이터 백업" value="준비 중" dimmed />
-        </Stack>
-
-        <Band thin />
-
-        <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="가져오기" first />
-          <SettingRow label="백업에서 복원" value="준비 중" dimmed />
         </Stack>
 
         <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="계정" first />
-          <SettingRow label="로그아웃" dimmed />
           <SettingRow
             label="회원 탈퇴"
             value={busy ? '처리 중' : undefined}

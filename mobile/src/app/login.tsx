@@ -20,6 +20,7 @@ import {
   stayGuest,
   useLoginOptions,
 } from '@/features/auth';
+import { captureCopy, notificationCapture } from '@/features/capture';
 import { clearLocalRecords } from '@/features/sync';
 import { openLegal } from '@/shared/lib/legal';
 import { screenPadding, space, useColors } from '@/shared/theme';
@@ -127,7 +128,7 @@ export default function Login() {
               오늘 쓴 돈,{'\n'}한 번에 정리해요
             </Text>
             <Text variant="body2" color="inkMuted">
-              결제 알림을 자동으로 기록해요{'\n'}무지출 미션으로 지출을 줄여요
+              {captureCopy(notificationCapture.supported).tagline}{'\n'}무지출 미션으로 지출을 줄여요
             </Text>
           </Stack>
         </Stack>

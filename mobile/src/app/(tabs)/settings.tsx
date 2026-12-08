@@ -13,7 +13,7 @@ import { useMissions } from '@/entities/mission/store';
 import { useSession } from '@/entities/session/store';
 import { useLedger } from '@/entities/transaction/store';
 import { AccountRow, type LoginOption, PROVIDER_NAME, signOutAccount } from '@/features/auth';
-import { useReviewCount } from '@/features/capture';
+import { captureCopy, notificationCapture, useReviewCount } from '@/features/capture';
 import { LEGAL_DOCUMENTS } from '@/features/legal';
 import { currentStreak } from '@/features/mission';
 import { useInvest } from '@/features/invest';
@@ -127,7 +127,7 @@ export default function SettingsScreen() {
             onPress={() => router.push('/recurring')}
           />
           <SettingRow
-            label="결제 알림 자동기록"
+            label={captureCopy(notificationCapture.supported).title}
             value={captureCount > 0 ? `확인 ${captureCount}건` : undefined}
             onPress={() => router.push('/capture')}
           />
@@ -150,8 +150,6 @@ export default function SettingsScreen() {
             trailing={<Toggle on={remind} onChange={(on) => setNotify('noSpendRemind', on)} />}
           />
           <SettingRow label="알림 설정" onPress={() => router.push('/notifications')} />
-          <SettingRow label="다크 모드" value="시스템" dimmed />
-          <SettingRow label="홈 위젯 · 빠른 기록" value="준비 중" dimmed />
         </Stack>
 
         <Band thin />

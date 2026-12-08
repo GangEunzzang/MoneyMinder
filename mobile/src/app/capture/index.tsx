@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AppState, Platform, ScrollView, StyleSheet } from 'react-native';
 
 import { useCapture } from '@/entities/capture/store';
-import { ISSUERS, notificationCapture, useReviewCount } from '@/features/capture';
+import { captureCopy, ISSUERS, notificationCapture, useReviewCount } from '@/features/capture';
 import { screenPadding, space } from '@/shared/theme';
 import {
   Band,
@@ -52,7 +52,7 @@ export default function CaptureSettings() {
 
   return (
     <>
-      <ScreenHeader title="결제 알림 자동기록" />
+      <ScreenHeader title={captureCopy(notificationCapture.supported).title} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="기록" first />

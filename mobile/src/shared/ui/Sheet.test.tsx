@@ -1,0 +1,39 @@
+import { render, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
+
+import { BottomSheet } from './Sheet';
+
+jest.mock('react-native-safe-area-context', () =>
+  jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+describe('BottomSheet', () => {
+  it('닫히는 동안에는 열려 있던 제목과 내용을 그대로 그린다', async () => {
+    const { rerender } = await render(
+      <BottomSheet visible title="식비 한 달 예산" onClose={jest.fn()}>
+        <Text>450,000원</Text>
+      </BottomSheet>,
+    );
+
+    // 부모는 닫으면서 고른 카테고리를 비운다. 미끄러져 내려가는 동안 제목이 「 한 달 예산」으로 바뀌면 안 된다.
+    await rerender(
+      <BottomSheet visible={false} title=" 한 달 예산" onClose={jest.fn()}>
+        <Text>0원</Text>
+      </BottomSheet>,
+    );
+
+    expect(screen.getByText('식비 한 달 예산')).toBeTruthy();
+    expect(screen.getByText('450,000원')).toBeTruthy();
+    expect(screen.queryByText('0원')).toBeNull();
+  });
+
+  it('한 번도 열지 않았으면 모달을 그리지 않는다', async () => {
+    await render(
+      <BottomSheet visible={false} title="예산" onClose={jest.fn()}>
+        <Text>내용</Text>
+      </BottomSheet>,
+    );
+
+    expect(screen.queryByText('내용')).toBeNull();
+  });
+});

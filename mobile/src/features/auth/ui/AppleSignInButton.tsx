@@ -40,6 +40,6 @@ export function AppleSignInButton({
 }
 
 const styles = StyleSheet.create({
-  fill: { width: '100%', height: '100%' },
+  fill: StyleSheet.absoluteFill,
   disabled: { opacity: 0.4 },
 });

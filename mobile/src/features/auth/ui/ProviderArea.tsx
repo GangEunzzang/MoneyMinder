@@ -31,7 +31,7 @@ function Tile({
   const brand = PROVIDER_BUTTON[provider];
 
   if (provider === 'apple' && !busy) {
-    return <AppleSignInButton cornerRadius={radius.lg} disabled={disabled} style={styles.appleTile} onPress={onPress} />;
+    return <AppleSignInButton cornerRadius={radius.lg} disabled={disabled} style={styles.cell} onPress={onPress} />;
   }
 
   return (
@@ -42,6 +42,7 @@ function Tile({
       disabled={busy || disabled}
       onPress={onPress}
       style={({ pressed }) => [
+        styles.cell,
         styles.tile,
         { backgroundColor: c[brand.fill] },
         brand.line ? { borderWidth: 1, borderColor: c[brand.line] } : null,
@@ -110,9 +111,9 @@ export function ProviderArea({ providers, layout = 'grid', busy, onPress }: Prop
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.sm },
+  // 칸 너비는 내용과 무관하게 줄을 똑같이 나눈다. 문구가 긴 칸이 옆 칸을 밀지 않게 한다
+  cell: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, height: 48 },
   tile: {
-    flex: 1,
-    height: 48,
     borderRadius: radius.lg,
     flexDirection: 'row',
     alignItems: 'center',
@@ -120,7 +121,6 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.xs,
   },
-  appleTile: { flex: 1, height: 48 },
   label: { flexShrink: 1 },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },

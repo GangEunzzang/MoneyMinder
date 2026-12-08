@@ -8,21 +8,22 @@ import { useRecurring } from '@/entities/recurring/store';
 import { useSession } from '@/entities/session/store';
 import { useLedger } from '@/entities/transaction/store';
 import {
-  forgetDeviceAccount,
-  storedDeviceAccount,
-  type DeviceAccount,
-} from '@/features/sync/model/deviceAccount';
+  forgetGuest,
+  type GuestCredential,
+  guestToken,
+  storedGuest,
+} from '@/entities/session/guestCredential';
 import { clearUploadPending } from '@/features/sync/model/upload';
 import { api, ApiError, setAccessToken } from '@/shared/lib/api';
 
 export type LeaveServer = {
-  login: (email: string, password: string) => Promise<{ accessToken: string }>;
+  login: (guest: GuestCredential) => Promise<{ accessToken: string }>;
   withdraw: () => Promise<void>;
   setToken: (token: string | null) => void;
 };
 
 const server: LeaveServer = {
-  login: api.login,
+  login: (guest) => guestToken(guest),
   withdraw: api.withdraw,
   setToken: setAccessToken,
 };
@@ -36,7 +37,7 @@ function hasNoServerAccount(error: unknown): boolean {
  * 서버에 남은 기록을 다시는 지울 수 없다.
  */
 export async function deleteServerAccount(
-  account: DeviceAccount | null,
+  account: GuestCredential | null,
   { login, withdraw, setToken }: LeaveServer = server,
 ): Promise<void> {
   if (!account) return;
@@ -44,7 +45,7 @@ export async function deleteServerAccount(
   let accessToken: string;
 
   try {
-    ({ accessToken } = await login(account.email, account.password));
+    ({ accessToken } = await login(account));
   } catch (error) {
     if (hasNoServerAccount(error)) return;
 
@@ -67,11 +68,26 @@ function wipeLocal(): void {
   useSession.setState(useSession.getInitialState(), true);
 }
 
+/**
+ * 가계부 기록만 비운다. 온보딩 · 알림 설정 같은 앱 상태는 남긴다.
+ * 로그아웃하거나 계정의 기록을 쓰기로 했을 때 — 남겨 두면 다음 계정으로 올라가 섞인다.
+ */
+export function clearLocalRecords(): void {
+  useLedger.setState({ ...useLedger.getInitialState(), hydrated: true }, true);
+  useCategoryStore.setState(useCategoryStore.getInitialState(), true);
+  usePaymentMethods.setState(usePaymentMethods.getInitialState(), true);
+  useRecurring.setState(useRecurring.getInitialState(), true);
+  useMissions.setState(useMissions.getInitialState(), true);
+  useCapture.setState(useCapture.getInitialState(), true);
+  useFilter.setState(useFilter.getInitialState(), true);
+  void clearUploadPending();
+}
+
 export async function leaveAccount(): Promise<void> {
-  await deleteServerAccount(await storedDeviceAccount());
+  await deleteServerAccount(await storedGuest());
 
   wipeLocal();
-  await forgetDeviceAccount();
+  await forgetGuest();
   await clearUploadPending();
   setAccessToken(null);
 }

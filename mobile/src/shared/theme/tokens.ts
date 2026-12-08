@@ -79,10 +79,21 @@ function colors(t: Origin) {
     onColorMid: addHexOpacity(white, t.opacity[74]),
     onColorLow: addHexOpacity(white, t.opacity[61]),
     scrim: montage.dimmer,
+    // 제공자 로그인 버튼 색은 각 제공자 가이드가 정한 값이다. 테마를 따르지 않는다.
     kakao: '#FEE500',
-    kakaoInk: '#191600',
-    apple: '#000000',
+    kakaoInk: '#191919',
+    kakaoSymbol: '#000000',
+    naver: '#03C75A',
+    // Apple 은 밝은 바탕에 검은 버튼, 어두운 바탕에 흰 버튼을 쓴다.
+    apple: t === darkOriginTheme ? '#FFFFFF' : '#000000',
+    appleInk: t === darkOriginTheme ? '#000000' : '#FFFFFF',
     google: '#4285F4',
+    googleRed: '#EA4335',
+    googleYellow: '#FBBC05',
+    googleGreen: '#34A853',
+    googleFill: '#FFFFFF',
+    googleLine: '#747775',
+    googleInk: '#1F1F1F',
   });
 }
 

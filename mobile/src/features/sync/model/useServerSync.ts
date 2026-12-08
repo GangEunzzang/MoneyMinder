@@ -18,7 +18,7 @@ import {
   unsaved,
   withPushed,
 } from '@/features/sync/model/captured';
-import { deviceAccount } from '@/features/sync/model/deviceAccount';
+import { enterAsGuest } from '@/entities/session/guestCredential';
 import { uploadLocalData, uploadPending } from '@/features/sync/model/upload';
 import {
   api,
@@ -34,7 +34,30 @@ import { monthKey } from '@/shared/lib/format';
  * 연결 실패가 화면을 막지 않는 것이 지금 구조의 전제다.
  * 막혀 있다가 풀리면 그때 맞춘다.
  */
-export function useServerSync(allowed = true): void {
+export type AccountConnection = { kind: 'guest' | 'social' | 'expired' | 'signedOut'; provider?: string };
+
+const asGuest = async (): Promise<AccountConnection> => ({ kind: 'guest' });
+
+/** 로그인한 계정이 있으면 그 토큰이 이미 실려 있다. 없으면 게스트로 들어간다. */
+async function enter(connection: AccountConnection): Promise<string> {
+  if (connection.kind === 'social') {
+    useSession.getState().setAccount({ kind: 'social', provider: connection.provider });
+
+    return '소셜 계정';
+  }
+
+  setAccessToken(await enterAsGuest());
+  useSession.getState().setAccount({ kind: 'guest' });
+
+  return '게스트';
+}
+
+export function useServerSync(
+  allowed = true,
+  connect: () => Promise<AccountConnection> = asGuest,
+): void {
+  const epoch = useSession((s) => s.epoch);
+
   useEffect(() => {
     if (!allowed) return undefined;
 
@@ -44,16 +67,19 @@ export function useServerSync(allowed = true): void {
       useSession.getState().setConnecting();
 
       try {
-        // 로그인 화면이 실제 인증을 하게 되면 기기 계정은 사라진다.
-        const account = await deviceAccount();
-
-        // 이미 있는 계정이면 무엇이 오든 무시하고 로그인으로 간다.
-        await api.signup(account.email, account.name, account.password).catch(() => undefined);
-
-        const { accessToken } = await api.login(account.email, account.password);
+        const connection = await connect();
         if (cancelled) return;
 
-        setAccessToken(accessToken);
+        // 로그인했던 기기를 게스트로 내려 보내면 기록이 두 계정으로 갈린다.
+        if (connection.kind === 'expired' || connection.kind === 'signedOut') {
+          useSession.getState().setAccount({ kind: connection.kind, provider: connection.provider });
+          useSession.getState().setOffline('다시 로그인해 주세요');
+
+          return;
+        }
+
+        const label = await enter(connection);
+        if (cancelled) return;
 
         // 밀린 고정지출은 서버가 기록한다. 목록을 받기 전에 해야 그 거래와 이번 달 도장이 함께 온다.
         await api.recurrings.runAutoRecord().catch(() => undefined);
@@ -83,7 +109,7 @@ export function useServerSync(allowed = true): void {
           await uploadLocalData();
           if (cancelled) return;
 
-          useSession.getState().setConnected(account.email, new Date().toISOString());
+          useSession.getState().setConnected(label, new Date().toISOString());
 
           return;
         }
@@ -131,7 +157,7 @@ export function useServerSync(allowed = true): void {
 
         applyBudgets(budgets, monthKey(now));
 
-        useSession.getState().setConnected(account.email, new Date().toISOString());
+        useSession.getState().setConnected(label, new Date().toISOString());
       } catch (error) {
         if (cancelled) return;
 
@@ -149,7 +175,7 @@ export function useServerSync(allowed = true): void {
     return () => {
       cancelled = true;
     };
-  }, [allowed]);
+  }, [allowed, connect, epoch]);
 }
 
 /**

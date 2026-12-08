@@ -1,6 +1,6 @@
 import { addHexOpacity } from '@montage-ui/theme';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet } from 'react-native';
+import { Animated, BackHandler, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, space, useColors } from '../theme';
 import { Button } from './Button';
@@ -16,6 +16,8 @@ type Props = {
   tone?: 'danger' | 'primary';
   onCancel: () => void;
   onConfirm: () => void;
+  /** 브라우저가 닫히는 중에 네이티브 모달을 띄우면 iOS 가 거절하고 터치만 막힌다. 그런 화면은 안에 겹쳐 그린다. */
+  inline?: boolean;
 };
 
 const FROM_SCALE = 0.94;
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   tone = 'danger',
   onCancel,
   onConfirm,
+  inline = false,
 }: Props) {
   const c = useColors();
   const [scale] = useState(() => new Animated.Value(FROM_SCALE));
@@ -45,6 +48,59 @@ export function ConfirmDialog({
     }).start();
   }, [visible, scale]);
 
+  useEffect(() => {
+    if (!inline || !visible) return undefined;
+
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onCancel();
+
+      return true;
+    });
+
+    return () => sub.remove();
+  }, [inline, visible, onCancel]);
+
+  const body = (
+    <Pressable
+      style={[styles.dimmer, { backgroundColor: addHexOpacity(c.dimmer, 0.43) }]}
+      onPress={onCancel}
+    >
+      <Animated.View style={[styles.frame, { transform: [{ scale }] }]}>
+        <Pressable
+          accessibilityViewIsModal
+          style={[styles.alert, { backgroundColor: c.surface }]}
+          onPress={() => {}}
+        >
+          <Stack gap="md" style={styles.content}>
+            <Text variant="headline1" weight="bold" color="inkStrong" style={styles.centered}>
+              {title}
+            </Text>
+            <Text variant="body2Reading" color="inkSoft" style={styles.centered}>
+              {message}
+            </Text>
+          </Stack>
+          <Row gap="md">
+            <Button label={cancelLabel} variant="secondary" style={styles.action} onPress={onCancel} />
+            <Button
+              label={confirmLabel}
+              variant={tone === 'danger' ? 'negative' : 'primary'}
+              style={styles.action}
+              onPress={onConfirm}
+            />
+          </Row>
+        </Pressable>
+      </Animated.View>
+    </Pressable>
+  );
+
+  if (inline) {
+    return visible ? (
+      <View accessibilityViewIsModal style={StyleSheet.absoluteFill}>
+        {body}
+      </View>
+    ) : null;
+  }
+
   return (
     <Modal
       visible={visible}
@@ -53,36 +109,7 @@ export function ConfirmDialog({
       statusBarTranslucent
       onRequestClose={onCancel}
     >
-      <Pressable
-        style={[styles.dimmer, { backgroundColor: addHexOpacity(c.dimmer, 0.43) }]}
-        onPress={onCancel}
-      >
-        <Animated.View style={[styles.frame, { transform: [{ scale }] }]}>
-          <Pressable
-            accessibilityViewIsModal
-            style={[styles.alert, { backgroundColor: c.surface }]}
-            onPress={() => {}}
-          >
-            <Stack gap="md" style={styles.content}>
-              <Text variant="headline1" weight="bold" color="inkStrong" style={styles.centered}>
-                {title}
-              </Text>
-              <Text variant="body2Reading" color="inkSoft" style={styles.centered}>
-                {message}
-              </Text>
-            </Stack>
-            <Row gap="md">
-              <Button label={cancelLabel} variant="secondary" style={styles.action} onPress={onCancel} />
-              <Button
-                label={confirmLabel}
-                variant={tone === 'danger' ? 'negative' : 'primary'}
-                style={styles.action}
-                onPress={onConfirm}
-              />
-            </Row>
-          </Pressable>
-        </Animated.View>
-      </Pressable>
+      {body}
     </Modal>
   );
 }

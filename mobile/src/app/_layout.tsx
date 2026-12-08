@@ -1,13 +1,16 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
+import { useSession } from '@/entities/session/store';
 import { AppUpdateGate, useSyncAllowed } from '@/features/app-update';
 import { usePaymentCapture } from '@/features/capture';
 import { useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
+import { connectAccount } from '@/features/auth';
 import { useServerSync } from '@/features/sync';
 import { fontAssets, palette } from '@/shared/theme';
 import { Splash } from '@/shared/ui';
@@ -34,10 +37,21 @@ export default function RootLayout() {
   // 강제 업데이트가 걸린 버전은 서버에 올리지도 받지도 않는다.
   const syncAllowed = useSyncAllowed();
 
-  useServerSync(syncAllowed);
+  useServerSync(syncAllowed, connectAccount);
   useInvestSync(syncAllowed);
   useNotifications();
   usePaymentCapture(syncAllowed);
+
+  const account = useSession((s) => s.account.kind);
+  const onLogin = useSegments()[0] === 'login';
+  const ready = fontsLoaded && hydrated;
+
+  // 로그인이 풀린 기기는 게스트로 내려가지 않는다. 다시 로그인할 때까지 기록 화면을 열지 않는다.
+  useEffect(() => {
+    if (ready && onboarded && !onLogin && (account === 'expired' || account === 'signedOut')) {
+      router.replace('/login');
+    }
+  }, [ready, onboarded, onLogin, account]);
 
   // 폰트 없이 먼저 그리면 시스템 폰트로 한 프레임 찍혔다가 바뀌어 글자가 튄다.
   // 복원 전에 라우팅하면 온보딩을 끝낸 사람에게 온보딩이 한 번 더 스친다.
@@ -55,7 +69,6 @@ export default function RootLayout() {
            */}
           <Stack.Protected guard={!onboarded}>
             <Stack.Screen name="onboarding" />
-            <Stack.Screen name="login" />
           </Stack.Protected>
           <Stack.Protected guard={onboarded}>
             <Stack.Screen name="(tabs)" />
@@ -64,6 +77,8 @@ export default function RootLayout() {
           </Stack.Protected>
           {/* 예산 설정은 온보딩의 마지막 단계이자 설정의 "월 예산"이다. 어느 쪽에서도 닿아야 한다. */}
           <Stack.Screen name="budget-setup" />
+          {/* 처음 쓸 때도, 메뉴에서 로그인할 때도, 로그인이 풀렸을 때도 여기로 온다. */}
+          <Stack.Screen name="login" />
         </Stack>
       </AppUpdateGate>
       <StatusBar style="auto" />

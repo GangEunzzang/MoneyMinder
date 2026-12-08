@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
@@ -10,13 +10,18 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { monthlyTotal } from '@/entities/recurring/model';
 import { useRecurring } from '@/entities/recurring/store';
 import { useMissions } from '@/entities/mission/store';
+import { useSession } from '@/entities/session/store';
 import { useLedger } from '@/entities/transaction/store';
+import { AccountRow, signOutAccount } from '@/features/auth';
 import { useReviewCount } from '@/features/capture';
 import { currentStreak } from '@/features/mission';
+import { useInvest } from '@/features/invest';
+import { clearLocalRecords, flushLocalRecords } from '@/features/sync';
 import { wonUnit } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
+  ConfirmDialog,
   FAB,
   IconChevronRight,
   IconPersonFill,
@@ -42,6 +47,36 @@ export default function SettingsScreen() {
   const remind = useAppState((s) => s.notify.noSpendRemind);
   const setNotify = useAppState((s) => s.setNotify);
   const captureCount = useReviewCount();
+  const account = useSession((s) => s.account);
+  const [leaving, setLeaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [stuck, setStuck] = useState(0);
+
+  // 로그아웃한 기기는 게스트로 내려가지 않는다. 남은 기록이 다음 계정으로 올라가지 않게 비우고 로그인으로 보낸다.
+  // 비우기 전에 이 폰에만 있는 기록을 계정에 올린다. 못 올리면 로그인한 채로 둔다.
+  const signOut = async () => {
+    if (signingOut) return;
+
+    setLeaving(false);
+    setStuck(0);
+    setSigningOut(true);
+
+    const left = await flushLocalRecords();
+
+    if (left > 0) {
+      setSigningOut(false);
+      setStuck(left);
+
+      return;
+    }
+
+    await signOutAccount();
+    clearLocalRecords();
+    useInvest.setState(useInvest.getInitialState(), true);
+    useSession.getState().setAccount({ kind: 'signedOut', provider: account.provider });
+    setSigningOut(false);
+    router.replace('/login');
+  };
 
   const streak = useMemo(() => currentStreak(transactions, new Date()), [transactions]);
   const cards = methods.filter(isCard).length;
@@ -50,6 +85,8 @@ export default function SettingsScreen() {
     <>
       <ScreenHeader variant="display" title="전체" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <AccountRow account={account} onLogin={() => router.push('/login')} />
+
         <ListRow
           leading={
             <View style={[styles.avatar, { backgroundColor: c.fillStrong }]}>
@@ -124,7 +161,13 @@ export default function SettingsScreen() {
             value="내보내기 · 탈퇴"
             onPress={() => router.push('/data')}
           />
-          <SettingRow label="로그아웃" dimmed />
+          {account.kind === 'social' ? (
+            <SettingRow
+              label="로그아웃"
+              value={signingOut ? '기록 올리는 중' : undefined}
+              onPress={() => setLeaving(true)}
+            />
+          ) : null}
         </Stack>
 
         <Band thin />
@@ -138,6 +181,28 @@ export default function SettingsScreen() {
           />
         </Stack>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={leaving}
+        title="로그아웃할까요?"
+        message="이 폰의 기록은 지워지고, 다시 로그인하면 계정의 기록을 불러와요."
+        cancelLabel="취소"
+        confirmLabel="로그아웃"
+        tone="primary"
+        onCancel={() => setLeaving(false)}
+        onConfirm={signOut}
+      />
+
+      <ConfirmDialog
+        visible={stuck > 0}
+        title="아직 올리지 못한 기록이 있어요"
+        message={`이 폰에만 있는 기록 ${stuck}건을 계정에 올리지 못했어요.\n로그아웃하면 사라지니, 연결을 확인하고 다시 시도해 주세요.`}
+        cancelLabel="닫기"
+        confirmLabel="다시 시도"
+        tone="primary"
+        onCancel={() => setStuck(0)}
+        onConfirm={signOut}
+      />
     </>
   );
 }

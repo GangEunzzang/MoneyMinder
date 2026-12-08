@@ -7,6 +7,7 @@ import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useLedger } from '@/entities/transaction/store';
 import { useInvest } from '@/features/invest';
+import { leaveSocialAccount } from '@/features/auth';
 import { leaveAccount } from '@/features/sync';
 import { screenPadding, space } from '@/shared/theme';
 import {
@@ -40,6 +41,7 @@ export default function DataScreen() {
     setLeaving(false);
 
     try {
+      await leaveSocialAccount();
       await leaveAccount();
       useInvest.setState(useInvest.getInitialState(), true);
       router.replace('/onboarding');

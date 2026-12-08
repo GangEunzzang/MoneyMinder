@@ -1,0 +1,224 @@
+import type {
+  AuthBrowser,
+  AuthGateway,
+  GuestBook,
+  LinkOutcome,
+  Pkce,
+  Provider,
+  SessionVault,
+  Tokens,
+} from '../port/AuthGateway';
+
+export const RETURN_URL = 'moneyminder://oauth';
+
+export type AuthDeps = {
+  gateway: AuthGateway;
+  browser: AuthBrowser;
+  vault: SessionVault;
+  pkce: Pkce;
+  guest: GuestBook;
+  /** 이 기기에 있는 기록 수. 있으면 다른 계정의 기록과 섞지 않는다. */
+  localRecordCount: () => number;
+  getAccessToken: () => string | null;
+  setAccessToken: (token: string | null) => void;
+  /** 서버가 토큰을 거절한 것인가. 연결이 끊긴 것과 구별한다. */
+  isRejected: (error: unknown) => boolean;
+  /** 서버에 닿지 못한 것인가. 사용자에게 할 말이 다르다. */
+  isOffline: (error: unknown) => boolean;
+};
+
+/** 아직 받아들이지 않은 로그인. 어느 기록을 쓸지 정해지면 금고에 넣거나 버린다. */
+export type PendingSession = Tokens & { provider: Provider };
+
+export type SignInResult =
+  | { kind: 'signedIn'; link: LinkOutcome }
+  | { kind: 'cancelled' }
+  /** 소셜 계정에도 기기에도 기록이 있다. 어느 쪽을 남길지 정해지기 전에는 아무것도 바꾸지 않는다. */
+  | { kind: 'conflict'; accountRecords: number; phoneRecords: number; pending: PendingSession }
+  | { kind: 'failed'; reason: string; offline: boolean };
+
+export type Connection =
+  | { kind: 'guest' }
+  | { kind: 'social'; provider: Provider }
+  /** 로그인했던 기기인데 세션이 끝났다. 게스트로 내려가면 기록이 둘로 갈린다. */
+  | { kind: 'expired'; provider: Provider }
+  | { kind: 'signedOut'; provider: Provider };
+
+function paramOf(url: string, name: string): string | null {
+  const query = url.split('#')[0].split('?')[1] ?? '';
+
+  for (const pair of query.split('&')) {
+    const cut = pair.indexOf('=');
+
+    if (cut > 0 && pair.slice(0, cut) === name) return decodeURIComponent(pair.slice(cut + 1));
+  }
+
+  return null;
+}
+
+function linkOf(value: string | null): LinkOutcome {
+  if (value === 'linked') return 'LINKED';
+  if (value === 'existing') return 'ACCOUNT_EXISTS';
+
+  return 'NONE';
+}
+
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : 'UNKNOWN';
+}
+
+export async function signIn(provider: Provider, deps: AuthDeps): Promise<SignInResult> {
+  const { gateway, browser, vault, pkce } = deps;
+
+  try {
+    const verifier = await pkce.verifier();
+    const challenge = await pkce.challenge(verifier);
+    const guest = await deps.guest.stored();
+    const linkTicket = guest ? await gateway.linkTicket(guest) : null;
+
+    const answer = await browser.open(
+      gateway.startUrl({ provider, challenge, returnUrl: RETURN_URL, linkTicket: linkTicket ?? undefined }),
+      RETURN_URL,
+    );
+    if (answer.type === 'dismissed') return { kind: 'cancelled' };
+    if (!answer.url.startsWith(RETURN_URL)) {
+      return { kind: 'failed', reason: 'UNEXPECTED_RETURN', offline: false };
+    }
+
+    const code = paramOf(answer.url, 'code');
+    if (!code) {
+      return { kind: 'failed', reason: paramOf(answer.url, 'error') ?? 'OAUTH2_LOGIN_FAILED', offline: false };
+    }
+
+    const link = linkOf(paramOf(answer.url, 'link'));
+    const { accessToken, refreshToken } = await gateway.exchange(code, verifier);
+    const phoneRecords = deps.localRecordCount();
+    // 표가 만료돼 붙지 못한 게스트도 기록은 게스트 계정에 있다
+    const notCarried = link === 'ACCOUNT_EXISTS' || (link === 'NONE' && guest != null);
+
+    // 계정이 비어 있어도 묻는다. 이 폰의 기록은 게스트 계정의 것으로 서버에 올라가 있어, 그냥 들어가면 다른 계정의 빈 목록에 덮여 사라진다.
+    if (notCarried && phoneRecords > 0) {
+      return {
+        kind: 'conflict',
+        accountRecords: await gateway.recordCount(accessToken),
+        phoneRecords,
+        pending: { accessToken, refreshToken, provider },
+      };
+    }
+
+    await vault.save({ refreshToken, provider });
+    deps.setAccessToken(accessToken);
+
+    if (guest) {
+      // 붙지 않은 게스트 계정은 서버에 빈 채로 남는다. 못 지워도 로그인은 끝난 것이다.
+      if (link !== 'LINKED') await gateway.withdrawGuest(guest).catch(() => undefined);
+      await deps.guest.forget();
+    }
+
+    return { kind: 'signedIn', link };
+  } catch (error) {
+    return { kind: 'failed', reason: reasonOf(error), offline: deps.isOffline(error) };
+  }
+}
+
+/**
+ * 계정의 기록을 쓰기로 했다. 이 폰의 기록을 비우는 일은 부른 쪽이 한다.
+ * 서버의 게스트 계정은 건드리지 않고 기기에서만 잊는다.
+ */
+export async function adoptAccount(pending: PendingSession, deps: AuthDeps): Promise<void> {
+  await deps.vault.save({ refreshToken: pending.refreshToken, provider: pending.provider });
+  deps.setAccessToken(pending.accessToken);
+  await deps.guest.forget();
+}
+
+/** 게스트로 남기로 했다. 받아 둔 로그인만 버린다. */
+export async function declineAccount(pending: PendingSession, deps: AuthDeps): Promise<void> {
+  await deps.gateway.logout(pending.accessToken, pending.refreshToken).catch(() => undefined);
+}
+
+let refreshing: Promise<string | null> | null = null;
+
+/**
+ * 리프레시 토큰은 한 번 쓰면 바뀐다. 두 군데서 동시에 갱신하면 늦은 쪽이 거절당해
+ * 멀쩡한 세션이 끝난 것처럼 보이므로 한 번에 하나만 돈다.
+ */
+export function refreshAccess(deps: AuthDeps): Promise<string | null> {
+  refreshing ??= (async () => {
+    const stored = await deps.vault.load();
+    if (!stored?.refreshToken) return null;
+
+    try {
+      const tokens = await deps.gateway.reissue(stored.refreshToken);
+
+      await deps.vault.save({ ...stored, refreshToken: tokens.refreshToken });
+      deps.setAccessToken(tokens.accessToken);
+
+      return tokens.accessToken;
+    } catch (error) {
+      if (deps.isRejected(error)) return null;
+
+      throw error;
+    }
+  })().finally(() => {
+    refreshing = null;
+  });
+
+  return refreshing;
+}
+
+/** 앱을 켤 때 부른다. 연결이 끊겨 있으면 던진다 — 세션이 끝난 것과는 다르다. */
+export async function connect(deps: AuthDeps): Promise<Connection> {
+  const stored = await deps.vault.load();
+
+  if (!stored) return { kind: 'guest' };
+  if (stored.refreshToken == null) return { kind: 'signedOut', provider: stored.provider };
+  if (deps.getAccessToken()) return { kind: 'social', provider: stored.provider };
+
+  return (await refreshAccess(deps))
+    ? { kind: 'social', provider: stored.provider }
+    : { kind: 'expired', provider: stored.provider };
+}
+
+/**
+ * 서버에 닿지 못해도 기기에서는 로그아웃된다. 남은 리프레시 토큰은 제 수명에 끝난다.
+ * 금고를 비우지 않고 제공자만 남긴다 — 비우면 다음 실행에 게스트 계정이 새로 생겨 기록이 갈린다.
+ */
+export async function signOut(deps: AuthDeps): Promise<void> {
+  const stored = await deps.vault.load();
+  if (!stored) return;
+
+  try {
+    const accessToken = deps.getAccessToken() ?? (await refreshAccess(deps));
+    const current = await deps.vault.load();
+
+    if (accessToken && current?.refreshToken) await deps.gateway.logout(accessToken, current.refreshToken);
+  } catch {
+    // 아래에서 기기 쪽을 비운다
+  }
+
+  await deps.vault.save({ provider: stored.provider, refreshToken: null });
+  deps.setAccessToken(null);
+}
+
+/** 로그아웃했거나 세션이 끝난 기기에서 로그인 없이 쓰기로 했다. 다음 연결부터 게스트다. */
+export async function startOverAsGuest(deps: AuthDeps): Promise<void> {
+  await deps.vault.clear();
+  deps.setAccessToken(null);
+}
+
+/**
+ * 소셜 계정을 서버에서 지운다. 로그인한 적 없으면 false.
+ * 지우지 못하면 던진다 — 그때 기기를 비우면 서버에 남은 기록을 다시는 지울 수 없다.
+ */
+export async function withdrawSocial(deps: AuthDeps): Promise<boolean> {
+  if (!(await deps.vault.load())) return false;
+
+  const accessToken = deps.getAccessToken() ?? (await refreshAccess(deps));
+  if (!accessToken) throw new Error('SESSION_EXPIRED');
+
+  await deps.gateway.withdraw(accessToken);
+  await deps.vault.clear();
+  deps.setAccessToken(null);
+
+  return true;
+}

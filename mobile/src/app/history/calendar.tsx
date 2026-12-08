@@ -132,7 +132,7 @@ export default function HistoryCalendar() {
             )}
           </>
         ) : (
-          <Note>날짜를 누르면 그날 기록을 볼 수 있어요.</Note>
+          <Note>날짜를 눌러 그날 기록을 보세요.</Note>
         )}
       </ScrollView>
     </>

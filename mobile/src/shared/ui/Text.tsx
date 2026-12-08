@@ -21,10 +21,29 @@ export function textStyle(variant: TypeName, weight?: Weight): TextStyle {
   return { ...scale, fontFamily: fontFamilyFor(fontWeight) };
 }
 
-export function Text({ variant = 'body', weight, color = 'ink', style, ...rest }: Props) {
+/**
+ * 글씨 배율 상한. Android 최대치(200%)에 맞춘다.
+ * iOS 접근성 최대(310%)에서는 고정 lineHeight 위로 글자가 넘쳐 잘린다.
+ */
+export const MAX_FONT_SCALE = 2;
+
+export function Text({
+  variant = 'body',
+  weight,
+  color = 'ink',
+  style,
+  maxFontSizeMultiplier = MAX_FONT_SCALE,
+  ...rest
+}: Props) {
   const c = useColors();
 
-  return <RNText style={[textStyle(variant, weight), { color: c[color] }, style]} {...rest} />;
+  return (
+    <RNText
+      style={[textStyle(variant, weight), { color: c[color] }, style]}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      {...rest}
+    />
+  );
 }
 
 export function NumText({ style, ...rest }: Props) {

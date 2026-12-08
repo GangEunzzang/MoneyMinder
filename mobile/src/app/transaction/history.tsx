@@ -45,7 +45,7 @@ export default function ShopEntries() {
         <EmptyState
           icon={<IconReceipt size={28} color={c.inkMuted} />}
           title="삭제된 거래예요"
-          body="내역에서 다른 거래를 골라주세요"
+          body="내역에서 다른 거래를 골라 주세요"
         />
       </>
     );

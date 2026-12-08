@@ -99,7 +99,7 @@ export default function MissionDetail() {
         <EmptyState
           icon={<IconTarget size={28} color={c.inkMuted} />}
           title="진행 중이 아닌 미션이에요"
-          body={'목표를 정하고 시작하면\n진행 상황을 여기서 볼 수 있어요'}
+          body={'진행 상황은 미션을 시작한 뒤\n여기서 볼 수 있어요'}
           actionLabel={spec ? '미션 시작하기' : '미션 고르기'}
           onAction={() => router.replace(spec ? `/missions/setup/${spec.id}` : '/missions')}
         />

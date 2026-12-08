@@ -43,8 +43,8 @@ export default function MissionCelebrate() {
           </Text>
           <Text variant="label1Reading" color="onColorHigh" style={styles.center}>
             {metGoal
-              ? `이번 주 목표 ${weeklyGoal}일까지 달성했어요\n지금 속도면 최장 기록도 곧이에요`
-              : `이번 주 ${view.achieved}일째 무지출이에요\n${weeklyGoal - view.achieved}일만 더 하면 목표 달성`}
+              ? `이번 주 목표 ${weeklyGoal}일까지 달성했어요\n최장 기록이 가까워요`
+              : `이번 주 ${view.achieved}일째 무지출이에요\n목표까지 ${weeklyGoal - view.achieved}일 남았어요`}
           </Text>
         </Stack>
       </Stack>

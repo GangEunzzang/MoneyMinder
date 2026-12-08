@@ -19,7 +19,7 @@ export type BadgeSpec = {
  * 하나만 있으면 스트릭이 끊긴 사람에게 남는 목표가 없다.
  */
 export const BADGES: readonly BadgeSpec[] = [
-  { id: 'first', label: '첫걸음', kind: 'count', goal: 1, hint: '무지출 하루를 만들어보세요' },
+  { id: 'first', label: '첫걸음', kind: 'count', goal: 1, hint: '무지출 하루를 만들어 보세요' },
   { id: 'streak7', label: '7일', kind: 'streak', goal: 7, hint: '7일 연속 무지출' },
   { id: 'streak14', label: '14일', kind: 'streak', goal: 14, hint: '14일 연속 무지출' },
   { id: 'streak30', label: '30일', kind: 'streak', goal: 30, hint: '30일 연속 무지출' },

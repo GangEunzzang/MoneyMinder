@@ -22,7 +22,7 @@ export const CHECK_INTERVAL_MS = 10 * 60 * 1000;
 
 export const DEFAULT_FORCE_MESSAGE =
   '지금 버전은 더 이상 쓸 수 없어요.\n최신 버전으로 업데이트해 주세요';
-export const DEFAULT_RECOMMEND_MESSAGE = '더 편해진 머니마인더를 만나보세요';
+export const DEFAULT_RECOMMEND_MESSAGE = '새 기능과 고친 점이 들어 있어요';
 
 const STATUSES: readonly string[] = ['OK', 'RECOMMEND', 'FORCE'];
 

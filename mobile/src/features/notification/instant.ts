@@ -17,7 +17,7 @@ export async function notifyAfterRecord(recorded: Pick<Transaction, 'type' | 'am
   if (notify.bigSpend && recorded.type === 'expense' && recorded.amount >= BIG_SPEND) {
     await notifyNow({
       title: '큰 지출이 기록됐어요',
-      body: `${wonUnit(recorded.amount)} · 예산을 다시 확인해볼까요?`,
+      body: `${wonUnit(recorded.amount)} · 남은 예산을 확인해 보세요`,
       route: '/monthly',
     });
   }
@@ -43,7 +43,7 @@ async function notifyBudgetOver(): Promise<void> {
   alertBudget(ym);
   await notifyNow({
     title: '이번 달 예산을 넘었어요',
-    body: `${wonUnit(spent - budget)} 초과 · 무지출로 균형을 맞춰볼까요?`,
+    body: `${wonUnit(spent - budget)} 초과 · 남은 날은 무지출로 지출을 줄여 보세요`,
     route: '/monthly',
   });
 }

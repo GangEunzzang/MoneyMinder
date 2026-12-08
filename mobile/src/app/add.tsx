@@ -107,7 +107,7 @@ export default function AddScreen() {
 
   const onSave = () => {
     if (!canSave) {
-      setError('금액을 입력해주세요');
+      setError('금액을 입력해 주세요');
 
       return;
     }
@@ -128,7 +128,7 @@ export default function AddScreen() {
       else add(input);
     } catch {
       // 저장이 실패하면 화면을 닫지 않는다. 닫아버리면 쓴 내용이 통째로 사라진다.
-      setError('저장하지 못했어요. 다시 시도해주세요');
+      setError('저장하지 못했어요. 다시 시도해 주세요');
 
       return;
     }

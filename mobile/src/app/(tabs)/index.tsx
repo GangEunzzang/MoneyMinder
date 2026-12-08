@@ -171,7 +171,7 @@ export default function HomeScreen() {
               style={[styles.strip, { backgroundColor: keeping ? c.brandSoft : c.fillSoft }]}
             >
               <Text variant="label1" color="inkSoft" style={styles.fill}>
-                {keeping ? '오늘 안 쓰면 하루 더 쌓여요' : '오늘은 지출이 있어요'}
+                {keeping ? '오늘은 아직 지출이 없어요' : '오늘은 지출이 있어요'}
               </Text>
               <Button
                 label={keeping ? '오늘 인증하기' : '미션 보기'}
@@ -259,7 +259,7 @@ export default function HomeScreen() {
                 accessibilityRole="link"
                 onPress={() => router.push('/capture/inbox')}
               >
-                자동기록 {captureCount}건을 확인해주세요
+                자동기록 {captureCount}건을 확인해 주세요
               </Text>
             ) : null}
           </Stack>
@@ -276,7 +276,7 @@ export default function HomeScreen() {
           </Row>
           {view.recent.length === 0 ? (
             <Text variant="body2" color="inkMuted" style={styles.empty}>
-              아직 기록이 없어요. 아래 ＋로 3초 만에 남겨보세요.
+              아직 기록이 없어요. 아래 ＋로 3초 만에 남겨 보세요.
             </Text>
           ) : (
             <Stack style={styles.rows}>
@@ -304,7 +304,7 @@ export default function HomeScreen() {
         visible={warnBudget}
         offset={FAB + space['3xl']}
         heading={`${view.month} 예산을 넘겼어요`}
-        description="무지출로 다시 균형을 맞춰볼까요?"
+        description="남은 날은 무지출로 지출을 줄여 보세요"
         actionLabel="무지출 도전"
         onDismiss={() => alertBudget(view.ym)}
         onAction={() => {

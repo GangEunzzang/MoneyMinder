@@ -27,8 +27,8 @@ export async function rescheduleAll(): Promise<void> {
 
   if (notify.noSpendRemind) {
     await scheduleDaily(remindHour, {
-      title: '오늘은 어땠나요?',
-      body: '무지출로 마무리했다면 인증하고, 썼다면 3초만에 남겨보세요',
+      title: '오늘 기록을 남겨 주세요',
+      body: '무지출이면 인증하고, 쓴 날은 3초 만에 기록해요',
       route: '/add',
     });
   }
@@ -36,7 +36,7 @@ export async function rescheduleAll(): Promise<void> {
   if (notify.weekly) {
     await scheduleWeekly(WEEKLY_REPORT_WEEKDAY, WEEKLY_REPORT_HOUR, {
       title: '지난주 소비 리포트',
-      body: '얼마나 아꼈는지 확인해보세요',
+      body: '얼마나 아꼈는지 확인해 보세요',
       route: '/monthly',
     });
   }
@@ -62,7 +62,7 @@ async function scheduleRecurringReminder(recurring: Recurring): Promise<void> {
 
   await scheduleAt(remindAt, {
     title: `${recurring.name} 결제가 다가와요`,
-    body: `${recurring.remindBeforeDays}일 뒤 ${wonUnit(recurring.amount)}이 빠져나갑니다`,
+    body: `${recurring.remindBeforeDays}일 뒤 ${wonUnit(recurring.amount)}이 빠져나가요`,
     route: '/recurring',
   });
 }

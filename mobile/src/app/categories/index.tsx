@@ -78,7 +78,7 @@ export default function CategoryManage() {
         title={`${removing?.label ?? ''}을 지울까요?`}
         message={
           used > 0
-            ? `이미 기록한 ${used}건은 그대로 남고,\n분류만 "기타"로 바뀌어요`
+            ? `기록한 ${used}건은 그대로 남아요.\n분류만 "기타"로 바뀌어요`
             : '이 카테고리로 기록한 내역은 없어요'
         }
         confirmLabel="삭제"

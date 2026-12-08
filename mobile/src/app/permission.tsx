@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type NotifyKey, useAppState } from '@/entities/app/store';
+import { requestPermission } from '@/shared/lib/notifications';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
@@ -34,8 +35,9 @@ export default function Permission() {
   const insets = useSafeAreaInsets();
   const setNotify = useAppState((s) => s.setNotify);
 
-  const allow = () => {
+  const allow = async () => {
     ITEMS.forEach((item) => setNotify(item.key, true));
+    await requestPermission().catch(() => false);
     router.back();
   };
 
@@ -48,10 +50,10 @@ export default function Permission() {
           </IconBadge>
           <Stack gap="md" center>
             <Text variant="heading1" weight="bold" color="inkStrong">
-              알림을 켜주세요
+              알림을 켜 주세요
             </Text>
             <Text variant="body2Reading" color="inkSoft" style={styles.center}>
-              {'무지출 리마인더와 미션 소식을\n놓치지 않게 알려드릴게요'}
+              {'무지출 리마인더와 미션 소식을 알려드려요'}
             </Text>
           </Stack>
         </Stack>
@@ -69,7 +71,7 @@ export default function Permission() {
           />
         ))}
 
-        <Note>기기 알림 권한은 푸시를 붙일 때 실제로 물어봐요. 지금은 무엇을 받을지만 정해둬요.</Note>
+        <Note>고른 알림만 이 기기에서 보내요. 기기 알림 권한은 「알림 허용하기」에서 물어봐요.</Note>
       </ScrollView>
 
       <ActionArea>

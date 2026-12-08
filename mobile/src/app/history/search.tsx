@@ -75,14 +75,14 @@ export default function HistorySearch() {
             inline
             icon={<IconSearch size={28} color={c.inkMuted} />}
             title="무엇을 찾고 계신가요?"
-            body={'가게 이름이나 메모 한 조각만 있어도\n찾아드려요'}
+            body={'가게 이름이나 메모 일부로\n찾아드려요'}
           />
         ) : results.length === 0 ? (
           <EmptyState
             inline
             icon={<IconSearch size={28} color={c.inkMuted} />}
             title="검색 결과가 없어요"
-            body="다른 검색어로 다시 시도해보세요"
+            body="다른 검색어로 찾아 보세요"
           />
         ) : (
           <>

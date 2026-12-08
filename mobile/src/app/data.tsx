@@ -108,13 +108,13 @@ export default function DataScreen() {
           />
         </Stack>
 
-        <Note>내보내기는 기기의 공유 시트를 열어요. 메일·메모 등 원하는 곳으로 보내면 돼요.</Note>
+        <Note>공유 시트로 내보내요. 메일 · 메모 등 보낼 곳을 고르세요.</Note>
       </ScrollView>
 
       <ConfirmDialog
         visible={leaving}
         title="정말 탈퇴하시겠어요?"
-        message={'모든 기록과 무지출 스트릭이\n영구 삭제되며 복구할 수 없어요'}
+        message={'모든 기록과 무지출 스트릭을 지워요\n복구할 수 없어요'}
         confirmLabel="탈퇴하기"
         onCancel={() => setLeaving(false)}
         onConfirm={leave}
@@ -123,7 +123,7 @@ export default function DataScreen() {
       <Snackbar
         visible={failed}
         heading="탈퇴하지 못했어요"
-        description="서버에 연결되지 않아 기록을 그대로 뒀어요. 잠시 뒤 다시 시도해 주세요."
+        description="서버에 연결하지 못했어요. 기록은 그대로예요. 잠시 뒤 다시 시도해 주세요."
         onDismiss={() => setFailed(false)}
       />
     </>

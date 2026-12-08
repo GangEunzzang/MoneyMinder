@@ -57,7 +57,7 @@ export default function MissionComplete() {
         <EmptyState
           icon={<IconTrophy size={28} color={c.inkMuted} />}
           title="아직 마무리된 회차가 없어요"
-          body={'이번 회차가 끝나면\n결과를 여기서 볼 수 있어요'}
+          body={'결과는 이번 회차가 끝난 뒤\n여기서 볼 수 있어요'}
           actionLabel="돌아가기"
           onAction={leave}
         />
@@ -95,7 +95,7 @@ export default function MissionComplete() {
           <Text variant="label1Reading" color="onColorHigh" style={styles.center}>
             {`${past} ${targetLabel(spec, result.target)} 목표에 ${withParticle(`${result.done}${unit}`, '으로', '로')} 마쳤어요\n`}
             {reduced > 0
-              ? `${past}보다 ${reduced}${unit} 줄였네요`
+              ? `${past}보다 ${reduced}${unit} 줄였어요`
               : `목표까지 ${spared}${unit} 여유가 있었어요`}
           </Text>
         </Stack>

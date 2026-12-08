@@ -81,11 +81,11 @@ export default function StatsTrend() {
           >
             {comparable
               ? `지난달보다 ${wonUnit(view.report.saved)} ${saved ? '덜' : '더'} 썼어요`
-              : '지난달 기록이 없어 비교할 수 없어요'}
+              : '지난달과 비교할 수 없어요 · 지난달 기록이 없어요'}
           </Text>
           <Text variant="label2" color="inkMuted">
             {comparable
-              ? `${Math.abs(percent(view.report.saved, view.report.prevExpense))}% ${saved ? '감소' : '증가'} · 무지출 ${view.noSpend}일의 힘이에요`
+              ? `${Math.abs(percent(view.report.saved, view.report.prevExpense))}% ${saved ? '감소' : '증가'} · 무지출 ${view.noSpend}일`
               : `이번 달 무지출 ${view.noSpend}일`}
           </Text>
         </Stack>

@@ -118,7 +118,7 @@ export default function ShareScreen() {
             </Pressable>
           ))}
         </Row>
-        <Note>색을 골라 카드 배경을 바꿀 수 있어요</Note>
+        <Note>카드 배경색을 바꿀 수 있어요</Note>
       </ScrollView>
 
       <ActionArea>

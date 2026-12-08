@@ -212,7 +212,7 @@ export default function HistoryScreen() {
             inline
             icon={<IconReceipt size={28} color={c.inkMuted} />}
             title={`${monthHeading(ym)} 내역이 없어요`}
-            body={'지출이나 수입을 기록하면\n여기에 차곡차곡 쌓여요'}
+            body={'기록한 지출 · 수입이\n여기에 쌓여요'}
           />
         }
         onScrollToIndexFailed={({ index, averageItemLength }) => {

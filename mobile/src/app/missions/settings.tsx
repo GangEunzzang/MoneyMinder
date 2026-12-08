@@ -77,7 +77,7 @@ export default function MissionSettings() {
         </Stack>
 
         <Note>
-          무지출은 그날 지출 합계가 0원인지로만 판정해요. 수입만 있는 날도 무지출이에요.
+          지출 합계가 0원인 날을 무지출로 판정해요. 수입만 있는 날도 무지출이에요.
         </Note>
       </ScrollView>
 

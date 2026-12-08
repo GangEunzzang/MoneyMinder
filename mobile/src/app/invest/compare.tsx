@@ -99,7 +99,7 @@ export default function CompareScreen() {
             subtitle={
               profile
                 ? `공제율 ${(back.rate * 100).toFixed(1)}%`
-                : "내 조건을 넣으면 정확해져요"
+                : "내 조건을 넣어 주세요 · 결과가 정확해져요"
             }
             value={manwon(back.amount)}
           />

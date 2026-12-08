@@ -109,7 +109,7 @@ export default function AllocationScreen() {
           <Stack style={styles.message}>
             <SectionMessage
               title="아직 나눌 돈이 없어요"
-              description="매달 남는 돈이 생기면 여기서 나눌 수 있어요"
+              description="남는 돈이 생긴 달부터 여기서 나눠요"
             />
           </Stack>
         ) : null}

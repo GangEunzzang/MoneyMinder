@@ -81,7 +81,7 @@ export default function SavingsJar() {
             <Text variant="label2" color="inkMuted" style={styles.grow}>
               {amount >= GOAL
                 ? '목표를 넘겼어요. 다음 달도 이 속도로.'
-                : `${wonUnit(GOAL - amount)}만 더 아끼면 목표 달성이에요`}
+                : `목표까지 ${wonUnit(GOAL - amount)} 남았어요`}
             </Text>
             <NumText variant="label2" weight="bold">
               {percent(amount, GOAL)}%
@@ -96,7 +96,7 @@ export default function SavingsJar() {
           {view.entries.length === 0 ? (
             <Text variant="label2" color="inkMuted" style={styles.none}>
               아직 이번 달 무지출인 날이 없어요.{'\n'}
-              하루만 안 써도 여기에 쌓이기 시작해요.
+              무지출 하루부터 여기에 쌓여요.
             </Text>
           ) : (
             view.entries.map((key, i) => (

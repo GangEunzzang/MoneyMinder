@@ -62,7 +62,7 @@ export default function ProfileEdit() {
             <TextField
               value={draftName}
               onChangeText={setDraftName}
-              placeholder="은짱"
+              placeholder="닉네임"
               invalid={!canSave}
               accessibilityLabel="닉네임"
             />
@@ -71,7 +71,7 @@ export default function ProfileEdit() {
             <TextField
               value={draftEmail}
               onChangeText={setDraftEmail}
-              placeholder="eunzzang@email.com"
+              placeholder="name@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
               accessibilityLabel="이메일"

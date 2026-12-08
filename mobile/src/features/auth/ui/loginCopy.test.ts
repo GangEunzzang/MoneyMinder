@@ -10,6 +10,15 @@ describe('noticeFor', () => {
     expect(noticeFor({ kind: 'failed', reason: 'x', offline: true })?.heading).toBe('연결할 수 없어요');
     expect(noticeFor({ kind: 'failed', reason: 'x', offline: false })?.heading).toBe('로그인하지 못했어요');
   });
+
+  it('다른 방법으로 가입한 이메일이나 이메일 미동의는 풀 방법을 말한다', () => {
+    expect(
+      noticeFor({ kind: 'failed', reason: 'EMAIL_REGISTERED_WITH_OTHER_LOGIN', offline: false })?.heading,
+    ).toBe('다른 방법으로 가입한 이메일이에요');
+    expect(noticeFor({ kind: 'failed', reason: 'OAUTH2_PROFILE_INCOMPLETE', offline: false })?.heading).toBe(
+      '이메일을 받지 못했어요',
+    );
+  });
 });
 
 describe('conflictCopy', () => {

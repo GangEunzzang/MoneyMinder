@@ -4,13 +4,27 @@ import type { SignInResult } from '../application/session';
 
 export type LoginNotice = { heading: string; description: string };
 
+/** 서버가 돌려보낸 error 값 중 사용자가 스스로 풀 수 있는 것. */
+const REFUSED: Record<string, LoginNotice> = {
+  EMAIL_REGISTERED_WITH_OTHER_LOGIN: {
+    heading: '다른 방법으로 가입한 이메일이에요',
+    description: '처음 가입한 로그인 방법으로 들어와 주세요',
+  },
+  OAUTH2_PROFILE_INCOMPLETE: {
+    heading: '이메일을 받지 못했어요',
+    description: '로그인할 때 이메일 제공에 동의해 주세요',
+  },
+};
+
 /** 브라우저를 닫은 것은 실패가 아니다. 아무 말도 하지 않는다. */
 export function noticeFor(result: SignInResult): LoginNotice | null {
   if (result.kind !== 'failed') return null;
 
-  return result.offline
-    ? { heading: '연결할 수 없어요', description: '인터넷 연결을 확인하고 다시 시도해 주세요' }
-    : { heading: '로그인하지 못했어요', description: '잠시 뒤 다시 시도해 주세요' };
+  if (result.offline) {
+    return { heading: '연결할 수 없어요', description: '인터넷 연결을 확인하고 다시 시도해 주세요' };
+  }
+
+  return REFUSED[result.reason] ?? { heading: '로그인하지 못했어요', description: '잠시 뒤 다시 시도해 주세요' };
 }
 
 export function conflictCopy(accountRecords: number, phoneRecords: number): { title: string; message: string } {

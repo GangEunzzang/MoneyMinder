@@ -7,12 +7,12 @@ export type LoginNotice = { heading: string; description: string };
 /** 서버가 돌려보낸 error 값 중 사용자가 스스로 풀 수 있는 것. */
 const REFUSED: Record<string, LoginNotice> = {
   EMAIL_REGISTERED_WITH_OTHER_LOGIN: {
-    heading: '다른 방법으로 가입한 이메일이에요',
-    description: '처음 가입한 로그인 방법으로 들어와 주세요',
+    heading: '이미 다른 방법으로 가입한 이메일이에요',
+    description: '처음 가입한 방법으로 로그인해 주세요',
   },
   OAUTH2_PROFILE_INCOMPLETE: {
     heading: '이메일을 받지 못했어요',
-    description: '로그인할 때 이메일 제공에 동의해 주세요',
+    description: '이메일 제공에 동의하고 다시 로그인해 주세요',
   },
 };
 
@@ -21,25 +21,35 @@ export function noticeFor(result: SignInResult): LoginNotice | null {
   if (result.kind !== 'failed') return null;
 
   if (result.offline) {
-    return { heading: '연결할 수 없어요', description: '인터넷 연결을 확인하고 다시 시도해 주세요' };
+    return { heading: '서버에 연결하지 못했어요', description: '인터넷 연결을 확인해 주세요' };
   }
 
   return REFUSED[result.reason] ?? { heading: '로그인하지 못했어요', description: '잠시 뒤 다시 시도해 주세요' };
 }
 
-export function conflictCopy(accountRecords: number, phoneRecords: number): { title: string; message: string } {
+export const NOT_READY: LoginNotice = {
+  heading: 'Apple 로그인은 아직 준비 중이에요',
+  description: '카카오 · 네이버 · Google로 로그인해 주세요',
+};
+
+export function conflictCopy(
+  accountRecords: number,
+  phoneRecords: number,
+): { title: string; message: string; confirm: string } {
   const phone = phoneRecords.toLocaleString('ko-KR');
 
   if (accountRecords === 0) {
     return {
       title: '이미 가입한 계정이에요',
-      message: `계정에는 기록이 없어요. 이 계정으로 들어가면 이 폰의 기록 ${phone}건은 지워져요.`,
+      message: `이 폰의 기록 ${phone}건이 지워져요.\n계정에는 기록이 없어요.`,
+      confirm: '로그인',
     };
   }
 
   return {
     title: '이 계정에 이미 기록이 있어요',
-    message: `계정의 기록 ${accountRecords.toLocaleString('ko-KR')}건을 쓰고, 이 폰의 기록 ${phone}건은 지워져요.`,
+    message: `계정의 기록 ${accountRecords.toLocaleString('ko-KR')}건을 불러와요.\n이 폰의 기록 ${phone}건은 지워져요.`,
+    confirm: '불러오기',
   };
 }
 
@@ -56,4 +66,7 @@ export function guestChoice(onboarded: boolean, account: AccountKind): GuestChoi
   return { label: '로그인 없이 쓰기', action: 'start' };
 }
 
-export const LINKED_FLASH = '기록을 계정에 이어 뒀어요';
+/** 로그인 직후 한 번 띄우는 토스트. 계정에 붙었으면 그것을, 아니면 로그인한 것을 말한다. */
+export function signedInFlash(name: string, linked: boolean): string {
+  return linked ? `기록을 ${name} 계정에 연결했어요` : `${name}로 로그인했어요`;
+}

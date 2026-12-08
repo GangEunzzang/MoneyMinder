@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } f
 import { radius, space, useColors } from '@/shared/theme';
 import { Stack, Text } from '@/shared/ui';
 
-import { type LoginOption, PROVIDER_BUTTON, PROVIDER_NAME, type ProviderLayout } from './providerBrand';
+import { type LoginOption, PROVIDER_BUTTON, type ProviderLayout } from './providerBrand';
 import { ProviderButton } from './ProviderButton';
 import { ProviderMark } from './ProviderMark';
 import { GRID_FONT_LIMIT, gridRows, layoutFor } from './splitProviders';
@@ -11,21 +11,17 @@ import { GRID_FONT_LIMIT, gridRows, layoutFor } from './splitProviders';
 type Props = {
   providers: LoginOption[];
   layout?: ProviderLayout;
-  /** 격자에서도 이름 대신 문구를 다 적는다. */
-  phrase?: boolean;
   busy: LoginOption | null;
   onPress: (provider: LoginOption) => void;
 };
 
 function Tile({
   provider,
-  phrase,
   busy,
   disabled,
   onPress,
 }: {
   provider: LoginOption;
-  phrase: boolean;
   busy: boolean;
   disabled: boolean;
   onPress: () => void;
@@ -54,10 +50,13 @@ function Tile({
           variant="label1"
           weight="bold"
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
           maxFontSizeMultiplier={GRID_FONT_LIMIT}
+          style={styles.label}
           color={brand.ink}
         >
-          {phrase ? brand.label : PROVIDER_NAME[provider]}
+          {brand.label}
         </Text>
       )}
     </Pressable>
@@ -65,7 +64,7 @@ function Tile({
 }
 
 /** 로그인 방법이 늘어도 화면이 버튼 더미가 되지 않게 배치를 한 곳에서 고른다. */
-export function ProviderArea({ providers, layout = 'grid', phrase = false, busy, onPress }: Props) {
+export function ProviderArea({ providers, layout = 'grid', busy, onPress }: Props) {
   const { fontScale } = useWindowDimensions();
   const blocked = (provider: LoginOption) => busy != null && busy !== provider;
 
@@ -93,7 +92,6 @@ export function ProviderArea({ providers, layout = 'grid', phrase = false, busy,
             <Tile
               key={provider}
               provider={provider}
-              phrase={phrase}
               busy={busy === provider}
               disabled={blocked(provider)}
               onPress={() => onPress(provider)}
@@ -117,6 +115,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.xs,
   },
+  label: { flexShrink: 1 },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },
 });

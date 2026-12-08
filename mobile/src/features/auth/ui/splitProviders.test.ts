@@ -1,17 +1,23 @@
+import { isServerProvider, LOGIN_OPTIONS } from './providerBrand';
 import { gridRows, layoutFor } from './splitProviders';
 
 describe('gridRows', () => {
-  it('셋까지는 한 줄에 둔다', () => {
-    expect(gridRows(['kakao', 'naver', 'google'])).toEqual([['kakao', 'naver', 'google']]);
-    expect(gridRows(['kakao'])).toEqual([['kakao']]);
-    expect(gridRows([])).toEqual([]);
-  });
-
   it('넷은 두 칸씩 두 줄로 접는다', () => {
     expect(gridRows(['kakao', 'naver', 'google', 'apple'])).toEqual([
       ['kakao', 'naver'],
       ['google', 'apple'],
     ]);
+    expect(gridRows([])).toEqual([]);
+  });
+});
+
+describe('LOGIN_OPTIONS', () => {
+  it('어느 기기에서나 카카오 · 네이버 · Google · Apple 넷을 그린다', () => {
+    expect(LOGIN_OPTIONS).toEqual(['kakao', 'naver', 'google', 'apple']);
+  });
+
+  it('서버가 받지 않는 Apple 은 서버 제공자가 아니다', () => {
+    expect(LOGIN_OPTIONS.filter(isServerProvider)).toEqual(['kakao', 'naver', 'google']);
   });
 });
 

@@ -84,8 +84,9 @@ function colors(t: Origin) {
     kakaoInk: '#191919',
     kakaoSymbol: '#000000',
     naver: '#03C75A',
-    apple: '#000000',
-    appleLine: '#3A3A3C',
+    // Apple 은 밝은 바탕에 검은 버튼, 어두운 바탕에 흰 버튼을 쓴다.
+    apple: t === darkOriginTheme ? '#FFFFFF' : '#000000',
+    appleInk: t === darkOriginTheme ? '#000000' : '#FFFFFF',
     google: '#4285F4',
     googleRed: '#EA4335',
     googleYellow: '#FBBC05',

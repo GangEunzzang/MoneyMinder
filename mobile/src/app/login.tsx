@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,12 +10,14 @@ import {
   conflictCopy,
   continueWithoutLogin,
   guestChoice,
-  LINKED_FLASH,
+  isServerProvider,
+  LOGIN_OPTIONS,
   type LoginOption,
+  NOT_READY,
   noticeFor,
-  type Provider,
+  PROVIDER_NAME,
   ProviderArea,
-  type ProviderLayout,
+  signedInFlash,
   signInWith,
   type SignInResult,
   stayGuest,
@@ -36,22 +38,7 @@ import {
   TextButton,
 } from '@/shared/ui';
 
-const PROVIDERS: Provider[] = ['kakao', 'naver', 'google'];
-
 type Conflict = Extract<SignInResult, { kind: 'conflict' }>;
-
-/** 개발 빌드에서만 주소로 배치를 바꿔 본다. 출시 빌드는 늘 격자에 세 제공자다. */
-function usePreview(): { layout: ProviderLayout; providers: LoginOption[]; phrase: boolean } {
-  const params = useLocalSearchParams<{ layout?: string; apple?: string; phrase?: string }>();
-
-  if (!__DEV__) return { layout: 'grid', providers: PROVIDERS, phrase: false };
-
-  return {
-    layout: params.layout === 'stacked' ? 'stacked' : 'grid',
-    providers: params.apple === '1' ? [...PROVIDERS, 'apple'] : PROVIDERS,
-    phrase: params.phrase === '1',
-  };
-}
 
 export default function Login() {
   const c = useColors();
@@ -59,8 +46,8 @@ export default function Login() {
   const onboarded = useAppState((s) => s.onboarded);
   const account = useSession((s) => s.account.kind);
 
-  const preview = usePreview();
-  const [busy, setBusy] = useState<Provider | null>(null);
+  const [busy, setBusy] = useState<LoginOption | null>(null);
+  const [via, setVia] = useState<LoginOption | null>(null);
   const [notice, setNotice] = useState<{ heading: string; description: string } | null>(null);
   const [conflict, setConflict] = useState<Conflict | null>(null);
 
@@ -78,18 +65,23 @@ export default function Login() {
   };
 
   const start = async (provider: LoginOption) => {
-    if (busy || provider === 'apple') return;
+    if (busy) return;
+
+    setNotice(null);
+
+    if (!isServerProvider(provider)) return setNotice(NOT_READY);
 
     setBusy(provider);
-    setNotice(null);
 
     const result = await signInWith(provider);
 
     setBusy(null);
 
-    if (result.kind === 'signedIn') enter(result.link === 'LINKED' ? LINKED_FLASH : undefined);
-    else if (result.kind === 'conflict') setConflict(result);
-    else setNotice(noticeFor(result));
+    if (result.kind === 'signedIn') enter(signedInFlash(PROVIDER_NAME[provider], result.link === 'LINKED'));
+    else if (result.kind === 'conflict') {
+      setVia(provider);
+      setConflict(result);
+    } else setNotice(noticeFor(result));
   };
 
   const takeAccount = async () => {
@@ -100,7 +92,7 @@ export default function Login() {
     setConflict(null);
     await adoptAccountRecords(pending);
     clearLocalRecords();
-    enter();
+    enter(via ? signedInFlash(PROVIDER_NAME[via], false) : undefined);
   };
 
   const keepPhone = () => {
@@ -134,36 +126,30 @@ export default function Login() {
               오늘 쓴 돈,{'\n'}한 번에 정리해요
             </Text>
             <Text variant="body2" color="inkMuted">
-              결제 알림을 자동으로 기록하고{'\n'}무지출 미션으로 아껴요
+              결제 알림을 자동으로 기록해요{'\n'}무지출 미션으로 지출을 줄여요
             </Text>
           </Stack>
         </Stack>
 
         <ActionArea>
           {account === 'expired' ? (
-            <SectionMessage
-              title="다시 로그인해 주세요"
-              description="오래 쓰지 않아 로그인이 풀렸어요. 기록은 그대로 있어요."
-            />
+            <SectionMessage title="로그인이 풀렸어요" description={'기록은 계정에 그대로 있어요.\n다시 로그인해 주세요.'} />
           ) : null}
 
           <Stack gap="sm">
             {account === 'expired' ? null : (
               <Text variant="caption1" color="inkMuted">
-                로그인하고 기록 보관하기
+                간편 로그인
               </Text>
             )}
             <ProviderArea
-              providers={preview.providers}
-              layout={preview.layout}
-              phrase={preview.phrase}
+              providers={LOGIN_OPTIONS}
               busy={busy}
               onPress={start}
             />
           </Stack>
 
           <Text variant="caption1" color="inkMuted" style={styles.terms}>
-            계속하면{' '}
             <Text
               variant="caption1"
               color="inkMuted"
@@ -183,7 +169,7 @@ export default function Login() {
             >
               개인정보처리방침
             </Text>
-            에 동의하게 돼요
+            에 동의하고 시작해요
           </Text>
 
           {guest ? (
@@ -199,7 +185,7 @@ export default function Login() {
         title={conflictText?.title ?? ''}
         message={conflictText?.message ?? ''}
         cancelLabel="취소"
-        confirmLabel={conflict?.accountRecords === 0 ? '들어가기' : '계정의 기록 쓰기'}
+        confirmLabel={conflictText?.confirm ?? ''}
         tone="primary"
         onCancel={keepPhone}
         onConfirm={takeAccount}

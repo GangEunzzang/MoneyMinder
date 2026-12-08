@@ -6,25 +6,22 @@ import { IconChevronRight, IconPersonFill, Row, Stack, Text } from '@/shared/ui'
 
 import { accountRowText } from './accountRowText';
 
-/** 게스트에게는 로그인으로 가는 문이고, 로그인한 사람에게는 어느 계정인지 알려 주는 줄이다. */
+/** 게스트에게만 보이는 로그인 문. */
 export function AccountRow({ account, onLogin }: { account: Account; onLogin: () => void }) {
   const c = useColors();
   const text = accountRowText(account);
 
   if (!text) return null;
 
-  const guest = account.kind === 'guest';
-
   return (
     <Pressable
-      disabled={!guest}
       onPress={onLogin}
-      accessibilityRole={guest ? 'button' : 'text'}
+      accessibilityRole="button"
       style={({ pressed }) => [styles.row, { backgroundColor: c.fill }, pressed ? styles.pressed : null]}
     >
       <Row gap="md">
         <View style={[styles.badge, { backgroundColor: c.surface }]}>
-          <IconPersonFill size={20} color={guest ? c.inkFaint : c.brand} />
+          <IconPersonFill size={20} color={c.inkFaint} />
         </View>
         <Stack style={styles.text}>
           <Text variant="label1" weight="bold" color="inkStrong">
@@ -34,7 +31,7 @@ export function AccountRow({ account, onLogin }: { account: Account; onLogin: ()
             {text.subtitle}
           </Text>
         </Stack>
-        {guest ? <IconChevronRight size={16} color={c.inkFaint} /> : null}
+        <IconChevronRight size={16} color={c.inkFaint} />
       </Row>
     </Pressable>
   );

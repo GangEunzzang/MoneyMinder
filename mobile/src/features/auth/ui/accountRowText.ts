@@ -1,27 +1,11 @@
 import type { Account } from '@/entities/session/store';
 
-import { type LoginOption, PROVIDER_NAME } from './providerBrand';
-
-function providerName(provider?: string): string {
-  return PROVIDER_NAME[provider as LoginOption] ?? '소셜';
-}
-
+/** 게스트에게만 로그인 문을 보인다. 로그인한 사람에게는 줄이 없다 — 로그인했다는 말은 토스트로 한 번만 한다. */
 export function accountRowText(account: Account): { title: string; subtitle: string } | null {
-  if (account.kind === 'guest') {
-    return {
-      title: '로그인하면 기록을 안전하게 보관해요',
-      subtitle: '지금은 앱을 지우거나 폰을 바꾸면 기록을 되찾을 수 없어요',
-    };
-  }
+  if (account.kind !== 'guest') return null;
 
-  if (account.kind === 'social') {
-    const who = account.email ?? account.name;
-
-    return {
-      title: `${providerName(account.provider)} 계정으로 로그인했어요`,
-      subtitle: who ? `${who} · 기록을 계정에 보관하고 있어요` : '기록을 계정에 보관하고 있어요',
-    };
-  }
-
-  return null;
+  return {
+    title: '로그인하면 기록을 안전하게 보관해요',
+    subtitle: '로그인 안 하면 앱 삭제 · 폰 교체 때 기록이 사라져요',
+  };
 }

@@ -12,7 +12,7 @@ import { useRecurring } from '@/entities/recurring/store';
 import { useMissions } from '@/entities/mission/store';
 import { useSession } from '@/entities/session/store';
 import { useLedger } from '@/entities/transaction/store';
-import { AccountRow, signOutAccount } from '@/features/auth';
+import { AccountRow, type LoginOption, PROVIDER_NAME, signOutAccount } from '@/features/auth';
 import { useReviewCount } from '@/features/capture';
 import { currentStreak } from '@/features/mission';
 import { useInvest } from '@/features/invest';
@@ -164,7 +164,7 @@ export default function SettingsScreen() {
           {account.kind === 'social' ? (
             <SettingRow
               label="로그아웃"
-              value={signingOut ? '기록 올리는 중' : undefined}
+              value={signingOut ? '기록 올리는 중' : PROVIDER_NAME[account.provider as LoginOption]}
               onPress={() => setLeaving(true)}
             />
           ) : null}
@@ -185,7 +185,7 @@ export default function SettingsScreen() {
       <ConfirmDialog
         visible={leaving}
         title="로그아웃할까요?"
-        message="이 폰의 기록은 지워지고, 다시 로그인하면 계정의 기록을 불러와요."
+        message={'이 폰의 기록을 지워요.\n계정의 기록은 그대로 남아요.'}
         cancelLabel="취소"
         confirmLabel="로그아웃"
         tone="primary"
@@ -195,8 +195,8 @@ export default function SettingsScreen() {
 
       <ConfirmDialog
         visible={stuck > 0}
-        title="아직 올리지 못한 기록이 있어요"
-        message={`이 폰에만 있는 기록 ${stuck}건을 계정에 올리지 못했어요.\n로그아웃하면 사라지니, 연결을 확인하고 다시 시도해 주세요.`}
+        title={`기록 ${stuck}건을 계정에 올리지 못했어요`}
+        message={'이 기록은 로그아웃하면 사라져요.\n인터넷 연결을 확인하고 다시 시도해 주세요.'}
         cancelLabel="닫기"
         confirmLabel="다시 시도"
         tone="primary"

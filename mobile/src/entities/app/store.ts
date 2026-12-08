@@ -44,7 +44,7 @@ export const useAppState = create<State & Actions>()(
       onboarded: false,
       hydrated: false,
       budgetAlerted: [],
-      nickname: '은짱',
+      nickname: '머니',
       email: '',
       bio: '',
       notify: {

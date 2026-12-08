@@ -24,7 +24,6 @@ import { MonthSummaryBox } from '@/entities/transaction/MonthSummaryBox';
 import {
   defaultWeek,
   monthWeeks,
-  noSpendDaysInMonth,
   WeekStrip,
   weekView,
 } from '@/features/mission';
@@ -81,7 +80,6 @@ export default function HistoryScreen() {
       entries,
       income: sumIncome(scope),
       expense: sumExpense(scope),
-      noSpendCount: noSpendDaysInMonth(transactions, ym, today),
       methodName: new Map(methods.map((m) => [m.id, m.name])),
       // 범위 필터가 다른 달을 보여 주는 동안은 주 띠의 날짜가 목록과 맞지 않는다.
       week: filter.range === 'month' ? weekView(transactions, scope, week, ym, today, isDefault(filter)) : null,
@@ -152,10 +150,7 @@ export default function HistoryScreen() {
         <MonthSummaryBox
           spend={view.expense}
           income={view.income}
-          footer={monthSummaryFooter(view.expense, view.income, {
-            noSpendDays: view.noSpendCount,
-            filtered: filters > 0,
-          })}
+          footer={monthSummaryFooter(view.expense, view.income, { filtered: filters > 0 })}
         />
         {/* 지난달 비교는 한 달 전체 이야기다. 걸러 보는 동안은 옆의 합계와 어긋나니 내린다. */}
         {filters === 0 && pace.previous > 0 ? (

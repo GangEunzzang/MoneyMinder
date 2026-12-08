@@ -44,56 +44,33 @@ describe('spendOfIncome', () => {
 });
 
 describe('monthSummaryFooter', () => {
-  it('비율과 무지출 일수를 한 줄에 싣는다', () => {
-    expect(monthSummaryFooter(470_000, 1_000_000, { noSpendDays: 6 })).toEqual({
-      bar: { ratio: 0.47, over: false },
-      share: '수입의 47%를 썼어요',
-      noSpend: '무지출 6일',
-    });
-  });
-
-  it('무지출 일수를 주지 않으면 비율만 싣는다', () => {
+  it('수입 대비 쓴 비율만 싣는다', () => {
     expect(monthSummaryFooter(470_000, 1_000_000)).toEqual({
       bar: { ratio: 0.47, over: false },
       share: '수입의 47%를 썼어요',
-      noSpend: null,
     });
   });
 
-  it('무지출이 0일이면 그 말을 뺀다', () => {
-    expect(monthSummaryFooter(470_000, 1_000_000, { noSpendDays: 0 })?.noSpend).toBeNull();
-  });
-
-  it('수입이 없으면 막대 없이 무지출만 남긴다', () => {
-    expect(monthSummaryFooter(50_000, 0, { noSpendDays: 6 })).toEqual({
-      bar: null,
-      share: null,
-      noSpend: '무지출 6일',
-    });
-  });
-
-  it('수입도 무지출도 없으면 줄을 내린다', () => {
-    expect(monthSummaryFooter(50_000, 0, { noSpendDays: 0 })).toBeNull();
+  it('수입이 없으면 줄을 내린다', () => {
+    expect(monthSummaryFooter(50_000, 0)).toBeNull();
     expect(monthSummaryFooter(0, 0)).toBeNull();
   });
 
-  it('수입보다 더 써도 무지출 일수는 그대로 붙는다', () => {
-    expect(monthSummaryFooter(1_529_400, 1_000_000, { noSpendDays: 6 })).toEqual({
+  it('수입보다 더 쓰면 꽉 찬 막대와 넘친 금액을 싣는다', () => {
+    expect(monthSummaryFooter(1_529_400, 1_000_000)).toEqual({
       bar: { ratio: 1, over: true },
       share: '수입보다 529,400원 더 썼어요',
-      noSpend: '무지출 6일',
     });
   });
 
-  it('쓴 돈이 없으면 빈 막대에 무지출 일수를 붙인다', () => {
-    expect(monthSummaryFooter(0, 1_000_000, { noSpendDays: 16 })).toEqual({
+  it('쓴 돈이 없으면 빈 막대를 싣는다', () => {
+    expect(monthSummaryFooter(0, 1_000_000)).toEqual({
       bar: { ratio: 0, over: false },
       share: '아직 쓴 돈이 없어요',
-      noSpend: '무지출 16일',
     });
   });
 
   it('걸러 보는 동안은 줄을 통째로 내린다', () => {
-    expect(monthSummaryFooter(470_000, 1_000_000, { noSpendDays: 6, filtered: true })).toBeNull();
+    expect(monthSummaryFooter(470_000, 1_000_000, { filtered: true })).toBeNull();
   });
 });

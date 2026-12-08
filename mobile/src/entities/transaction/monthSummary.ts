@@ -21,29 +21,20 @@ export function spendOfIncome(spend: number, income: number): SpendOfIncome | nu
 }
 
 export type MonthSummaryFooter = {
-  bar: { ratio: number; over: boolean } | null;
-  share: string | null;
-  noSpend: string | null;
+  bar: { ratio: number; over: boolean };
+  share: string;
 };
 
-/**
- * 요약 네모 아래 한 줄. 걸러 보는 동안은 걸러진 지출을 한 달 전체 수입 · 무지출과
- * 견줄 수 없어 통째로 내린다.
- */
+/** 요약 네모 아래 한 줄. 걸러 보는 동안은 걸러진 지출을 한 달 전체 수입과 견줄 수 없어 내린다. */
 export function monthSummaryFooter(
   spend: number,
   income: number,
-  opts: { noSpendDays?: number; filtered?: boolean } = {},
+  opts: { filtered?: boolean } = {},
 ): MonthSummaryFooter | null {
   if (opts.filtered) return null;
 
   const share = spendOfIncome(spend, income);
-  const noSpend = opts.noSpendDays && opts.noSpendDays > 0 ? `무지출 ${opts.noSpendDays}일` : null;
-  if (!share && !noSpend) return null;
+  if (!share) return null;
 
-  return {
-    bar: share ? { ratio: share.ratio, over: share.over } : null,
-    share: share?.caption ?? null,
-    noSpend,
-  };
+  return { bar: { ratio: share.ratio, over: share.over }, share: share.caption };
 }

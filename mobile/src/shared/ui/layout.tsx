@@ -165,9 +165,12 @@ export function HeroCard({
   );
 }
 
+/** 맨 위 요약 값의 글자 단계. 한 줄만 바꾸면 요약을 쓰는 화면이 모두 바뀐다(D87). */
+const SUMMARY_VALUE = 'heading2' as const;
+
 /**
- * 화면 맨 위 요약. 내역 탭과 같은 채운 상자에 값을 본문 크기(15 굵게)로 담는다 — 큰 대표 숫자는 쓰지 않는다(D67 · D87).
- * 값 하나를 더 나란히 둘 때는 `side`, 배지처럼 상자 밖 오른쪽에 붙일 것은 `trailing`.
+ * 화면 맨 위 요약. 상자 없이 이름표 한 줄 + 값 한 줄. 큰 대표 숫자는 쓰지 않는다(D67 · D87).
+ * 값 하나를 오른쪽에 더 둘 때는 `side`, 배지처럼 붙일 것은 `trailing`.
  */
 export function Summary({
   label,
@@ -192,23 +195,38 @@ export function Summary({
 }) {
   return (
     <Stack gap="md" style={styles.summary}>
-      <StatBox filled>
-        <Stat label={label} value={`${value}${unit}`} tone={color} />
-        {side ? <Stat label={side.label} value={side.value} tone={side.tone} /> : null}
-      </StatBox>
-      {caption || trailing ? (
-        <Row between gap="xl">
-          {caption ? (
-            <Text variant="label2" color={captionColor} style={styles.sectionTitle}>
-              {caption}
+      <Row between gap="xl" style={styles.summaryTop}>
+        <Stack gap="xxs" style={styles.sectionTitle}>
+          <Text variant="label1" weight="medium" color="inkMuted">
+            {label}
+          </Text>
+          <NumText variant={SUMMARY_VALUE} weight="bold" color={color ?? 'inkStrong'}>
+            {value}
+            {unit}
+          </NumText>
+        </Stack>
+        {side ? (
+          <Stack gap="xxs" style={styles.summarySide}>
+            <Text variant="caption1" color="inkMuted">
+              {side.label}
             </Text>
-          ) : (
-            <Spring />
-          )}
-          {trailing}
-        </Row>
+            <NumText variant="label1" weight="bold" color={side.tone ?? 'inkStrong'}>
+              {side.value}
+            </NumText>
+          </Stack>
+        ) : null}
+        {trailing}
+      </Row>
+      {caption ? (
+        <Text variant="label2" color={captionColor}>
+          {caption}
+        </Text>
       ) : null}
-      {children ? <Stack gap="md">{children}</Stack> : null}
+      {children ? (
+        <Stack gap="md" style={styles.summaryBody}>
+          {children}
+        </Stack>
+      ) : null}
     </Stack>
   );
 }
@@ -307,7 +325,10 @@ export function ActionArea({ children, row }: { children: ReactNode; row?: boole
 }
 
 const styles = StyleSheet.create({
-  summary: { paddingTop: space.md, paddingBottom: space['3xl'] },
+  summary: { paddingTop: space.md, paddingBottom: space['4xl'] },
+  summaryTop: { alignItems: 'flex-end' },
+  summarySide: { alignItems: 'flex-end' },
+  summaryBody: { paddingTop: space.md },
   note: { paddingTop: space['3xl'] },
   action: { paddingHorizontal: screenPadding, paddingTop: space.xl, gap: space.md },
   actionRow: { flexDirection: 'row' },

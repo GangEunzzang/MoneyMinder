@@ -1,118 +1,299 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from "expo-router";
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 
-import { findCategory } from '@/entities/category/model';
-import { useCategories } from '@/entities/category/store';
-import { monthKey } from '@/entities/transaction/model';
-import { useLedger } from '@/entities/transaction/store';
-import { headline, monthlyReport } from '@/features/report';
-import { percent, signedPercent, won } from '@/shared/lib/format';
-import { screenPadding, space, useColors } from '@/shared/theme';
+import { findCategory } from "@/entities/category/model";
+import { useCategories } from "@/entities/category/store";
+import { EMPTY, useFilter } from "@/entities/filter/store";
+import { monthKey } from "@/entities/transaction/model";
+import { MerchantIcon } from "@/entities/transaction/MerchantIcon";
+import {
+  findMerchant,
+  MERCHANT_LOGOS,
+  merchantLetter,
+} from "@/entities/transaction/merchantMark";
+import { useLedger } from "@/entities/transaction/store";
+import {
+  averageLine,
+  biggestChange,
+  categoryShares,
+  changeSentence,
+  monthAverage,
+  monthBars,
+  MonthBars,
+  type ShareRow,
+  spentSentence,
+  storeList,
+  storeShares,
+} from "@/features/report";
+import { wonShort } from "@/shared/lib/format";
+import { radius, screenPadding, space, useColors } from "@/shared/theme";
 import {
   Band,
   CategoryIcon,
+  Chip,
   EmptyState,
+  IconBadge,
   IconChart,
   IconChevronRight,
   ListRow,
   MonthPager,
-  ProgressBar,
+  NumText,
+  Row,
   ScreenHeader,
-  SectionHeader,
-  Summary,
-  TextButton,
-} from '@/shared/ui';
+  Stack,
+  Text,
+} from "@/shared/ui";
 
-/** 랭킹에 몇 개까지 보여줄지. 그 아래는 "기타"로 접히는 게 아니라 그냥 안 보여준다. */
-const RANK_LIMIT = 6;
+type Tab = "category" | "store";
 
-export default function StatsScreen() {
+const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function startMonth(param: string | undefined): string {
+  const now = monthKey(new Date());
+
+  return param && YM.test(param) && param <= now ? param : now;
+}
+
+function Amount({ row }: { row: ShareRow }) {
+  return (
+    <Stack style={styles.amount}>
+      <NumText variant="body2" weight="bold" color="ink">
+        {wonShort(row.amount)}
+      </NumText>
+      <Text variant="caption1" color="inkMuted">
+        {row.share}%
+      </Text>
+    </Stack>
+  );
+}
+
+const PLAIN = { icon: "wallet", tint: "inkSoft", tintSoft: "fill" } as const;
+
+/** 가게 로고가 앱에 있으면 로고, 없으면 첫 글자. 첫 글자는 색을 입히지 않는다 — 가게마다 색이 달라지면 목록이 시끄럽다. */
+function StoreMark({ name }: { name: string }) {
+  if (findMerchant(name, MERCHANT_LOGOS))
+    return <MerchantIcon merchant={name} category={PLAIN} />;
+
+  return (
+    <IconBadge tone="fill" round="pill">
+      <Text variant="label1" weight="bold" color="inkSoft">
+        {merchantLetter(name) ?? "?"}
+      </Text>
+    </IconBadge>
+  );
+}
+
+export default function ReportScreen() {
   const c = useColors();
+  const params = useLocalSearchParams<{ ym?: string }>();
   const categories = useCategories();
   const transactions = useLedger((s) => s.transactions);
-  const categoryBudgets = useLedger((s) => s.categoryBudgets);
-  const [ym, setYm] = useState(() => monthKey(new Date()));
+  const [ym, setYm] = useState(() => startMonth(params.ym));
+  const [tab, setTab] = useState<Tab>("category");
+  const [openRest, setOpenRest] = useState(false);
 
-  const report = useMemo(
-    () => monthlyReport(transactions, ym, RANK_LIMIT),
-    [transactions, ym],
+  const view = useMemo(() => {
+    const today = new Date();
+    const bars = monthBars(transactions, ym);
+    const chosen = bars[bars.length - 1];
+    const avg = chosen.beforeStart ? null : monthAverage(bars, today);
+    const change = biggestChange(transactions, ym, today);
+
+    return {
+      bars,
+      chosen,
+      sentence: spentSentence(ym, chosen.expense, chosen.beforeStart, today),
+      avg,
+      avgLine: chosen.beforeStart ? null : averageLine(avg, ym, today),
+      change,
+      byCategory: categoryShares(transactions, ym),
+      stores: storeList(storeShares(transactions, ym)),
+    };
+  }, [transactions, ym]);
+
+  const pick = (next: string) => {
+    setYm(next);
+    setOpenRest(false);
+  };
+
+  const openCategory = (categoryId: string) => {
+    useFilter.getState().apply({ ...EMPTY, categoryIds: [categoryId] });
+    router.push({ pathname: "/history", params: { ym } });
+  };
+
+  const changeCat = view.change
+    ? findCategory(categories, view.change.categoryId)
+    : null;
+  const empty = view.byCategory.length === 0;
+
+  const storeRow = (row: ShareRow) => (
+    <ListRow
+      key={row.key}
+      leading={<StoreMark name={row.label} />}
+      title={row.label}
+      subtitle={`${row.count}건`}
+      trailing={<Amount row={row} />}
+      onPress={() =>
+        router.push({ pathname: "/history/search", params: { q: row.label } })
+      }
+    />
   );
-
-  const tone =
-    report.prevExpense <= 0 || report.saved === 0
-      ? 'inkMuted'
-      : report.saved > 0
-        ? 'positive'
-        : 'negative';
 
   return (
     <>
       <ScreenHeader
         title="리포트"
-        right={<TextButton label="추이" size="small" onPress={() => router.push('/stats/trend')} />}
+        center={<MonthPager inline screen="리포트" ym={ym} onChange={pick} />}
       />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <MonthPager ym={ym} onChange={setYm} />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <Stack gap="xs" style={styles.head}>
+          <Text
+            variant="headline2"
+            weight="bold"
+            color="inkStrong"
+            accessibilityRole="header"
+          >
+            {view.sentence}
+          </Text>
+          {view.avgLine ? (
+            <Text variant="label2" color="inkMuted">
+              {view.avgLine.lead ? (
+                <Text variant="label2" weight="medium" color="brand">
+                  {view.avgLine.lead}
+                </Text>
+              ) : null}
+              {view.avgLine.lead
+                ? ` · ${view.avgLine.rest}`
+                : view.avgLine.rest}
+            </Text>
+          ) : null}
+        </Stack>
 
-        <Summary
-          label="지출"
-          value={won(report.expense)}
-          caption={headline(report)}
-          captionColor={tone}
+        <MonthBars
+          bars={view.bars}
+          average={view.avg?.amount ?? null}
+          onPick={pick}
         />
 
-        <Band />
+        {view.change && changeCat ? (
+          <Row gap="sm" style={[styles.pill, { backgroundColor: c.fillSoft }]}>
+            <CategoryIcon
+              icon={changeCat.icon}
+              tint={changeCat.tint}
+              tintSoft={changeCat.tintSoft}
+              size={20}
+              round="pill"
+            />
+            <Text
+              variant="caption1"
+              weight="medium"
+              color={view.change.diff > 0 ? "negative" : "positive"}
+              numberOfLines={1}
+              style={styles.pillText}
+            >
+              {changeSentence(view.change, changeCat.label)}
+            </Text>
+          </Row>
+        ) : null}
 
-        <SectionHeader first title="카테고리" meta={`${report.categories.length}개`} />
+        <Row gap="sm" style={styles.chips}>
+          <Chip
+            label="카테고리"
+            selected={tab === "category"}
+            onPress={() => setTab("category")}
+          />
+          <Chip
+            label="가게"
+            selected={tab === "store"}
+            onPress={() => setTab("store")}
+          />
+        </Row>
 
-        {report.categories.length === 0 ? (
+        {empty ? (
           <EmptyState
             inline
             icon={<IconChart size={28} color={c.inkMuted} />}
             title="이 달에는 지출 기록이 없어요"
-            body={'지출을 카테고리별로 모아 보여드려요\n지출을 기록해 주세요'}
+            body="지출을 기록하면 카테고리와 가게별로 모여요"
           />
         ) : (
-          report.categories.map((row) => {
-            const cat = findCategory(categories, row.categoryId);
-            const limit = categoryBudgets[row.categoryId] ?? 0;
-            const over = limit > 0 && row.amount > limit;
-            // 예산을 넣은 카테고리는 총액 비중이 아니라 소진율을 보여준다. 비중만으로는 잘 쓴 건지 판단할 수 없다.
-            const usage =
-              limit > 0
-                ? `예산 ${won(limit)}원 중 ${percent(row.amount, limit)}%`
-                : `${row.share}%`;
+          <View style={[styles.card, { backgroundColor: c.fillSoft }]}>
+            {tab === "category" ? (
+              view.byCategory.map((row) => {
+                const cat = findCategory(categories, row.key);
 
-            return (
-              <ListRow
-                key={row.categoryId}
-                leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
-                title={cat.label}
-                subtitle={
-                  row.delta != null ? `${usage} · 전월 대비 ${signedPercent(row.delta)}` : usage
-                }
-                value={`${won(row.amount)}원`}
-                valueColor={over ? 'negative' : 'ink'}
-                below={
-                  <ProgressBar
-                    value={limit > 0 ? row.amount / limit : row.share / 100}
-                    height={space.xs}
-                    color={over ? 'negative' : cat.tint}
+                return (
+                  <ListRow
+                    key={row.key}
+                    leading={
+                      <CategoryIcon
+                        icon={cat.icon}
+                        tint={cat.tint}
+                        tintSoft={cat.tintSoft}
+                        round="pill"
+                      />
+                    }
+                    title={cat.label}
+                    subtitle={`${row.count}건`}
+                    trailing={<Amount row={row} />}
+                    onPress={() => openCategory(row.key)}
                   />
-                }
-              />
-            );
-          })
+                );
+              })
+            ) : (
+              <>
+                {view.stores.top.map(storeRow)}
+                {view.stores.rest.length > 0 && !openRest ? (
+                  <ListRow
+                    leading={
+                      <IconBadge tone="fill" round="pill">
+                        <Text variant="label1" weight="bold" color="inkSoft">
+                          +{view.stores.rest.length}
+                        </Text>
+                      </IconBadge>
+                    }
+                    title={`나머지 가게 ${view.stores.rest.length}곳`}
+                    subtitle={`${view.stores.rest.reduce((n, r) => n + r.count, 0)}건`}
+                    trailing={
+                      <Stack style={styles.amount}>
+                        <NumText variant="body2" weight="bold" color="ink">
+                          {wonShort(
+                            view.stores.rest.reduce((n, r) => n + r.amount, 0),
+                          )}
+                        </NumText>
+                        <Text variant="caption1" color="inkMuted">
+                          펼치기
+                        </Text>
+                      </Stack>
+                    }
+                    onPress={() => setOpenRest(true)}
+                  />
+                ) : null}
+                {openRest ? view.stores.rest.map(storeRow) : null}
+                {view.stores.unnamed ? (
+                  <ListRow
+                    leading={<CategoryIcon icon="wallet" round="pill" />}
+                    title="가게 이름 없이 적은 기록"
+                    subtitle={`${view.stores.unnamed.count}건`}
+                    trailing={<Amount row={view.stores.unnamed} />}
+                  />
+                ) : null}
+              </>
+            )}
+          </View>
         )}
 
         <View style={styles.more}>
           <Band />
           <ListRow
             title="월 결산 보기"
-            subtitle="아낀 돈 · 무지출 일수까지 한 장으로"
+            subtitle="아낀 돈과 무지출 일수를 한 장에 모았어요"
             trailing={<IconChevronRight size={16} color={c.inkFaint} />}
-            onPress={() => router.push('/monthly')}
+            onPress={() => router.push("/monthly")}
           />
         </View>
       </ScrollView>
@@ -124,7 +305,23 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: screenPadding,
-    paddingBottom: space['5xl'],
+    paddingTop: space.xl,
+    paddingBottom: space["5xl"],
   },
-  more: { paddingTop: space['4xl'], gap: space.md },
+  head: { paddingTop: space.md },
+  pill: {
+    alignSelf: "flex-start",
+    alignItems: "center",
+    marginTop: space["2xl"],
+    paddingVertical: space.sm,
+    paddingLeft: space.sm,
+    paddingRight: space.lg,
+    borderRadius: radius.pill,
+    maxWidth: "100%",
+  },
+  pillText: { flexShrink: 1 },
+  chips: { paddingTop: space["3xl"], paddingBottom: space.xl },
+  card: { borderRadius: radius.card, paddingHorizontal: space.xl },
+  amount: { alignItems: "flex-end" },
+  more: { paddingTop: space["4xl"], gap: space.md },
 });

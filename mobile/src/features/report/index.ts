@@ -1,4 +1,4 @@
-export { dailyAllowance, daysLeftInMonth } from './model/allowance';
+export { dailyAllowance, daysLeftInMonth } from "./model/allowance";
 export {
   biggestJump,
   type CategoryRow,
@@ -10,6 +10,20 @@ export {
   trendBy,
   type TrendPoint,
   type TrendSpan,
-} from './model/monthly';
-export { monthPace, type Pace } from './model/pace';
-export { TrendChart } from './ui/TrendChart';
+} from "./model/monthly";
+export { monthPace, type Pace } from "./model/pace";
+export { TrendChart } from "./ui/TrendChart";
+export {
+  biggestChange,
+  categoryShares,
+  type Change,
+  monthAverage,
+  type MonthBar,
+  monthBars,
+  NO_STORE,
+  type ShareRow,
+  storeList,
+  storeShares,
+} from "./model/report";
+export { averageLine, changeSentence, spentSentence } from "./model/reportCopy";
+export { MonthBars } from "./ui/MonthBars";

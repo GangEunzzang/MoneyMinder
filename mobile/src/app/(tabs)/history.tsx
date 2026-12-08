@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
@@ -56,13 +56,22 @@ import {
 /** 월 선택기에 띄울 과거 범위. 이보다 옛날은 기록도 거의 없다. */
 const PICKER_MONTHS = 12;
 
+const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 export default function HistoryScreen() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
   const filter = useFilter((s) => s.filter);
-  const [ym, setYm] = useState(() => monthKey(new Date()));
+  const { ym: linkedYm } = useLocalSearchParams<{ ym?: string }>();
+  const [ym, setYm] = useState(() => (linkedYm && YM.test(linkedYm) ? linkedYm : monthKey(new Date())));
+  // 리포트에서 카테고리를 눌러 들어오면 그 달을 연다. 탭은 이미 떠 있어서 처음 값만으로는 못 받는다.
+  const [seenYm, setSeenYm] = useState(linkedYm);
+  if (linkedYm !== seenYm) {
+    setSeenYm(linkedYm);
+    if (linkedYm && YM.test(linkedYm)) setYm(linkedYm);
+  }
   const [picking, setPicking] = useState(false);
   const [pickedWeek, setPickedWeek] = useState<string | null>(null);
   const list = useRef<FlatList<DayGroup>>(null);
@@ -147,11 +156,17 @@ export default function HistoryScreen() {
             onPress={() => setPicking(true)}
           />
         </Row>
-        <MonthSummaryBox
-          spend={view.expense}
-          income={view.income}
-          footer={monthSummaryFooter(view.expense, view.income, { filtered: filters > 0 })}
-        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${monthHeading(ym)} 리포트 보기`}
+          onPress={() => router.push({ pathname: '/stats', params: { ym } })}
+        >
+          <MonthSummaryBox
+            spend={view.expense}
+            income={view.income}
+            footer={monthSummaryFooter(view.expense, view.income, { filtered: filters > 0 })}
+          />
+        </Pressable>
         {/* 지난달 비교는 한 달 전체 이야기다. 걸러 보는 동안은 옆의 합계와 어긋나니 내린다. */}
         {filters === 0 && pace.previous > 0 ? (
           <ContentBadge

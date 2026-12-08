@@ -9,6 +9,17 @@ export function wonUnit(n: number): string {
   return `${won(Math.abs(n))}원`;
 }
 
+/** 문장 안의 짧은 금액. 「74.2만」 · 「1.2억」, 만 원 아래는 「9,800원」. 부호는 붙이지 않는다. */
+export function wonShort(n: number): string {
+  const v = Math.abs(Math.round(n));
+  const trim = (x: number) => (Math.round(x * 10) / 10).toString();
+
+  if (v >= 100_000_000) return `${trim(v / 100_000_000)}억`;
+  if (v >= 10_000) return `${trim(v / 10_000)}만`;
+
+  return `${won(v)}원`;
+}
+
 /** 내역 행처럼 부호가 필요한 자리. */
 export function signedWon(n: number): string {
   return `${n < 0 ? '-' : '+'}${won(Math.abs(n))}`;

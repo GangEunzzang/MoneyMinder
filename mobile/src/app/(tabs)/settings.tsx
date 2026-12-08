@@ -137,7 +137,7 @@ export default function SettingsScreen() {
 
         <Stack style={styles.group}>
           <SectionHeader size="xsmall" title="돌아보기" first />
-          <SettingRow label="통계" onPress={() => router.push('/stats')} />
+          <SettingRow label="리포트" onPress={() => router.push('/stats')} />
           <SettingRow label="월 결산" onPress={() => router.push('/monthly')} />
         </Stack>
 

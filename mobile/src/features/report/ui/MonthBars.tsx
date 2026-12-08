@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { wonShort } from "@/shared/lib/format";
-import { radius, space, useColors } from "@/shared/theme";
-import { Row, Text } from "@/shared/ui";
+import { wonShort } from '@/shared/lib/format';
+import { radius, space, useColors } from '@/shared/theme';
+import { Row, Text } from '@/shared/ui';
 
-import type { MonthBar } from "../model/report";
+import type { MonthBar } from '../model/report';
 
 const HEIGHT = 96;
 const LABEL_GUTTER = 28;
@@ -30,10 +30,7 @@ export function MonthBars({
     <View style={styles.wrap}>
       <View style={styles.plot}>
         {lineAt != null ? (
-          <View
-            pointerEvents="none"
-            style={[styles.line, { top: HEIGHT - lineAt - space.sm }]}
-          >
+          <View pointerEvents="none" style={[styles.line, { top: HEIGHT - lineAt - space.sm }]}>
             <View style={styles.dashClip}>
               <View style={[styles.dash, { borderColor: c.inkFaint }]} />
             </View>
@@ -57,9 +54,7 @@ export function MonthBars({
                   disabled: b.beforeStart,
                 }}
                 accessibilityLabel={
-                  b.beforeStart
-                    ? `${month} 기록 없음`
-                    : `${month} ${wonShort(b.expense)} 썼어요`
+                  b.beforeStart ? `${month} 기록 없음` : `${month} ${wonShort(b.expense)} 썼어요`
                 }
                 onPress={() => onPick(b.ym)}
               >
@@ -78,8 +73,8 @@ export function MonthBars({
                 </View>
                 <Text
                   variant="caption2"
-                  weight={b.selected ? "bold" : "regular"}
-                  color={b.selected ? "ink" : "inkFaint"}
+                  weight={b.selected ? 'bold' : 'regular'}
+                  color={b.selected ? 'ink' : 'inkFaint'}
                 >
                   {month}
                 </Text>
@@ -93,26 +88,26 @@ export function MonthBars({
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingTop: space["2xl"] },
+  wrap: { paddingTop: space['2xl'] },
   plot: { paddingRight: LABEL_GUTTER },
-  cols: { alignItems: "flex-end" },
-  col: { flex: 1, alignItems: "center", gap: space.md },
+  cols: { alignItems: 'flex-end' },
+  col: { flex: 1, alignItems: 'center', gap: space.md },
   track: {
     height: HEIGHT,
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "flex-end",
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
   },
   bar: { width: 22, borderRadius: radius.xs },
   line: {
-    position: "absolute",
+    position: 'absolute',
     left: 0,
     right: 0,
     height: space.sm * 2,
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  dashClip: { flex: 1, height: 1, overflow: "hidden" },
-  dash: { height: 2, borderWidth: 1, borderStyle: "dashed", borderRadius: radius.xs },
-  lineLabel: { width: LABEL_GUTTER, textAlign: "right" },
+  dashClip: { flex: 1, height: 1, overflow: 'hidden' },
+  dash: { height: 2, borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.xs },
+  lineLabel: { width: LABEL_GUTTER, textAlign: 'right' },
 });

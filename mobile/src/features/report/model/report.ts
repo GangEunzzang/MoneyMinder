@@ -5,8 +5,8 @@ import {
   sumByCategory,
   sumExpense,
   type Transaction,
-} from "@/entities/transaction/model";
-import { shiftMonth } from "@/shared/lib/format";
+} from '@/entities/transaction/model';
+import { shiftMonth } from '@/shared/lib/format';
 
 export const CHART_MONTHS = 6;
 
@@ -75,10 +75,7 @@ export function monthBars(
  * 첫 기록 전의 달도 뺀다 — 앱을 쓰기 전의 0원은 아낀 게 아니다.
  * 들어갈 달이 하나도 없으면 null: 평균선도 평균 문장도 그리지 않는다.
  */
-export function monthAverage(
-  bars: readonly MonthBar[],
-  today: Date = new Date(),
-): Average | null {
+export function monthAverage(bars: readonly MonthBar[], today: Date = new Date()): Average | null {
   const now = monthKey(today);
   const counted = bars.filter((b) => !b.beforeStart && b.ym < now);
   if (counted.length === 0) return null;
@@ -93,14 +90,8 @@ export function monthAverage(
   };
 }
 
-function sumUntil(
-  txns: readonly Transaction[],
-  ym: string,
-  day: number,
-): Map<string, number> {
-  return sumByCategory(
-    filterMonth(txns, ym).filter((t) => Number(t.date.slice(8)) <= day),
-  );
+function sumUntil(txns: readonly Transaction[], ym: string, day: number): Map<string, number> {
+  return sumByCategory(filterMonth(txns, ym).filter((t) => Number(t.date.slice(8)) <= day));
 }
 
 /**
@@ -120,14 +111,10 @@ export function biggestChange(
   let previous: Map<string, number>;
 
   if (running) {
-    const [py, pm] = prev.split("-").map(Number);
+    const [py, pm] = prev.split('-').map(Number);
     const day = today.getDate();
     current = sumUntil(txns, ym, day);
-    previous = sumUntil(
-      txns,
-      prev,
-      Math.min(day, new Date(py, pm, 0).getDate()),
-    );
+    previous = sumUntil(txns, prev, Math.min(day, new Date(py, pm, 0).getDate()));
   } else {
     current = sumByCategory(filterMonth(txns, ym));
     previous = sumByCategory(filterMonth(txns, prev));
@@ -154,10 +141,7 @@ function rank(groups: Map<string, ShareRow>, total: number): ShareRow[] {
     .sort((a, b) => b.amount - a.amount);
 }
 
-export function categoryShares(
-  txns: readonly Transaction[],
-  ym: string,
-): ShareRow[] {
+export function categoryShares(txns: readonly Transaction[], ym: string): ShareRow[] {
   const spent = filterMonth(txns, ym).filter(isExpense);
   const groups = new Map<string, ShareRow>();
 
@@ -178,19 +162,16 @@ export function categoryShares(
 }
 
 /** 가게 이름이 없는 기록은 이 열쇠 하나로 모은다. */
-export const NO_STORE = "";
+export const NO_STORE = '';
 
 /** 가게는 기록에 적힌 이름(`merchant`)으로 묶는다. 띄어쓰기 · 대소문자만 다른 이름은 같은 가게다. */
-export function storeShares(
-  txns: readonly Transaction[],
-  ym: string,
-): ShareRow[] {
+export function storeShares(txns: readonly Transaction[], ym: string): ShareRow[] {
   const spent = filterMonth(txns, ym).filter(isExpense);
   const groups = new Map<string, ShareRow>();
 
   for (const t of spent) {
     const name = t.merchant.trim();
-    const key = name === "" ? NO_STORE : name.replace(/\s+/g, "").toLowerCase();
+    const key = name === '' ? NO_STORE : name.replace(/\s+/g, '').toLowerCase();
     const row = groups.get(key) ?? {
       key,
       label: name,
@@ -220,10 +201,7 @@ export type StoreList = {
   unnamed: ShareRow | null;
 };
 
-export function storeList(
-  rows: readonly ShareRow[],
-  limit = STORE_LIMIT,
-): StoreList {
+export function storeList(rows: readonly ShareRow[], limit = STORE_LIMIT): StoreList {
   const named = rows.filter((r) => r.key !== NO_STORE);
 
   return {

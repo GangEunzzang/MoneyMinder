@@ -1,7 +1,7 @@
-import { monthKey } from "@/entities/transaction/model";
-import { monthShort, withParticle, wonShort } from "@/shared/lib/format";
+import { monthKey } from '@/entities/transaction/model';
+import { monthShort, withParticle, wonShort } from '@/shared/lib/format';
 
-import type { Average, Change } from "./report";
+import type { Average, Change } from './report';
 
 function monthNum(ym: string): number {
   return Number(ym.slice(5));
@@ -32,21 +32,19 @@ export function averageLine(
   const running = ym === monthKey(today);
   const asOf = running ? `${monthNum(ym)}월 ${today.getDate()}일까지` : null;
 
-  if (avg == null) return { lead: null, rest: "평균은 다음 달부터 보여요" };
+  if (avg == null) return { lead: null, rest: '평균은 다음 달부터 보여요' };
 
   const span =
-    avg.from === avg.to
-      ? `${monthNum(avg.from)}월`
-      : `${monthNum(avg.from)}–${monthNum(avg.to)}월`;
+    avg.from === avg.to ? `${monthNum(avg.from)}월` : `${monthNum(avg.from)}–${monthNum(avg.to)}월`;
 
   return {
     lead: `월 평균 ${wonShort(avg.amount)}`,
-    rest: [span, asOf].filter(Boolean).join(" · "),
+    rest: [span, asOf].filter(Boolean).join(' · '),
   };
 }
 
 export function changeSentence(change: Change, categoryLabel: string): string {
-  const scope = change.running ? "지난달 이맘때보다" : "지난달보다";
+  const scope = change.running ? '지난달 이맘때보다' : '지난달보다';
 
-  return `${withParticle(categoryLabel, "이", "가")} ${scope} ${wonShort(change.diff)} ${change.diff > 0 ? "늘었어요" : "줄었어요"}`;
+  return `${withParticle(categoryLabel, '이', '가')} ${scope} ${wonShort(change.diff)} ${change.diff > 0 ? '늘었어요' : '줄었어요'}`;
 }

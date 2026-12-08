@@ -17,6 +17,7 @@ export {
   biggestChange,
   categoryShares,
   type Change,
+  firstRecordMonth,
   monthAverage,
   type MonthBar,
   monthBars,

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { type ReactNode, useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { findCategory } from '@/entities/category/model';
@@ -49,6 +49,7 @@ import {
   IconWallet,
   ListRow,
   NumText,
+  PressOverlay,
   ProgressBar,
   Row,
   ScreenHeader,
@@ -57,6 +58,28 @@ import {
   Text,
   TextButton,
 } from '@/shared/ui';
+
+/** 홈 블록은 모두 자기 메뉴로 이어진다. 눌림 표시는 목록 행(ListRow)과 같다. */
+function Tap({
+  label,
+  to,
+  children,
+}: {
+  label: string;
+  to: Parameters<typeof router.push>[0];
+  children: ReactNode;
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(to)}>
+      {({ pressed }) => (
+        <>
+          <PressOverlay pressed={pressed} strength="light" radius={radius.card} bleed={space.xl} />
+          {children}
+        </>
+      )}
+    </Pressable>
+  );
+}
 
 /** "오늘/내일"은 날짜보다 먼저 읽힌다. 3일 밖은 날짜가 더 쓸모 있다. */
 function chargeLabel(u: Upcoming): string {
@@ -72,22 +95,26 @@ function BudgetLine({
   label,
   value,
   color = 'ink',
+  to,
 }: {
   icon: ReactNode;
   label: string;
   value: string;
   color?: ColorName;
+  to: Parameters<typeof router.push>[0];
 }) {
   return (
-    <Row gap="xl" py="lg">
-      {icon}
-      <Text variant="body2" color="inkSoft" style={styles.fill}>
-        {label}
-      </Text>
-      <NumText variant="body2" weight="bold" color={color}>
-        {value}
-      </NumText>
-    </Row>
+    <Tap label={`${label} ${value}`} to={to}>
+      <Row gap="xl" py="lg">
+        {icon}
+        <Text variant="body2" color="inkSoft" style={styles.fill}>
+          {label}
+        </Text>
+        <NumText variant="body2" weight="bold" color={color}>
+          {value}
+        </NumText>
+      </Row>
+    </Tap>
   );
 }
 
@@ -152,19 +179,23 @@ export default function HomeScreen() {
 
         <View style={styles.first}>
           <Stack gap="3xl">
-            <Row gap="md">
-              <IconFlame size={24} color={c.brand} />
-              <Text variant="headline2" weight="bold" color="inkStrong" style={styles.fill}>
-                무지출{' '}
-                <Text variant="headline2" weight="bold" color="brand">
-                  {view.streak}일째
-                </Text>
-              </Text>
-              <Text variant="label1" color="inkMuted">
-                최장 {view.longest}일
-              </Text>
-            </Row>
-            <WeekDots week={view.week} todayIndex={view.todayIndex} />
+            <Tap label={`무지출 ${view.streak}일째, 최장 ${view.longest}일`} to="/mission">
+              <Stack gap="3xl">
+                <Row gap="md">
+                  <IconFlame size={24} color={c.brand} />
+                  <Text variant="headline2" weight="bold" color="inkStrong" style={styles.fill}>
+                    무지출{' '}
+                    <Text variant="headline2" weight="bold" color="brand">
+                      {view.streak}일째
+                    </Text>
+                  </Text>
+                  <Text variant="label1" color="inkMuted">
+                    최장 {view.longest}일
+                  </Text>
+                </Row>
+                <WeekDots week={view.week} todayIndex={view.todayIndex} />
+              </Stack>
+            </Tap>
             <Row
               between
               gap="xl"
@@ -186,35 +217,41 @@ export default function HomeScreen() {
         <Band />
 
         <View style={styles.block}>
-          <Row between gap="xl">
-            <Text variant="headline2" weight="bold" color="inkStrong">
-              {view.month} {hasBudget ? '예산' : '지출'}
-            </Text>
-            {hasBudget ? (
-              <Text variant="label1" color="inkMuted">
-                {view.daysLeft}일 남음
-              </Text>
-            ) : (
-              <TextButton label="예산 정하기" size="small" onPress={() => router.push('/budget')} />
-            )}
-          </Row>
           {hasBudget ? (
-            <Stack gap="md" style={styles.bar}>
-              <ProgressBar
-                value={view.ratio}
-                height={space.sm}
-                color={over ? 'negative' : 'brandFill'}
-              />
-              <Text variant="label2" color="inkMuted">
-                예산 {wonUnit(budget)}의 {percent(view.spent, budget)}%
+            <Tap label={`${view.month} 예산 ${percent(view.spent, budget)}% 사용, 예산 보기`} to="/budget">
+              <Row between gap="xl">
+                <Text variant="headline2" weight="bold" color="inkStrong">
+                  {view.month} 예산
+                </Text>
+                <Text variant="label1" color="inkMuted">
+                  {view.daysLeft}일 남음
+                </Text>
+              </Row>
+              <Stack gap="md" style={styles.bar}>
+                <ProgressBar
+                  value={view.ratio}
+                  height={space.sm}
+                  color={over ? 'negative' : 'brandFill'}
+                />
+                <Text variant="label2" color="inkMuted">
+                  예산 {wonUnit(budget)}의 {percent(view.spent, budget)}%
+                </Text>
+              </Stack>
+            </Tap>
+          ) : (
+            <Row between gap="xl">
+              <Text variant="headline2" weight="bold" color="inkStrong">
+                {view.month} 지출
               </Text>
-            </Stack>
-          ) : null}
+              <TextButton label="예산 정하기" size="small" onPress={() => router.push('/budget')} />
+            </Row>
+          )}
           <Stack style={styles.lines}>
             <BudgetLine
               icon={<IconReceipt size={20} color={c.inkSoft} />}
               label="쓴 돈"
               value={wonUnit(view.spent)}
+              to="/history"
             />
             {hasBudget ? (
               <BudgetLine
@@ -222,6 +259,7 @@ export default function HomeScreen() {
                 label={over ? '넘긴 예산' : '남은 예산'}
                 value={wonUnit(view.left)}
                 color={over ? 'negative' : 'ink'}
+                to="/budget"
               />
             ) : null}
             {view.allowance != null ? (
@@ -230,6 +268,7 @@ export default function HomeScreen() {
                 label="오늘 쓸 수 있는 돈"
                 value={wonUnit(view.allowance)}
                 color="brand"
+                to="/budget"
               />
             ) : null}
           </Stack>
@@ -239,6 +278,8 @@ export default function HomeScreen() {
                 variant="label2"
                 weight="medium"
                 color={view.pace.saved >= 0 ? 'positive' : 'negative'}
+                accessibilityRole="link"
+                onPress={() => router.push('/stats/trend')}
               >
                 지난달 같은 기간보다 {wonUnit(view.pace.saved)}{' '}
                 {view.pace.saved >= 0 ? '덜' : '더'} 쓰는 중
@@ -246,7 +287,13 @@ export default function HomeScreen() {
             ) : null}
             {/* 자동기록은 아무것도 안 사도 지출을 남기고 그날 무지출을 깬다. 끊기기 전에 말한다. */}
             {view.charge ? (
-              <Text variant="label2" color="inkMuted" numberOfLines={1}>
+              <Text
+                variant="label2"
+                color="inkMuted"
+                numberOfLines={1}
+                accessibilityRole="link"
+                onPress={() => router.push('/recurring')}
+              >
                 {chargeLabel(view.charge)} · {view.charge.recurring.name}{' '}
                 {wonUnit(view.charge.recurring.amount)} 자동기록
               </Text>

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { expenseCategories, incomeCategories } from '@/entities/category/model';
@@ -15,12 +15,14 @@ import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   AmountText,
   BottomSheet,
+  CategoryIcon,
   Button,
   Chip,
   Divider,
   FieldButton,
   FormField,
   IconButton,
+  IconCheck,
   IconCard,
   IconClose,
   IconPencil,
@@ -46,6 +48,9 @@ const DAY_OFFSETS = [0, -1, -2, -3];
 
 /** 목록 끝 여백. 이만큼만 가려진 것은 넘친 것으로 치지 않는다. */
 const FORM_END = space['3xl'];
+
+/** 이보다 많으면 카테고리를 두 줄로 나눈다. 두세 개를 두 줄로 쪼개면 빈 줄처럼 보인다. */
+const TWO_LINES_FROM = 6;
 
 /** 저장 버튼 영역 높이. 토스트는 이 위에 뜬다. */
 const FOOTER = 68;
@@ -81,14 +86,17 @@ export default function AddScreen() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [detail, setDetail] = useState(false);
-  const [formHeight, setFormHeight] = useState(0);
-  const [contentHeight, setContentHeight] = useState(0);
+  const { width: screenWidth } = useWindowDimensions();
+  const categoryScroll = useRef<ScrollView>(null);
+  const revealedCategory = useRef(false);
 
   const categories =
     type === 'expense' ? expenseCategories(allCategories) : incomeCategories(allCategories);
   const parsed = Number(amount);
   const canSave = Number.isSafeInteger(parsed) && parsed > 0;
-  const scrolls = contentHeight - formHeight > FORM_END;
+
+  const split = categories.length > TWO_LINES_FROM ? Math.ceil(categories.length / 2) : categories.length;
+  const categoryLines = [categories.slice(0, split), categories.slice(split)].filter((l) => l.length > 0);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -152,14 +160,17 @@ export default function AddScreen() {
           </View>
         </View>
 
-        <Stack center style={styles.amount}>
+        <Stack gap="xs" style={styles.amount}>
+          <Text variant="label1" weight="medium" color="inkMuted">
+            {type === 'expense' ? '지출 금액' : '수입 금액'}
+          </Text>
           <View
             accessible
             accessibilityLabel={`${type === 'expense' ? '지출' : '수입'} 금액 ${canSave ? won(parsed) : '0'}원`}
           >
             <AmountText
               value={canSave ? won(parsed) : '0'}
-              size="title1"
+              size="title3"
               color={canSave ? 'ink' : 'inkFaint'}
             />
           </View>
@@ -179,20 +190,57 @@ export default function AddScreen() {
           style={styles.fill}
           contentContainerStyle={styles.form}
           showsVerticalScrollIndicator={false}
-          onLayout={(e) => setFormHeight(e.nativeEvent.layout.height)}
-          onContentSizeChange={(_, height) => setContentHeight(height)}
         >
           <FormField label="카테고리">
-            <Row gap="md" style={styles.wrap}>
-              {categories.map((cat) => (
-                <Chip
-                  key={cat.id}
-                  label={cat.label}
-                  selected={cat.id === categoryId}
-                  onPress={() => setCategoryId(cat.id)}
-                />
+            <ScrollView
+              ref={categoryScroll}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.bleed}
+              contentContainerStyle={styles.hscrollTwo}
+            >
+              {categoryLines.map((line) => (
+                <Row key={line[0]?.id ?? 'empty'} gap="md">
+                  {line.map((cat) => (
+                    <View
+                      key={cat.id}
+                      onLayout={
+                        cat.id === categoryId
+                          ? (e) => {
+                              if (revealedCategory.current) return;
+                              revealedCategory.current = true;
+                              const { x, width } = e.nativeEvent.layout;
+                              if (screenPadding + x + width <= screenWidth - screenPadding) return;
+                              categoryScroll.current?.scrollTo({
+                                x: Math.max(0, x - space['3xl']),
+                                animated: false,
+                              });
+                            }
+                          : undefined
+                      }
+                    >
+                      <Chip
+                        label={cat.label}
+                        icon={
+                          <CategoryIcon
+                            icon={cat.icon}
+                            tint={cat.tint}
+                            tintSoft={cat.tintSoft}
+                            size={20}
+                            round="pill"
+                          />
+                        }
+                        trailing={
+                          cat.id === categoryId ? <IconCheck size={14} color={c.brand} /> : undefined
+                        }
+                        selected={cat.id === categoryId}
+                        onPress={() => setCategoryId(cat.id)}
+                      />
+                    </View>
+                  ))}
+                </Row>
               ))}
-            </Row>
+            </ScrollView>
           </FormField>
 
           {type === 'expense' ? (
@@ -207,30 +255,35 @@ export default function AddScreen() {
                 />
               }
             >
-              <Row gap="md" style={styles.wrap}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.bleed}
+                contentContainerStyle={styles.hscroll}
+              >
                 {methods.map((m) => (
                   <Chip
                     key={m.id}
                     label={m.name}
                     selected={m.id === paymentMethodId}
                     icon={<MethodIcon method={m} selected={m.id === paymentMethodId} />}
+                    trailing={m.id === paymentMethodId ? <IconCheck size={14} color={c.brand} /> : undefined}
                     onPress={() => setPaymentMethodId(m.id)}
                   />
                 ))}
-              </Row>
+              </ScrollView>
             </FormField>
           ) : null}
-        </ScrollView>
-
-        <Divider style={scrolls ? undefined : styles.hidden} />
-        <View style={styles.detail}>
+          <View style={styles.memo}>
           <FieldButton
             leading={<IconPencil size={20} color={c.inkMuted} />}
             value={detailSummary}
             placeholder="결제처 · 메모 · 날짜"
             onPress={() => setDetail(true)}
           />
-        </View>
+          </View>
+        </ScrollView>
+
         <Divider />
         <Keypad
           value={amount}
@@ -295,11 +348,12 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   topbar: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', left: space.lg },
-  amount: { paddingTop: space.xs, paddingBottom: space['3xl'] },
+  amount: { paddingTop: space['3xl'], paddingBottom: space['3xl'], paddingHorizontal: screenPadding },
   form: { paddingHorizontal: screenPadding, paddingBottom: FORM_END, gap: space['3xl'] },
-  hidden: { opacity: 0 },
-  detail: { paddingHorizontal: screenPadding, paddingTop: space.md, paddingBottom: space['3xl'] },
-  wrap: { flexWrap: 'wrap' },
   footer: { height: FOOTER, paddingHorizontal: screenPadding, justifyContent: 'center' },
   sheet: { paddingTop: space.md },
+  memo: { paddingTop: space['3xl'] },
+  bleed: { marginHorizontal: -screenPadding },
+  hscroll: { paddingHorizontal: screenPadding, gap: space.md },
+  hscrollTwo: { paddingHorizontal: screenPadding, gap: space.md, flexDirection: 'column' },
 });

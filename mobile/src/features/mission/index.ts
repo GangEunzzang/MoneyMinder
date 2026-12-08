@@ -15,6 +15,13 @@ export {
   savedByMission,
 } from './model/complete';
 export {
+  type CalendarDay,
+  calendarCopy,
+  noSpendCalendar,
+  type NoSpendCalendar,
+  type WeekGoal,
+} from './model/calendar';
+export {
   avgSpendPerSpendingDay,
   currentStreak,
   longestStreak,

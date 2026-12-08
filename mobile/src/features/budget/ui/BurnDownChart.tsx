@@ -109,15 +109,16 @@ export function BurnDownChart({
               pointerEvents="none"
               style={[styles.label, { left: l.left, top: l.top, width: l.width }]}
             >
-              <NumText
-                variant="caption1"
-                weight={l.kind === 'plan' ? undefined : 'bold'}
-                color={l.kind === 'plan' ? 'inkMuted' : over ? 'negative' : 'brand'}
-                numberOfLines={1}
-                style={styles.center}
-              >
-                {text[l.kind]}
-              </NumText>
+              <View style={[styles.chip, { backgroundColor: c.bg }]}>
+                <NumText
+                  variant="caption1"
+                  weight={l.kind === 'plan' ? undefined : 'bold'}
+                  color={l.kind === 'plan' ? 'inkMuted' : over ? 'negative' : 'brand'}
+                  numberOfLines={1}
+                >
+                  {text[l.kind]}
+                </NumText>
+              </View>
             </View>
           ))}
         </View>
@@ -139,6 +140,6 @@ export function BurnDownChart({
 const styles = StyleSheet.create({
   blank: { height: H },
   axis: { paddingTop: space.sm },
-  label: { position: 'absolute', height: LABEL_H, justifyContent: 'center' },
-  center: { textAlign: 'center' },
+  label: { position: 'absolute', height: LABEL_H, alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingHorizontal: space.xs, borderRadius: space.xs },
 });

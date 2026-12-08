@@ -5,6 +5,7 @@
 #   ./ops.sh env <서버> <파일>        .env 를 올린다 (백업용은 env-backup)
 #   ./ops.sh deploy <서버>            서버에서 배포를 돌린다
 #   ./ops.sh status <서버>
+#   ./ops.sh autodeploy-on|autodeploy-off <서버>   master 머지를 서버가 저절로 가져가 배포한다
 #   ./ops.sh tunnel-up|tunnel-down <서버>
 #   ./ops.sh switch <지금 서버> <새 서버>     서버를 바꾼다
 #   ./ops.sh rollback <예전 서버> <새 서버>   switch 를 되돌린다
@@ -106,10 +107,14 @@ case "${1:-}" in
   env-backup)  cmd_env "$2" "$3" .backup.env ;;
   deploy)      cmd_sync "$2"; r "$2" "cd $REMOTE_DIR && ./deploy.sh"; srv "$2" status ;;
   status)      srv "$2" status ;;
+  autodeploy-on)
+    r "$2" "test -f $REMOTE_DIR/autodeploy.sh" || die "$2 에 autodeploy.sh 가 없다. 먼저 ./ops.sh deploy $2"
+    srv "$2" autodeploy-on; srv "$2" status ;;
+  autodeploy-off) srv "$2" autodeploy-off; srv "$2" status ;;
   tunnel-up)   srv "$2" tunnel-up ;;
   tunnel-down) srv "$2" tunnel-down ;;
   switch)      cmd_switch "$2" "$3" ;;
   rollback)    cmd_rollback "$2" "$3" ;;
   wipe)        srv "$2" wipe "${3:-}" ;;
-  *)           sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *)           sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

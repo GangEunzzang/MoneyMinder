@@ -9,6 +9,10 @@ BACKENDS="moneyMinder-backend-blue moneyMinder-backend-green"
 
 running() { [[ -n "$(docker ps -q -f "name=^$1\$")" ]]; }
 
+AUTODEPLOY_CRON="*/2 * * * * $PWD/autodeploy.sh > /dev/null 2>&1"
+LOG_DIR="$(cd ../.. && pwd)/log"
+without_autodeploy() { crontab -l 2>/dev/null | grep -v 'config/deploy/autodeploy.sh' || true; }
+
 mysql_root() {
   docker exec -i moneyMinder-mysql sh -c "$1"
 }
@@ -18,10 +22,29 @@ case "${1:-}" in
     for c in $BACKENDS moneyMinder-nginx moneyMinder-mysql moneyMinder-redis moneyMinder-tunnel; do
       running "$c" && echo "up    $c" || echo "down  $c"
     done
+    crontab -l 2>/dev/null | grep -q 'config/deploy/autodeploy.sh' && echo "on    autodeploy" || echo "off   autodeploy"
+    [[ -f "$LOG_DIR/autodeploy.last" ]] && echo "last  $(cat "$LOG_DIR/autodeploy.last")"
+    last_deploy="$(grep -E ' (deployed|deploy-failed) ' "$LOG_DIR/autodeploy.log" 2>/dev/null | tail -1 || true)"
+    [[ -n "$last_deploy" ]] && echo "deploy $last_deploy"
+    true
     ;;
 
   app-stop)
+    # 자동 배포가 도는 중이면 끝날 때까지 기다린다. 멈춘 뒤에 새 색이 뜨면 안 된다.
+    mkdir -p "$LOG_DIR"
+    exec 9>"$LOG_DIR/deploy.lock"
+    command -v flock > /dev/null && { flock -w 600 9 || { echo "배포가 끝나지 않는다" >&2; exit 1; }; }
     docker stop $BACKENDS > /dev/null 2>&1 || true
+    ;;
+
+  autodeploy-on)
+    command -v flock > /dev/null || { echo "flock 이 없다 (util-linux)" >&2; exit 1; }
+    chmod +x autodeploy.sh
+    ( without_autodeploy; echo "$AUTODEPLOY_CRON" ) | crontab -
+    ;;
+
+  autodeploy-off)
+    without_autodeploy | crontab -
     ;;
 
   app-health)
@@ -65,12 +88,12 @@ case "${1:-}" in
   wipe)
     [[ "${2:-}" == "--confirm-delete" ]] || { echo "데이터까지 지운다. --confirm-delete 를 붙인다" >&2; exit 1; }
     $COMPOSE --profile tunnel down -v --remove-orphans
-    ( crontab -l 2>/dev/null | grep -v 'config/deploy/backup.sh' ) | crontab - || true
+    ( without_autodeploy | grep -v 'config/deploy/backup.sh' ) | crontab - || true
     rm -f .env .backup.env
     ;;
 
   *)
-    echo "usage: server.sh status|app-stop|app-health|db-up|db-dump|db-load|db-count|tunnel-up|tunnel-down|wipe" >&2
+    echo "usage: server.sh status|app-stop|app-health|autodeploy-on|autodeploy-off|db-up|db-dump|db-load|db-count|tunnel-up|tunnel-down|wipe" >&2
     exit 1
     ;;
 esac

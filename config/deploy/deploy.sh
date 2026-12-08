@@ -7,6 +7,13 @@ LOG_FILE="$BASE_DIR/log/deploy.log"
 cd "$DEPLOY_DIR" || exit 1
 . ./lib.sh
 
+# autodeploy.sh 는 같은 잠금을 쥔 채로 부른다.
+if [[ -z "${DEPLOY_LOCK_HELD:-}" ]] && command -v flock > /dev/null; then
+  mkdir -p "$BASE_DIR/log"
+  exec 9>"$BASE_DIR/log/deploy.lock"
+  flock -w 300 9 || { echo "다른 배포가 5분 넘게 돌고 있다. 끝난 뒤 다시 돌린다." >&2; exit 1; }
+fi
+
 if [[ -n "$API_DOMAIN" ]]; then
   switched_domain=$(sed "s#api\\.moneyminder\\.co\\.kr#${API_DOMAIN}#g" "$NGINX_CONF")
   printf '%s\n' "$switched_domain" > "$NGINX_CONF"

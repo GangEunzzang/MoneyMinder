@@ -70,7 +70,7 @@
       state: {
         onboarded: true,
         budgetAlerted: [],
-        nickname: '은짱',
+        nickname: '머니',
         email: '',
         bio: '',
         notify: { noSpendRemind: true, missionDone: true, badge: true, budgetOver: true, weekly: false, bigSpend: false, marketing: false },

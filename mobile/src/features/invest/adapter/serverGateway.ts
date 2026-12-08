@@ -338,7 +338,7 @@ export const serverReference: InvestReference = {
   content: async () => {
     const raw = record(await api.invest.content());
 
-    if (!raw) throw new Error("투자 정보 응답 모양이 달라요");
+    if (!raw) throw new Error("투자 정보를 읽지 못했어요");
 
     return {
       version: typeof raw.version === "string" ? raw.version : null,

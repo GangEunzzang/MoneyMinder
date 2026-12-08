@@ -109,7 +109,7 @@ export default function MarketScreen() {
         <Accordion
           divider
           title="지수가 내린 날엔 팔아야 하나요?"
-          description="하루 등락은 장기 수익과 거의 관계가 없어요. 5년 넘게 둘 돈이라면 하루 숫자로 결정하지 않는 편이 좋아요."
+          description="하루 등락은 장기 수익과 거의 관계가 없어요. 5년 넘게 둘 돈은 하루 숫자로 정하지 않는 편이 좋아요."
         />
 
         <Note>{textOf(content, "market.note")}</Note>

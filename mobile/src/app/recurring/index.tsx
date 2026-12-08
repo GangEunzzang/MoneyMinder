@@ -95,7 +95,7 @@ export default function RecurringScreen() {
         <EmptyState
           icon={<IconRepeat size={28} color={c.inkMuted} />}
           title="등록한 고정 지출이 없어요"
-          body={'넷플릭스·통신비처럼 매월 나가는 돈을 등록하면\n결제일에 알아서 기록돼요'}
+          body={'매월 나가는 돈은 결제일에 자동으로 기록돼요\n넷플릭스 · 통신비처럼요'}
           actionLabel="고정 지출 추가"
           onAction={() => router.push('/recurring/new')}
         />
@@ -160,13 +160,13 @@ export default function RecurringScreen() {
         <Stack style={styles.toggles}>
           <ToggleRow
             label="결제일에 자동으로 기록"
-            hint="기록 안 해도 내역에 쌓여요"
+            hint="결제일에 내역에 자동으로 쌓여요"
             on={allAuto}
             onChange={setAllAuto}
           />
           <ToggleRow
             label="결제 3일 전 알림"
-            hint="잔액 확인하라고 알려드려요"
+            hint="결제 전에 잔액 확인을 알려드려요"
             on={allRemind}
             onChange={setAllRemind}
           />

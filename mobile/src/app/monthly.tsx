@@ -95,7 +95,7 @@ export default function MonthlyReportScreen() {
           <EmptyState
             icon={<IconChart size={28} color={c.inkMuted} />}
             title={`${monthHeading(ym)}에 기록이 없어요`}
-            body={'한 달을 기록하면 어디에 얼마를 썼는지\n한 장으로 보여드려요'}
+            body={'어디에 얼마를 썼는지 한 장으로 정리해요\n이 달에 기록을 남겨 주세요'}
           />
         ) : (
           <>

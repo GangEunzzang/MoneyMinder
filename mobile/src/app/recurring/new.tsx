@@ -134,7 +134,7 @@ export default function NewRecurring() {
             hint={
               canSave
                 ? `${name.trim()} ${won(parsed)}원이 매월 ${cycleDay}일 내역에 추가돼요`
-                : '결제일이 되면 내역에 알아서 쌓여요'
+                : '결제일에 내역에 자동으로 쌓여요'
             }
             on={autoRecord}
             onChange={setAutoRecord}

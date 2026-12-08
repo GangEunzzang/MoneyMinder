@@ -77,8 +77,8 @@ export default function InvestScreen() {
         <ScreenHeader variant="display" title="투자" />
         <EmptyState
           icon={<IconPiggy size={28} color={c.inkMuted} />}
-          title="한 달만 기록하면 보여드려요"
-          body={"수입과 지출이 한 달 넘게 쌓이면\n매달 남는 돈을 계산해요"}
+          title="한 달 치 기록이 필요해요"
+          body={"매달 남는 돈은\n수입 · 지출 한 달 치로 계산해요"}
           actionLabel="기록하러 가기"
           onAction={() => router.push("/add")}
         />
@@ -209,7 +209,7 @@ export default function InvestScreen() {
               filled
                 ? "다음 단계는 조건이 맞는 정부 지원 상품을 확인하는 거예요"
                 : monthsToFill
-                  ? `지금처럼 매달 ${manwon(monthly)}씩 넣으면 ${monthsToFill}개월 뒤 채워요`
+                  ? `${monthsToFill}개월 뒤 다 채워요 · 매달 ${manwon(monthly)}씩 넣을 때`
                   : "매달 넣을 금액을 정해 보세요"
             }
           />
@@ -219,8 +219,8 @@ export default function InvestScreen() {
             title="지출부터 살펴봐요"
             description={
               kind === "deficit"
-                ? "수입보다 많이 쓰고 있어요. 남는 돈이 생기면 비상금부터 채워요"
-                : "수입만큼 쓰고 있어요. 남는 돈이 생기면 비상금부터 채워요"
+                ? "수입보다 많이 쓰고 있어요. 남는 돈은 비상금부터 채워요"
+                : "수입만큼 쓰고 있어요. 남는 돈은 비상금부터 채워요"
             }
           />
         )}

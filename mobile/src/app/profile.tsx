@@ -87,7 +87,7 @@ export default function ProfileEdit() {
           </FormField>
         </Stack>
 
-        <Note>아직 로그인이 붙지 않아 프로필은 이 기기에만 저장돼요.</Note>
+        <Note>프로필은 이 기기에만 저장돼요. 계정에는 올라가지 않아요.</Note>
       </ScrollView>
 
       <ActionArea>

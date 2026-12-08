@@ -71,7 +71,7 @@ export default function StatsScreen() {
             inline
             icon={<IconChart size={28} color={c.inkMuted} />}
             title="이 달에는 지출 기록이 없어요"
-            body={'지출을 기록하면\n카테고리별로 모아 보여드려요'}
+            body={'지출을 카테고리별로 모아 보여드려요\n지출을 기록해 주세요'}
           />
         ) : (
           report.categories.map((row) => {

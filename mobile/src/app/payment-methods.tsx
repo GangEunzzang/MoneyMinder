@@ -69,7 +69,7 @@ export default function PaymentMethodsScreen() {
         <EmptyState
           icon={<IconCard size={28} color={c.inkMuted} />}
           title="등록한 결제수단이 없어요"
-          body={'카드·현금·계좌를 등록하면 기록할 때 고르고,\n이번 달 카드값도 한눈에 볼 수 있어요'}
+          body={'기록할 때 카드 · 현금 · 계좌를 고를 수 있어요\n이번 달 카드값도 한눈에 보여요'}
           actionLabel="결제수단 추가"
           onAction={() => router.push('/payment-method/new')}
         />

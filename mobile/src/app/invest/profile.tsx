@@ -100,8 +100,7 @@ export default function ProfileScreen() {
         </Stack>
 
         <Note>
-          가구 소득처럼 여기서 확인할 수 없는 조건은 상품 화면에 따로 적어
-          두었어요.
+          가구 소득처럼 여기서 확인하지 못하는 조건은 상품 화면에 적었어요.
         </Note>
       </ScrollView>
 

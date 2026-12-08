@@ -25,7 +25,7 @@ describe('request', () => {
     ) as typeof fetch;
 
     const pending = api.categories.list();
-    const failed = expect(pending).rejects.toThrow('서버 응답이 늦어요');
+    const failed = expect(pending).rejects.toThrow('서버가 응답하지 않아요');
 
     await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
     await failed;

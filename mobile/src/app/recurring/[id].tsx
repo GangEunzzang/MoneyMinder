@@ -52,7 +52,7 @@ export default function RecurringDetail() {
         <ScreenHeader title="고정 지출" />
         <EmptyState
           title="삭제된 고정 지출이에요"
-          body="목록에서 다른 고정 지출을 골라주세요"
+          body="목록에서 다른 고정 지출을 골라 주세요"
           actionLabel="돌아가기"
           onAction={() => router.back()}
         />
@@ -110,7 +110,7 @@ export default function RecurringDetail() {
             <EmptyState
               inline
               title="이번 달 자동 기록이 없어요"
-              body={'결제일이 되면 이 고정 지출이\n내역에 알아서 쌓여요'}
+              body={'결제일에 이 고정 지출이\n내역에 자동으로 쌓여요'}
             />
           ) : (
             history.map((t) => (
@@ -136,7 +136,7 @@ export default function RecurringDetail() {
       <ConfirmDialog
         visible={confirming}
         title={`${withParticle(item.name, '을', '를')} 삭제할까요?`}
-        message={'이미 기록된 내역은 그대로 남고,\n다음 달부터 자동으로 기록되지 않아요'}
+        message={'기록된 내역은 그대로 남아요.\n다음 달부터 자동 기록이 멈춰요'}
         confirmLabel="삭제"
         onCancel={() => setConfirming(false)}
         onConfirm={onDelete}

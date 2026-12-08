@@ -56,7 +56,7 @@ export default function CategoryEdit() {
         <ScreenHeader title="카테고리" />
         <EmptyState
           title="삭제된 카테고리예요"
-          body="목록에서 다른 카테고리를 골라주세요"
+          body="목록에서 다른 카테고리를 골라 주세요"
           actionLabel="돌아가기"
           onAction={() => router.back()}
         />
@@ -154,7 +154,7 @@ export default function CategoryEdit() {
         title={`${withParticle(existing.label, '을', '를')} 지울까요?`}
         message={
           used > 0
-            ? `이미 기록한 ${used}건은 그대로 남고,\n분류만 "기타"로 바뀌어요`
+            ? `기록한 ${used}건은 그대로 남아요.\n분류만 "기타"로 바뀌어요`
             : '이 카테고리로 기록한 내역은 없어요'
         }
         confirmLabel="삭제"

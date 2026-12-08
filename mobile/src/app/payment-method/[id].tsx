@@ -55,7 +55,7 @@ export default function PaymentMethodDetail() {
         <ScreenHeader title="결제수단" />
         <EmptyState
           title="삭제된 결제수단이에요"
-          body="목록에서 다른 결제수단을 골라주세요"
+          body="목록에서 다른 결제수단을 골라 주세요"
           actionLabel="돌아가기"
           onAction={() => router.back()}
         />
@@ -101,7 +101,7 @@ export default function PaymentMethodDetail() {
             <EmptyState
               inline
               title="아직 내역이 없어요"
-              body={'기록할 때 이 결제수단을 고르면\n여기에 쌓여요'}
+              body={'이 결제수단으로 기록한 내역이\n여기에 쌓여요'}
             />
           ) : (
             view.rows.map((t) => {
@@ -159,7 +159,7 @@ export default function PaymentMethodDetail() {
       <ConfirmDialog
         visible={moving != null}
         title={moving ? `'${moving.alias}' 연결을 옮길까요?` : ''}
-        message={moving ? `지금 ${moving.from}에 연결된 이름이에요.\n옮기면 ${moving.from}의 연결이 끊겨요` : ''}
+        message={moving ? `${moving.from}에 연결된 이름이에요.\n${moving.from}의 연결은 끊겨요` : ''}
         confirmLabel="옮기기"
         tone="primary"
         onCancel={() => setMoving(null)}
@@ -172,7 +172,7 @@ export default function PaymentMethodDetail() {
       <ConfirmDialog
         visible={confirming}
         title={`${withParticle(method.name, '을', '를')} 삭제할까요?`}
-        message={`이미 기록한 ${view.rows.length}건의 내역은 그대로 남고,\n결제수단만 '없음'으로 바뀌어요`}
+        message={`기록한 ${view.rows.length}건은 그대로 남아요.\n결제수단만 '없음'으로 바뀌어요`}
         confirmLabel="삭제"
         onCancel={() => setConfirming(false)}
         onConfirm={onDelete}

@@ -73,7 +73,7 @@ async function send<T>(path: string, init: RequestInit, token: string | null): P
 
     return body.data;
   } catch (error) {
-    if (controller.signal.aborted) throw new Error('서버 응답이 늦어요');
+    if (controller.signal.aborted) throw new Error('서버가 응답하지 않아요');
 
     throw error;
   } finally {

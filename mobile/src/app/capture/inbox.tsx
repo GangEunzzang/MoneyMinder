@@ -100,7 +100,7 @@ export default function CaptureInbox() {
                     leading={<MerchantIcon merchant={t.merchant} category={cat} />}
                     title={t.merchant || cat.label}
                     subtitle={`${when(t.occurredAt, t.date)} · ${cat.label}`}
-                    below={<Note>{reason ? REVIEW_REASON_LABEL[reason] : '맞는지 한 번 봐주세요'}</Note>}
+                    below={<Note>{reason ? REVIEW_REASON_LABEL[reason] : '맞는지 확인해 주세요'}</Note>}
                     value={signedWon(-t.amount)}
                     divider={index > 0}
                     onPress={() => setReviewing(t)}
@@ -144,7 +144,7 @@ export default function CaptureInbox() {
                     onPress={() => setLinking(label)}
                   />
                 ))}
-                <Note>연결해 두면 다음부터 이 카드의 결제가 그 결제수단으로 기록돼요.</Note>
+                <Note>다음부터 이 카드의 결제를 그 결제수단으로 기록해요.</Note>
               </Stack>
             </>
           ) : null}

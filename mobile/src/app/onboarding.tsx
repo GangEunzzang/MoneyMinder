@@ -29,21 +29,21 @@ type Slide = {
 const SLIDES: Slide[] = [
   {
     title: '3초면 기록 끝',
-    body: '결제처·카테고리 자동 추천으로\n지출 기록이 순식간에 끝나요',
+    body: '지출 기록이 순식간에 끝나요\n결제처 · 카테고리를 자동으로 추천해요',
     Icon: IconCheck,
     tint: 'brand',
     tintSoft: 'brandSoft',
   },
   {
     title: '안 쓴 날도 미션이 돼요',
-    body: '무지출에 성공하면 스트릭이 쌓이고\n배지를 모을 수 있어요',
+    body: '무지출 날마다 스트릭이 쌓여요\n배지도 모을 수 있어요',
     Icon: IconFlame,
     tint: 'caution',
     tintSoft: 'cautionSoft',
   },
   {
     title: '고정 지출은 알아서',
-    body: '넷플릭스·통신비처럼 매월 나가는 돈은\n결제일에 알아서 기록돼요',
+    body: '매월 나가는 돈은 결제일에 자동으로 기록돼요\n넷플릭스 · 통신비처럼요',
     Icon: IconRepeat,
     tint: 'positive',
     tintSoft: 'positiveSoft',

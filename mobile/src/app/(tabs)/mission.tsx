@@ -125,8 +125,8 @@ export default function MissionScreen() {
           {reached ? null : (
             <Text variant="label2" color="inkMuted">
               {view.spentToday
-                ? `오늘은 지출이 있어요. ${weeklyGoal - view.achieved}일 더 성공하면 목표 달성`
-                : '오늘 무지출이면 하루가 더해져요'}
+                ? `오늘은 지출이 있어요. 목표까지 ${weeklyGoal - view.achieved}일 남았어요`
+                : '오늘은 아직 지출이 없어요'}
             </Text>
           )}
         </Stack>

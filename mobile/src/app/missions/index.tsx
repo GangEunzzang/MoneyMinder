@@ -51,7 +51,7 @@ export default function MissionPicker() {
           <SectionHeader title="진행 중" meta={`${view.running.length}개`} first />
           {view.running.length === 0 ? (
             <Text variant="label2" color="inkMuted" style={styles.none}>
-              진행 중인 미션이 없어요. 아래에서 하나 골라보세요.
+              진행 중인 미션이 없어요. 아래에서 하나 골라 보세요.
             </Text>
           ) : (
             view.running.map(({ spec, active: m, progress }) => (
@@ -107,7 +107,7 @@ export default function MissionPicker() {
         ) : null}
 
         <Note>
-          {'미션은 여러 개를 동시에 할 수 있어요.\n하나가 끊겨도 나머지 미션은 그대로 이어져요.'}
+          {'미션은 여러 개를 동시에 할 수 있어요.\n끊긴 미션은 다른 미션에 영향을 주지 않아요.'}
         </Note>
       </ScrollView>
     </>

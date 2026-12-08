@@ -83,7 +83,7 @@ export default function TransactionDetail() {
         <EmptyState
           icon={<IconReceipt size={28} color={c.inkMuted} />}
           title="삭제된 거래예요"
-          body="내역에서 다른 거래를 골라주세요"
+          body="내역에서 다른 거래를 골라 주세요"
         />
       </>
     );
@@ -160,8 +160,8 @@ export default function TransactionDetail() {
         {txn.needsReview ? (
           <Stack gap="md" style={styles.review}>
             <SectionMessage
-              title="자동으로 넣은 기록이에요"
-              description="금액과 카테고리가 맞는지 봐주세요"
+              title="자동으로 기록했어요"
+              description="금액과 카테고리를 확인해 주세요"
             />
             <Button
               label="맞아요"
@@ -245,7 +245,7 @@ export default function TransactionDetail() {
       <ConfirmDialog
         visible={confirming}
         title="거래를 삭제할까요?"
-        message={`${txn.merchant || cat.label} · ${won(txn.amount)}원\n삭제하면 되돌릴 수 없어요`}
+        message={`${txn.merchant || cat.label} · ${won(txn.amount)}원\n되돌릴 수 없어요`}
         confirmLabel="삭제"
         onCancel={() => setConfirming(false)}
         onConfirm={onDelete}

@@ -113,7 +113,7 @@ export default function NewPaymentMethod() {
         </Stack>
 
         <Note>체크카드 · 현금 · 계좌는 결제일이 없어요</Note>
-        <Note>결제 알림에 적히는 이름은 카드사와 카드 끝 네 자리예요. 적어 두면 자동기록이 이 결제수단으로 들어와요.</Note>
+        <Note>자동기록은 이 이름으로 결제수단을 찾아요. 결제 알림에 적힌 카드사와 카드 끝 네 자리를 넣어 주세요.</Note>
       </ScrollView>
 
       <ActionArea>
@@ -124,7 +124,7 @@ export default function NewPaymentMethod() {
         visible={movingFrom != null}
         title={`'${captureAlias ?? ''}' 연결을 옮길까요?`}
         message={
-          movingFrom ? `지금 ${movingFrom}에 연결된 이름이에요.\n옮기면 ${movingFrom}의 연결이 끊겨요` : ''
+          movingFrom ? `${movingFrom}에 연결된 이름이에요.\n${movingFrom}의 연결은 끊겨요` : ''
         }
         confirmLabel="옮기기"
         tone="primary"

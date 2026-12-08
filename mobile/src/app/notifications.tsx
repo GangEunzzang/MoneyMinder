@@ -52,7 +52,7 @@ export default function NotificationSettings() {
         ))}
 
         <Note>
-          알림은 아직 기기에 실제로 오지 않아요. 여기서 정해둔 값은 푸시를 붙일 때 그대로 써요.
+          알림은 이 기기에서 울려요. 기기 설정에서 알림을 허용해야 받을 수 있어요.
         </Note>
       </ScrollView>
     </>

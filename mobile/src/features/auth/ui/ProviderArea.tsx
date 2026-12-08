@@ -3,7 +3,6 @@ import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } f
 import { radius, space, useColors } from '@/shared/theme';
 import { Stack, Text } from '@/shared/ui';
 
-import { AppleSignInButton } from './AppleSignInButton';
 import { type LoginOption, PROVIDER_BUTTON, type ProviderLayout } from './providerBrand';
 import { ProviderButton } from './ProviderButton';
 import { ProviderMark } from './ProviderMark';
@@ -29,10 +28,6 @@ function Tile({
 }) {
   const c = useColors();
   const brand = PROVIDER_BUTTON[provider];
-
-  if (provider === 'apple' && !busy) {
-    return <AppleSignInButton cornerRadius={radius.lg} disabled={disabled} style={styles.cell} onPress={onPress} />;
-  }
 
   return (
     <Pressable

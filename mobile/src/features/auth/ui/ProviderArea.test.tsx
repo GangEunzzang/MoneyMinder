@@ -1,7 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
 
-import { radius } from '@/shared/theme';
-
 import { ProviderArea } from './ProviderArea';
 
 jest.mock('expo-router', () => ({ router: {} }));
@@ -11,14 +9,10 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
 }));
 
-jest.mock('expo-apple-authentication', () => {
+jest.mock('expo-symbols', () => {
   const { View } = jest.requireActual('react-native');
 
-  return {
-    AppleAuthenticationButtonType: { SIGN_IN: 0 },
-    AppleAuthenticationButtonStyle: { WHITE: 0, BLACK: 2 },
-    AppleAuthenticationButton: (props: object) => <View testID="apple-system-button" {...props} />,
-  };
+  return { SymbolView: (props: object) => <View testID="symbol" {...props} /> };
 });
 
 const SIZING = ['flex', 'flexGrow', 'flexShrink', 'flexBasis', 'minWidth', 'width', 'height'] as const;
@@ -36,24 +30,31 @@ function sizingOf(style: unknown): Record<string, unknown> {
 }
 
 describe('ProviderArea', () => {
-  it('둘째 줄의 Google 칸과 Apple 칸은 첫 줄처럼 같은 너비 · 높이 규칙을 쓴다', async () => {
-    await render(<ProviderArea providers={['kakao', 'naver', 'google', 'apple']} busy={null} onPress={jest.fn()} />);
+  it('세로 배치는 네 버튼이 같은 높이 · 폭 규칙을 쓰고 Apple 도 같은 글자 스타일로 그린다', async () => {
+    await render(
+      <ProviderArea layout="stacked" providers={['kakao', 'naver', 'google', 'apple']} busy={null} onPress={jest.fn()} />,
+    );
 
     const kakao = screen.getByLabelText('카카오 로그인');
-    const google = screen.getByLabelText('Google로 계속하기');
-    const appleCell = screen.getByTestId('apple-system-button').parent;
+    const apple = screen.getByLabelText('Apple로 로그인');
 
-    expect(sizingOf(google.props.style)).toEqual(sizingOf(kakao.props.style));
-    expect(sizingOf(appleCell?.props.style)).toEqual(sizingOf(google.props.style));
-    expect(sizingOf(google.props.style)).toMatchObject({ flexBasis: 0, minWidth: 0, height: 48 });
+    expect(sizingOf(apple.props.style)).toEqual(sizingOf(kakao.props.style));
+    expect(screen.getByText('Apple로 로그인')).toBeTruthy();
   });
 
-  it('Apple 시스템 버튼은 칸을 꽉 채우고 다른 칸과 같은 모서리를 쓴다', async () => {
+  it('Apple 로고는 직접 그리지 않고 시스템 심볼을 쓴다', async () => {
+    await render(<ProviderArea layout="stacked" providers={['apple']} busy={null} onPress={jest.fn()} />);
+
+    expect(screen.getByTestId('symbol').props.name).toBe('apple.logo');
+  });
+
+  it('격자 배치도 네 칸이 같은 너비 규칙을 쓴다', async () => {
     await render(<ProviderArea providers={['kakao', 'naver', 'google', 'apple']} busy={null} onPress={jest.fn()} />);
 
-    const button = screen.getByTestId('apple-system-button');
+    const google = screen.getByLabelText('Google로 계속하기');
+    const apple = screen.getByLabelText('Apple로 로그인');
 
-    expect(button.props.cornerRadius).toBe(radius.lg);
-    expect(flat(button.props.style)).toMatchObject({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 });
+    expect(sizingOf(apple.props.style)).toEqual(sizingOf(google.props.style));
+    expect(sizingOf(google.props.style)).toMatchObject({ flexBasis: 0, minWidth: 0, height: 48 });
   });
 });

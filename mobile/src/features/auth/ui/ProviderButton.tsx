@@ -3,7 +3,6 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { radius, space, useColors } from '@/shared/theme';
 import { Text } from '@/shared/ui';
 
-import { AppleSignInButton } from './AppleSignInButton';
 import { type LoginOption, PROVIDER_BUTTON } from './providerBrand';
 import { ProviderMark } from './ProviderMark';
 
@@ -22,17 +21,6 @@ export function ProviderButton({
 }) {
   const c = useColors();
   const brand = PROVIDER_BUTTON[provider];
-
-  if (provider === 'apple' && !busy) {
-    return (
-      <AppleSignInButton
-        cornerRadius={radius.xl}
-        disabled={Boolean(disabled)}
-        style={styles.appleButton}
-        onPress={onPress}
-      />
-    );
-  }
 
   return (
     <Pressable
@@ -67,7 +55,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  appleButton: { height: 48 },
   label: { flexShrink: 1 },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },

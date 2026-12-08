@@ -143,7 +143,7 @@ export default function Login() {
                 간편 로그인
               </Text>
             )}
-            <ProviderArea providers={providers} busy={busy} onPress={start} />
+            <ProviderArea providers={providers} layout="stacked" busy={busy} onPress={start} />
           </Stack>
 
           <Text variant="caption1" color="inkMuted" style={styles.terms}>

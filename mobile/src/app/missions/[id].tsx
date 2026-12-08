@@ -140,7 +140,7 @@ export default function MissionDetail() {
           color={over ? 'negative' : undefined}
           trailing={
             reached ? (
-              <ContentBadge label="달성" tone="violet" />
+              <ContentBadge label="달성" tone="brand" />
             ) : over ? (
               <ContentBadge label="초과" tone="negative" />
             ) : undefined

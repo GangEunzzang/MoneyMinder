@@ -111,7 +111,7 @@ export default function MissionScreen() {
           <SectionHeader
             title="이번 주 목표"
             first
-            trailing={reached ? <ContentBadge label="달성" tone="violet" /> : undefined}
+            trailing={reached ? <ContentBadge label="달성" tone="brand" /> : undefined}
           />
           <WeekDots week={view.week} todayIndex={view.todayIndex} />
           <Row between>

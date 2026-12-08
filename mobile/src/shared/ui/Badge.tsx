@@ -5,7 +5,7 @@ import { Text } from './Text';
 
 const TONE: Record<string, { fg: ColorName; bg: ColorName }> = {
   neutral: { fg: 'inkMuted', bg: 'fill' },
-  violet: { fg: 'accentViolet', bg: 'accentVioletSoft' },
+  brand: { fg: 'brand', bg: 'brandSoft' },
   positive: { fg: 'positive', bg: 'positiveSoft' },
   caution: { fg: 'caution', bg: 'cautionSoft' },
   negative: { fg: 'negative', bg: 'negativeSoft' },
@@ -13,10 +13,10 @@ const TONE: Record<string, { fg: ColorName; bg: ColorName }> = {
 
 export function ContentBadge({
   label,
-  tone = 'violet',
+  tone = 'brand',
 }: {
   label: string;
-  tone?: 'neutral' | 'violet' | 'positive' | 'caution' | 'negative';
+  tone?: 'neutral' | 'brand' | 'positive' | 'caution' | 'negative';
 }) {
   const c = useColors();
   const t = TONE[tone];

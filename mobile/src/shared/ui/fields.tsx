@@ -31,11 +31,11 @@ export function AmountField({
   const digits = value.replace(DIGITS, '');
 
   return (
-    <Stack gap="xs" center style={styles.amountWrap}>
+    <Stack gap="xs" style={styles.amountWrap}>
       <Text variant="label1" weight="medium" color={eyebrowColor}>
         {eyebrow}
       </Text>
-      <Row gap="xxs" center>
+      <Row gap="xxs">
         <TextInput
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           value={digits ? (sign ?? '') + won(Number(digits)) : ''}
@@ -47,9 +47,9 @@ export function AmountField({
           placeholderTextColor={c.inkFaint}
           selectionColor={c.brand}
           accessibilityLabel="금액"
-          style={[styles.amountInput, textStyle('display3', 'bold'), styles.input, { color: c[color] }]}
+          style={[styles.amountInput, textStyle('title3', 'bold'), styles.input, { color: c[color] }]}
         />
-        <Text variant="display3" weight="bold" color={digits ? color : 'inkFaint'}>
+        <Text variant="title3" weight="bold" color={digits ? color : 'inkFaint'}>
           원
         </Text>
       </Row>
@@ -218,10 +218,10 @@ export function FormField({
 const RING = 4;
 
 const styles = StyleSheet.create({
-  amountWrap: { paddingVertical: space['5xl'] },
+  amountWrap: { paddingVertical: space['3xl'] },
   // lineHeight 를 주면 iOS TextInput 글자가 아래로 밀린다.
   input: { lineHeight: undefined, padding: 0 },
-  amountInput: { minWidth: 28, maxWidth: 240, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  amountInput: { minWidth: 20, maxWidth: 240, fontVariant: ['tabular-nums'] },
   fieldRow: { minHeight: 48 },
   fieldInput: { flex: 1, minWidth: 140, textAlign: 'right' },
   detailValue: { flexShrink: 1 },

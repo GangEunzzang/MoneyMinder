@@ -66,13 +66,13 @@ export default function BudgetSetup() {
         </Text>
       </Stack>
 
-      <Stack center style={styles.amount}>
+      <Stack gap="xs" style={styles.amount}>
         <Text variant="label1" weight="medium" color="inkMuted">
-          한 달에 이만큼
+          한 달 예산
         </Text>
         <AmountText
           value={canSave ? won(parsed) : '0'}
-          size="title1"
+          size="title3"
           color={canSave ? 'ink' : 'inkFaint'}
         />
         {canSave ? (
@@ -110,7 +110,7 @@ export default function BudgetSetup() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   head: { paddingHorizontal: screenPadding, paddingTop: space['5xl'] },
-  amount: { paddingVertical: space['5xl'] },
+  amount: { paddingVertical: space['5xl'], paddingHorizontal: screenPadding },
   padded: { paddingHorizontal: screenPadding },
   presets: { flexWrap: 'wrap' },
 });

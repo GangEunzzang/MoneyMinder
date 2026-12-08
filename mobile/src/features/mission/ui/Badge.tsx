@@ -19,8 +19,8 @@ export function Badge({ days, streak }: { days: number; streak: number }) {
 
   return (
     <Stack gap="md" center>
-      <View style={[styles.disc, { backgroundColor: earned ? c.brandSoft : c.fill }]}>
-        <Icon size={24} color={earned ? c.brand : c.inkFaint} />
+      <View style={[styles.disc, { backgroundColor: earned ? c.brandSoft : c.fillStrong }]}>
+        <Icon size={24} color={earned ? c.brand : c.inkMuted} />
       </View>
       <NumText variant="caption1" weight="medium" color={earned ? 'ink' : 'inkMuted'}>
         {days}일

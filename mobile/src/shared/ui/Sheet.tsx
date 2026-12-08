@@ -88,7 +88,7 @@ export function BottomSheet({
               <View style={[styles.handle, { backgroundColor: c.fillStrong }]} />
             </View>
             {content.title ? (
-              <Text variant="heading2" weight="bold" style={styles.title}>
+              <Text variant="headline2" weight="bold" style={styles.title}>
                 {content.title}
               </Text>
             ) : null}

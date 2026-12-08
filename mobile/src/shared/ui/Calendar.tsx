@@ -18,7 +18,7 @@ export type DayCell = {
   /** 칠해진 원 안에 들어가는 날. 무지출 성공처럼 "해낸 날". */
   filled?: boolean;
   /** 원 색. filled 일 때만 쓴다. */
-  tone?: 'violet' | 'mint';
+  tone?: 'brand' | 'mint';
   /** 날짜 아래 한 줄 (금액 등). */
   note?: string;
 };

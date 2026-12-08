@@ -1,15 +1,42 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { findLegalDocument, type LegalBlock } from '@/features/legal';
 import { screenPadding, space } from '@/shared/theme';
-import { EmptyState, Note, Row, ScreenHeader, SectionHeader, Stack, Table, Text } from '@/shared/ui';
+import { Divider, EmptyState, Note, Row, ScreenHeader, SectionHeader, Stack, Table, Text } from '@/shared/ui';
 
 const TABLE_FIRST_WIDTH = 120;
+const TABLE_MIN_WIDTH = 600;
+
+function StackedRows({ rows }: { rows: string[][] }) {
+  return (
+    <Stack gap="xl">
+      {rows.map(([title, ...rest], i) => (
+        <Stack key={title} gap="xl">
+          {i > 0 ? <Divider /> : null}
+          <Stack gap="xs">
+            <Text variant="body2Reading" weight="bold">
+              {title}
+            </Text>
+            {rest.map((text) => (
+              <Text key={text} variant="body2Reading">
+                {text}
+              </Text>
+            ))}
+          </Stack>
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
 
 function Block({ block }: { block: LegalBlock }) {
+  const { width } = useWindowDimensions();
+
   if (block.type === 'p') return <Text variant="body2Reading">{block.text}</Text>;
   if (block.type === 'table') {
+    if (width < TABLE_MIN_WIDTH) return <StackedRows rows={block.rows} />;
+
     return <Table head={block.head} rows={block.rows} firstWidth={TABLE_FIRST_WIDTH} />;
   }
 

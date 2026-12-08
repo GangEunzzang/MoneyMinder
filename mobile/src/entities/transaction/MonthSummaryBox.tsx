@@ -13,7 +13,7 @@ export function MonthSummaryBox({
   income: number;
   footer: MonthSummaryFooter | null;
 }) {
-  const over = footer?.bar?.over ?? false;
+  const over = footer?.bar.over ?? false;
 
   return (
     <StatBox
@@ -21,17 +21,9 @@ export function MonthSummaryBox({
       footer={
         footer ? (
           <>
-            {footer.bar ? (
-              <ProgressBar value={footer.bar.ratio} height={4} color={over ? 'negative' : 'ink'} />
-            ) : null}
-            <Text variant="caption1" color="inkMuted">
-              {footer.share ? (
-                <Text variant="caption1" color={over ? 'negative' : 'inkMuted'}>
-                  {footer.share}
-                </Text>
-              ) : null}
-              {footer.share && footer.noSpend ? ' · ' : null}
-              {footer.noSpend}
+            <ProgressBar value={footer.bar.ratio} height={4} color={over ? 'negative' : 'ink'} />
+            <Text variant="caption1" color={over ? 'negative' : 'inkMuted'}>
+              {footer.share}
             </Text>
           </>
         ) : undefined

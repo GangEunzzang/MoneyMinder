@@ -3,6 +3,7 @@ services:
     ports: !reset []
     volumes: !override
       - ./nginx-tunnel.conf:/etc/nginx/nginx.conf
+      - ../../docs/legal:/usr/share/nginx/legal:ro
       - ../../logs/nginx/:/var/log/nginx/
 
   cloudflared:

@@ -13,6 +13,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REMOTE_DIR="moneyminder/config/deploy"
+REMOTE_LEGAL_DIR="moneyminder/docs/legal"
 RSH="${OPS_RSH:-ssh}"
 DUMP_DIR="${OPS_DUMP_DIR:-$HOME/.moneyminder-switch}"
 
@@ -33,6 +34,8 @@ public_health() {
 cmd_sync() {
   r "$1" "mkdir -p $REMOTE_DIR"
   COPYFILE_DISABLE=1 tar -C "$HERE" --no-xattrs --exclude .env --exclude .backup.env -cf - . | r "$1" "tar -C $REMOTE_DIR -xf - && chmod +x $REMOTE_DIR/*.sh"
+  r "$1" "mkdir -p $REMOTE_LEGAL_DIR"
+  COPYFILE_DISABLE=1 tar -C "$HERE/../../docs/legal" --no-xattrs -cf - . | r "$1" "tar -C $REMOTE_LEGAL_DIR -xf -"
 }
 
 cmd_env() {

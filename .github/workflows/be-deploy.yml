@@ -137,7 +137,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           host: ${{ secrets.SERVER_HOST }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          source: config/deploy
+          source: config/deploy,docs/legal
           target: /home/${{ secrets.SERVER_USER }}/moneyminder/
 
       - name: 서버에 환경변수 파일 생성 및 deploy.sh 파일 실행

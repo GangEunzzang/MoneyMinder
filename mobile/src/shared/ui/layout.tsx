@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View, type ViewProps, type ViewStyle } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type ColorName, radius, screenPadding, space, useColors } from '../theme';
-import { AmountText, NumText, Text } from './Text';
+import { NumText, Text } from './Text';
 
 type Gap = keyof typeof space;
 
@@ -165,13 +165,16 @@ export function HeroCard({
   );
 }
 
-/** 화면 맨 위 요약. 면 없이 이름표 · 금액 · 보조 문구를 쌓는다. */
+/**
+ * 화면 맨 위 요약. 내역 탭과 같은 채운 상자에 값을 본문 크기(15 굵게)로 담는다 — 큰 대표 숫자는 쓰지 않는다(D67 · D87).
+ * 값 하나를 더 나란히 둘 때는 `side`, 배지처럼 상자 밖 오른쪽에 붙일 것은 `trailing`.
+ */
 export function Summary({
   label,
   value,
   unit = '원',
-  size = 'title2Soft',
   color,
+  side,
   caption,
   captionColor = 'inkMuted',
   trailing,
@@ -180,8 +183,8 @@ export function Summary({
   label: string;
   value: string;
   unit?: string;
-  size?: 'title1' | 'title2Soft' | 'title3';
   color?: ColorName;
+  side?: { label: string; value: string; tone?: ColorName };
   caption?: string;
   captionColor?: ColorName;
   trailing?: ReactNode;
@@ -189,25 +192,23 @@ export function Summary({
 }) {
   return (
     <Stack gap="md" style={styles.summary}>
-      <Row between gap="xl" style={styles.summaryTop}>
-        <Stack style={styles.sectionTitle}>
-          <Text variant="label1" weight="medium" color="inkMuted">
-            {label}
-          </Text>
-          <AmountText value={value} unit={unit} size={size} color={color} />
-        </Stack>
-        {trailing}
-      </Row>
-      {caption ? (
-        <Text variant="label2" color={captionColor}>
-          {caption}
-        </Text>
+      <StatBox filled>
+        <Stat label={label} value={`${value}${unit}`} tone={color} />
+        {side ? <Stat label={side.label} value={side.value} tone={side.tone} /> : null}
+      </StatBox>
+      {caption || trailing ? (
+        <Row between gap="xl">
+          {caption ? (
+            <Text variant="label2" color={captionColor} style={styles.sectionTitle}>
+              {caption}
+            </Text>
+          ) : (
+            <Spring />
+          )}
+          {trailing}
+        </Row>
       ) : null}
-      {children ? (
-        <Stack gap="md" style={styles.summaryBody}>
-          {children}
-        </Stack>
-      ) : null}
+      {children ? <Stack gap="md">{children}</Stack> : null}
     </Stack>
   );
 }
@@ -306,9 +307,7 @@ export function ActionArea({ children, row }: { children: ReactNode; row?: boole
 }
 
 const styles = StyleSheet.create({
-  summary: { paddingTop: space.md, paddingBottom: space['4xl'] },
-  summaryTop: { alignItems: 'flex-end' },
-  summaryBody: { paddingTop: space.md },
+  summary: { paddingTop: space.md, paddingBottom: space['3xl'] },
   note: { paddingTop: space['3xl'] },
   action: { paddingHorizontal: screenPadding, paddingTop: space.xl, gap: space.md },
   actionRow: { flexDirection: 'row' },

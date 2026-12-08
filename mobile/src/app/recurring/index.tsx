@@ -25,12 +25,10 @@ import {
   IconChevronRight,
   IconRepeat,
   ListRow,
-  NumText,
   ScreenHeader,
   SectionHeader,
   Stack,
   Summary,
-  Text,
   ToggleRow,
 } from '@/shared/ui';
 
@@ -115,16 +113,7 @@ export default function RecurringScreen() {
               ? `${view.next.name}가 ${relativeDay(daysUntilBilling(view.next, view.today))}에 빠져나가요`
               : undefined
           }
-          trailing={
-            <Stack style={styles.right}>
-              <Text variant="caption1" color="inkMuted">
-                이번 달 남은
-              </Text>
-              <NumText variant="label1" weight="bold" color="brand">
-                {won(view.remaining)}원
-              </NumText>
-            </Stack>
-          }
+          side={{ label: '이번 달 남은 돈', value: `${won(view.remaining)}원`, tone: 'brand' }}
         />
 
         {view.upcoming.length > 0 ? (
@@ -186,7 +175,6 @@ export default function RecurringScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  right: { alignItems: 'flex-end' },
   group: { paddingBottom: space.md },
   toggles: { paddingVertical: space.md },
 });

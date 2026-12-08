@@ -1,8 +1,11 @@
 import type {
+  AppleAuthenticator,
   AuthBrowser,
   AuthGateway,
+  BrowserProvider,
   GuestBook,
   LinkOutcome,
+  Nonce,
   Pkce,
   Provider,
   SessionVault,
@@ -16,6 +19,8 @@ export type AuthDeps = {
   browser: AuthBrowser;
   vault: SessionVault;
   pkce: Pkce;
+  apple: AppleAuthenticator;
+  nonce: Nonce;
   guest: GuestBook;
   /** 이 기기에 있는 기록 수. 있으면 다른 계정의 기록과 섞지 않는다. */
   localRecordCount: () => number;
@@ -67,31 +72,53 @@ function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : 'UNKNOWN';
 }
 
+type Answer = { kind: 'tokens'; tokens: Tokens; link: LinkOutcome } | Exclude<SignInResult, { kind: 'signedIn' }>;
+
+async function viaBrowser(provider: BrowserProvider, linkTicket: string | null, deps: AuthDeps): Promise<Answer> {
+  const { gateway, browser, pkce } = deps;
+  const verifier = await pkce.verifier();
+  const challenge = await pkce.challenge(verifier);
+
+  const answer = await browser.open(
+    gateway.startUrl({ provider, challenge, returnUrl: RETURN_URL, linkTicket: linkTicket ?? undefined }),
+    RETURN_URL,
+  );
+  if (answer.type === 'dismissed') return { kind: 'cancelled' };
+  if (!answer.url.startsWith(RETURN_URL)) {
+    return { kind: 'failed', reason: 'UNEXPECTED_RETURN', offline: false };
+  }
+
+  const code = paramOf(answer.url, 'code');
+  if (!code) {
+    return { kind: 'failed', reason: paramOf(answer.url, 'error') ?? 'OAUTH2_LOGIN_FAILED', offline: false };
+  }
+
+  return { kind: 'tokens', link: linkOf(paramOf(answer.url, 'link')), tokens: await deps.gateway.exchange(code, verifier) };
+}
+
+async function viaApple(linkTicket: string | null, deps: AuthDeps): Promise<Answer> {
+  const nonce = await deps.nonce.raw();
+  const credential = await deps.apple.signIn(await deps.nonce.hash(nonce));
+  if (!credential) return { kind: 'cancelled' };
+
+  const answer = await deps.gateway.apple({ ...credential, nonce, linkTicket: linkTicket ?? undefined });
+  if (answer.kind === 'refused') return { kind: 'failed', reason: answer.reason, offline: false };
+
+  return { kind: 'tokens', tokens: answer.tokens, link: linkOf(answer.link) };
+}
+
 export async function signIn(provider: Provider, deps: AuthDeps): Promise<SignInResult> {
-  const { gateway, browser, vault, pkce } = deps;
+  const { gateway, vault } = deps;
 
   try {
-    const verifier = await pkce.verifier();
-    const challenge = await pkce.challenge(verifier);
     const guest = await deps.guest.stored();
     const linkTicket = guest ? await gateway.linkTicket(guest) : null;
 
-    const answer = await browser.open(
-      gateway.startUrl({ provider, challenge, returnUrl: RETURN_URL, linkTicket: linkTicket ?? undefined }),
-      RETURN_URL,
-    );
-    if (answer.type === 'dismissed') return { kind: 'cancelled' };
-    if (!answer.url.startsWith(RETURN_URL)) {
-      return { kind: 'failed', reason: 'UNEXPECTED_RETURN', offline: false };
-    }
+    const answer = provider === 'apple' ? await viaApple(linkTicket, deps) : await viaBrowser(provider, linkTicket, deps);
+    if (answer.kind !== 'tokens') return answer;
 
-    const code = paramOf(answer.url, 'code');
-    if (!code) {
-      return { kind: 'failed', reason: paramOf(answer.url, 'error') ?? 'OAUTH2_LOGIN_FAILED', offline: false };
-    }
-
-    const link = linkOf(paramOf(answer.url, 'link'));
-    const { accessToken, refreshToken } = await gateway.exchange(code, verifier);
+    const { link } = answer;
+    const { accessToken, refreshToken } = answer.tokens;
     const phoneRecords = deps.localRecordCount();
     // 표가 만료돼 붙지 못한 게스트도 기록은 게스트 계정에 있다
     const notCarried = link === 'ACCOUNT_EXISTS' || (link === 'NONE' && guest != null);

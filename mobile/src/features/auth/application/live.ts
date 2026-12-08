@@ -3,7 +3,9 @@ import { forgetGuest, storedGuest } from '@/entities/session/guestCredential';
 import { useLedger } from '@/entities/transaction/store';
 import { ApiError, getAccessToken, setAccessToken, setSessionRefresher } from '@/shared/lib/api';
 
+import { cryptoNonce } from '../adapter/cryptoNonce';
 import { cryptoPkce } from '../adapter/cryptoPkce';
+import { nativeApple } from '../adapter/nativeApple';
 import { secureVault } from '../adapter/secureVault';
 import { serverGateway } from '../adapter/serverGateway';
 import { systemBrowser } from '../adapter/systemBrowser';
@@ -33,6 +35,8 @@ const deps: AuthDeps = {
   browser: systemBrowser,
   vault: secureVault,
   pkce: cryptoPkce,
+  apple: nativeApple,
+  nonce: cryptoNonce,
   guest: guestBook,
   localRecordCount: () => useLedger.getState().transactions.length + useRecurring.getState().items.length,
   getAccessToken,
@@ -43,6 +47,10 @@ const deps: AuthDeps = {
 
 export function signInWith(provider: Provider): Promise<SignInResult> {
   return signIn(provider, deps);
+}
+
+export function appleSignInAvailable(): Promise<boolean> {
+  return nativeApple.available().catch(() => false);
 }
 
 export async function connectAccount(): Promise<Connection> {

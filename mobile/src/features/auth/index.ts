@@ -1,4 +1,5 @@
 export {
+  appleSignInAvailable,
   connectAccount,
   continueWithoutLogin,
   leaveSocialAccount,
@@ -11,11 +12,11 @@ export type { Connection, PendingSession, SignInResult } from './application/ses
 export type { Provider } from './port/AuthGateway';
 export { ProviderArea } from './ui/ProviderArea';
 export {
-  isServerProvider,
-  LOGIN_OPTIONS,
   type LoginOption,
+  loginOptionsFor,
   PROVIDER_NAME,
   type ProviderLayout,
 } from './ui/providerBrand';
 export { AccountRow } from './ui/AccountRow';
-export { conflictCopy, guestChoice, NOT_READY, noticeFor, signedInFlash } from './ui/loginCopy';
+export { conflictCopy, guestChoice, noticeFor, signedInFlash } from './ui/loginCopy';
+export { useLoginOptions } from './ui/useLoginOptions';

@@ -10,10 +10,7 @@ import {
   conflictCopy,
   continueWithoutLogin,
   guestChoice,
-  isServerProvider,
-  LOGIN_OPTIONS,
   type LoginOption,
-  NOT_READY,
   noticeFor,
   PROVIDER_NAME,
   ProviderArea,
@@ -21,6 +18,7 @@ import {
   signInWith,
   type SignInResult,
   stayGuest,
+  useLoginOptions,
 } from '@/features/auth';
 import { clearLocalRecords } from '@/features/sync';
 import { openLegal } from '@/shared/lib/legal';
@@ -45,6 +43,7 @@ export default function Login() {
   const insets = useSafeAreaInsets();
   const onboarded = useAppState((s) => s.onboarded);
   const account = useSession((s) => s.account.kind);
+  const providers = useLoginOptions();
 
   const [busy, setBusy] = useState<LoginOption | null>(null);
   const [via, setVia] = useState<LoginOption | null>(null);
@@ -68,9 +67,6 @@ export default function Login() {
     if (busy) return;
 
     setNotice(null);
-
-    if (!isServerProvider(provider)) return setNotice(NOT_READY);
-
     setBusy(provider);
 
     const result = await signInWith(provider);
@@ -147,11 +143,7 @@ export default function Login() {
                 간편 로그인
               </Text>
             )}
-            <ProviderArea
-              providers={LOGIN_OPTIONS}
-              busy={busy}
-              onPress={start}
-            />
+            <ProviderArea providers={providers} busy={busy} onPress={start} />
           </Stack>
 
           <Text variant="caption1" color="inkMuted" style={styles.terms}>

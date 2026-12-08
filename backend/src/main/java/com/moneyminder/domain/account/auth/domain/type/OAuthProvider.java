@@ -6,7 +6,8 @@ import com.moneyminder.global.exception.ResultCode;
 public enum OAuthProvider {
     GOOGLE,
     KAKAO,
-    NAVER;
+    NAVER,
+    APPLE;
 
     public static OAuthProvider fromRegistrationId(String registrationId) {
         for (OAuthProvider provider : values()) {

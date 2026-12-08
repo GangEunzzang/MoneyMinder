@@ -1,10 +1,13 @@
 package com.moneyminder.domain.account.auth.adapter.in.web;
 
+import com.moneyminder.domain.account.auth.adapter.in.web.dto.AppleLoginReq;
+import com.moneyminder.domain.account.auth.adapter.in.web.dto.AppleLoginRes;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LinkTicketRes;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LoginCodeExchangeReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LoginReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LogoutReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.TokenReissueReq;
+import com.moneyminder.domain.account.auth.application.port.in.AppleAuthUseCase;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
 import com.moneyminder.global.annotation.CurrentUserId;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthUseCase authUseCase;
+    private final AppleAuthUseCase appleAuthUseCase;
 
     @PostMapping("/api/v1/users/login")
     public DataResponse<TokenInfo> login(@Valid @RequestBody LoginReq request) {
@@ -35,6 +39,11 @@ public class AuthController {
     @PostMapping("/api/v1/auth/exchange")
     public DataResponse<TokenInfo> exchangeLoginCode(@Valid @RequestBody LoginCodeExchangeReq request) {
         return DataResponse.of(authUseCase.exchangeLoginCode(request.code(), request.codeVerifier()));
+    }
+
+    @PostMapping("/api/v1/auth/apple")
+    public DataResponse<AppleLoginRes> loginWithApple(@Valid @RequestBody AppleLoginReq request) {
+        return DataResponse.of(AppleLoginRes.from(appleAuthUseCase.signIn(request.toCommand())));
     }
 
     @PostMapping("/api/v1/auth/link-ticket")

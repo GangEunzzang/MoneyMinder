@@ -2,16 +2,11 @@ import type { ColorName } from '@/shared/theme';
 
 import type { Provider } from '../port/AuthGateway';
 
-/** 로그인 화면에 늘 그리는 네 가지. apple 은 서버가 아직 받지 않는다(#117). */
-export type LoginOption = Provider | 'apple';
+export type LoginOption = Provider;
 
-export const LOGIN_OPTIONS: LoginOption[] = ['kakao', 'naver', 'google', 'apple'];
-
-/** 서버가 로그인을 받는 제공자. 여기 없는 것은 브라우저를 열지 않고 준비 중이라고 말한다. */
-export const SERVER_PROVIDERS: readonly Provider[] = ['kakao', 'naver', 'google'];
-
-export function isServerProvider(option: LoginOption): option is Provider {
-  return (SERVER_PROVIDERS as readonly string[]).includes(option);
+/** Apple 은 iOS 에서만 그린다. 안드로이드는 세 칸이라 Google 이 둘째 줄을 혼자 채운다. */
+export function loginOptionsFor(appleAvailable: boolean): LoginOption[] {
+  return appleAvailable ? ['kakao', 'naver', 'google', 'apple'] : ['kakao', 'naver', 'google'];
 }
 
 export const PROVIDER_NAME: Record<LoginOption, string> = {

@@ -30,6 +30,8 @@ public enum ResultCode {
     LOGIN_CODE_INVALID(401, HttpStatus.UNAUTHORIZED, "로그인 코드가 틀렸거나 이미 썼거나 시간이 지났습니다."),
     OAUTH2_PKCE_REQUIRED(400, HttpStatus.BAD_REQUEST, "앱 로그인에는 S256 code_challenge 가 필요합니다."),
     ACCOUNT_LINK_NOT_ALLOWED(409, HttpStatus.CONFLICT, "기기 계정만 소셜 계정으로 바꿀 수 있습니다."),
+    APPLE_IDENTITY_INVALID(401, HttpStatus.UNAUTHORIZED, "Apple 로그인 정보를 확인하지 못했습니다."),
+    APPLE_KEYS_UNAVAILABLE(503, HttpStatus.SERVICE_UNAVAILABLE, "Apple 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요."),
 
 
     // jwt

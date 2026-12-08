@@ -1,4 +1,6 @@
 import type {
+  AppleAnswer,
+  AppleCredential,
   AuthGateway,
   BrowserResult,
   GuestCredential,
@@ -47,6 +49,8 @@ function world(options: {
   ticket?: string | null;
   reissue?: (refreshToken: string) => Promise<{ accessToken: string; refreshToken: string }>;
   exchange?: AuthGateway['exchange'];
+  appleCredential?: AppleCredential | null;
+  appleAnswer?: AppleAnswer;
 } = {}): World {
   const calls: string[] = [];
   const vault = { value: options.stored ?? null };
@@ -65,6 +69,17 @@ function world(options: {
 
         return { accessToken: 'access-1', refreshToken: 'refresh-1' };
       }),
+    apple: async (request) => {
+      calls.push(`apple:${request.identityToken}:${request.nonce}:${request.fullName}:${request.linkTicket ?? '-'}`);
+
+      return (
+        options.appleAnswer ?? {
+          kind: 'tokens',
+          tokens: { accessToken: 'access-a', refreshToken: 'refresh-a' },
+          link: options.link === 'LINKED' ? 'linked' : options.link === 'ACCOUNT_EXISTS' ? 'existing' : null,
+        }
+      );
+    },
     reissue:
       options.reissue ??
       (async (refreshToken) => {
@@ -103,6 +118,17 @@ function world(options: {
       clear: async () => void (vault.value = null),
     },
     pkce: { verifier: async () => 'verifier-1', challenge: async (v) => `hash(${v})` },
+    apple: {
+      available: async () => true,
+      signIn: async (hashedNonce) => {
+        calls.push(`appleSheet:${hashedNonce}`);
+
+        return options.appleCredential === undefined
+          ? { identityToken: 'id-token', authorizationCode: 'auth-code', fullName: '홍길동' }
+          : options.appleCredential;
+      },
+    },
+    nonce: { raw: async () => 'nonce-1', hash: async (raw) => `sha256(${raw})` },
     guest: {
       stored: async () => device.value,
       forget: async () => {
@@ -455,5 +481,63 @@ describe('withdrawSocial', () => {
 
     await expect(withdrawSocial(w.deps)).rejects.toThrow('SESSION_EXPIRED');
     expect(w.vault.value).not.toBeNull();
+  });
+});
+
+describe('signIn with apple', () => {
+  it('Apple 에는 nonce 의 해시를, 서버에는 원래 nonce 와 신원 토큰을 보내고 리프레시 토큰을 금고에 넣는다', async () => {
+    const w = world();
+
+    const result = await signIn('apple', w.deps);
+
+    expect(result).toEqual({ kind: 'signedIn', link: 'NONE' });
+    expect(w.opened).toEqual([]);
+    expect(w.calls).toEqual(['appleSheet:sha256(nonce-1)', 'apple:id-token:nonce-1:홍길동:-']);
+    expect(w.vault.value).toEqual({ refreshToken: 'refresh-a', provider: 'apple' });
+    expect(w.token.value).toBe('access-a');
+  });
+
+  it('Apple 창을 닫으면 서버를 부르지 않고 아무것도 바뀌지 않는다', async () => {
+    const w = world({ appleCredential: null });
+
+    expect(await signIn('apple', w.deps)).toEqual({ kind: 'cancelled' });
+    expect(w.calls).toEqual(['appleSheet:sha256(nonce-1)']);
+    expect(w.vault.value).toBeNull();
+  });
+
+  it('서버가 거절하면 그 이유로 실패하고 로그인되지 않는다', async () => {
+    const w = world({ appleAnswer: { kind: 'refused', reason: 'EMAIL_REGISTERED_WITH_OTHER_LOGIN' } });
+
+    expect(await signIn('apple', w.deps)).toEqual({
+      kind: 'failed',
+      reason: 'EMAIL_REGISTERED_WITH_OTHER_LOGIN',
+      offline: false,
+    });
+    expect(w.vault.value).toBeNull();
+    expect(w.token.value).toBeNull();
+  });
+
+  it('로그인 없이 쓰던 기기는 연결 티켓을 본문에 실어 보내고, 붙으면 기기 계정을 잊는다', async () => {
+    const w = world({ device: DEVICE, link: 'LINKED', localRecords: 3 });
+
+    expect(await signIn('apple', w.deps)).toEqual({ kind: 'signedIn', link: 'LINKED' });
+    expect(w.calls).toEqual([
+      'ticket:g-1',
+      'appleSheet:sha256(nonce-1)',
+      'apple:id-token:nonce-1:홍길동:ticket-1',
+      'forgetGuest',
+    ]);
+  });
+
+  it('이미 있는 Apple 계정이고 이 기기에 기록이 있으면 묻는다', async () => {
+    const w = world({ device: DEVICE, link: 'ACCOUNT_EXISTS', localRecords: 5, accountRecords: 9 });
+
+    expect(await signIn('apple', w.deps)).toEqual({
+      kind: 'conflict',
+      accountRecords: 9,
+      phoneRecords: 5,
+      pending: { accessToken: 'access-a', refreshToken: 'refresh-a', provider: 'apple' },
+    });
+    expect(w.vault.value).toBeNull();
   });
 });

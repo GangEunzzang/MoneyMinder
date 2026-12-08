@@ -1,8 +1,13 @@
 const { assertReleaseApiUrl } = require('./config/releaseApiUrl');
+const { withBuildNumber } = require('./config/buildNumber');
 
 module.exports = ({ config }) => {
   assertReleaseApiUrl();
-  if (!process.env.EXPO_BASE_URL) return config;
+  const versioned = withBuildNumber(config);
+  if (!process.env.EXPO_BASE_URL) return versioned;
 
-  return { ...config, experiments: { ...config.experiments, baseUrl: process.env.EXPO_BASE_URL } };
+  return {
+    ...versioned,
+    experiments: { ...versioned.experiments, baseUrl: process.env.EXPO_BASE_URL },
+  };
 };

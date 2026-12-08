@@ -9,11 +9,17 @@
       "android": {
         "buildType": "apk",
         "gradleCommand": ":app:assembleDebug"
+      },
+      "ios": {
+        "simulator": true
       }
     },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://mm-api.piletech.kr"
+      },
       "android": {
         "buildType": "apk"
       }
@@ -21,6 +27,9 @@
     "production": {
       "autoIncrement": true,
       "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://mm-api.piletech.kr"
+      },
       "android": {
         "buildType": "app-bundle"
       }

@@ -5,7 +5,7 @@ import { won } from '../lib/format';
 import { type ColorName, radius, space, useColors } from '../theme';
 import { TextButton } from './Button';
 import { Row, Stack } from './layout';
-import { Text, textStyle } from './Text';
+import { MAX_FONT_SCALE, Text, textStyle } from './Text';
 
 const DIGITS = /\D/g;
 
@@ -37,6 +37,7 @@ export function AmountField({
       </Text>
       <Row gap="xxs" center>
         <TextInput
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           value={digits ? (sign ?? '') + won(Number(digits)) : ''}
           onChangeText={(next) => onChange(next.replace(DIGITS, ''))}
           keyboardType="number-pad"
@@ -112,6 +113,7 @@ export function FieldInput(props: TextInputProps) {
 
   return (
     <TextInput
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       placeholderTextColor={c.inkMuted}
       selectionColor={c.brand}
       {...props}
@@ -140,6 +142,7 @@ export function TextField({
       >
         {leading}
         <TextInput
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           placeholderTextColor={c.inkMuted}
           selectionColor={c.brand}
           {...rest}

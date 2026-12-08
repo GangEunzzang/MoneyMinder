@@ -35,7 +35,7 @@ export function AmountField({
       <Text variant="label1" weight="medium" color={eyebrowColor}>
         {eyebrow}
       </Text>
-      <Row gap="xxs">
+      <Row>
         <TextInput
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           value={digits ? (sign ?? '') + won(Number(digits)) : ''}
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   amountWrap: { paddingVertical: space['3xl'] },
   // lineHeight 를 주면 iOS TextInput 글자가 아래로 밀린다.
   input: { lineHeight: undefined, padding: 0 },
-  amountInput: { minWidth: 20, maxWidth: 240, fontVariant: ['tabular-nums'] },
+  amountInput: { maxWidth: 240, fontVariant: ['tabular-nums'] },
   fieldRow: { minHeight: 48 },
   fieldInput: { flex: 1, minWidth: 140, textAlign: 'right' },
   detailValue: { flexShrink: 1 },

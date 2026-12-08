@@ -82,6 +82,8 @@ change_nginx_config() {
     sleep 3
     [[ -n $(docker ps -q -f name='^moneyMinder-nginx$') ]]
   else
+    # 마운트가 바뀌었을 때만 컨테이너를 다시 만든다.
+    docker_compose_cmd "up -d" "nginx"
     # 배포 때 파일이 통째로 바뀌면 컨테이너는 옛 파일을 물고 있다. 컨테이너 안에도 직접 써 준다.
     printf '%s\n' "$switched" | docker exec -i moneyMinder-nginx tee /etc/nginx/nginx.conf > /dev/null
     docker exec moneyMinder-nginx nginx -t && docker exec moneyMinder-nginx nginx -s reload

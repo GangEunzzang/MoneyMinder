@@ -6,6 +6,6 @@ export function accountRowText(account: Account): { title: string; subtitle: str
 
   return {
     title: '로그인하면 기록을 안전하게 보관해요',
-    subtitle: '로그인 안 하면 앱 삭제 · 폰 교체 때 기록이 사라져요',
+    subtitle: '앱 삭제 · 폰 교체 때 기록이 사라져요',
   };
 }

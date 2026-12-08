@@ -116,7 +116,12 @@ export default function Login() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        bounces={false}
+        accessibilityElementsHidden={conflict != null}
+        importantForAccessibility={conflict ? 'no-hide-descendants' : 'auto'}
+      >
         <Stack gap="3xl" style={styles.brand}>
           <IconBadge tone="brandFill" size={56} round="2xl">
             <IconWallet size={28} color={c.onColor} />
@@ -181,6 +186,7 @@ export default function Login() {
       </ScrollView>
 
       <ConfirmDialog
+        inline
         visible={conflict != null}
         title={conflictText?.title ?? ''}
         message={conflictText?.message ?? ''}

@@ -101,13 +101,17 @@ body {
   .stage { position: static; order: -1; }
   .intro h1 { font-size: 26px; }
 }
-.status { height: 50px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 52px; font: 600 17px/1 -apple-system, BlinkMacSystemFont, Pretendard, sans-serif; color: #000; position: relative; }
+.screen { --screen-bg: #ffffff; --screen-ink: #171719; }
+.screen[data-scheme="dark"] { --screen-bg: #1B1C1E; --screen-ink: #F7F7F8; }
+.screen { background: var(--screen-bg); }
+.status { height: 50px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 52px; font: 600 17px/1 -apple-system, BlinkMacSystemFont, Pretendard, sans-serif; color: var(--screen-ink); position: relative; }
 .island { position: absolute; left: 50%; top: 11px; width: 124px; height: 36px; margin-left: -62px; border-radius: 20px; background: #000; }
-.status svg { display: block; }
+.status svg { display: block; fill: var(--screen-ink); }
+.status svg rect[stroke] { stroke: var(--screen-ink); }
 .icons { display: flex; gap: 6px; align-items: center; }
-.app { flex: 1; width: 402px; border: 0; display: block; background: #fff; }
+.app { flex: 1; width: 402px; border: 0; display: block; background: var(--screen-bg); }
 .home-bar { height: 22px; flex: none; display: flex; justify-content: center; align-items: flex-start; }
-.home-bar span { width: 136px; height: 5px; border-radius: 3px; background: #111; margin-top: 7px; }
+.home-bar span { width: 136px; height: 5px; border-radius: 3px; background: var(--screen-ink); margin-top: 7px; }
 </style>
 </head>
 <body>
@@ -153,7 +157,7 @@ body {
   </section>
   <section class="stage">
     <div class="phone" id="phone">
-      <div class="screen">
+      <div class="screen" id="screen">
         <div class="status" aria-hidden="true">
           <span>9:41</span><span class="island"></span>
           <span class="icons">
@@ -181,12 +185,32 @@ body {
       const s = Math.min(1, (window.innerHeight - 110) / 898, (window.innerWidth - 32) / 426);
       phone.style.setProperty('--s', String(Math.max(0.5, s)));
     };
-    const BUILD = '__BUILD__';
-    const open = (route) => { frame.src = `app/${route}?v=${BUILD}`; };
+    const screen = document.getElementById('screen');
+    let BUILD = '__BUILD__';
+    let route = '';
+    const open = (r) => { route = r; frame.src = `app/${r}?v=${BUILD}`; };
+    // 앱이 보는 테마를 그대로 따른다. 앱은 iframe 안의 prefers-color-scheme 을 쓰므로 같은 창에서 읽는다.
+    const follow = () => {
+      try {
+        const mq = frame.contentWindow.matchMedia('(prefers-color-scheme: dark)');
+        const apply = () => { screen.dataset.scheme = mq.matches ? 'dark' : 'light'; };
+        apply();
+        mq.addEventListener('change', apply);
+      } catch (e) {
+        screen.dataset.scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+    };
+    screen.dataset.scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    frame.addEventListener('load', follow);
     fit();
     window.addEventListener('resize', fit);
     MoneyMinderDemo.seed(false);
-    open('');
+    // 이 페이지는 Pages 가 10분쯤 캐시한다. 박아 둔 번호 대신 지금 빌드 번호를 캐시 없이 받아 와서 연다.
+    fetch(`build.txt?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((t) => { if (/^[0-9a-f]{7,40}$/.test(t.trim())) BUILD = t.trim(); })
+      .catch(() => {})
+      .finally(() => open(route));
     document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => open(b.dataset.route)));
     document.getElementById('home').addEventListener('click', () => open(''));
     document.getElementById('reset').addEventListener('click', () => { MoneyMinderDemo.seed(true); open(''); });

@@ -9,7 +9,7 @@ import { LEGAL_DOCUMENTS } from '@/features/legal';
 import { useInvest } from '@/features/invest';
 import { clearLocalRecords, flushLocalRecords } from '@/features/sync';
 import { openLegal } from '@/shared/lib/legal';
-import { screenPadding, space } from '@/shared/theme';
+import { ACCENTS, screenPadding, space } from '@/shared/theme';
 import {
   Band,
   ConfirmDialog,
@@ -25,6 +25,7 @@ const SOLAR_LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 export default function PreferencesScreen() {
   const remind = useAppState((s) => s.notify.noSpendRemind);
   const setNotify = useAppState((s) => s.setNotify);
+  const accent = useAppState((s) => s.accent);
   const account = useSession((s) => s.account);
   const [leaving, setLeaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -68,6 +69,17 @@ export default function PreferencesScreen() {
             trailing={<Toggle on={remind} onChange={(on) => setNotify('noSpendRemind', on)} />}
           />
           <SettingRow label="알림 설정" onPress={() => router.push('/notifications')} />
+        </Stack>
+
+        <Band thin />
+
+        <Stack style={styles.group}>
+          <SectionHeader size="xsmall" title="화면" first />
+          <SettingRow
+            label="테마 색"
+            value={ACCENTS.find((a) => a.id === accent)?.label}
+            onPress={() => router.push('/theme')}
+          />
         </Stack>
 
         <Band thin />

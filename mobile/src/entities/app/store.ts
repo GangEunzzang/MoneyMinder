@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { persistStorage } from '@/shared/lib/storage';
+import { type Accent, DEFAULT_ACCENT } from '@/shared/theme';
 
 type State = {
   /** 온보딩을 끝냈는지. 첫 실행 판정의 유일한 기준이다. */
@@ -19,6 +20,7 @@ type State = {
   bio: string;
   /** 알림 스위치. 키는 화면과 1:1이라 새 알림이 생기면 여기만 늘린다. */
   notify: Record<NotifyKey, boolean>;
+  accent: Accent;
 };
 
 export type NotifyKey =
@@ -36,6 +38,7 @@ type Actions = {
   alertBudget: (ym: string) => void;
   editProfile: (patch: Partial<Pick<State, 'nickname' | 'email' | 'bio'>>) => void;
   setNotify: (key: NotifyKey, on: boolean) => void;
+  setAccent: (accent: Accent) => void;
 };
 
 export const useAppState = create<State & Actions>()(
@@ -56,6 +59,7 @@ export const useAppState = create<State & Actions>()(
         bigSpend: false,
         marketing: false,
       },
+      accent: DEFAULT_ACCENT,
       complete: () => set({ onboarded: true }),
       reset: () => set({ onboarded: false }),
       alertBudget: (ym) =>
@@ -64,17 +68,19 @@ export const useAppState = create<State & Actions>()(
       editProfile: (patch) => set(patch),
 
       setNotify: (key, on) => set((s) => ({ notify: { ...s.notify, [key]: on } })),
+      setAccent: (accent) => set({ accent }),
     }),
     {
       name: 'moneyminder.app.v1',
       storage: persistStorage,
-      partialize: ({ onboarded, budgetAlerted, nickname, email, bio, notify }) => ({
+      partialize: ({ onboarded, budgetAlerted, nickname, email, bio, notify, accent }) => ({
         onboarded,
         budgetAlerted,
         nickname,
         email,
         bio,
         notify,
+        accent,
       }),
       onRehydrateStorage: () => () => useAppState.setState({ hydrated: true }),
     },

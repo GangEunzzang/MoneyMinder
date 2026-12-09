@@ -435,10 +435,11 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   monthly: { borderRadius: radius.card, padding: space.xl, marginTop: space.md, marginBottom: space['3xl'] },
+  // 아이콘 버튼은 자식을 아이콘 크기 상자에 담는다. 그 상자의 오른쪽 위 모서리에 붙인다.
   unread: {
     position: 'absolute',
-    top: 6,
-    right: 6,
+    top: -1,
+    right: -1,
     width: 8,
     height: 8,
     borderRadius: radius.pill,

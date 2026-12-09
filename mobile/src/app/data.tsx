@@ -7,6 +7,7 @@ import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useLedger } from '@/entities/transaction/store';
 import { useInvest } from '@/features/invest';
+import { useInbox } from '@/features/notification';
 import { leaveSocialAccount } from '@/features/auth';
 import { leaveAccount } from '@/features/sync';
 import { screenPadding, space } from '@/shared/theme';
@@ -44,6 +45,7 @@ export default function DataScreen() {
       await leaveSocialAccount();
       await leaveAccount();
       useInvest.setState(useInvest.getInitialState(), true);
+      useInbox.setState(useInbox.getInitialState(), true);
       router.replace('/onboarding');
     } catch {
       setFailed(true);

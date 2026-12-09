@@ -20,6 +20,7 @@ export { MonthPager } from './MonthPager';
 export { Keypad } from './Keypad';
 export {
   ActionArea,
+  KeyboardFrame,
   Band,
   Card,
   Divider,

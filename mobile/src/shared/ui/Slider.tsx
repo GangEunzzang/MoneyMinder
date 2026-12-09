@@ -56,6 +56,7 @@ export function Slider({
 
   return (
     <View
+      accessible
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min, max, now: shown }}

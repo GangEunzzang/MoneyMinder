@@ -11,6 +11,7 @@ import {
   Button,
   FormField,
   IconBadge,
+  KeyboardFrame,
   Note,
   ScreenHeader,
   Stack,
@@ -41,58 +42,60 @@ export default function ProfileEdit() {
   return (
     <>
       <ScreenHeader title="프로필 편집" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <Stack gap="xl" center style={styles.head}>
-          <IconBadge tone="brandFill" size={64} round="pill">
-            <Text variant="heading1" weight="bold" color="onColor">
-              {(draftName.trim() || '?').slice(0, 1)}
+      <KeyboardFrame>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Stack gap="xl" center style={styles.head}>
+            <IconBadge tone="brandFill" size={64} round="pill">
+              <Text variant="heading1" weight="bold" color="onColor">
+                {(draftName.trim() || '?').slice(0, 1)}
+              </Text>
+            </IconBadge>
+            <Text variant="label2" color="inkMuted">
+              연속 무지출 {streak}일째
             </Text>
-          </IconBadge>
-          <Text variant="label2" color="inkMuted">
-            연속 무지출 {streak}일째
-          </Text>
-        </Stack>
+          </Stack>
 
-        <Stack gap="3xl">
-          <FormField label="닉네임">
-            <TextField
-              value={draftName}
-              onChangeText={setDraftName}
-              placeholder="닉네임"
-              invalid={!canSave}
-              accessibilityLabel="닉네임"
-            />
-          </FormField>
-          <FormField label="이메일">
-            <TextField
-              value={draftEmail}
-              onChangeText={setDraftEmail}
-              placeholder="name@example.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              accessibilityLabel="이메일"
-            />
-          </FormField>
-          <FormField label="한 줄 소개">
-            <TextField
-              value={draftBio}
-              onChangeText={setDraftBio}
-              placeholder="무지출 챌린저"
-              accessibilityLabel="한 줄 소개"
-            />
-          </FormField>
-        </Stack>
+          <Stack gap="3xl">
+            <FormField label="닉네임">
+              <TextField
+                value={draftName}
+                onChangeText={setDraftName}
+                placeholder="닉네임"
+                invalid={!canSave}
+                accessibilityLabel="닉네임"
+              />
+            </FormField>
+            <FormField label="이메일">
+              <TextField
+                value={draftEmail}
+                onChangeText={setDraftEmail}
+                placeholder="name@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                accessibilityLabel="이메일"
+              />
+            </FormField>
+            <FormField label="한 줄 소개">
+              <TextField
+                value={draftBio}
+                onChangeText={setDraftBio}
+                placeholder="무지출 챌린저"
+                accessibilityLabel="한 줄 소개"
+              />
+            </FormField>
+          </Stack>
 
-        <Note>프로필은 이 기기에만 저장돼요. 계정에는 올라가지 않아요.</Note>
-      </ScrollView>
+          <Note>프로필은 이 기기에만 저장돼요. 계정에는 올라가지 않아요.</Note>
+        </ScrollView>
 
-      <ActionArea>
-        <Button label="저장하기" muted={!canSave} onPress={save} />
-      </ActionArea>
+        <ActionArea>
+          <Button label="저장하기" muted={!canSave} onPress={save} />
+        </ActionArea>
+      </KeyboardFrame>
     </>
   );
 }

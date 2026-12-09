@@ -58,6 +58,8 @@ export function ProgressTracker({ steps }: { steps: TrackerStep[] }) {
             </View>
             <Pressable
               disabled={!step.onPress}
+              // 누를 수 없는 줄은 묶지 않는다. 묶으면 안에 든 단추(「비상금 정하기」 등)를 따로 누를 수 없다.
+              accessible={!!step.onPress}
               accessibilityRole={step.onPress ? "button" : undefined}
               onPress={step.onPress}
               style={[styles.body, !last && styles.gapBelow]}

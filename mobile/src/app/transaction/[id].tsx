@@ -228,7 +228,7 @@ export default function TransactionDetail() {
           </Pressable>
         ) : null}
 
-        <Band />
+        <Band thin />
 
         <SectionHeader
           title={shop ? historyTitle(shopName(txn.merchant), income) : `이번 달 ${cat.label}`}
@@ -292,7 +292,7 @@ export default function TransactionDetail() {
 
         {txn.type === 'expense' ? (
           <View style={styles.more}>
-          <Band />
+          <Band thin />
           <ListRow
             title={`이번 달 ${cat.label} ${won(catMonth)}원`}
             subtitle="다른 카테고리와 비교 · 리포트"

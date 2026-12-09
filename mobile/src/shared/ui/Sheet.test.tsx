@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Animated, Text } from 'react-native';
 
 import { BottomSheet } from './Sheet';
 
@@ -8,9 +8,16 @@ jest.mock('react-native-safe-area-context', () =>
 );
 
 describe('BottomSheet', () => {
-  // 닫힘 애니메이션(200ms)이 검사 전에 끝나면 내용이 사라진다. 바쁜 기계에서 가끔 실패해 시계를 멈춘다.
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  // 닫힘 애니메이션(200ms)이 검사 전에 끝나면 내용이 사라진다. 애니메이션이 끝나지 않게 막아 기계 속도와 상관없게 한다.
+  // 시계를 통째로 멈추면 비동기 render 가 기다리다 시간 초과로 떨어진다(CI 에서 실제로 실패).
+  beforeEach(() => {
+    jest.spyOn(Animated, 'timing').mockReturnValue({
+      start: () => undefined,
+      stop: () => undefined,
+      reset: () => undefined,
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
 
   it('닫히는 동안에는 열려 있던 제목과 내용을 그대로 그린다', async () => {
     const { rerender } = await render(

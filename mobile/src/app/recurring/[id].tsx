@@ -22,6 +22,7 @@ import {
   SectionHeader,
   Stack,
   Summary,
+  TextButton,
   ToggleRow,
 } from '@/shared/ui';
 
@@ -71,7 +72,10 @@ export default function RecurringDetail() {
 
   return (
     <>
-      <ScreenHeader title={item.name} />
+      <ScreenHeader
+        title={item.name}
+        right={<TextButton label="편집" size="small" onPress={() => router.push(`/recurring/new?id=${item.id}`)} />}
+      />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Summary
           label={`매월 ${item.cycleDay}일 · ${cat.label}${method ? ` · ${method.name}` : ''}`}

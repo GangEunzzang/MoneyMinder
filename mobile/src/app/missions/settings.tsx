@@ -20,8 +20,8 @@ import {
 } from '@/shared/ui';
 
 const GOAL_CHOICES = [2, 3, 4, 5, 6, 7];
-/** 리마인더는 저녁에만 의미가 있다. 오전에 "오늘 썼나요"는 물어볼 게 없다. */
-const HOUR_CHOICES = [18, 19, 20, 21, 22];
+/** 리마인더는 오후부터 의미가 있다. 오전에 "오늘 썼나요"는 물어볼 게 없다. */
+const HOUR_CHOICES = Array.from({ length: 12 }, (_, i) => 12 + i);
 
 function hourLabel(h: number): string {
   return h < 12 ? `오전 ${h}:00` : `오후 ${h === 12 ? 12 : h - 12}:00`;

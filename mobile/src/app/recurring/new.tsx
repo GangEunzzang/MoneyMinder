@@ -1,20 +1,23 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { expenseCategories } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { useRecurring } from '@/entities/recurring/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { won } from '@/shared/lib/format';
-import { screenPadding, space } from '@/shared/theme';
+import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
-  AmountField,
+  AmountText,
   Band,
+  BottomSheet,
   Button,
   Chip,
+  FieldButton,
   FormField,
+  Keypad,
   KeyboardFrame,
   Row,
   ScreenHeader,
@@ -24,9 +27,11 @@ import {
   ToggleRow,
 } from '@/shared/ui';
 
-const CYCLE_DAYS = [1, 5, 10, 15, 20, 25] as const;
+const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+const WEEK = 7;
 
 export default function NewRecurring() {
+  const c = useColors();
   const categories = useCategories();
   const add = useRecurring((s) => s.add);
   const methods = usePaymentMethods((s) => s.methods);
@@ -39,19 +44,23 @@ export default function NewRecurring() {
     paidMonth?: string;
   }>();
   const fromDay = Number(from.day);
+  const startDay = fromDay >= 1 && fromDay <= 31 ? fromDay : new Date().getDate();
 
   const [amount, setAmount] = useState(from.amount ?? '');
   const [name, setName] = useState(from.name ?? '');
-  const [cycleDay, setCycleDay] = useState(
-    CYCLE_DAYS.reduce((best, d) => (Math.abs(d - fromDay) < Math.abs(best - fromDay) ? d : best), 5 as number),
-  );
+  const [cycleDay, setCycleDay] = useState(startDay);
+  const [amountOpen, setAmountOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [dayOpen, setDayOpen] = useState(false);
   const [categoryId, setCategoryId] = useState(from.categoryId ?? 'subscription');
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(methods[0]?.id ?? null);
   const [autoRecord, setAutoRecord] = useState(true);
   const [remind, setRemind] = useState(true);
 
   const parsed = Number(amount);
-  const canSave = name.trim().length > 0 && Number.isSafeInteger(parsed) && parsed > 0;
+  const canSaveAmount = Number.isSafeInteger(parsed) && parsed > 0;
+  const canSave = name.trim().length > 0 && canSaveAmount;
+  const draftValue = Number(draft);
 
   const onSave = () => {
     if (!canSave) return;
@@ -79,7 +88,25 @@ export default function NewRecurring() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <AmountField eyebrow="매월 나가는 금액" value={amount} onChange={setAmount} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`매월 나가는 금액, ${canSaveAmount ? `${won(parsed)}원` : '입력 안 함'}, 바꾸기`}
+            onPress={() => {
+              setDraft(amount);
+              setAmountOpen(true);
+            }}
+          >
+            <Stack gap="xs" style={styles.amount}>
+              <Text variant="label1" weight="medium" color="inkMuted">
+                매월 나가는 금액
+              </Text>
+              <AmountText
+                value={canSaveAmount ? won(parsed) : '0'}
+                size="title3"
+                color={canSaveAmount ? 'ink' : 'inkFaint'}
+              />
+            </Stack>
+          </Pressable>
 
           <Stack gap="5xl" style={styles.form}>
             <FormField label="이름">
@@ -91,24 +118,12 @@ export default function NewRecurring() {
               />
             </FormField>
 
-            <FormField
-              label="결제 주기"
-              trailing={
-                <Text variant="label1" color="inkMuted">
-                  매월 {cycleDay}일
-                </Text>
-              }
-            >
-              <Row gap="md" style={styles.wrap}>
-                {CYCLE_DAYS.map((day) => (
-                  <Chip
-                    key={day}
-                    label={`${day}일`}
-                    selected={day === cycleDay}
-                    onPress={() => setCycleDay(day)}
-                  />
-                ))}
-              </Row>
+            <FormField label="결제일">
+              <FieldButton
+                value={`매월 ${cycleDay}일`}
+                placeholder="결제일"
+                onPress={() => setDayOpen(true)}
+              />
             </FormField>
 
             <FormField label="카테고리">
@@ -161,6 +176,60 @@ export default function NewRecurring() {
           <Button label="저장" muted={!canSave} onPress={onSave} />
         </ActionArea>
       </KeyboardFrame>
+
+      <BottomSheet
+        visible={amountOpen}
+        title="매월 나가는 금액"
+        onClose={() => setAmountOpen(false)}
+      >
+        <Stack style={styles.sheetAmount}>
+          <AmountText
+            value={draftValue > 0 ? won(draftValue) : '0'}
+            size="title3"
+            color={draftValue > 0 ? 'ink' : 'inkFaint'}
+          />
+        </Stack>
+        <Keypad value={draft} onChange={setDraft} />
+        <Button
+          label="확인"
+          style={styles.sheetCta}
+          onPress={() => {
+            setAmount(draft);
+            setAmountOpen(false);
+          }}
+        />
+      </BottomSheet>
+
+      <BottomSheet visible={dayOpen} title="결제일" onClose={() => setDayOpen(false)}>
+        <View style={styles.days}>
+          {DAYS.map((day) => {
+            const on = day === cycleDay;
+
+            return (
+              <Pressable
+                key={day}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${day}일`}
+                onPress={() => {
+                  setCycleDay(day);
+                  setDayOpen(false);
+                }}
+                style={styles.dayCell}
+              >
+                <View style={[styles.day, on && { backgroundColor: c.brandFill }]}>
+                  <Text variant="body2" weight={on ? 'bold' : 'regular'} color={on ? 'onColor' : 'ink'}>
+                    {day}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text variant="label2" color="inkMuted" style={styles.dayNote}>
+          29 · 30 · 31일은 그날이 없는 달엔 말일에 기록돼요
+        </Text>
+      </BottomSheet>
     </>
   );
 }
@@ -169,5 +238,12 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
   form: { paddingBottom: space['5xl'] },
   wrap: { flexWrap: 'wrap' },
+  amount: { paddingVertical: space['3xl'] },
+  sheetAmount: { paddingVertical: space['3xl'] },
+  sheetCta: { marginTop: space.xl },
+  days: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: space.md },
+  dayCell: { width: `${100 / WEEK}%`, alignItems: 'center', paddingVertical: space.xs },
+  day: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  dayNote: { paddingTop: space.xl },
   toggles: { paddingVertical: space.md },
 });

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { findCategory } from '@/entities/category/model';
+import { daysUntilBilling, monthlyTotal } from '@/entities/recurring/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useRecurring } from '@/entities/recurring/store';
@@ -25,6 +26,7 @@ import {
   WeekDots,
   weekProgress,
 } from '@/features/mission';
+import { useUnread } from '@/features/notification';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
 import { dailyAllowance, daysLeftInMonth, monthPace } from '@/features/report';
 import { ServerBanner } from '@/features/sync';
@@ -43,6 +45,7 @@ import {
   FAB,
   IconBell,
   IconButton,
+  IconChevronRight,
   IconClock,
   IconFlame,
   IconReceipt,
@@ -58,6 +61,8 @@ import {
   Text,
   TextButton,
 } from '@/shared/ui';
+
+const MONTHLY_BANNER_DAYS = 7;
 
 /** 홈 블록은 모두 자기 메뉴로 이어진다. 눌림 표시는 목록 행(ListRow)과 같다. */
 function Tap({
@@ -162,6 +167,15 @@ export default function HomeScreen() {
   const over = view.left < 0;
   const warnBudget = over && hasBudget && !alerted.includes(view.ym);
   const keeping = view.spentToday === 0;
+  const unread = useUnread();
+  const lastMonth = ((new Date().getMonth() + 11) % 12) + 1;
+  // 월 결산은 지난달 이야기라 달이 바뀐 첫 주에만 띄운다.
+  const monthStart = new Date().getDate() <= MONTHLY_BANNER_DAYS;
+  const upcoming = useMemo(() => {
+    const today = new Date();
+
+    return [...recurring].sort((a, b) => daysUntilBilling(a, today) - daysUntilBilling(b, today)).slice(0, 3);
+  }, [recurring]);
 
   return (
     <View style={styles.fill}>
@@ -169,13 +183,34 @@ export default function HomeScreen() {
         variant="display"
         title={`${nickname}님`}
         right={
-          <IconButton label="알림" onPress={() => router.push('/notifications')}>
+          <IconButton label={unread ? '알림, 새 알림 있음' : '알림'} onPress={() => router.push('/inbox')}>
             <IconBell size={22} color={c.ink} />
+            {unread ? <View style={[styles.unread, { backgroundColor: c.negative, borderColor: c.bg }]} /> : null}
           </IconButton>
         }
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ServerBanner />
+
+        {monthStart ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/monthly')}
+            style={[styles.monthly, { backgroundColor: c.brandSoft }]}
+          >
+            <Row gap="md">
+              <Stack gap="xxs" style={styles.fill}>
+                <Text variant="label1" weight="bold" color="inkStrong">
+                  {lastMonth}월 결산이 나왔어요
+                </Text>
+                <Text variant="label2" color="inkSoft">
+                  아낀 돈 · 무지출 일수를 한 장에 모았어요
+                </Text>
+              </Stack>
+              <IconChevronRight size={16} color={c.inkMuted} />
+            </Row>
+          </Pressable>
+        ) : null}
 
         <View style={styles.first}>
           <Stack gap="3xl">
@@ -312,6 +347,41 @@ export default function HomeScreen() {
           </Stack>
         </View>
 
+        {recurring.length > 0 ? (
+          <>
+            <Band />
+            <View style={styles.block}>
+              <Row between gap="xl">
+                <Stack gap="xs">
+                  <Text variant="headline2" weight="bold" color="inkStrong">
+                    고정 지출
+                  </Text>
+                  <Text variant="label2" color="inkMuted">
+                    매월 {wonUnit(monthlyTotal(recurring))}
+                  </Text>
+                </Stack>
+                <TextButton label="관리" size="small" color="inkMuted" onPress={() => router.push('/recurring')} />
+              </Row>
+              <Stack style={styles.rows}>
+                {upcoming.map((r) => {
+                  const days = daysUntilBilling(r, new Date());
+
+                  return (
+                    <ListRow
+                      key={r.id}
+                      leading={<MerchantIcon merchant={r.name} category={findCategory(categories, r.categoryId)} />}
+                      title={r.name}
+                      subtitle={`매월 ${r.cycleDay}일 · ${days === 0 ? '오늘' : `${days}일 뒤`}`}
+                      value={wonUnit(r.amount)}
+                      onPress={() => router.push(`/recurring/${r.id}`)}
+                    />
+                  );
+                })}
+              </Stack>
+            </View>
+          </>
+        ) : null}
+
         <Band />
 
         <View style={styles.last}>
@@ -364,6 +434,16 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  monthly: { borderRadius: radius.card, padding: space.xl, marginTop: space.md, marginBottom: space['3xl'] },
+  unread: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+  },
   fill: { flex: 1 },
   content: { paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
   first: { paddingBottom: space['4xl'] },

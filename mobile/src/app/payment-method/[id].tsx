@@ -122,7 +122,7 @@ export default function PaymentMethodDetail() {
           )}
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           {method.kind === 'cash' ? null : (

@@ -120,7 +120,7 @@ export default function MonthlyReportScreen() {
               {stat('하루 평균', wonUnit(view.avgDaily), '쓴 날 기준')}
             </Row>
 
-            <Band />
+            <Band thin />
 
             <SectionHeader first title="많이 쓴 카테고리" meta="전월 대비" />
             {report.categories.map((row) => {

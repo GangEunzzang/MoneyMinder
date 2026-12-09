@@ -104,7 +104,7 @@ export default function RecurringDetail() {
           />
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SectionHeader title="자동 기록된 내역" meta={`${history.length}건`} first />
@@ -127,7 +127,7 @@ export default function RecurringDetail() {
           )}
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.group}>
           <SettingRow label="고정 지출 삭제" danger onPress={() => setConfirming(true)} />

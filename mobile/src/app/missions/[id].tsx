@@ -196,7 +196,7 @@ export default function MissionDetail() {
           </Text>
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.list}>
           <SectionHeader title="이번 주 기록" meta={`${view.rows.length}건`} first />
@@ -209,7 +209,7 @@ export default function MissionDetail() {
           )}
         </Stack>
 
-        <Band />
+        <Band thin />
 
         <Stack style={styles.list}>
           <SettingRow label="미션 그만두기" danger onPress={() => setStopping(true)} />

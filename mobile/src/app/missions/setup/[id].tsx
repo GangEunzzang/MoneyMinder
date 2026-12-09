@@ -3,28 +3,31 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { findMission, type MissionPeriod, PERIOD_LABEL, targetLabel } from '@/entities/mission/model';
+import { MissionIcon } from '@/features/mission';
 import { useMissions } from '@/entities/mission/store';
 import { filterMonth, isExpense, monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
-import { toDateKey } from '@/shared/lib/format';
+import { toDateKey, won } from '@/shared/lib/format';
 import { requestPermission } from '@/shared/lib/notifications';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
+  AmountText,
+  BottomSheet,
   Button,
   Chip,
   EmptyState,
   FormField,
-  IconBadge,
   IconTarget,
+  Keypad,
   Note,
   NumText,
   Row,
   ScreenHeader,
   Segmented,
+  type SegmentItem,
   Stack,
   Text,
-  type SegmentItem,
 } from '@/shared/ui';
 
 const PERIODS: SegmentItem<MissionPeriod>[] = (['week', 'month', 'forever'] as const).map(
@@ -40,6 +43,8 @@ export default function MissionSetup() {
 
   const [target, setTarget] = useState(spec?.defaultTarget ?? 0);
   const [period, setPeriod] = useState<MissionPeriod>('week');
+  const [typing, setTyping] = useState(false);
+  const [draft, setDraft] = useState('');
 
   /** 목표를 고르기 전에 "지금 얼마나 쓰는지"를 보여줘야 숫자를 정할 수 있다. */
   const baseline = useMemo(() => {
@@ -81,9 +86,7 @@ export default function MissionSetup() {
       <ScreenHeader title="미션 설정" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Row gap="xl" style={styles.head}>
-          <IconBadge tone={spec.tintSoft} size={48} round="xl">
-            <IconTarget size={24} color={c[spec.tint]} />
-          </IconBadge>
+          <MissionIcon spec={spec} size={48} />
           <Stack gap="xxs" style={styles.headText}>
             <Text variant="headline1" weight="bold" color="inkStrong">
               {spec.title}
@@ -113,6 +116,16 @@ export default function MissionSetup() {
                   onPress={() => setTarget(choice)}
                 />
               ))}
+              {spec.unit === 'won' ? (
+                <Chip
+                  label={spec.targetChoices.includes(target) ? '직접 입력' : targetLabel(spec, target)}
+                  selected={!spec.targetChoices.includes(target)}
+                  onPress={() => {
+                    setDraft(String(target));
+                    setTyping(true);
+                  }}
+                />
+              ) : null}
             </Row>
           </FormField>
 
@@ -129,6 +142,27 @@ export default function MissionSetup() {
       <ActionArea>
         <Button label="미션 시작하기" onPress={onStart} />
       </ActionArea>
+
+      <BottomSheet visible={typing} title={spec.question} onClose={() => setTyping(false)}>
+        <Stack style={styles.sheetAmount}>
+          <AmountText
+            value={Number(draft) > 0 ? won(Number(draft)) : '0'}
+            size="title3"
+            color={Number(draft) > 0 ? 'ink' : 'inkFaint'}
+          />
+        </Stack>
+        <Keypad value={draft} onChange={setDraft} />
+        <Button
+          label="확인"
+          muted={!(Number(draft) > 0)}
+          style={styles.sheetCta}
+          onPress={() => {
+            if (!(Number(draft) > 0)) return;
+            setTarget(Number(draft));
+            setTyping(false);
+          }}
+        />
+      </BottomSheet>
     </>
   );
 }
@@ -138,4 +172,6 @@ const styles = StyleSheet.create({
   head: { paddingTop: space.md, paddingBottom: space['6xl'] },
   headText: { flex: 1 },
   choices: { flexWrap: 'wrap', rowGap: space.md },
+  sheetAmount: { paddingVertical: space['3xl'] },
+  sheetCta: { marginTop: space.xl },
 });

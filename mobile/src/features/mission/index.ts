@@ -38,3 +38,4 @@ export { defaultWeek, monthWeeks, type WeekCell, type WeekView, weekView } from 
 export { Badge } from './ui/Badge';
 export { WeekDots } from './ui/WeekDots';
 export { WeekStrip } from './ui/WeekStrip';
+export { MissionIcon } from './ui/MissionIcon';

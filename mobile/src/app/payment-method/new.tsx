@@ -12,6 +12,8 @@ import {
   ActionArea,
   Button,
   ConfirmDialog,
+  DayPickerSheet,
+  FieldButton,
   FormField,
   IconCheck,
   KeyboardFrame,
@@ -31,15 +33,20 @@ const KINDS: SegmentItem<PaymentKind>[] = (['card', 'cash', 'account'] as const)
 
 const SWATCHES: ColorName[] = ['violet', 'violetDeep', 'mint', 'peach', 'red', 'mist'];
 
-export default function NewPaymentMethod() {
+export default function PaymentMethodForm() {
   const c = useColors();
   const add = usePaymentMethods((s) => s.add);
+  const update = usePaymentMethods((s) => s.update);
   const methods = usePaymentMethods((s) => s.methods);
+  const params = useLocalSearchParams<{ alias?: string; id?: string }>();
+  // id 가 오면 그 결제수단을 고친다. 결제 알림 이름은 상세 화면에서 따로 바꾼다(다른 수단과 옮기는 확인이 거기 있다).
+  const editing = params.id ? methods.find((m) => m.id === params.id) : undefined;
   const [movingFrom, setMovingFrom] = useState<string | null>(null);
-  const [kind, setKind] = useState<PaymentKind>('card');
-  const [name, setName] = useState('');
-  const [color, setColor] = useState<ColorName>('violet');
-  const params = useLocalSearchParams<{ alias?: string }>();
+  const [kind, setKind] = useState<PaymentKind>(editing?.kind ?? 'card');
+  const [name, setName] = useState(editing?.name ?? '');
+  const [color, setColor] = useState<ColorName>(editing?.color ?? 'violet');
+  const [billingDay, setBillingDay] = useState<number | null>(editing?.billingDay ?? null);
+  const [dayOpen, setDayOpen] = useState(false);
   const [alias, setAlias] = useState(params.alias ?? '');
 
   const canSave = name.trim().length > 0;
@@ -48,6 +55,13 @@ export default function NewPaymentMethod() {
 
   const onSave = () => {
     if (!canSave) return;
+
+    if (editing) {
+      update(editing.id, { name: name.trim(), kind, color, billingDay: kind === 'card' ? billingDay : null });
+      router.back();
+
+      return;
+    }
 
     const holder = captureAlias ? aliasHolder(methods, captureAlias) : undefined;
 
@@ -58,7 +72,7 @@ export default function NewPaymentMethod() {
   const save = () => {
     const id = `pm-${Date.now().toString(36)}`;
 
-    add({ id, name: name.trim(), kind, color, billingDay: null, captureAlias: null });
+    add({ id, name: name.trim(), kind, color, billingDay: kind === 'card' ? billingDay : null, captureAlias: null });
     // 표시는 한 수단에만 붙는다. 다른 수단이 쥐고 있으면 물어본 뒤 풀고, 이 카드로 들어온 기록도 채운다.
     if (captureAlias) linkCard(captureAlias, id);
     router.back();
@@ -66,7 +80,7 @@ export default function NewPaymentMethod() {
 
   return (
     <>
-      <ScreenHeader title="결제수단 추가" />
+      <ScreenHeader title={editing ? '결제수단 수정' : '결제수단 추가'} />
       <KeyboardFrame>
         <ScrollView
           contentContainerStyle={styles.content}
@@ -85,7 +99,17 @@ export default function NewPaymentMethod() {
               />
             </FormField>
 
-            {kind === 'cash' ? null : (
+            {kind === 'card' ? (
+              <FormField label="결제일">
+                <FieldButton
+                  value={billingDay ? `신용카드 · 매월 ${billingDay}일 결제` : '체크카드 · 바로 출금'}
+                  placeholder="결제일"
+                  onPress={() => setDayOpen(true)}
+                />
+              </FormField>
+            ) : null}
+
+            {kind === 'cash' || editing ? null : (
               <FormField label="결제 알림에 적히는 이름">
                 <TextField
                   value={alias}
@@ -115,14 +139,27 @@ export default function NewPaymentMethod() {
             </FormField>
           </Stack>
 
-          <Note>체크카드 · 현금 · 계좌는 결제일이 없어요</Note>
-          <Note>자동기록은 이 이름으로 결제수단을 찾아요. 결제 알림에 적힌 카드사와 카드 끝 네 자리를 넣어 주세요.</Note>
+          {kind === 'cash' || editing ? null : (
+            <Note>자동기록은 이 이름으로 결제수단을 찾아요. 결제 알림에 적힌 카드사와 카드 끝 네 자리를 넣어 주세요.</Note>
+          )}
         </ScrollView>
 
         <ActionArea>
           <Button label="저장" muted={!canSave} onPress={onSave} />
         </ActionArea>
       </KeyboardFrame>
+
+      <DayPickerSheet
+        visible={dayOpen}
+        title="카드 결제일"
+        value={billingDay}
+        noneLabel="체크카드 · 바로 출금"
+        onPick={(day) => {
+          setBillingDay(day);
+          setDayOpen(false);
+        }}
+        onClose={() => setDayOpen(false)}
+      />
 
       <ConfirmDialog
         visible={movingFrom != null}

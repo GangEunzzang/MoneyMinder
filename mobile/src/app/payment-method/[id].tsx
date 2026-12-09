@@ -25,6 +25,7 @@ import {
   Stack,
   Summary,
   TextField,
+  TextButton,
 } from '@/shared/ui';
 
 export default function PaymentMethodDetail() {
@@ -83,7 +84,10 @@ export default function PaymentMethodDetail() {
 
   return (
     <>
-      <ScreenHeader title={method.name} />
+      <ScreenHeader
+        title={method.name}
+        right={<TextButton label="편집" size="small" onPress={() => router.push(`/payment-method/new?id=${method.id}`)} />}
+      />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Summary
           label={detail ? `${KIND_LABEL[method.kind]} · ${detail}` : KIND_LABEL[method.kind]}

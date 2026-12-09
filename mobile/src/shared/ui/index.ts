@@ -51,3 +51,4 @@ export { AmountText, NumText, Text } from './Text';
 export { Toast } from './Toast';
 export { Toggle, ToggleRow } from './Toggle';
 export * from './solar-icons';
+export { DayPickerSheet } from './DayPicker';

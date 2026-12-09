@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { expenseCategories } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { useRecurring } from '@/entities/recurring/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { won } from '@/shared/lib/format';
-import { radius, screenPadding, space, useColors } from '@/shared/theme';
+import { screenPadding, space } from '@/shared/theme';
 import {
   ActionArea,
   AmountText,
@@ -15,6 +15,7 @@ import {
   BottomSheet,
   Button,
   Chip,
+  DayPickerSheet,
   FieldButton,
   FormField,
   Keypad,
@@ -27,35 +28,39 @@ import {
   ToggleRow,
 } from '@/shared/ui';
 
-const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
-const WEEK = 7;
 
-export default function NewRecurring() {
-  const c = useColors();
+export default function RecurringForm() {
   const categories = useCategories();
   const add = useRecurring((s) => s.add);
+  const update = useRecurring((s) => s.update);
+  const items = useRecurring((s) => s.items);
   const methods = usePaymentMethods((s) => s.methods);
 
   const from = useLocalSearchParams<{
+    id?: string;
     amount?: string;
     name?: string;
     day?: string;
     categoryId?: string;
     paidMonth?: string;
   }>();
-  const fromDay = Number(from.day);
+  // id 가 오면 그 고정 지출을 고친다. 없으면 새로 만든다(거래에서 오면 값이 채워져 있다).
+  const editing = from.id ? items.find((r) => r.id === from.id) : undefined;
+  const fromDay = editing?.cycleDay ?? Number(from.day);
   const startDay = fromDay >= 1 && fromDay <= 31 ? fromDay : new Date().getDate();
 
-  const [amount, setAmount] = useState(from.amount ?? '');
-  const [name, setName] = useState(from.name ?? '');
+  const [amount, setAmount] = useState(editing ? String(editing.amount) : (from.amount ?? ''));
+  const [name, setName] = useState(editing?.name ?? from.name ?? '');
   const [cycleDay, setCycleDay] = useState(startDay);
   const [amountOpen, setAmountOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [dayOpen, setDayOpen] = useState(false);
-  const [categoryId, setCategoryId] = useState(from.categoryId ?? 'subscription');
-  const [paymentMethodId, setPaymentMethodId] = useState<string | null>(methods[0]?.id ?? null);
-  const [autoRecord, setAutoRecord] = useState(true);
-  const [remind, setRemind] = useState(true);
+  const [categoryId, setCategoryId] = useState(editing?.categoryId ?? from.categoryId ?? 'subscription');
+  const [paymentMethodId, setPaymentMethodId] = useState<string | null>(
+    editing ? editing.paymentMethodId : (methods[0]?.id ?? null),
+  );
+  const [autoRecord, setAutoRecord] = useState(editing?.autoRecord ?? true);
+  const [remind, setRemind] = useState(editing ? editing.remindBeforeDays > 0 : true);
 
   const parsed = Number(amount);
   const canSaveAmount = Number.isSafeInteger(parsed) && parsed > 0;
@@ -64,24 +69,33 @@ export default function NewRecurring() {
 
   const onSave = () => {
     if (!canSave) return;
-    add({
-      id: `rec-${Date.now().toString(36)}`,
+
+    const fields = {
       name: name.trim(),
       amount: parsed,
       cycleDay,
       categoryId,
       paymentMethodId,
       autoRecord,
-      remindBeforeDays: remind ? 3 : 0,
-      // 거래에서 등록하면 그 달은 이미 기록돼 있다. 같은 달에 자동기록이 또 생기지 않게 한다.
-      lastRecordedMonth: from.paidMonth ?? null,
-    });
+      remindBeforeDays: remind ? editing?.remindBeforeDays || 3 : 0,
+    };
+
+    if (editing) {
+      update(editing.id, fields);
+    } else {
+      add({
+        id: `rec-${Date.now().toString(36)}`,
+        ...fields,
+        // 거래에서 등록하면 그 달은 이미 기록돼 있다. 같은 달에 자동기록이 또 생기지 않게 한다.
+        lastRecordedMonth: from.paidMonth ?? null,
+      });
+    }
     router.back();
   };
 
   return (
     <>
-      <ScreenHeader title="고정 지출 추가" />
+      <ScreenHeader title={editing ? '고정 지출 수정' : '고정 지출 추가'} />
       <KeyboardFrame>
         <ScrollView
           contentContainerStyle={styles.content}
@@ -200,36 +214,16 @@ export default function NewRecurring() {
         />
       </BottomSheet>
 
-      <BottomSheet visible={dayOpen} title="결제일" onClose={() => setDayOpen(false)}>
-        <View style={styles.days}>
-          {DAYS.map((day) => {
-            const on = day === cycleDay;
-
-            return (
-              <Pressable
-                key={day}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${day}일`}
-                onPress={() => {
-                  setCycleDay(day);
-                  setDayOpen(false);
-                }}
-                style={styles.dayCell}
-              >
-                <View style={[styles.day, on && { backgroundColor: c.brandFill }]}>
-                  <Text variant="body2" weight={on ? 'bold' : 'regular'} color={on ? 'onColor' : 'ink'}>
-                    {day}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Text variant="label2" color="inkMuted" style={styles.dayNote}>
-          29 · 30 · 31일은 그날이 없는 달엔 말일에 기록돼요
-        </Text>
-      </BottomSheet>
+      <DayPickerSheet
+        visible={dayOpen}
+        title="결제일"
+        value={cycleDay}
+        onPick={(day) => {
+          if (day != null) setCycleDay(day);
+          setDayOpen(false);
+        }}
+        onClose={() => setDayOpen(false)}
+      />
     </>
   );
 }
@@ -241,9 +235,5 @@ const styles = StyleSheet.create({
   amount: { paddingVertical: space['3xl'] },
   sheetAmount: { paddingVertical: space['3xl'] },
   sheetCta: { marginTop: space.xl },
-  days: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: space.md },
-  dayCell: { width: `${100 / WEEK}%`, alignItems: 'center', paddingVertical: space.xs },
-  day: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  dayNote: { paddingTop: space.xl },
   toggles: { paddingVertical: space.md },
 });

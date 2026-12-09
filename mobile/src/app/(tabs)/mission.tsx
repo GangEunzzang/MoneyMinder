@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { type ReactNode, useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { findMission, targetLabel } from '@/entities/mission/model';
 import { useMissions } from '@/entities/mission/store';
@@ -11,7 +11,9 @@ import {
   currentStreak,
   longestStreak,
   earnedCount,
+  MissionIcon,
   missionProgress,
+  remainingLabel,
   noSpendDaysInMonth,
   noSpendSavings,
   startOfWeek,
@@ -24,6 +26,10 @@ import {
   Band,
   FAB,
   ContentBadge,
+  IconChevronRight,
+  NumText,
+  ProgressBar,
+  SectionHeader,
   IconButton,
   IconFlame,
   IconTune,
@@ -49,8 +55,6 @@ export default function MissionScreen() {
     const ym = monthKey(today);
     const { done, achieved } = weekProgress(transactions, startOfWeek(today), today);
     const noSpend = noSpendDaysInMonth(transactions, ym, today);
-    const other = active.find((m) => m.id !== 'no-spend');
-    const otherSpec = other ? findMission(other.id) : undefined;
 
     return {
       week: done,
@@ -61,10 +65,13 @@ export default function MissionScreen() {
       longest: longestStreak(transactions, today),
       todayIndex: weekdayIndex(today),
       spentToday: !done[weekdayIndex(today)],
-      other:
-        other && otherSpec
-          ? { spec: otherSpec, progress: missionProgress(otherSpec, other, transactions, today) }
-          : null,
+      missions: active
+        .filter((m) => m.id !== 'no-spend')
+        .map((m) => {
+          const spec = findMission(m.id);
+          return spec ? { spec, active: m, progress: missionProgress(spec, m, transactions, today) } : null;
+        })
+        .filter((m): m is NonNullable<typeof m> => m != null),
     };
   }, [transactions, active]);
 
@@ -73,9 +80,6 @@ export default function MissionScreen() {
     [transactions, celebrated],
   );
 
-  const otherLabel = view.other
-    ? `${view.other.spec.title} ${view.other.progress.done}/${targetLabel(view.other.spec, view.other.progress.target)}`
-    : undefined;
 
   const fresh = badges.filter((b) => b.earned && !seenBadges.includes(b.id));
   const newest = fresh[fresh.length - 1] ?? null;
@@ -94,6 +98,10 @@ export default function MissionScreen() {
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* 홈과 같은 꼴(17pt 한 줄 + 이번 주 띠). 같은 숫자가 탭마다 다른 크기로 보이지 않게 한다. */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/missions/calendar')}
+        >
         <Stack gap="3xl" style={styles.hero}>
           <Row gap="md">
             <IconFlame size={24} color={c.brand} />
@@ -117,31 +125,43 @@ export default function MissionScreen() {
                   : `이번 주 ${view.achieved}일 · 목표까지 ${weeklyGoal - view.achieved}일 남았어요`}
             </Text>
             {reached ? <ContentBadge label="달성" /> : null}
+            <IconChevronRight size={16} color={c.inkFaint} />
           </Row>
         </Stack>
+        </Pressable>
 
         <Band />
+        <Stack style={styles.list}>
+          <SectionHeader title="진행 중 미션" meta={`${view.missions.length}개`} first />
+          {view.missions.map(({ spec, progress }) => {
+            const over = progress.ceiling && !progress.achieved;
 
+            return (
+              <MissionRow
+                key={spec.id}
+                onPress={() => router.push(`/missions/${spec.id}`)}
+                icon={<MissionIcon spec={spec} />}
+                title={spec.title}
+                subtitle={remainingLabel(spec, progress)}
+                over={over}
+                value={`${progress.done}/${targetLabel(spec, progress.target)}`}
+                ratio={progress.ratio}
+              />
+            );
+          })}
+          <SettingRow label="미션 추가" onPress={() => router.push('/missions')} />
+        </Stack>
+        <Band thin />
         <Stack style={styles.list}>
           <SettingRow
-            label="무지출 캘린더"
-            value={`이번 달 ${view.noSpend}일`}
-            onPress={() => router.push('/missions/calendar')}
-          />
-          <SettingRow
             label="무지출 저금통"
-            value={view.savings ? wonUnit(view.savings.amount) : undefined}
+            value={view.savings ? wonUnit(view.savings.amount) : '0원'}
             onPress={() => router.push('/missions/jar')}
           />
           <SettingRow
-            label="배지 컬렉션"
+            label="배지"
             value={`${earnedCount(badges)} / ${badges.length}`}
             onPress={() => router.push('/missions/badges')}
-          />
-          <SettingRow
-            label="다른 미션"
-            value={otherLabel}
-            onPress={() => router.push('/missions')}
           />
         </Stack>
       </ScrollView>
@@ -167,4 +187,47 @@ const styles = StyleSheet.create({
   hero: { paddingTop: space.md, paddingBottom: space['4xl'] },
   fill: { flex: 1 },
   list: { paddingTop: space.md },
+  section: { paddingTop: space['4xl'], paddingBottom: space['3xl'] },
+  row: { paddingVertical: space.xl },
+  mini: { width: 72, alignItems: 'flex-end' },
 });
+
+function MissionRow({
+  icon,
+  title,
+  subtitle,
+  value,
+  ratio,
+  over,
+  onPress,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  value: string;
+  ratio: number;
+  over: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress}>
+      <Row gap="md" style={styles.row}>
+        {icon}
+        <Stack gap="xxs" style={styles.fill}>
+          <Text variant="body2" weight="medium">
+            {title}
+          </Text>
+          <Text variant="label2" color={over ? 'negative' : 'inkMuted'}>
+            {subtitle}
+          </Text>
+        </Stack>
+        <Stack gap="xs" style={styles.mini}>
+          <NumText variant="label1" weight="bold" color={over ? 'negative' : 'ink'}>
+            {value}
+          </NumText>
+          <ProgressBar value={ratio} height={4} color={over ? 'negative' : 'brandFill'} />
+        </Stack>
+      </Row>
+    </Pressable>
+  );
+}

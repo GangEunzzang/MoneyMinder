@@ -10,7 +10,7 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { isExpense, type Transaction } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
-import { completion, missionProgress, remainingLabel, startOfWeek } from '@/features/mission';
+import { completion, MissionIcon, missionProgress, remainingLabel, startOfWeek } from '@/features/mission';
 import { KOREAN_WEEKDAYS, signedWon, toDateKey, withParticle, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -18,7 +18,6 @@ import {
   ConfirmDialog,
   ContentBadge,
   EmptyState,
-  IconCheck,
   IconTarget,
   ListRow,
   NumText,
@@ -108,6 +107,8 @@ export default function MissionDetail() {
   }
 
   const { progress } = view;
+  // 기록 묶음은 미션이 세는 것으로 부른다. 「이번 주 기록」은 무엇을 센 건지 말하지 않는다.
+  const countedName = spec.categoryId ? `${findCategory(categories, spec.categoryId).label} 결제` : '지출';
   const over = progress.ceiling && !progress.achieved;
   const reached = !progress.ceiling && progress.achieved;
 
@@ -162,44 +163,68 @@ export default function MissionDetail() {
 
         <Band />
 
-        <Stack gap="3xl" style={styles.block}>
-          <SectionHeader title="요일별 지출" first />
-          <Row between>
-            {view.days.map((d, i) => {
-              const quiet = !d.future && d.count === 0;
+        {spec.unit === 'count' ? (
+          <Stack gap="xl" style={styles.block}>
+            <SectionHeader title={`${progress.target}${spec.unitLabel} 중 ${progress.done}${spec.unitLabel} 썼어요`} first />
+            <Row gap="md" style={styles.slots}>
+              {Array.from({ length: progress.target }, (_, i) => {
+                const used = i < progress.done;
 
-              return (
-                <Stack key={d.key} gap="sm" center>
-                  <Text variant="caption2" weight="medium" color="inkMuted">
-                    {KOREAN_WEEKDAYS[i]}
-                  </Text>
+                return (
                   <View
+                    key={i}
                     style={[
-                      styles.dot,
-                      { backgroundColor: quiet ? c.brandFill : d.future ? c.fillStrong : c.fill },
+                      styles.slot,
+                      used
+                        ? { backgroundColor: c[spec.tintSoft], borderColor: c[spec.tintSoft], borderStyle: 'solid' }
+                        : { borderColor: c.lineStrong },
                     ]}
                   >
-                    {quiet ? (
-                      <IconCheck size={16} color={c.onColor} />
-                    ) : d.future ? null : (
-                      <NumText variant="caption1" weight="bold" color="inkSoft">
-                        {d.count}
-                      </NumText>
-                    )}
+                    {used ? <MissionIcon spec={spec} size={24} bare /> : null}
                   </View>
-                </Stack>
-              );
-            })}
-          </Row>
-          <Text variant="label2" color="inkMuted">
-            숫자는 그날 쓴 횟수, 체크는 안 쓴 날이에요
-          </Text>
-        </Stack>
+                );
+              })}
+            </Row>
+            <Text variant="label2" color="inkMuted">
+              {progress.done >= progress.target
+                ? '이번 주 몫을 다 썼어요'
+                : `${progress.target - progress.done}${spec.unitLabel} 더 쓸 수 있어요 · 월요일에 다시 채워져요`}
+            </Text>
+          </Stack>
+        ) : (
+          <Stack gap="xl" style={styles.block}>
+            <SectionHeader title={`요일별 ${countedName}`} first />
+            <Row between style={styles.bars}>
+              {view.days.map((d, i) => {
+                const max = Math.max(2, ...view.days.map((x) => x.count));
+
+                return (
+                  <Stack key={d.key} gap="sm" center style={styles.barCol}>
+                    <NumText variant="caption1" weight="bold" color={d.count > 0 ? 'ink' : 'inkFaint'}>
+                      {d.future ? '' : d.count}
+                    </NumText>
+                    <View style={[styles.barTrack, { backgroundColor: d.future ? 'transparent' : c.fill }]}>
+                      <View
+                        style={[
+                          styles.barFill,
+                          { height: `${(d.count / max) * 100}%`, backgroundColor: c[spec.tint] },
+                        ]}
+                      />
+                    </View>
+                    <Text variant="caption2" weight="medium" color="inkMuted">
+                      {KOREAN_WEEKDAYS[i]}
+                    </Text>
+                  </Stack>
+                );
+              })}
+            </Row>
+          </Stack>
+        )}
 
         <Band thin />
 
         <Stack style={styles.list}>
-          <SectionHeader title="이번 주 기록" meta={`${view.rows.length}건`} first />
+          <SectionHeader title={`이번 주 ${countedName}`} meta={`${view.rows.length}건`} first />
           {view.rows.length === 0 ? (
             <Text variant="label2" color="inkMuted" style={styles.none}>
               이번 주엔 아직 기록이 없어요
@@ -235,6 +260,12 @@ export default function MissionDetail() {
 }
 
 const styles = StyleSheet.create({
+  slots: { flexWrap: 'wrap' },
+  slot: { width: 52, height: 52, borderRadius: radius.pill, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  bars: { height: 120, alignItems: 'flex-end' },
+  barCol: { flex: 1 },
+  barTrack: { width: 20, height: 72, borderRadius: radius.sm, justifyContent: 'flex-end', overflow: 'hidden' },
+  barFill: { width: '100%', borderRadius: radius.sm },
   content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
   block: { paddingVertical: space['4xl'] },
   list: { paddingTop: space.md },

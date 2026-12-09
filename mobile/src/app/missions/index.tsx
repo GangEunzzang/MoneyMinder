@@ -5,14 +5,12 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { findMission, MISSIONS, targetLabel } from '@/entities/mission/model';
 import { useMissions } from '@/entities/mission/store';
 import { useLedger } from '@/entities/transaction/store';
-import { missionProgress, remainingLabel } from '@/features/mission';
+import { MissionIcon, missionProgress, remainingLabel } from '@/features/mission';
 import { wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
-  IconBadge,
   IconChevronRight,
-  IconTarget,
   ListRow,
   Note,
   ProgressBar,
@@ -58,9 +56,7 @@ export default function MissionPicker() {
               <ListRow
                 key={spec.id}
                 leading={
-                  <IconBadge tone={spec.tintSoft}>
-                    <IconTarget size={18} color={c[spec.tint]} />
-                  </IconBadge>
+                  <MissionIcon spec={spec} size={36} />
                 }
                 title={spec.title}
                 subtitle={`${targetLabel(spec, m.target)} 목표 · ${remainingLabel(spec, progress)}`}
@@ -92,9 +88,7 @@ export default function MissionPicker() {
                 <ListRow
                   key={spec.id}
                   leading={
-                    <IconBadge tone={spec.tintSoft}>
-                      <IconTarget size={18} color={c[spec.tint]} />
-                    </IconBadge>
+                    <MissionIcon spec={spec} size={36} />
                   }
                   title={spec.title}
                   subtitle={spec.summary}

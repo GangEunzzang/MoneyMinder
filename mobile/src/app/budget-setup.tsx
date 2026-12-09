@@ -15,6 +15,7 @@ import {
   Keypad,
   Note,
   Row,
+  ScreenHeader,
   Spring,
   Stack,
   Text,
@@ -56,15 +57,19 @@ export default function BudgetSetup() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.bg, paddingTop: insets.top }]}>
-      <Stack gap="xs" style={styles.head}>
-        <Text variant="heading1" weight="bold" color="inkStrong">
-          한 달 예산을 정해볼까요?
-        </Text>
-        <Text variant="body2" color="inkMuted">
-          무지출 미션과 지출 관리의 기준이 돼요
-        </Text>
-      </Stack>
+    <View style={[styles.screen, { backgroundColor: c.bg, paddingTop: onboarded ? 0 : insets.top }]}>
+      {onboarded ? (
+        <ScreenHeader title="예산 편집" />
+      ) : (
+        <Stack gap="xs" style={styles.head}>
+          <Text variant="heading1" weight="bold" color="inkStrong">
+            한 달 예산을 정해볼까요?
+          </Text>
+          <Text variant="body2" color="inkMuted">
+            무지출 미션과 지출 관리의 기준이 돼요
+          </Text>
+        </Stack>
+      )}
 
       <Stack gap="xs" style={styles.amount}>
         <Text variant="label1" weight="medium" color="inkMuted">

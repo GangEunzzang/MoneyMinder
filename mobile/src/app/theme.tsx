@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useColorScheme, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { ACCENTS, palettes, radius, screenPadding, space, useColors } from '@/shared/theme';
@@ -19,6 +19,7 @@ export default function ThemeScreen() {
   const c = useColors();
   const accent = useAppState((s) => s.accent);
   const setAccent = useAppState((s) => s.setAccent);
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
   return (
     <>
@@ -47,7 +48,7 @@ export default function ThemeScreen() {
           {ACCENTS.map((a) => (
             <ListRow
               key={a.id}
-              leading={<View style={[styles.swatch, { backgroundColor: palettes[a.id].light.brandFill }]} />}
+              leading={<View style={[styles.swatch, { backgroundColor: palettes[a.id][scheme].brandFill }]} />}
               title={a.id === 'violet' ? `${a.label} (기본)` : a.label}
               trailing={a.id === accent ? <IconCheck size={22} color={c.brand} /> : <View style={styles.empty} />}
               onPress={() => setAccent(a.id)}

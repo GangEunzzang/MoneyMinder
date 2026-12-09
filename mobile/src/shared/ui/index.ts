@@ -7,7 +7,6 @@ export { Chip, ChipRow, PayChip } from './Chip';
 export { ConfirmDialog } from './ConfirmDialog';
 export { EmptyState } from './EmptyState';
 export {
-  AmountField,
   DetailRow,
   FieldButton,
   FieldInput,

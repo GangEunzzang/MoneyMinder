@@ -1,61 +1,10 @@
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
-import { won } from '../lib/format';
-import { type ColorName, radius, space, useColors } from '../theme';
+import { radius, space, useColors } from '../theme';
 import { TextButton } from './Button';
 import { Row, Stack } from './layout';
 import { MAX_FONT_SCALE, Text, textStyle } from './Text';
-
-const DIGITS = /\D/g;
-
-type AmountProps = {
-  eyebrow: string;
-  eyebrowColor?: ColorName;
-  value: string;
-  onChange: (next: string) => void;
-  sign?: string;
-  color?: ColorName;
-};
-
-export function AmountField({
-  eyebrow,
-  eyebrowColor = 'inkMuted',
-  value,
-  onChange,
-  sign,
-  color = 'ink',
-}: AmountProps) {
-  const c = useColors();
-  // 이미 콤마가 찍힌 문자열이 들어와도 NaN 이 되지 않게 한다.
-  const digits = value.replace(DIGITS, '');
-
-  return (
-    <Stack gap="xs" style={styles.amountWrap}>
-      <Text variant="label1" weight="medium" color={eyebrowColor}>
-        {eyebrow}
-      </Text>
-      <Row>
-        <TextInput
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          value={digits ? (sign ?? '') + won(Number(digits)) : ''}
-          onChangeText={(next) => onChange(next.replace(DIGITS, ''))}
-          keyboardType="number-pad"
-          maxLength={12}
-          selectTextOnFocus
-          placeholder="0"
-          placeholderTextColor={c.inkFaint}
-          selectionColor={c.brand}
-          accessibilityLabel="금액"
-          style={[styles.amountInput, textStyle('title3', 'bold'), styles.input, { color: c[color] }]}
-        />
-        <Text variant="title3" weight="bold" color={digits ? color : 'inkFaint'}>
-          원
-        </Text>
-      </Row>
-    </Stack>
-  );
-}
 
 type FieldProps = {
   label: string;
@@ -225,10 +174,8 @@ export function FormField({
 const RING = 4;
 
 const styles = StyleSheet.create({
-  amountWrap: { paddingVertical: space['3xl'] },
   // lineHeight 를 주면 iOS TextInput 글자가 아래로 밀린다.
   input: { lineHeight: undefined, padding: 0 },
-  amountInput: { maxWidth: 240, fontVariant: ['tabular-nums'] },
   fieldRow: { minHeight: 48 },
   fieldInput: { flex: 1, minWidth: 140, textAlign: 'right' },
   detailValue: { flexShrink: 1 },

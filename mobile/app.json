@@ -43,7 +43,7 @@
       "package": "com.gangeunzzang.moneyminder",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0066FF",
+        "backgroundColor": "#6541F2",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -64,7 +64,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0066FF",
+          "backgroundColor": "#6541F2",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -73,7 +73,7 @@
       [
         "expo-notifications",
         {
-          "color": "#0066FF"
+          "color": "#6541F2"
         }
       ],
       "expo-secure-store",

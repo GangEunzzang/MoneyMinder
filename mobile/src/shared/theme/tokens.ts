@@ -22,8 +22,8 @@ export const ACCENTS: { id: Accent; label: string }[] = [
 const ACCENT_STEP: Record<Accent, { pal: string; light: string; dark: string }> = {
   violet: { pal: 'violet', light: '50', dark: '60' },
   blue: { pal: 'blue', light: '50', dark: '60' },
-  purple: { pal: 'purple', light: '30', dark: '60' },
-  cyan: { pal: 'cyan', light: '30', dark: '50' },
+  purple: { pal: 'purple', light: '30', dark: '40' },
+  cyan: { pal: 'cyan', light: '30', dark: '40' },
   ink: { pal: 'coolNeutral', light: '17', dark: '40' },
 };
 

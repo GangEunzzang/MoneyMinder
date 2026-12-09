@@ -30,6 +30,7 @@ import {
   IconBadge,
   IconWallet,
   Row,
+  ScreenHeader,
   SectionMessage,
   Snackbar,
   Stack,
@@ -52,6 +53,8 @@ export default function Login() {
   const [conflict, setConflict] = useState<Conflict | null>(null);
 
   const guest = guestChoice(onboarded, account);
+  // 앱 안(전체 탭)에서 들어온 로그인은 돌아갈 곳이 있다. 처음 시작하는 흐름에는 뒤로 갈 곳이 없다.
+  const inApp = guest?.action === 'close';
   const conflictText = conflict ? conflictCopy(conflict.accountRecords, conflict.phoneRecords) : null;
 
   const enter = (flash?: string) => {
@@ -112,7 +115,8 @@ export default function Login() {
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <View style={[styles.screen, { paddingTop: inApp ? 0 : insets.top }]}>
+      {inApp ? <ScreenHeader title="" /> : null}
       <ScrollView
         contentContainerStyle={styles.scroll}
         bounces={false}

@@ -6,7 +6,35 @@ function widen<T extends Record<string, string>>(o: T): { [K in keyof T]: string
   return o;
 }
 
-function colors(t: Origin) {
+export type Accent = 'violet' | 'blue' | 'purple' | 'cyan' | 'ink';
+
+export const DEFAULT_ACCENT: Accent = 'violet';
+
+/** 고를 수 있는 테마 색. Montage 색 단계에서만 고르고, 흰 글씨를 얹는 면이 4.5:1 을 넘는 단계를 쓴다. */
+export const ACCENTS: { id: Accent; label: string }[] = [
+  { id: 'violet', label: '보라' },
+  { id: 'blue', label: '파랑' },
+  { id: 'purple', label: '자주' },
+  { id: 'cyan', label: '청록' },
+  { id: 'ink', label: '먹색' },
+];
+
+const ACCENT_STEP: Record<Accent, { pal: string; light: string; dark: string }> = {
+  violet: { pal: 'violet', light: '50', dark: '60' },
+  blue: { pal: 'blue', light: '50', dark: '60' },
+  purple: { pal: 'purple', light: '30', dark: '60' },
+  cyan: { pal: 'cyan', light: '30', dark: '50' },
+  ink: { pal: 'coolNeutral', light: '17', dark: '40' },
+};
+
+function accentOf(t: Origin, accent: Accent): string {
+  const step = ACCENT_STEP[accent];
+  const pal = (t.atomic as unknown as Record<string, Record<string, string>>)[step.pal];
+
+  return pal[t === lightOriginTheme ? step.light : step.dark];
+}
+
+function colors(t: Origin, accent: Accent) {
   const { foreground: fg, background: bg, surface: sf, line: ln } = t.semantic;
   const white = t.semantic.static.white;
   const montage = {
@@ -30,11 +58,11 @@ function colors(t: Origin) {
     inactive: fg.inactive.primary,
     disabledInk: fg.disable.primary,
     disabledFill: sf.disable.primary,
-    brand: fg.brand.primary,
-    brandFill: sf.brand.primary,
-    brandSoft: sf.brand.subtle,
-    brandLine: ln.brand.strong,
-    brandFocus: ln.brand.focus,
+    brand: accentOf(t, accent),
+    brandFill: accentOf(t, accent),
+    brandSoft: addHexOpacity(accentOf(t, accent), t.opacity[accent === 'ink' ? 8 : 5]),
+    brandLine: addHexOpacity(accentOf(t, accent), t.opacity[43]),
+    brandFocus: addHexOpacity(accentOf(t, accent), t.opacity[12]),
     positive: fg.positive.primary,
     positiveSoft: sf.positive.primary,
     caution: fg.cautionary.primary,
@@ -61,10 +89,11 @@ function colors(t: Origin) {
     hairStrong: montage.lineStrong,
     smoke: montage.inkMuted,
     mist: montage.inactive,
-    violet: montage.brand,
-    violetFill: montage.brandFill,
+    // 카테고리 · 결제수단 · 미션이 저장해 둔 색 이름이다. 테마 색을 바꿔도 이 색은 그대로 보라다.
+    violet: accentOf(t, 'violet'),
+    violetFill: accentOf(t, 'violet'),
     violetDeep: montage.accentViolet,
-    violetSoft: montage.brandSoft,
+    violetSoft: addHexOpacity(accentOf(t, 'violet'), t.opacity[5]),
     mint: montage.positive,
     mintText: montage.positive,
     mintSoft: montage.positiveSoft,
@@ -97,12 +126,14 @@ function colors(t: Origin) {
   });
 }
 
-export const palette = {
-  light: colors(lightOriginTheme),
-  dark: colors(darkOriginTheme),
-} as const;
-
 export type Palette = ReturnType<typeof colors>;
+
+export const palettes = Object.fromEntries(
+  ACCENTS.map(({ id }) => [id, { light: colors(lightOriginTheme, id), dark: colors(darkOriginTheme, id) }]),
+) as Record<Accent, { light: Palette; dark: Palette }>;
+
+/** 테마 색과 상관없는 자리(가게 로고 바탕 등)가 쓰는 기본 팔레트. */
+export const palette = palettes[DEFAULT_ACCENT];
 export type ColorName = keyof Palette;
 
 const REM = 16;

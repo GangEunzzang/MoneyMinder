@@ -12,26 +12,30 @@ import { useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
 import { connectAccount } from '@/features/auth';
 import { useServerSync } from '@/features/sync';
-import { fontAssets, palette } from '@/shared/theme';
+import { fontAssets, type Palette, useAccent, usePalette } from '@/shared/theme';
 import { Splash } from '@/shared/ui';
 
 /** 네비게이션 크롬도 앱과 같은 팔레트를 쓴다. 헤더만 회색이면 화면이 두 겹으로 보인다. */
-function navTheme(dark: boolean) {
-  const c = dark ? palette.dark : palette.light;
+function navTheme(dark: boolean, c: Palette) {
   const base = dark ? DarkTheme : DefaultTheme;
 
   return {
     ...base,
-    colors: { ...base.colors, primary: c.violet, background: c.bg, card: c.bg, text: c.ink, border: c.hair },
+    colors: { ...base.colors, primary: c.brand, background: c.bg, card: c.bg, text: c.ink, border: c.hair },
   };
 }
 
 export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
-  const c = dark ? palette.dark : palette.light;
+  const c = usePalette(dark);
   const [fontsLoaded] = useFonts(fontAssets);
   const onboarded = useAppState((s) => s.onboarded);
   const hydrated = useAppState((s) => s.hydrated);
+  const accent = useAppState((s) => s.accent);
+
+  useEffect(() => {
+    useAccent.getState().setAccent(accent);
+  }, [accent]);
 
   // 서버가 없어도 로컬 데이터로 계속 그린다. 붙으면 서버 데이터로 덮는다.
   // 강제 업데이트가 걸린 버전은 서버에 올리지도 받지도 않는다.
@@ -58,7 +62,7 @@ export default function RootLayout() {
   if (!fontsLoaded || !hydrated) return <Splash />;
 
   return (
-    <ThemeProvider value={navTheme(dark)}>
+    <ThemeProvider value={navTheme(dark, c)}>
       {/* 강제 업데이트면 내비게이터를 그리지 않는다. 뒤로 가기로 빠져나갈 화면이 없다. */}
       <AppUpdateGate>
         {/* 헤더는 화면마다 ScreenHeader 로 그린다. 시안에 네이티브 내비 바가 없다. */}

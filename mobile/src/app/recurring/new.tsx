@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
@@ -30,10 +30,21 @@ export default function NewRecurring() {
   const add = useRecurring((s) => s.add);
   const methods = usePaymentMethods((s) => s.methods);
 
-  const [amount, setAmount] = useState('');
-  const [name, setName] = useState('');
-  const [cycleDay, setCycleDay] = useState(5);
-  const [categoryId, setCategoryId] = useState('subscription');
+  const from = useLocalSearchParams<{
+    amount?: string;
+    name?: string;
+    day?: string;
+    categoryId?: string;
+    paidMonth?: string;
+  }>();
+  const fromDay = Number(from.day);
+
+  const [amount, setAmount] = useState(from.amount ?? '');
+  const [name, setName] = useState(from.name ?? '');
+  const [cycleDay, setCycleDay] = useState(
+    CYCLE_DAYS.reduce((best, d) => (Math.abs(d - fromDay) < Math.abs(best - fromDay) ? d : best), 5 as number),
+  );
+  const [categoryId, setCategoryId] = useState(from.categoryId ?? 'subscription');
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(methods[0]?.id ?? null);
   const [autoRecord, setAutoRecord] = useState(true);
   const [remind, setRemind] = useState(true);
@@ -52,7 +63,8 @@ export default function NewRecurring() {
       paymentMethodId,
       autoRecord,
       remindBeforeDays: remind ? 3 : 0,
-      lastRecordedMonth: null,
+      // 거래에서 등록하면 그 달은 이미 기록돼 있다. 같은 달에 자동기록이 또 생기지 않게 한다.
+      lastRecordedMonth: from.paidMonth ?? null,
     });
     router.back();
   };

@@ -14,10 +14,11 @@ import {
   sinceLastLabel,
 } from '@/entities/transaction/shopHistory';
 import { useLedger } from '@/entities/transaction/store';
+import { useRecurring } from '@/entities/recurring/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { confirmReview } from '@/features/capture';
 import { dateFull, dateHeading, signedWon, won } from '@/shared/lib/format';
-import { screenPadding, space, useColors } from '@/shared/theme';
+import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   Button,
@@ -25,9 +26,11 @@ import {
   DetailRow,
   EmptyState,
   IconButton,
+  IconChevronRight,
   IconPencil,
   IconReceipt,
   IconTrash,
+  ListRow,
   NumText,
   PressOverlay,
   Row,
@@ -68,6 +71,7 @@ export default function TransactionDetail() {
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
   const [confirming, setConfirming] = useState(false);
+  const recurrings = useRecurring((s) => s.items);
 
   const txn = useMemo(() => transactions.find((t) => t.id === id), [transactions, id]);
   const shop = useMemo(() => (txn ? shopHistory(transactions, txn) : null), [transactions, txn]);
@@ -94,6 +98,27 @@ export default function TransactionDetail() {
   const income = txn.type === 'income';
   const signed = (t: Transaction) => signedWon(t.type === 'income' ? t.amount : -t.amount);
   const edit = () => router.push(`/add?id=${txn.id}`);
+  const linked = recurrings.find((r) => r.name === txn.merchant);
+  const registerFixed = () =>
+    router.push({
+      pathname: '/recurring/new',
+      params: {
+        amount: String(txn.amount),
+        name: txn.merchant ?? '',
+        day: txn.date.slice(8, 10),
+        categoryId: txn.categoryId,
+        paidMonth: txn.date.slice(0, 7),
+      },
+    });
+  const repeatMonths = new Set(
+    transactions
+      .filter((t) => t.type === 'expense' && t.merchant && t.merchant === txn.merchant && t.amount === txn.amount)
+      .map((t) => t.date.slice(0, 7)),
+  ).size;
+  const catMonth = transactions
+    .filter((t) => t.type === txn.type && t.categoryId === txn.categoryId && t.date.startsWith(txn.date.slice(0, 7)))
+    .reduce((sum, t) => sum + t.amount, 0);
+  const canFix = !income && !txn.autoRecorded && !linked;
 
   const rows: InfoRow[] = [
     { label: '카테고리', value: cat.label },
@@ -179,6 +204,30 @@ export default function TransactionDetail() {
           ))}
         </Stack>
 
+        {canFix ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={registerFixed}
+            style={[styles.suggest, { backgroundColor: c.brandSoft }]}
+          >
+            <Row gap="md">
+              <Stack gap="xxs" style={styles.visitLabel}>
+                <Text variant="label1" weight="bold" color="inkStrong">
+                  {repeatMonths >= 2
+                    ? `${txn.merchant}, ${repeatMonths}달째 같은 금액이에요`
+                    : '매달 나가는 지출인가요?'}
+                </Text>
+                <Text variant="label2" color="inkSoft">
+                  고정 지출로 등록하면 결제일에 자동으로 기록해요
+                </Text>
+              </Stack>
+              <Text variant="label1" weight="bold" color="brand">
+                등록
+              </Text>
+            </Row>
+          </Pressable>
+        ) : null}
+
         <Band />
 
         <SectionHeader
@@ -240,6 +289,18 @@ export default function TransactionDetail() {
             })}
           </View>
         ) : null}
+
+        {txn.type === 'expense' ? (
+          <View style={styles.more}>
+          <Band />
+          <ListRow
+            title={`이번 달 ${cat.label} ${won(catMonth)}원`}
+            subtitle="다른 카테고리와 비교 · 리포트"
+            trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+            onPress={() => router.push({ pathname: '/stats', params: { ym: txn.date.slice(0, 7) } })}
+          />
+          </View>
+        ) : null}
       </ScrollView>
 
       <ConfirmDialog
@@ -264,4 +325,6 @@ const styles = StyleSheet.create({
   visits: { paddingTop: space.md },
   visit: { marginHorizontal: -screenPadding, paddingHorizontal: screenPadding },
   visitLabel: { flex: 1 },
+  more: { paddingTop: space['3xl'] },
+  suggest: { borderRadius: radius.card, padding: space.xl, marginBottom: space['4xl'] },
 });

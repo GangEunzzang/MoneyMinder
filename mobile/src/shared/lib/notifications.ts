@@ -114,3 +114,23 @@ export function onNotificationTap(handler: (route: NotificationRoute) => void) {
     if (typeof route === 'string') handler(route as NotificationRoute);
   });
 }
+
+export type Received = { id: string; title: string; body: string; route?: NotificationRoute; at: number };
+
+function toReceived(n: Notifications.Notification): Received {
+  const { title, body, data } = n.request.content;
+  const route = typeof data?.route === 'string' ? (data.route as NotificationRoute) : undefined;
+
+  return { id: n.request.identifier, title: title ?? '', body: body ?? '', route, at: n.date };
+}
+
+export function onNotificationReceived(handler: (n: Received) => void) {
+  return Notifications.addNotificationReceivedListener((n) => handler(toReceived(n)));
+}
+
+/** 앱이 꺼져 있을 때 울린 알림은 받은 이벤트가 오지 않는다. 알림 센터에 남은 것을 읽어 온다. */
+export async function presentedNotifications(): Promise<Received[]> {
+  const list = await Notifications.getPresentedNotificationsAsync();
+
+  return list.map(toReceived);
+}

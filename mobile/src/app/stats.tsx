@@ -8,6 +8,8 @@ import { EMPTY, useFilter } from '@/entities/filter/store';
 import { monthKey } from '@/entities/transaction/model';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { findMerchant, MERCHANT_LOGOS, merchantLetter } from '@/entities/transaction/merchantMark';
+import { useRecurring } from '@/entities/recurring/store';
+import { monthlyTotal } from '@/entities/recurring/model';
 import { useLedger } from '@/entities/transaction/store';
 import {
   averageLine,
@@ -23,7 +25,7 @@ import {
   storeList,
   storeShares,
 } from '@/features/report';
-import { monthShort, wonShort } from '@/shared/lib/format';
+import { monthShort, wonShort, wonUnit } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -39,7 +41,7 @@ import {
   Row,
   ScreenHeader,
   Stack,
-  Text,
+  Text,  TextButton,
 } from '@/shared/ui';
 
 type Tab = 'category' | 'store';
@@ -83,6 +85,7 @@ function StoreMark({ name }: { name: string }) {
 export default function ReportScreen() {
   const c = useColors();
   const params = useLocalSearchParams<{ ym?: string }>();
+  const recurrings = useRecurring((s) => s.items);
   const categories = useCategories();
   const transactions = useLedger((s) => s.transactions);
   const [ym, setYm] = useState(() => startMonth(params.ym));
@@ -128,6 +131,11 @@ export default function ReportScreen() {
     router.push({ pathname: '/history', params: { ym } });
   };
 
+  const fixedTotal = monthlyTotal(recurrings);
+  const fixedSpent = transactions
+    .filter((t) => t.autoRecorded && t.type === 'expense' && t.date.startsWith(ym))
+    .reduce((sum, t) => sum + t.amount, 0);
+  const fixedShare = view.chosen.expense > 0 ? Math.round((fixedSpent / view.chosen.expense) * 100) : 0;
   const changeCat = view.change ? findCategory(categories, view.change.categoryId) : null;
   const empty = view.byCategory.length === 0;
 
@@ -198,6 +206,11 @@ export default function ReportScreen() {
               onPress={() => setTab('category')}
             />
             <Chip label="가게" selected={tab === 'store'} onPress={() => setTab('store')} />
+            {tab === 'category' ? (
+              <View style={styles.manage}>
+                <TextButton label="관리" size="small" color="inkMuted" onPress={() => router.push('/categories')} />
+              </View>
+            ) : null}
           </Row>
         )}
 
@@ -286,6 +299,14 @@ export default function ReportScreen() {
 
         <View style={styles.more}>
           <Band />
+          {fixedTotal > 0 ? (
+            <ListRow
+              title="고정 지출"
+              subtitle={`${monthShort(ym)} ${wonUnit(fixedSpent)} 나감 · 지출의 ${fixedShare}% · 매월 ${wonUnit(fixedTotal)}`}
+              trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+              onPress={() => router.push('/recurring')}
+            />
+          ) : null}
           <ListRow
             title="월 결산 보기"
             subtitle="아낀 돈과 무지출 일수를 한 장에 모았어요"
@@ -320,5 +341,6 @@ const styles = StyleSheet.create({
   chips: { paddingTop: space['3xl'], paddingBottom: space.xl },
   card: { borderRadius: radius.card, paddingHorizontal: space.xl },
   amount: { alignItems: 'flex-end' },
+  manage: { flex: 1, alignItems: 'flex-end' },
   more: { paddingTop: space['4xl'], gap: space.md },
 });

@@ -191,7 +191,17 @@ export default function AddScreen() {
           contentContainerStyle={styles.form}
           showsVerticalScrollIndicator={false}
         >
-          <FormField label="카테고리">
+          <FormField
+            label="카테고리"
+            trailing={
+              <TextButton
+                label="관리"
+                size="small"
+                color="inkMuted"
+                onPress={() => router.push('/categories')}
+              />
+            }
+          >
             <ScrollView
               ref={categoryScroll}
               horizontal

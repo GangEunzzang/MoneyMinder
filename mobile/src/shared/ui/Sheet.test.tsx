@@ -8,6 +8,10 @@ jest.mock('react-native-safe-area-context', () =>
 );
 
 describe('BottomSheet', () => {
+  // 닫힘 애니메이션(200ms)이 검사 전에 끝나면 내용이 사라진다. 바쁜 기계에서 가끔 실패해 시계를 멈춘다.
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
   it('닫히는 동안에는 열려 있던 제목과 내용을 그대로 그린다', async () => {
     const { rerender } = await render(
       <BottomSheet visible title="식비 한 달 예산" onClose={jest.fn()}>

@@ -154,7 +154,14 @@ export function TextField({
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.textInput, textStyle('body2'), styles.input, { color: c.ink }, style]}
+          style={[
+            styles.textInput,
+            !rest.multiline && styles.fillHeight,
+            textStyle('body2'),
+            styles.input,
+            { color: c.ink },
+            style,
+          ]}
         />
       </Row>
     </View>
@@ -234,5 +241,7 @@ const styles = StyleSheet.create({
   },
   textArea: { height: undefined, minHeight: 120, paddingVertical: space.xl, alignItems: 'flex-start' },
   textInput: { flex: 1, paddingHorizontal: space.xs },
+  // 입력 칸이 상자 높이를 다 채워야 키보드가 올라올 때 iOS 가 상자 전체를 보이게 끌어올린다.
+  fillHeight: { alignSelf: 'stretch' },
   formLabel: { paddingHorizontal: space.xxs },
 });

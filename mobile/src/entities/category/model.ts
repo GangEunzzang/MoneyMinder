@@ -37,6 +37,34 @@ export const CATEGORY_TINTS: { tint: ColorName; tintSoft: ColorName }[] = [
   { tint: 'smoke', tintSoft: 'surface2' },
 ];
 
+/** 화면 읽기 프로그램이 읽는 이름. 아이콘 · 색 키는 영어 코드라 그대로 읽히면 뜻을 모른다. */
+export const ICON_NAME: Record<IconKey, string> = {
+  cafe: '커피',
+  utensils: '수저',
+  bus: '버스',
+  bag: '쇼핑백',
+  repeat: '반복',
+  wallet: '지갑',
+  tv: '텔레비전',
+  film: '영화',
+  health: '하트',
+  book: '책',
+  house: '집',
+  phone: '휴대폰',
+  scissors: '가위',
+  plane: '비행기',
+};
+
+export const TINT_NAME: Partial<Record<ColorName, string>> = {
+  violet: '보라',
+  violetDeep: '진한 보라',
+  peach: '주황',
+  mint: '초록',
+  red: '빨강',
+  smoke: '회색',
+  mist: '회색',
+};
+
 export const CATEGORY_ICONS: IconKey[] = [
   'utensils',
   'cafe',

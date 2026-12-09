@@ -15,6 +15,7 @@ import {
   Button,
   Chip,
   FormField,
+  KeyboardFrame,
   Row,
   ScreenHeader,
   Stack,
@@ -72,92 +73,94 @@ export default function NewRecurring() {
   return (
     <>
       <ScreenHeader title="고정 지출 추가" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <AmountField eyebrow="매월 나가는 금액" value={amount} onChange={setAmount} />
+      <KeyboardFrame>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <AmountField eyebrow="매월 나가는 금액" value={amount} onChange={setAmount} />
 
-        <Stack gap="5xl" style={styles.form}>
-          <FormField label="이름">
-            <TextField
-              value={name}
-              onChangeText={setName}
-              placeholder="예: 넷플릭스"
-              accessibilityLabel="이름"
-            />
-          </FormField>
+          <Stack gap="5xl" style={styles.form}>
+            <FormField label="이름">
+              <TextField
+                value={name}
+                onChangeText={setName}
+                placeholder="예: 넷플릭스"
+                accessibilityLabel="이름"
+              />
+            </FormField>
 
-          <FormField
-            label="결제 주기"
-            trailing={
-              <Text variant="label1" color="inkMuted">
-                매월 {cycleDay}일
-              </Text>
-            }
-          >
-            <Row gap="md" style={styles.wrap}>
-              {CYCLE_DAYS.map((day) => (
-                <Chip
-                  key={day}
-                  label={`${day}일`}
-                  selected={day === cycleDay}
-                  onPress={() => setCycleDay(day)}
-                />
-              ))}
-            </Row>
-          </FormField>
-
-          <FormField label="카테고리">
-            <Row gap="md" style={styles.wrap}>
-              {expenseCategories(categories).map((cat) => (
-                <Chip
-                  key={cat.id}
-                  label={cat.label}
-                  selected={cat.id === categoryId}
-                  onPress={() => setCategoryId(cat.id)}
-                />
-              ))}
-            </Row>
-          </FormField>
-
-          {methods.length > 0 ? (
-            <FormField label="결제수단">
+            <FormField
+              label="결제 주기"
+              trailing={
+                <Text variant="label1" color="inkMuted">
+                  매월 {cycleDay}일
+                </Text>
+              }
+            >
               <Row gap="md" style={styles.wrap}>
-                {methods.map((m) => (
+                {CYCLE_DAYS.map((day) => (
                   <Chip
-                    key={m.id}
-                    label={m.name}
-                    selected={m.id === paymentMethodId}
-                    onPress={() => setPaymentMethodId(m.id)}
+                    key={day}
+                    label={`${day}일`}
+                    selected={day === cycleDay}
+                    onPress={() => setCycleDay(day)}
                   />
                 ))}
               </Row>
             </FormField>
-          ) : null}
-        </Stack>
 
-        <Band thin />
+            <FormField label="카테고리">
+              <Row gap="md" style={styles.wrap}>
+                {expenseCategories(categories).map((cat) => (
+                  <Chip
+                    key={cat.id}
+                    label={cat.label}
+                    selected={cat.id === categoryId}
+                    onPress={() => setCategoryId(cat.id)}
+                  />
+                ))}
+              </Row>
+            </FormField>
 
-        <Stack style={styles.toggles}>
-          <ToggleRow
-            label="결제일에 자동으로 기록"
-            hint={
-              canSave
-                ? `${name.trim()} ${won(parsed)}원이 매월 ${cycleDay}일 내역에 추가돼요`
-                : '결제일에 내역에 자동으로 쌓여요'
-            }
-            on={autoRecord}
-            onChange={setAutoRecord}
-          />
-          <ToggleRow label="결제 3일 전 알림" on={remind} onChange={setRemind} />
-        </Stack>
-      </ScrollView>
+            {methods.length > 0 ? (
+              <FormField label="결제수단">
+                <Row gap="md" style={styles.wrap}>
+                  {methods.map((m) => (
+                    <Chip
+                      key={m.id}
+                      label={m.name}
+                      selected={m.id === paymentMethodId}
+                      onPress={() => setPaymentMethodId(m.id)}
+                    />
+                  ))}
+                </Row>
+              </FormField>
+            ) : null}
+          </Stack>
 
-      <ActionArea>
-        <Button label="저장" muted={!canSave} onPress={onSave} />
-      </ActionArea>
+          <Band thin />
+
+          <Stack style={styles.toggles}>
+            <ToggleRow
+              label="결제일에 자동으로 기록"
+              hint={
+                canSave
+                  ? `${name.trim()} ${won(parsed)}원이 매월 ${cycleDay}일 내역에 추가돼요`
+                  : '결제일에 내역에 자동으로 쌓여요'
+              }
+              on={autoRecord}
+              onChange={setAutoRecord}
+            />
+            <ToggleRow label="결제 3일 전 알림" on={remind} onChange={setRemind} />
+          </Stack>
+        </ScrollView>
+
+        <ActionArea>
+          <Button label="저장" muted={!canSave} onPress={onSave} />
+        </ActionArea>
+      </KeyboardFrame>
     </>
   );
 }

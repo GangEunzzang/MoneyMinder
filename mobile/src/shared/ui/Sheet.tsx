@@ -4,7 +4,6 @@ import {
   Easing,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -62,19 +61,20 @@ export function BottomSheet({
   return (
     // 모달 자체는 움직이지 않는다. 통째로 미끄러뜨리면 어두운 바탕까지 같이 내려가 뒤 화면이 줄줄이 드러나 보인다.
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.fill}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      {/* 안드로이드도 padding 으로 올린다. 모달 창은 키보드에 맞춰 줄지 않아, 비워 두면 시트가 키보드 밑에 깔린다. */}
+      <KeyboardAvoidingView style={styles.fill} behavior="padding">
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.dimmer, opacity: progress }]}>
           <Pressable
             style={styles.fill}
+            accessibilityRole="button"
             accessibilityLabel="닫기"
             onPress={visible ? onClose : undefined}
           />
         </Animated.View>
         <View style={styles.bottom} pointerEvents="box-none">
           <Animated.View
+            accessibilityViewIsModal
+            onAccessibilityEscape={onClose}
             style={[
               styles.sheet,
               {

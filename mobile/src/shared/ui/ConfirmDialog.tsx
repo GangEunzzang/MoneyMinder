@@ -60,16 +60,20 @@ export function ConfirmDialog({
     return () => sub.remove();
   }, [inline, visible, onCancel]);
 
+  // 바탕 누름 영역과 창을 형제로 둔다. 창을 누를 수 있는 것 안에 넣으면 iOS 가 창 전체를 한 덩어리로 읽어 단추를 따로 못 누른다.
   const body = (
-    <Pressable
-      style={[styles.dimmer, { backgroundColor: addHexOpacity(c.dimmer, 0.43) }]}
-      onPress={onCancel}
-    >
+    <View style={[styles.dimmer, { backgroundColor: addHexOpacity(c.dimmer, 0.43) }]}>
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        accessible={false}
+        importantForAccessibility="no"
+        onPress={onCancel}
+      />
       <Animated.View style={[styles.frame, { transform: [{ scale }] }]}>
-        <Pressable
+        <View
           accessibilityViewIsModal
+          onAccessibilityEscape={onCancel}
           style={[styles.alert, { backgroundColor: c.surface }]}
-          onPress={() => {}}
         >
           <Stack gap="md" style={styles.content}>
             <Text variant="headline1" weight="bold" color="inkStrong" style={styles.centered}>
@@ -88,9 +92,9 @@ export function ConfirmDialog({
               onPress={onConfirm}
             />
           </Row>
-        </Pressable>
+        </View>
       </Animated.View>
-    </Pressable>
+    </View>
   );
 
   if (inline) {

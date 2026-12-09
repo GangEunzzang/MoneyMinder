@@ -13,6 +13,7 @@ import {
   Band,
   Button,
   FormField,
+  KeyboardFrame,
   ListRow,
   Note,
   ScreenHeader,
@@ -119,80 +120,82 @@ export default function CapturePaste() {
   return (
     <>
       <ScreenHeader title="결제 문자 붙여넣기" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <Stack gap="5xl" style={styles.form}>
-          <FormField label="결제 문자 · 알림 내용">
-            <TextField
-              key={round}
-              value={text}
-              onChangeText={(next) => {
-                setText(next);
-                setDone(null);
-              }}
-              placeholder={SAMPLE}
-              accessibilityLabel="결제 문자"
-              multiline
-              autoCorrect={false}
-              style={styles.input}
-            />
-          </FormField>
-        </Stack>
+      <KeyboardFrame>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Stack gap="5xl" style={styles.form}>
+            <FormField label="결제 문자 · 알림 내용">
+              <TextField
+                key={round}
+                value={text}
+                onChangeText={(next) => {
+                  setText(next);
+                  setDone(null);
+                }}
+                placeholder={SAMPLE}
+                accessibilityLabel="결제 문자"
+                multiline
+                autoCorrect={false}
+                style={styles.input}
+              />
+            </FormField>
+          </Stack>
 
-        {done ? <Note>{done}</Note> : null}
+          {done ? <Note>{done}</Note> : null}
 
-        {readings.length > 0 ? (
-          <>
-            <Band />
-            <Stack style={styles.group}>
-              <SectionHeader title="읽은 내용" meta={`${readings.length}건`} first />
-              {readings.map((reading, index) => (
-                <ListRow
-                  key={reading.ok ? reading.payment.captureKey : `x${index}`}
-                  title={reading.ok ? reading.payment.merchant || '가맹점 없음' : '읽지 못한 글'}
-                  subtitle={
-                    reading.ok
-                      ? `${reading.payment.cardLabel} · ${when(reading.payment.occurredAt)}`
-                      : statusOf(reading)
-                  }
-                  below={reading.ok ? <Note>{statusOf(reading)}</Note> : undefined}
-                  value={amountOf(reading)}
-                  dimmed={!reading.ok || reading.plan.action === 'skip'}
-                  divider={index > 0}
-                />
-              ))}
-            </Stack>
-          </>
-        ) : done ? null : (
-          <Note>
-            카드사 결제 문자나 알림 내용을 복사해 붙여넣어 주세요. 여러 건을 한꺼번에 붙여도 돼요.
-            광고나 인증번호 문자는 읽지 않아요.
-          </Note>
-        )}
-      </ScrollView>
+          {readings.length > 0 ? (
+            <>
+              <Band />
+              <Stack style={styles.group}>
+                <SectionHeader title="읽은 내용" meta={`${readings.length}건`} first />
+                {readings.map((reading, index) => (
+                  <ListRow
+                    key={reading.ok ? reading.payment.captureKey : `x${index}`}
+                    title={reading.ok ? reading.payment.merchant || '가맹점 없음' : '읽지 못한 글'}
+                    subtitle={
+                      reading.ok
+                        ? `${reading.payment.cardLabel} · ${when(reading.payment.occurredAt)}`
+                        : statusOf(reading)
+                    }
+                    below={reading.ok ? <Note>{statusOf(reading)}</Note> : undefined}
+                    value={amountOf(reading)}
+                    dimmed={!reading.ok || reading.plan.action === 'skip'}
+                    divider={index > 0}
+                  />
+                ))}
+              </Stack>
+            </>
+          ) : done ? null : (
+            <Note>
+              카드사 결제 문자나 알림 내용을 복사해 붙여넣어 주세요. 여러 건을 한꺼번에 붙여도 돼요.
+              광고나 인증번호 문자는 읽지 않아요.
+            </Note>
+          )}
+        </ScrollView>
 
-      <ActionArea row={Boolean(done)}>
-        {done ? (
-          <>
+        <ActionArea row={Boolean(done)}>
+          {done ? (
+            <>
+              <Button
+                label="확인함 보기"
+                variant="secondary"
+                style={styles.action}
+                onPress={() => router.replace('/capture/inbox')}
+              />
+              <Button label="닫기" style={styles.action} onPress={() => router.back()} />
+            </>
+          ) : (
             <Button
-              label="확인함 보기"
-              variant="secondary"
-              style={styles.action}
-              onPress={() => router.replace('/capture/inbox')}
+              label={actionable.length > 0 ? `${actionable.length}건 넣기` : '넣기'}
+              muted={actionable.length === 0}
+              onPress={save}
             />
-            <Button label="닫기" style={styles.action} onPress={() => router.back()} />
-          </>
-        ) : (
-          <Button
-            label={actionable.length > 0 ? `${actionable.length}건 넣기` : '넣기'}
-            muted={actionable.length === 0}
-            onPress={save}
-          />
-        )}
-      </ActionArea>
+          )}
+        </ActionArea>
+      </KeyboardFrame>
     </>
   );
 }

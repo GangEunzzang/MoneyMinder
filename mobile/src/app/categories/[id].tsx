@@ -2,12 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import {
-  CATEGORY_ICONS,
-  CATEGORY_TINTS,
-  type IconKey,
-  SEED_CATEGORIES,
-} from '@/entities/category/model';
+import { CATEGORY_ICONS, CATEGORY_TINTS, ICON_NAME, type IconKey, SEED_CATEGORIES, TINT_NAME } from '@/entities/category/model';
 import { useCategories, useCategoryStore } from '@/entities/category/store';
 import { useLedger } from '@/entities/transaction/store';
 import { withParticle } from '@/shared/lib/format';
@@ -20,6 +15,7 @@ import {
   EmptyState,
   FormField,
   IconCheck,
+  KeyboardFrame,
   Row,
   ScreenHeader,
   SettingRow,
@@ -78,76 +74,78 @@ export default function CategoryEdit() {
   return (
     <>
       <ScreenHeader title="카테고리 편집" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <Stack gap="md" center style={styles.preview}>
-          <CategoryIcon icon={icon} tint={tint.tint} tintSoft={tint.tintSoft} size={56} round="card" />
-          <Text variant="headline2" weight="bold" color={label.trim() ? 'ink' : 'inkFaint'}>
-            {label.trim() || '이름 없음'}
-          </Text>
-        </Stack>
+      <KeyboardFrame>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Stack gap="md" center style={styles.preview}>
+            <CategoryIcon icon={icon} tint={tint.tint} tintSoft={tint.tintSoft} size={56} round="card" />
+            <Text variant="headline2" weight="bold" color={label.trim() ? 'ink' : 'inkFaint'}>
+              {label.trim() || '이름 없음'}
+            </Text>
+          </Stack>
 
-        <Stack gap="5xl">
-          <FormField label="이름">
-            <TextField
-              value={label}
-              onChangeText={setLabel}
-              placeholder="카페·간식"
-              accessibilityLabel="카테고리 이름"
-            />
-          </FormField>
+          <Stack gap="5xl">
+            <FormField label="이름">
+              <TextField
+                value={label}
+                onChangeText={setLabel}
+                placeholder="카페·간식"
+                accessibilityLabel="카테고리 이름"
+              />
+            </FormField>
 
-          <FormField label="아이콘">
-            <Row gap="md" style={styles.wrap}>
-              {CATEGORY_ICONS.map((key) => (
-                <Pressable
-                  key={key}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: key === icon }}
-                  accessibilityLabel={key}
-                  onPress={() => setIcon(key)}
-                >
-                  <CategoryIcon
-                    icon={key}
-                    tint={key === icon ? tint.tint : 'inkMuted'}
-                    tintSoft={key === icon ? tint.tintSoft : 'fillSoft'}
-                    size={48}
-                  />
-                </Pressable>
-              ))}
-            </Row>
-          </FormField>
+            <FormField label="아이콘">
+              <Row gap="md" style={styles.wrap}>
+                {CATEGORY_ICONS.map((key) => (
+                  <Pressable
+                    key={key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: key === icon }}
+                    accessibilityLabel={`${ICON_NAME[key]} 아이콘`}
+                    onPress={() => setIcon(key)}
+                  >
+                    <CategoryIcon
+                      icon={key}
+                      tint={key === icon ? tint.tint : 'inkMuted'}
+                      tintSoft={key === icon ? tint.tintSoft : 'fillSoft'}
+                      size={48}
+                    />
+                  </Pressable>
+                ))}
+              </Row>
+            </FormField>
 
-          <FormField label="색상">
-            <Row gap="xl" style={styles.wrap}>
-              {CATEGORY_TINTS.map((t, i) => (
-                <Pressable
-                  key={t.tint}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: i === tintIndex }}
-                  accessibilityLabel={t.tint}
-                  onPress={() => setTintIndex(i)}
-                >
-                  <View style={[styles.swatch, { backgroundColor: c[t.tint] }]}>
-                    {i === tintIndex ? <IconCheck size={18} color={c.onColor} strokeWidth={2.6} /> : null}
-                  </View>
-                </Pressable>
-              ))}
-            </Row>
-          </FormField>
+            <FormField label="색상">
+              <Row gap="xl" style={styles.wrap}>
+                {CATEGORY_TINTS.map((t, i) => (
+                  <Pressable
+                    key={t.tint}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: i === tintIndex }}
+                    accessibilityLabel={TINT_NAME[t.tint] ?? '색'}
+                    onPress={() => setTintIndex(i)}
+                  >
+                    <View style={[styles.swatch, { backgroundColor: c[t.tint] }]}>
+                      {i === tintIndex ? <IconCheck size={18} color={c.onColor} strokeWidth={2.6} /> : null}
+                    </View>
+                  </Pressable>
+                ))}
+              </Row>
+            </FormField>
 
-          {removable ? (
-            <SettingRow label="카테고리 삭제" danger onPress={() => setRemoving(true)} />
-          ) : null}
-        </Stack>
-      </ScrollView>
+            {removable ? (
+              <SettingRow label="카테고리 삭제" danger onPress={() => setRemoving(true)} />
+            ) : null}
+          </Stack>
+        </ScrollView>
 
-      <ActionArea>
-        <Button label="저장하기" muted={!canSave} onPress={save} />
-      </ActionArea>
+        <ActionArea>
+          <Button label="저장하기" muted={!canSave} onPress={save} />
+        </ActionArea>
+      </KeyboardFrame>
 
       <ConfirmDialog
         visible={removing}

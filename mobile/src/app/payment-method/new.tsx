@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { aliasHolder, KIND_LABEL, type PaymentKind } from '@/entities/payment-method/model';
+import { TINT_NAME } from '@/entities/category/model';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { linkCard } from '@/features/capture';
 import type { ColorName } from '@/shared/theme';
@@ -13,6 +14,7 @@ import {
   ConfirmDialog,
   FormField,
   IconCheck,
+  KeyboardFrame,
   Note,
   Row,
   ScreenHeader,
@@ -65,60 +67,62 @@ export default function NewPaymentMethod() {
   return (
     <>
       <ScreenHeader title="결제수단 추가" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <Stack gap="5xl">
-          <Segmented items={KINDS} value={kind} onChange={setKind} />
+      <KeyboardFrame>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Stack gap="5xl">
+            <Segmented items={KINDS} value={kind} onChange={setKind} />
 
-          <FormField label={`${KIND_LABEL[kind]} 이름`}>
-            <TextField
-              value={name}
-              onChangeText={setName}
-              placeholder={kind === 'card' ? '신한체크' : '카카오뱅크'}
-              accessibilityLabel="이름"
-            />
-          </FormField>
-
-          {kind === 'cash' ? null : (
-            <FormField label="결제 알림에 적히는 이름">
+            <FormField label={`${KIND_LABEL[kind]} 이름`}>
               <TextField
-                value={alias}
-                onChangeText={setAlias}
-                placeholder="신한 1234"
-                accessibilityLabel="결제 알림에 적히는 이름"
-                autoCorrect={false}
+                value={name}
+                onChangeText={setName}
+                placeholder={kind === 'card' ? '신한체크' : '카카오뱅크'}
+                accessibilityLabel="이름"
               />
             </FormField>
-          )}
 
-          <FormField label="색상">
-            <Row gap="xl" style={styles.wrap}>
-              {SWATCHES.map((s) => (
-                <Pressable
-                  key={s}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: s === color }}
-                  accessibilityLabel={s}
-                  onPress={() => setColor(s)}
-                  style={[styles.swatch, { backgroundColor: c[s] }]}
-                >
-                  {s === color ? <IconCheck size={16} color={c.onColor} /> : null}
-                </Pressable>
-              ))}
-            </Row>
-          </FormField>
-        </Stack>
+            {kind === 'cash' ? null : (
+              <FormField label="결제 알림에 적히는 이름">
+                <TextField
+                  value={alias}
+                  onChangeText={setAlias}
+                  placeholder="신한 1234"
+                  accessibilityLabel="결제 알림에 적히는 이름"
+                  autoCorrect={false}
+                />
+              </FormField>
+            )}
 
-        <Note>체크카드 · 현금 · 계좌는 결제일이 없어요</Note>
-        <Note>자동기록은 이 이름으로 결제수단을 찾아요. 결제 알림에 적힌 카드사와 카드 끝 네 자리를 넣어 주세요.</Note>
-      </ScrollView>
+            <FormField label="색상">
+              <Row gap="xl" style={styles.wrap}>
+                {SWATCHES.map((s) => (
+                  <Pressable
+                    key={s}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: s === color }}
+                    accessibilityLabel={TINT_NAME[s] ?? '색'}
+                    onPress={() => setColor(s)}
+                    style={[styles.swatch, { backgroundColor: c[s] }]}
+                  >
+                    {s === color ? <IconCheck size={16} color={c.onColor} /> : null}
+                  </Pressable>
+                ))}
+              </Row>
+            </FormField>
+          </Stack>
 
-      <ActionArea>
-        <Button label="저장" muted={!canSave} onPress={onSave} />
-      </ActionArea>
+          <Note>체크카드 · 현금 · 계좌는 결제일이 없어요</Note>
+          <Note>자동기록은 이 이름으로 결제수단을 찾아요. 결제 알림에 적힌 카드사와 카드 끝 네 자리를 넣어 주세요.</Note>
+        </ScrollView>
+
+        <ActionArea>
+          <Button label="저장" muted={!canSave} onPress={onSave} />
+        </ActionArea>
+      </KeyboardFrame>
 
       <ConfirmDialog
         visible={movingFrom != null}

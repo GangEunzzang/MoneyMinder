@@ -1,5 +1,13 @@
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type ViewProps, type ViewStyle } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -307,6 +315,26 @@ export function Note({ children }: { children: string }) {
 }
 
 /** 스크롤 영역 아래에 고정되는 주 행동 영역. ScrollView 의 형제로 둔다. */
+/**
+ * 입력 칸이 있는 화면의 본문 + 아래 단추를 감싼다. 키보드가 올라오면 단추가 키보드 위로 같이 올라온다.
+ * 감싸지 않으면 저장 단추가 키보드에 가려 키보드를 내려야만 누를 수 있다.
+ */
+export function KeyboardFrame({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  // 아래 단추는 홈 표시줄만큼 띄워져 있다. 키보드 위에서는 그 여백이 필요 없어 그만큼 덜 올린다.
+  const overlap = Math.max(0, insets.bottom - space['3xl']);
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.fill}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? -overlap : 0}
+    >
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
+
 export function ActionArea({ children, row }: { children: ReactNode; row?: boolean }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -325,6 +353,7 @@ export function ActionArea({ children, row }: { children: ReactNode; row?: boole
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   summary: { paddingTop: space.md, paddingBottom: space['4xl'] },
   summaryTop: { alignItems: 'flex-end' },
   summarySide: { alignItems: 'flex-end' },

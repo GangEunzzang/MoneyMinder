@@ -3,6 +3,7 @@ import { type ReactNode, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
+import { useMissions } from '@/entities/mission/store';
 import { findCategory } from '@/entities/category/model';
 import { daysUntilBilling, monthlyTotal } from '@/entities/recurring/model';
 import { useCategories } from '@/entities/category/store';
@@ -25,6 +26,7 @@ import {
   startOfWeek,
   WeekDots,
   weekProgress,
+  usePendingDay,
 } from '@/features/mission';
 import { useUnread } from '@/features/notification';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
@@ -126,6 +128,7 @@ function BudgetLine({
 export default function HomeScreen() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const categories = useCategories();
   const captureCount = useReviewCount();
   const methods = usePaymentMethods((s) => s.methods);
@@ -134,6 +137,7 @@ export default function HomeScreen() {
   const nickname = useAppState((s) => s.nickname);
   const alerted = useAppState((s) => s.budgetAlerted);
   const alertBudget = useAppState((s) => s.alertBudget);
+  const confirmDay = useMissions((s) => s.confirmDay);
 
   const view = useMemo(() => {
     const today = new Date();
@@ -141,7 +145,7 @@ export default function HomeScreen() {
     const todayKey = toDateKey(today);
     const spent = sumExpense(filterMonth(transactions, ym));
     const spentToday = sumExpense(transactions.filter((t) => t.date === todayKey));
-    const { done } = weekProgress(transactions, startOfWeek(today), today);
+    const { done } = weekProgress(transactions, startOfWeek(today), today, pending);
 
     return {
       spent,
@@ -151,8 +155,8 @@ export default function HomeScreen() {
       allowance: dailyAllowance({ budget, spent, spentToday, today }),
       daysLeft: daysLeftInMonth(today),
       pace: monthPace(transactions, ym, today),
-      streak: currentStreak(transactions, today),
-      longest: longestStreak(transactions, today),
+      streak: currentStreak(transactions, today, pending),
+      longest: longestStreak(transactions, today, pending),
       week: done,
       todayIndex: weekdayIndex(today),
       recent: transactions.slice(0, 4),
@@ -161,12 +165,14 @@ export default function HomeScreen() {
       ym,
       month: monthLabel(today),
     };
-  }, [transactions, budget, methods, recurring]);
+  }, [transactions, pending, budget, methods, recurring]);
 
   const hasBudget = budget > 0;
   const over = view.left < 0;
   const warnBudget = over && hasBudget && !alerted.includes(view.ym);
   const keeping = view.spentToday === 0;
+  const todayKey = toDateKey(new Date());
+  const confirmed = pending == null;
   const unread = useUnread();
   const lastMonth = ((new Date().getMonth() + 11) % 12) + 1;
   // 월 결산은 지난달 이야기라 달이 바뀐 첫 주에만 띄운다.
@@ -228,7 +234,7 @@ export default function HomeScreen() {
                     최장 {view.longest}일
                   </Text>
                 </Row>
-                <WeekDots week={view.week} todayIndex={view.todayIndex} />
+                <WeekDots week={view.week} todayIndex={view.todayIndex} pending={keeping && !confirmed} />
               </Stack>
             </Tap>
             <Row
@@ -237,13 +243,18 @@ export default function HomeScreen() {
               style={[styles.strip, { backgroundColor: keeping ? c.brandSoft : c.fillSoft }]}
             >
               <Text variant="label1" color="inkSoft" style={styles.fill}>
-                {keeping ? '오늘은 아직 지출이 없어요' : '오늘은 지출이 있어요'}
+                {!keeping ? '오늘은 지출이 있어요' : confirmed ? '오늘 무지출을 확인했어요' : '오늘은 아직 지출이 없어요'}
               </Text>
               <Button
-                label={keeping ? '오늘 인증하기' : '미션 보기'}
-                variant={keeping ? 'primary' : 'secondary'}
+                label={keeping && !confirmed ? '오늘 무지출 확인' : '미션 보기'}
+                variant={keeping && !confirmed ? 'primary' : 'secondary'}
                 size="small"
-                onPress={() => router.push('/mission')}
+                onPress={() => {
+                  if (keeping && !confirmed) {
+                    confirmDay(todayKey);
+                    router.push('/missions/celebrate');
+                  } else router.push('/mission');
+                }}
               />
             </Row>
           </Stack>

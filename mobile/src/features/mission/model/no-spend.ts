@@ -4,8 +4,28 @@ import { isExpense, toDateKey, type Transaction } from '@/entities/transaction/m
  * 무지출 판정 (DECISIONS 핵심 정책): 하루 지출 합계가 0원이면 무지출.
  * 수입만 있는 날도 무지출이다 — 아낀 것과 번 것은 다른 축이니까.
  */
-export function isNoSpendDay(txns: readonly Transaction[], dateKey: string): boolean {
+export function isNoSpendDay(
+  txns: readonly Transaction[],
+  dateKey: string,
+  pending: string | null = null,
+): boolean {
+  if (dateKey === pending) return false;
+
   return !txns.some((t) => t.date === dateKey && isExpense(t));
+}
+
+/**
+ * 아직 성공으로 세지 않는 날. 오늘은 끝나지 않아 지출이 없다는 것만으로는 성공이 아니라
+ * 사용자가 확인한 뒤에야 센다. 확인했으면 null.
+ */
+export function pendingDay(confirmedDays: readonly string[], today: Date): string | null {
+  const key = toDateKey(today);
+
+  return confirmedDays.includes(key) ? null : key;
+}
+
+export function spentOn(txns: readonly Transaction[], dateKey: string): boolean {
+  return txns.some((t) => t.date === dateKey && isExpense(t));
 }
 
 /** 가장 이른 기록의 날짜. 이전 날들은 "안 쓴 날"이 아니라 "앱을 안 쓴 날"이다. */
@@ -24,6 +44,7 @@ export function noSpendKeysInMonth(
   txns: readonly Transaction[],
   ym: string,
   today: Date,
+  pending: string | null = null,
 ): Set<string> {
   const keys = new Set<string>();
   const first = firstRecordDate(txns);
@@ -39,30 +60,39 @@ export function noSpendKeysInMonth(
     if (key > todayKey) break;
     // 첫 기록 전은 세지 않는다. 기록이 없는 달을 "30일 무지출"이라 부르면 결산이 거짓말을 한다.
     if (key < first) continue;
-    if (isNoSpendDay(txns, key)) keys.add(key);
+    if (isNoSpendDay(txns, key, pending)) keys.add(key);
   }
 
   return keys;
 }
 
-export function noSpendDaysInMonth(txns: readonly Transaction[], ym: string, today: Date): number {
-  return noSpendKeysInMonth(txns, ym, today).size;
+export function noSpendDaysInMonth(
+  txns: readonly Transaction[],
+  ym: string,
+  today: Date,
+  pending: string | null = null,
+): number {
+  return noSpendKeysInMonth(txns, ym, today, pending).size;
 }
 
 /**
  * 연속 무지출 스트릭. 오늘부터 첫 기록까지 거슬러 세되, 오늘 지출이 있으면 어제까지로 본다.
  * (오늘은 아직 안 끝났으므로 오늘의 지출이 어제까지의 기록을 무효화하지 않는다.)
  */
-export function currentStreak(txns: readonly Transaction[], today: Date): number {
+export function currentStreak(
+  txns: readonly Transaction[],
+  today: Date,
+  pending: string | null = null,
+): number {
   const first = firstRecordDate(txns);
   if (first == null) return 0;
 
   const cursor = new Date(today);
   let streak = 0;
 
-  if (!isNoSpendDay(txns, toDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  if (!isNoSpendDay(txns, toDateKey(cursor), pending)) cursor.setDate(cursor.getDate() - 1);
 
-  while (toDateKey(cursor) >= first && isNoSpendDay(txns, toDateKey(cursor))) {
+  while (toDateKey(cursor) >= first && isNoSpendDay(txns, toDateKey(cursor), pending)) {
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
   }
@@ -74,8 +104,12 @@ export function currentStreak(txns: readonly Transaction[], today: Date): number
  * 가장 길었던 연속 무지출. 첫 기록부터 오늘까지만 본다 — 그 전은 앱을 쓰지 않은 날이다.
  * 지금 이어지는 스트릭보다 작을 수 없다.
  */
-export function longestStreak(txns: readonly Transaction[], today: Date): number {
-  const current = currentStreak(txns, today);
+export function longestStreak(
+  txns: readonly Transaction[],
+  today: Date,
+  pending: string | null = null,
+): number {
+  const current = currentStreak(txns, today, pending);
   const first = firstRecordDate(txns);
   if (first == null) return current;
 
@@ -85,7 +119,7 @@ export function longestStreak(txns: readonly Transaction[], today: Date): number
   let run = 0;
 
   for (let key = toDateKey(cursor); key <= todayKey; key = toDateKey(cursor)) {
-    run = isNoSpendDay(txns, key) ? run + 1 : 0;
+    run = isNoSpendDay(txns, key, pending) ? run + 1 : 0;
     longest = Math.max(longest, run);
     cursor.setDate(cursor.getDate() + 1);
   }
@@ -98,6 +132,7 @@ export function weekProgress(
   txns: readonly Transaction[],
   weekStart: Date,
   today: Date,
+  pending: string | null = null,
 ): { done: boolean[]; achieved: number } {
   const todayKey = toDateKey(today);
   const first = firstRecordDate(txns);
@@ -107,7 +142,7 @@ export function weekProgress(
     const d = new Date(weekStart);
     d.setDate(weekStart.getDate() + i);
     const key = toDateKey(d);
-    done.push(first != null && key >= first && key <= todayKey && isNoSpendDay(txns, key));
+    done.push(first != null && key >= first && key <= todayKey && isNoSpendDay(txns, key, pending));
   }
 
   return { done, achieved: done.filter(Boolean).length };

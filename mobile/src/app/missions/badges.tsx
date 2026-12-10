@@ -4,15 +4,14 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useMissions } from '@/entities/mission/store';
 import { monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
-import { type BadgeState, badgeStates, earnedCount } from '@/features/mission';
-import { percent } from '@/shared/lib/format';
+import { type BadgeState, badgeStates, earnedCount, usePendingDay } from '@/features/mission';
+
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   IconAward,
   IconFlame,
   IconTrophy,
-  Note,
   NumText,
   ProgressBar,
   Row,
@@ -36,14 +35,19 @@ function Glyph({ badge, color }: { badge: BadgeState; color: string }) {
 export default function BadgeCollection() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const celebrated = useMissions((s) => s.celebrated);
 
   const states = useMemo(
-    () => badgeStates(transactions, monthKey(new Date()), new Date(), celebrated.length),
-    [transactions, celebrated],
+    () => badgeStates(transactions, monthKey(new Date()), new Date(), celebrated.length, pending),
+    [transactions, pending, celebrated],
   );
 
   const earned = earnedCount(states);
+  // 다음에 받을 배지 = 아직 못 받은 것 중 가장 가까운 것. 목표 대비 진행률이 높은 순.
+  const next = states
+    .filter((b) => !b.earned)
+    .sort((a, b) => b.progress / b.goal - a.progress / a.goal)[0];
   const rows: BadgeState[][] = [];
   for (let i = 0; i < states.length; i += PER_ROW) rows.push(states.slice(i, i + PER_ROW));
 
@@ -51,17 +55,21 @@ export default function BadgeCollection() {
     <>
       <ScreenHeader title="배지 컬렉션" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Summary label="획득한 배지" value={String(earned)} unit="개">
-          <ProgressBar value={earned / states.length} height={space.xs} />
-          <Row between>
-            <Text variant="label2" color="inkMuted">
-              전체 {states.length}개
-            </Text>
-            <NumText variant="label2" weight="bold">
-              {percent(earned, states.length)}%
-            </NumText>
-          </Row>
-        </Summary>
+        {next ? (
+          <Summary label="다음 배지" value={next.label} unit="" caption={next.hint}>
+            <ProgressBar value={Math.min(next.progress, next.goal) / next.goal} height={space.xs} />
+            <Row between>
+              <Text variant="label2" color="inkMuted">
+                {`획득 ${earned} / ${states.length}`}
+              </Text>
+              <NumText variant="label2" weight="bold">
+                {`${Math.min(next.progress, next.goal)}/${next.goal}`}
+              </NumText>
+            </Row>
+          </Summary>
+        ) : (
+          <Summary label="획득한 배지" value={String(earned)} unit="개" caption="모든 배지를 모았어요" />
+        )}
 
         <Band />
 
@@ -93,9 +101,6 @@ export default function BadgeCollection() {
           ))}
         </Stack>
 
-        <Note>
-          연속 무지출, 한 달 무지출 일수, 미션 완주로 받는 배지가 섞여 있어요. 스트릭이 끊겨도 받을 수 있는 배지가 남아요.
-        </Note>
       </ScrollView>
     </>
   );

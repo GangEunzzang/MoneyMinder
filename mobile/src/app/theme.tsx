@@ -11,6 +11,7 @@ import {
   Row,
   ScreenHeader,
   SectionHeader,
+  Segmented,
   Stack,
   Text,
 } from '@/shared/ui';
@@ -19,6 +20,8 @@ export default function ThemeScreen() {
   const c = useColors();
   const accent = useAppState((s) => s.accent);
   const setAccent = useAppState((s) => s.setAccent);
+  const brightness = useAppState((s) => s.scheme);
+  const setScheme = useAppState((s) => s.setScheme);
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
   return (
@@ -56,6 +59,19 @@ export default function ThemeScreen() {
           ))}
         </Stack>
 
+        <Band thin />
+        <Stack gap="xl" style={styles.group}>
+          <SectionHeader size="xsmall" title="밝기" first />
+          <Segmented
+            items={[
+              { value: 'system', label: '기기 설정' },
+              { value: 'light', label: '라이트' },
+              { value: 'dark', label: '다크' },
+            ]}
+            value={brightness}
+            onChange={setScheme}
+          />
+        </Stack>
         <Band thin />
         <Text variant="label2" color="inkMuted" style={styles.note}>
           버튼 · 선택 · 탭 색이 바뀌어요. 지출 · 수입 색과 카테고리 색은 그대로예요.

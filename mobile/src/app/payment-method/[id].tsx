@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { aliasHolder, describe, KIND_LABEL } from '@/entities/payment-method/model';
+import { CardFace } from '@/entities/payment-method/CardFace';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { linkCard } from '@/features/capture';
@@ -89,8 +90,16 @@ export default function PaymentMethodDetail() {
         right={<TextButton label="편집" size="small" onPress={() => router.push(`/payment-method/new?id=${method.id}`)} />}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Stack style={styles.face}>
+          <CardFace
+            name={method.name}
+            kind={method.kind}
+            color={method.color}
+            caption={method.kind === 'card' && detail ? detail : KIND_LABEL[method.kind]}
+          />
+        </Stack>
         <Summary
-          label={detail ? `${KIND_LABEL[method.kind]} · ${detail}` : KIND_LABEL[method.kind]}
+          label="이번 달 쓴 돈"
           value={won(view.total)}
           caption={`이번 달 · 이 수단으로 ${view.rows.length}건 결제했어요`}
         />
@@ -184,6 +193,7 @@ export default function PaymentMethodDetail() {
 }
 
 const styles = StyleSheet.create({
+  face: { paddingTop: space.xl, paddingBottom: space.md },
   content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
   group: { paddingBottom: space.md },
 });

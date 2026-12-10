@@ -12,55 +12,50 @@ import {
   textOf,
   useInvest,
 } from "@/features/invest";
-import { percent, won } from "@/shared/lib/format";
+import { won } from "@/shared/lib/format";
 import { screenPadding, space } from "@/shared/theme";
 import {
   ActionArea,
+  AmountSheet,
   Band,
   Button,
+  Chip,
   DetailRow,
+  FieldButton,
   FormField,
   ListRow,
   Note,
-  NumText,
   ProgressBar,
+  Row,
   ScreenHeader,
   SectionHeader,
-  Segmented,
-  type SegmentItem,
-  Slider,
+  SectionMessage,
   Stack,
   Summary,
 } from "@/shared/ui";
 
-type Months = "3" | "4" | "5" | "6";
-
-const MONTHS: SegmentItem<Months>[] = [
-  { value: "3", label: "3개월" },
-  { value: "4", label: "4개월" },
-  { value: "5", label: "5개월" },
-  { value: "6", label: "6개월" },
-];
+const MONTH_CHIPS = [3, 6, 12];
+const MONTH_ALL = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export default function EmergencyScreen() {
   const { plan, surplus, savePlan, content } = useInvest();
   const expense = surplus?.expense ?? 0;
-  const cap = Math.max(surplus?.average ?? 0, 100000);
-  const [months, setMonths] = useState(String(plan.emergencyMonths) as Months);
-  const [monthly, setMonthly] = useState(
-    Math.min(cap, sliceAmount(plan.allocation, EMERGENCY_SLICE)),
-  );
+  const [months, setMonths] = useState(plan.emergencyMonths);
+  const [monthly, setMonthly] = useState(sliceAmount(plan.allocation, EMERGENCY_SLICE));
   const [emergencySaved, setSaved] = useState(plan.emergencySaved);
+  const [editing, setEditing] = useState<'saved' | 'monthly' | null>(null);
+  const [allMonths, setAllMonths] = useState(false);
   const {
     target,
     left,
     monthsToFill: eta,
   } = emergencyProgress({
     expense,
-    months: Number(months),
+    months,
     saved: emergencySaved,
     monthly,
   });
+  const average = surplus?.average ?? 0;
 
   return (
     <>
@@ -71,68 +66,47 @@ export default function EmergencyScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Summary
-          label="남은 금액"
+          label="비상금 목표까지 남은 돈"
           value={won(left)}
-          caption={`목표 ${manwon(target)} 중 ${manwon(emergencySaved)} · ${percent(emergencySaved, target)}%`}
+          caption={`월평균 생활비 ${won(expense)}원 × ${months}개월`}
         >
-          <ProgressBar
-            value={target > 0 ? emergencySaved / target : 0}
-            height={space.xs}
-          />
+          <ProgressBar value={target > 0 ? emergencySaved / target : 0} height={space.xs} />
         </Summary>
+        <DetailRow label="모은 돈" value={`${won(emergencySaved)}원`} />
+        <DetailRow label="목표" value={`${won(target)}원`} divider />
 
         <Stack gap="5xl" style={styles.form}>
-          <FormField label="몇 달치 생활비를 둘까요">
-            <Segmented items={MONTHS} value={months} onChange={setMonths} />
+          <FormField label="몇 달치 생활비를 둘까요?">
+            <Row gap="md" style={styles.wrap}>
+              {(allMonths ? MONTH_ALL : [...new Set([...MONTH_CHIPS, months])].sort((x, y) => x - y)).map((m) => (
+                <Chip key={m} label={`${m}개월`} selected={m === months} onPress={() => setMonths(m)} />
+              ))}
+              {allMonths ? null : <Chip label="직접" onPress={() => setAllMonths(true)} />}
+            </Row>
           </FormField>
-          <FormField
-            label="지금까지 모은 돈"
-            trailing={
-              <NumText variant="label1" weight="bold" color="brand">
-                {manwon(emergencySaved)}
-              </NumText>
-            }
-          >
-            <Slider
-              value={Math.min(emergencySaved, Math.max(target, 100000))}
-              min={0}
-              max={Math.max(target, 100000)}
-              step={100000}
-              onChange={setSaved}
-              accessibilityLabel="지금까지 모은 돈"
+          <FormField label="지금 모아 둔 돈">
+            <FieldButton
+              value={`${won(emergencySaved)}원`}
+              placeholder="0원"
+              onPress={() => setEditing('saved')}
             />
           </FormField>
-          <FormField
-            label="매달 넣는 돈"
-            trailing={
-              <NumText variant="label1" weight="bold" color="brand">
-                {manwon(monthly)}
-              </NumText>
-            }
-          >
-            <Slider
-              value={monthly}
-              min={0}
-              max={cap}
-              step={10000}
-              onChange={setMonthly}
-              accessibilityLabel="매달 넣는 돈"
-            />
+          <FormField label="매달 모을 돈">
+            <FieldButton value={`${won(monthly)}원`} placeholder="0원" onPress={() => setEditing('monthly')} />
           </FormField>
+          <SectionMessage
+            title={
+              left === 0
+                ? '이미 다 채웠어요'
+                : eta
+                  ? `같은 금액을 모으면 약 ${eta}개월`
+                  : '매달 모을 돈을 정해 주세요'
+            }
+            description={
+              left === 0 ? '남는 돈은 다음 단계로 넘겨도 돼요' : `가계부상 매달 남는 돈 ${manwon(average)} 안에서 정해요`
+            }
+          />
         </Stack>
-
-        <DetailRow label="월 평균 지출" value={manwon(expense)} />
-        <DetailRow
-          label="다 채우는 때"
-          value={
-            left === 0
-              ? "이미 채웠어요"
-              : eta
-                ? `${eta}개월 뒤`
-                : "넣는 돈을 정해 주세요"
-          }
-          divider
-        />
 
         <Stack style={styles.gap} />
         <Band />
@@ -154,12 +128,25 @@ export default function EmergencyScreen() {
         <Note>{textOf(content, "emergency.note")}</Note>
       </ScrollView>
 
+      <AmountSheet
+        visible={editing != null}
+        title={editing === 'saved' ? '지금 모아 둔 돈' : '매달 모을 돈'}
+        value={editing === 'saved' ? emergencySaved : monthly}
+        hint={editing === 'saved' ? '바로 꺼내 쓸 수 있는 비상금만' : undefined}
+        onClose={() => setEditing(null)}
+        onConfirm={(n) => {
+          if (editing === 'saved') setSaved(n);
+          else setMonthly(n);
+          setEditing(null);
+        }}
+      />
+
       <ActionArea>
         <Button
-          label="저장"
+          label="비상금 계획 저장"
           onPress={() => {
             void savePlan({
-              emergencyMonths: Number(months),
+              emergencyMonths: months,
               emergencySaved,
               allocation:
                 putSlice(plan.allocation, {
@@ -178,7 +165,8 @@ export default function EmergencyScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space["5xl"] },
-  form: { paddingBottom: space["4xl"] },
+  form: { paddingTop: space["4xl"], paddingBottom: space["4xl"] },
+  wrap: { flexWrap: "wrap" },
   gap: { height: space["4xl"] },
   list: { paddingBottom: space.md },
 });

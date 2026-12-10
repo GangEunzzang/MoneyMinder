@@ -11,7 +11,7 @@ import { monthSummaryFooter } from '@/entities/transaction/monthSummary';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { MonthSummaryBox } from '@/entities/transaction/MonthSummaryBox';
-import { noSpendKeysInMonth } from '@/features/mission';
+import { noSpendKeysInMonth, usePendingDay } from '@/features/mission';
 import { dateFull, signedWon, toDateKey } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -34,6 +34,7 @@ export default function HistoryCalendar() {
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const [ym, setYm] = useState(() => monthKey(new Date()));
   const [picked, setPicked] = useState<string | null>(() => defaultPick(ym, new Date()));
 
@@ -41,7 +42,7 @@ export default function HistoryCalendar() {
     const today = new Date();
     const todayKey = toDateKey(today);
     const month = calendarMonth(transactions, ym);
-    const noSpend = noSpendKeysInMonth(transactions, ym, today);
+    const noSpend = noSpendKeysInMonth(transactions, ym, today, pending);
 
     const cells = month.days.map(
       (d): MoneyCell => ({
@@ -58,7 +59,7 @@ export default function HistoryCalendar() {
     );
 
     return { cells, month, footer: monthSummaryFooter(month.spend, month.income) };
-  }, [transactions, ym, picked]);
+  }, [transactions, pending, ym, picked]);
 
   const methodName = useMemo(() => new Map(methods.map((m) => [m.id, m.name])), [methods]);
   const rows = useMemo(

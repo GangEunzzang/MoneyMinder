@@ -34,7 +34,7 @@ export {
   StatBox,
   Summary,
 } from './layout';
-export { ColorSwatch, IconBadge, ListRow, SettingRow } from './ListRow';
+export { ColorSwatch, IconBadge, ListRow, SettingRow, SheetOption } from './ListRow';
 export { ProgressBar } from './ProgressBar';
 export { ProgressTracker, type TrackerStep } from './ProgressTracker';
 export { ScreenHeader } from './ScreenHeader';
@@ -52,3 +52,6 @@ export { Toast } from './Toast';
 export { Toggle, ToggleRow } from './Toggle';
 export * from './solar-icons';
 export { DayPickerSheet } from './DayPicker';
+export { ColorPick } from './ColorPick';
+export { DateGrid } from './DateGrid';
+export { AmountSheet } from './AmountSheet';

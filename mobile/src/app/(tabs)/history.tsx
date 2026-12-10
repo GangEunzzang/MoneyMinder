@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
@@ -40,7 +40,6 @@ import {
   IconButton,
   IconCalendar,
   IconCaretDown,
-  IconCheck,
   IconFilter,
   IconReceipt,
   IconSearch,
@@ -49,8 +48,9 @@ import {
   Row,
   ScreenHeader,
   SectionHeader,
-  SettingRow,
+  SheetOption,
   Stack,
+  TextButton,
 } from '@/shared/ui';
 
 /** 월 선택기에 띄울 과거 범위. 이보다 옛날은 기록도 거의 없다. */
@@ -148,12 +148,16 @@ export default function HistoryScreen() {
   const header = (
     <>
       <Stack gap="xl" style={styles.summary}>
-        <Row>
+        <Row between>
           <Chip
             label={monthHeading(ym)}
             accessibilityLabel="월 선택"
             trailing={<IconCaretDown size={16} color={c.ink} />}
             onPress={() => setPicking(true)}
+          />
+          <TextButton
+            label="리포트"
+            onPress={() => router.push({ pathname: '/stats', params: { ym } })}
           />
         </Row>
         <Pressable
@@ -234,18 +238,20 @@ export default function HistoryScreen() {
       />
 
       <BottomSheet visible={picking} title="월 선택" onClose={() => setPicking(false)}>
+        <ScrollView style={styles.months} showsVerticalScrollIndicator={false}>
         {months.map((m) => (
-          <SettingRow
-            key={m}
-            label={monthHeading(m)}
-            trailing={m === ym ? <IconCheck size={22} color={c.brand} /> : <View />}
-            onPress={() => {
-              setYm(m);
-              setPickedWeek(null);
-              setPicking(false);
-            }}
-          />
-        ))}
+            <SheetOption
+              key={m}
+              label={monthHeading(m)}
+              selected={m === ym}
+              onPress={() => {
+                setYm(m);
+                setPickedWeek(null);
+                setPicking(false);
+              }}
+            />
+          ))}
+        </ScrollView>
       </BottomSheet>
     </>
   );
@@ -255,4 +261,5 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
   summary: { paddingBottom: space.xl },
   day: { paddingTop: space.xs, borderBottomWidth: 1 },
+  months: { maxHeight: 420 },
 });

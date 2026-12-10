@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { expenseCategories, incomeCategories } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
-import { isCard, type PaymentMethod } from '@/entities/payment-method/model';
+import { CardThumb } from '@/entities/payment-method/CardFace';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { toDateKey, type TransactionType } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
@@ -18,19 +18,22 @@ import {
   CategoryIcon,
   Button,
   Chip,
+  DateGrid,
   Divider,
   FieldButton,
   FormField,
   IconButton,
+  IconCalendar,
   IconCheck,
-  IconCard,
+  IconChevronRight,
   IconClose,
   IconPencil,
-  IconWallet,
   Keypad,
+  ListRow,
   Row,
   type SegmentItem,
   Segmented,
+  SheetOption,
   Stack,
   Text,
   TextButton,
@@ -43,8 +46,8 @@ const TYPES: SegmentItem<TransactionType>[] = [
   { value: 'income', label: '수입' },
 ];
 
-/** 오늘부터 거슬러 4일. 날짜 선택기를 띄우지 않고 한 번에 고르게 한다. */
-const DAY_OFFSETS = [0, -1, -2, -3];
+/** 자주 쓰는 날은 한 번에 고르고, 그 밖의 날은 「다른 날」 달력에서 고른다. */
+const DAY_OFFSETS = [0, -1, -2];
 
 /** 목록 끝 여백. 이만큼만 가려진 것은 넘친 것으로 치지 않는다. */
 const FORM_END = space['3xl'];
@@ -77,15 +80,30 @@ export default function AddScreen() {
   const [type, setType] = useState<TransactionType>(editing?.type ?? 'expense');
   const [amount, setAmount] = useState(editing ? String(editing.amount) : '');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? 'cafe');
+  const transactions = useLedger((s) => s.transactions);
+  const recentMethodId = useMemo(() => {
+    let best: { key: string; id: string } | null = null;
+    for (const t of transactions) {
+      if (t.type !== 'expense' || !t.paymentMethodId) continue;
+      if (!methods.some((m) => m.id === t.paymentMethodId)) continue;
+      const key = t.occurredAt ?? t.date;
+      if (!best || key > best.key) best = { key, id: t.paymentMethodId };
+    }
+
+    return best?.id ?? null;
+  }, [transactions, methods]);
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(
-    editing ? editing.paymentMethodId : (methods[0]?.id ?? null),
+    editing ? editing.paymentMethodId : (recentMethodId ?? methods[0]?.id ?? null),
   );
+  const [pickingMethod, setPickingMethod] = useState(false);
+  const selectedMethod = methods.find((m) => m.id === paymentMethodId);
   const [merchant, setMerchant] = useState(editing?.merchant ?? '');
   const [date, setDate] = useState(editing?.date ?? dateAt(0));
   const [memo, setMemo] = useState(editing?.memo ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [detail, setDetail] = useState(false);
+  const [calendar, setCalendar] = useState(false);
   const { width: screenWidth } = useWindowDimensions();
   const categoryScroll = useRef<ScrollView>(null);
   const revealedCategory = useRef(false);
@@ -143,6 +161,8 @@ export default function AddScreen() {
     );
     setTimeout(close, TOAST_MS);
   };
+
+  const otherDay = !DAY_OFFSETS.some((o) => dateAt(o) === date);
 
   const detailSummary = [merchant.trim(), memo.trim(), date === dateAt(0) ? null : date.slice(5)]
     .filter(Boolean)
@@ -265,23 +285,16 @@ export default function AddScreen() {
                 />
               }
             >
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.bleed}
-                contentContainerStyle={styles.hscroll}
-              >
-                {methods.map((m) => (
-                  <Chip
-                    key={m.id}
-                    label={m.name}
-                    selected={m.id === paymentMethodId}
-                    icon={<MethodIcon method={m} selected={m.id === paymentMethodId} />}
-                    trailing={m.id === paymentMethodId ? <IconCheck size={14} color={c.brand} /> : undefined}
-                    onPress={() => setPaymentMethodId(m.id)}
-                  />
-                ))}
-              </ScrollView>
+              <View>
+                <ListRow
+                  leading={selectedMethod ? <CardThumb kind={selectedMethod.kind} color={selectedMethod.color} /> : undefined}
+                  title={selectedMethod?.name ?? '선택 안 함'}
+                  value={selectedMethod && selectedMethod.id === recentMethodId ? '최근 사용' : undefined}
+                  valueColor="inkMuted"
+                  trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+                  onPress={() => setPickingMethod(true)}
+                />
+              </View>
             </FormField>
           ) : null}
           <View style={styles.memo}>
@@ -310,6 +323,31 @@ export default function AddScreen() {
 
       {saved ? <Toast message={saved} offset={FOOTER} /> : null}
 
+      <BottomSheet visible={pickingMethod} title="결제수단" onClose={() => setPickingMethod(false)}>
+        {methods.map((m) => (
+          <SheetOption
+            key={m.id}
+            label={m.name}
+            value={m.id === recentMethodId ? '최근 사용' : undefined}
+            leading={<CardThumb kind={m.kind} color={m.color} />}
+            selected={m.id === paymentMethodId}
+            onPress={() => {
+              setPaymentMethodId(m.id);
+              setPickingMethod(false);
+            }}
+          />
+        ))}
+        <View style={styles.addMethod}>
+          <TextButton
+            label="결제수단 추가"
+            onPress={() => {
+              setPickingMethod(false);
+              router.push('/payment-method/new');
+            }}
+          />
+        </View>
+      </BottomSheet>
+
       <BottomSheet visible={detail} title="추가 정보" onClose={() => setDetail(false)}>
         <Stack gap="3xl" style={styles.sheet}>
       <FormField label={type === 'expense' ? '결제처' : '보낸 곳'}>
@@ -329,16 +367,37 @@ export default function AddScreen() {
         />
       </FormField>
       <FormField label="날짜">
-        <Row gap="md">
-          {DAY_OFFSETS.map((value) => (
+        <Stack gap="xl">
+          <Row gap="md">
+            {DAY_OFFSETS.map((value) => (
+              <Chip
+                key={value}
+                label={relativeDay(value)}
+                selected={dateAt(value) === date && !calendar}
+                onPress={() => {
+                  setDate(dateAt(value));
+                  setCalendar(false);
+                }}
+              />
+            ))}
             <Chip
-              key={value}
-              label={relativeDay(value)}
-              selected={dateAt(value) === date}
-              onPress={() => setDate(dateAt(value))}
+              label={otherDay ? `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일` : '다른 날'}
+              icon={<IconCalendar size={16} color={otherDay || calendar ? c.brand : c.inkSoft} />}
+              selected={otherDay || calendar}
+              onPress={() => setCalendar((v) => !v)}
             />
-          ))}
-        </Row>
+          </Row>
+          {calendar ? (
+            <DateGrid
+              value={date}
+              max={dateAt(0)}
+              onChange={(next) => {
+                setDate(next);
+                setCalendar(false);
+              }}
+            />
+          ) : null}
+        </Stack>
       </FormField>
           <Button label="확인" onPress={() => setDetail(false)} />
         </Stack>
@@ -347,12 +406,6 @@ export default function AddScreen() {
   );
 }
 
-function MethodIcon({ method, selected }: { method: PaymentMethod; selected: boolean }) {
-  const c = useColors();
-  const color = selected ? c.brand : c.ink;
-
-  return isCard(method) ? <IconCard size={14} color={color} /> : <IconWallet size={14} color={color} />;
-}
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
@@ -363,7 +416,7 @@ const styles = StyleSheet.create({
   footer: { height: FOOTER, paddingHorizontal: screenPadding, justifyContent: 'center' },
   sheet: { paddingTop: space.md },
   memo: { paddingTop: space['3xl'] },
+  addMethod: { alignItems: 'center', paddingTop: space.xl },
   bleed: { marginHorizontal: -screenPadding },
-  hscroll: { paddingHorizontal: screenPadding, gap: space.md },
   hscrollTwo: { paddingHorizontal: screenPadding, gap: space.md, flexDirection: 'column' },
 });

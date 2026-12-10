@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { type ReactNode, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
@@ -8,16 +8,14 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { isCaptured, type Transaction, type TransactionSource } from '@/entities/transaction/model';
 import {
   categoryMonth,
-  HISTORY_ROWS,
   shopHistory,
   shopName,
-  sinceLastLabel,
 } from '@/entities/transaction/shopHistory';
 import { useLedger } from '@/entities/transaction/store';
 import { useRecurring } from '@/entities/recurring/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { confirmReview } from '@/features/capture';
-import { dateFull, dateHeading, signedWon, won } from '@/shared/lib/format';
+import { dateFull, signedWon, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -26,20 +24,19 @@ import {
   DetailRow,
   EmptyState,
   IconButton,
+  IconChart,
   IconChevronRight,
   IconPencil,
   IconReceipt,
+  IconReceiptLine,
+  IconRepeat,
   IconTrash,
   ListRow,
   NumText,
-  PressOverlay,
-  Row,
   ScreenHeader,
   SectionHeader,
   SectionMessage,
   Stack,
-  Stat,
-  StatBox,
   Text,
 } from '@/shared/ui';
 
@@ -49,16 +46,40 @@ const SOURCE_LABEL: Partial<Record<TransactionSource, string>> = {
   shortcut: '단축어로 받은 결제 문자에서 자동기록',
 };
 
-/** 천만원대는 세 칸 폭에 본문 크기로 안 들어간다. 내역 요약과 같은 규칙으로 줄인다. */
-const TIGHT_FROM = 10_000_000;
-
 /** 구역 제목 한 줄에 들어가는 이름 길이. 넘으면 이름 대신 「이 가게」로 부른다. */
 const TITLE_NAME_MAX = 12;
 
-function historyTitle(name: string, income: boolean): string {
+function relatedShopTitle(name: string, income: boolean): string {
   const who = name.length > TITLE_NAME_MAX ? (income ? '여기' : '이 가게') : name;
 
-  return income ? `${who}에서 받은 돈` : `${who}에서`;
+  return income ? `${who}에서 받은 돈` : `${who}에서 쓴 돈`;
+}
+
+function RelatedRow({
+  icon,
+  title,
+  subtitle,
+  value,
+  onPress,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  value?: string;
+  onPress: () => void;
+}) {
+  const c = useColors();
+
+  return (
+    <ListRow
+      leading={<View style={[styles.glyph, { backgroundColor: c.brandSoft }]}>{icon}</View>}
+      title={title}
+      subtitle={subtitle}
+      value={value}
+      trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+      onPress={onPress}
+    />
+  );
 }
 
 type InfoRow = { label: string; value: string; onPressValue?: () => void };
@@ -133,10 +154,7 @@ export default function TransactionDetail() {
   ];
 
   const history = shop ?? month;
-  const listed = history && history.total > 1 ? history.rows : [];
 
-  const tight = Math.max(shop?.monthTotal ?? 0, shop?.usual ?? 0) >= TIGHT_FROM;
-  const cell = (n: number) => (tight ? won(n) : `${won(n)}원`);
 
   const onDelete = () => {
     remove(txn.id);
@@ -204,102 +222,42 @@ export default function TransactionDetail() {
           ))}
         </Stack>
 
-        {canFix ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={registerFixed}
-            style={[styles.suggest, { backgroundColor: c.brandSoft }]}
-          >
-            <Row gap="md">
-              <Stack gap="xxs" style={styles.visitLabel}>
-                <Text variant="label1" weight="bold" color="inkStrong">
-                  {repeatMonths >= 2
-                    ? `${txn.merchant}, ${repeatMonths}달째 같은 금액이에요`
-                    : '매달 나가는 지출인가요?'}
-                </Text>
-                <Text variant="label2" color="inkSoft">
-                  고정 지출로 등록하면 결제일에 자동으로 기록해요
-                </Text>
-              </Stack>
-              <Text variant="label1" weight="bold" color="brand">
-                등록
-              </Text>
-            </Row>
-          </Pressable>
-        ) : null}
-
         <Band thin />
 
-        <SectionHeader
-          title={shop ? historyTitle(shopName(txn.merchant), income) : `이번 달 ${cat.label}`}
-          meta={history && history.total > HISTORY_ROWS ? '전체 보기' : undefined}
-          accent
-          onPressMeta={() => router.push(`/transaction/history?of=${txn.id}`)}
-        />
-        {shop ? (
-          <StatBox>
-            <Stat label={`이번 달 ${shop.monthCount}번`} value={cell(shop.monthTotal)} tight={tight} />
-            {shop.usual != null ? (
-              <Stat label="평소 한 번에" value={cell(shop.usual)} tight={tight} divided />
-            ) : null}
-            <Stat label={income ? '지난번' : '지난 방문'} value={sinceLastLabel(shop.daysSinceLast)} tight={tight} divided />
-          </StatBox>
-        ) : month ? (
-          <StatBox>
-            <Stat label={`이번 달 ${month.monthCount}번`} value={`${won(month.monthTotal)}원`} />
-            <Stat label={income ? '이날 받은 돈' : '이날 쓴 돈'} value={`${won(month.dayTotal)}원`} divided />
-          </StatBox>
+        <SectionHeader title="관련 기록" />
+        {history ? (
+          <RelatedRow
+            icon={<IconReceiptLine size={20} color={c.brand} />}
+            title={shop ? relatedShopTitle(shopName(txn.merchant), income) : `이번 달 ${cat.label}`}
+            subtitle={
+              shop
+                ? [
+                    `이번 달 ${shop.monthCount}번`,
+                    shop.usual != null ? `평소 ${won(shop.usual)}원` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : `${month?.monthCount ?? 0}번 · ${won(month?.monthTotal ?? 0)}원`
+            }
+            value={`${history.total}건`}
+            onPress={() => router.push(`/transaction/history?of=${txn.id}`)}
+          />
         ) : null}
-
-        {listed.length > 0 ? (
-          <View style={styles.visits}>
-            {listed.map((t) => {
-              const current = t.id === txn.id;
-              const where = shop ? null : t.merchant || null;
-
-              return (
-                <Pressable
-                  key={t.id}
-                  accessibilityRole={current ? undefined : 'button'}
-                  disabled={current}
-                  onPress={() => router.replace(`/transaction/${t.id}`)}
-                  style={[styles.visit, current && { backgroundColor: c.brandSoft }]}
-                >
-                  {({ pressed }) => (
-                    <>
-                      <PressOverlay pressed={pressed} strength="light" />
-                      <Row between gap="xl" py="xl">
-                        <Text
-                          variant="body2"
-                          weight={current ? 'bold' : 'regular'}
-                          color={current ? 'brand' : 'inkSoft'}
-                          numberOfLines={1}
-                          style={styles.visitLabel}
-                        >
-                          {[dateHeading(t.date), current ? '이번 거래' : where].filter(Boolean).join(' · ')}
-                        </Text>
-                        <NumText variant="body2" weight="bold" color={income ? 'positive' : 'ink'}>
-                          {signed(t)}
-                        </NumText>
-                      </Row>
-                    </>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
-
         {txn.type === 'expense' ? (
-          <View style={styles.more}>
-          <Band thin />
-          <ListRow
-            title={`이번 달 ${cat.label} ${won(catMonth)}원`}
-            subtitle="다른 카테고리와 비교 · 리포트"
-            trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+          <RelatedRow
+            icon={<IconChart size={20} color={c.brand} />}
+            title={`${cat.label} 리포트`}
+            subtitle={`이번 달 ${won(catMonth)}원 · 다른 카테고리와 비교`}
             onPress={() => router.push({ pathname: '/stats', params: { ym: txn.date.slice(0, 7) } })}
           />
-          </View>
+        ) : null}
+        {canFix ? (
+          <RelatedRow
+            icon={<IconRepeat size={20} color={c.brand} />}
+            title={repeatMonths >= 2 ? `${repeatMonths}달째 같은 금액이에요` : '매달 나가는 지출인가요?'}
+            subtitle="고정 지출로 등록하면 결제일에 자동 기록"
+            onPress={registerFixed}
+          />
         ) : null}
       </ScrollView>
 
@@ -322,9 +280,5 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   review: { paddingBottom: space['4xl'] },
   rows: { paddingVertical: space.md },
-  visits: { paddingTop: space.md },
-  visit: { marginHorizontal: -screenPadding, paddingHorizontal: screenPadding },
-  visitLabel: { flex: 1 },
-  more: { paddingTop: space['3xl'] },
-  suggest: { borderRadius: radius.card, padding: space.xl, marginBottom: space['4xl'] },
+  glyph: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

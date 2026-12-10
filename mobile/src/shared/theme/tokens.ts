@@ -34,6 +34,45 @@ function accentOf(t: Origin, accent: Accent): string {
   return pal[t === lightOriginTheme ? step.light : step.dark];
 }
 
+/** 카테고리 · 결제수단 · 공유 카드에서 고르는 색. Montage 색상 단계에서만 뽑는다. */
+export const HUES = [
+  'red',
+  'redOrange',
+  'orange',
+  'lime',
+  'green',
+  'cyan',
+  'lightBlue',
+  'blue',
+  'violet',
+  'purple',
+  'pink',
+  'coolNeutral',
+] as const;
+export type Hue = (typeof HUES)[number];
+type HueKey = `hue${Capitalize<Hue>}` | `hue${Capitalize<Hue>}Deep` | `hue${Capitalize<Hue>}Soft`;
+
+export function hueName(hue: Hue, shade: '' | 'Deep' | 'Soft' = ''): HueKey {
+  return `hue${hue[0].toUpperCase()}${hue.slice(1)}${shade}` as HueKey;
+}
+
+function hueColors(t: Origin): Record<HueKey, string> {
+  const atomic = t.atomic as unknown as Record<string, Record<string, string>>;
+  const light = t === lightOriginTheme;
+  const out = {} as Record<HueKey, string>;
+
+  for (const hue of HUES) {
+    const pal = atomic[hue];
+    const base = pal[light ? '50' : '60'];
+    const deep = hue === 'coolNeutral' ? pal[light ? '22' : '40'] : pal[light ? '30' : '40'];
+    out[hueName(hue)] = base;
+    out[hueName(hue, 'Deep')] = deep;
+    out[hueName(hue, 'Soft')] = addHexOpacity(base, t.opacity[8]);
+  }
+
+  return out;
+}
+
 function colors(t: Origin, accent: Accent) {
   const { foreground: fg, background: bg, surface: sf, line: ln } = t.semantic;
   const white = t.semantic.static.white;
@@ -83,6 +122,7 @@ function colors(t: Origin, accent: Accent) {
 
   return widen({
     ...montage,
+    ...hueColors(t),
     // 저장된 카테고리·결제수단이 아래 이름으로 색을 가리킨다. 이름을 없애면 기존 데이터가 깨진다.
     surface2: montage.fill,
     hair: montage.line,
@@ -291,3 +331,40 @@ export const shadow = {
   toast: { boxShadow: elevation.large },
   dialog: { boxShadow: elevation.xlarge },
 } as const;
+
+const HUE_LABEL: Record<Hue, string> = {
+  red: '빨강',
+  redOrange: '다홍',
+  orange: '주황',
+  lime: '연두',
+  green: '초록',
+  cyan: '청록',
+  lightBlue: '하늘',
+  blue: '파랑',
+  violet: '보라',
+  purple: '자주',
+  pink: '분홍',
+  coolNeutral: '회색',
+};
+
+export const ALL_TINTS: ColorName[] = HUES.flatMap((h) => [hueName(h), hueName(h, 'Deep')]);
+/** 흰 글씨를 얹는 면(공유 카드)은 진한 단계만 쓴다. */
+export const DEEP_TINTS: ColorName[] = HUES.map((h) => hueName(h, 'Deep'));
+
+export function colorLabel(color: ColorName, fallback = '색'): string {
+  for (const h of HUES) {
+    if (color === hueName(h)) return HUE_LABEL[h];
+    if (color === hueName(h, 'Deep')) return `진한 ${HUE_LABEL[h]}`;
+  }
+
+  return fallback;
+}
+
+export function softOf(color: ColorName): ColorName {
+  for (const h of HUES) {
+    if (color === hueName(h) || color === hueName(h, 'Deep')) return hueName(h, 'Soft');
+  }
+
+  return 'fillSoft';
+}
+

@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { findMission, targetLabel } from '@/entities/mission/model';
 import { useMissions } from '@/entities/mission/store';
-import { filterMonth, monthKey } from '@/entities/transaction/model';
+import { filterMonth, monthKey, toDateKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import {
   badgeStates,
@@ -16,14 +16,17 @@ import {
   remainingLabel,
   noSpendDaysInMonth,
   noSpendSavings,
+  spentOn,
   startOfWeek,
   weekProgress,
   WeekDots,
+  usePendingDay,
 } from '@/features/mission';
-import { weekdayIndex, wonUnit } from '@/shared/lib/format';
-import { screenPadding, space, useColors } from '@/shared/theme';
+import { weekdayIndex, wonShort, wonUnit } from '@/shared/lib/format';
+import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
+  Button,
   FAB,
   ContentBadge,
   IconChevronRight,
@@ -44,46 +47,50 @@ import {
 export default function MissionScreen() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const active = useMissions((s) => s.active);
   const weeklyGoal = useMissions((s) => s.weeklyGoal);
   const celebrated = useMissions((s) => s.celebrated);
   const seenBadges = useMissions((s) => s.seenBadges);
   const seeBadges = useMissions((s) => s.seeBadges);
+  const confirmDay = useMissions((s) => s.confirmDay);
 
   const view = useMemo(() => {
     const today = new Date();
     const ym = monthKey(today);
-    const { done, achieved } = weekProgress(transactions, startOfWeek(today), today);
-    const noSpend = noSpendDaysInMonth(transactions, ym, today);
+    const { done, achieved } = weekProgress(transactions, startOfWeek(today), today, pending);
+    const noSpend = noSpendDaysInMonth(transactions, ym, today, pending);
 
     return {
       week: done,
       achieved,
       noSpend,
       savings: noSpendSavings(filterMonth(transactions, ym), noSpend),
-      streak: currentStreak(transactions, today),
-      longest: longestStreak(transactions, today),
+      streak: currentStreak(transactions, today, pending),
+      longest: longestStreak(transactions, today, pending),
       todayIndex: weekdayIndex(today),
-      spentToday: !done[weekdayIndex(today)],
+      todayKey: toDateKey(today),
+      spentToday: spentOn(transactions, toDateKey(today)),
       missions: active
         .filter((m) => m.id !== 'no-spend')
         .map((m) => {
           const spec = findMission(m.id);
-          return spec ? { spec, active: m, progress: missionProgress(spec, m, transactions, today) } : null;
+          return spec ? { spec, active: m, progress: missionProgress(spec, m, transactions, today, pending) } : null;
         })
         .filter((m): m is NonNullable<typeof m> => m != null),
     };
-  }, [transactions, active]);
+  }, [transactions, pending, active]);
 
   const badges = useMemo(
-    () => badgeStates(transactions, monthKey(new Date()), new Date(), celebrated.length),
-    [transactions, celebrated],
+    () => badgeStates(transactions, monthKey(new Date()), new Date(), celebrated.length, pending),
+    [transactions, pending, celebrated],
   );
 
 
   const fresh = badges.filter((b) => b.earned && !seenBadges.includes(b.id));
   const newest = fresh[fresh.length - 1] ?? null;
   const reached = view.achieved >= weeklyGoal;
+  const awaiting = !view.spentToday && pending != null;
 
   return (
     <>
@@ -115,7 +122,7 @@ export default function MissionScreen() {
               최장 {view.longest}일
             </Text>
           </Row>
-          <WeekDots week={view.week} todayIndex={view.todayIndex} />
+          <WeekDots week={view.week} todayIndex={view.todayIndex} pending={awaiting} />
           <Row between gap="xl">
             <Text variant="label2" color="inkMuted" style={styles.fill}>
               {reached
@@ -129,6 +136,21 @@ export default function MissionScreen() {
           </Row>
         </Stack>
         </Pressable>
+        {awaiting ? (
+          <Row between gap="xl" style={[styles.confirm, { backgroundColor: c.brandSoft }]}>
+            <Text variant="label1" color="inkSoft" style={styles.fill}>
+              오늘 지출이 없었나요?
+            </Text>
+            <Button
+              label="오늘 무지출 확인"
+              size="small"
+              onPress={() => {
+                confirmDay(view.todayKey);
+                router.push('/missions/celebrate');
+              }}
+            />
+          </Row>
+        ) : null}
 
         <Band />
         <Stack style={styles.list}>
@@ -144,7 +166,7 @@ export default function MissionScreen() {
                 title={spec.title}
                 subtitle={remainingLabel(spec, progress)}
                 over={over}
-                value={`${progress.done}/${targetLabel(spec, progress.target)}`}
+                value={`${spec.unit === 'won' ? wonShort(progress.done) : progress.done}/${targetLabel(spec, progress.target)}`}
                 ratio={progress.ratio}
               />
             );
@@ -189,7 +211,8 @@ const styles = StyleSheet.create({
   list: { paddingTop: space.md },
   section: { paddingTop: space['4xl'], paddingBottom: space['3xl'] },
   row: { paddingVertical: space.xl },
-  mini: { width: 72, alignItems: 'flex-end' },
+  mini: { width: 104, alignItems: 'flex-end' },
+  confirm: { padding: space.xl, paddingLeft: space['3xl'], borderRadius: radius.lg, marginBottom: space['4xl'] },
 });
 
 function MissionRow({

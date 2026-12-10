@@ -1,16 +1,17 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
-import { CATEGORY_ICONS, CATEGORY_TINTS, ICON_NAME, type IconKey, TINT_NAME } from '@/entities/category/model';
+import { CATEGORY_ICONS, ICON_NAME, type IconKey, TINT_NAME, tintPair, TINT_CHOICES } from '@/entities/category/model';
+import { useAppState } from '@/entities/app/store';
 import { useCategoryStore } from '@/entities/category/store';
-import { radius, screenPadding, space, useColors } from '@/shared/theme';
+import { type ColorName, screenPadding, space } from '@/shared/theme';
 import {
+  ColorPick,
   ActionArea,
   Button,
   CategoryIcon,
   FormField,
-  IconCheck,
   KeyboardFrame,
   Row,
   ScreenHeader,
@@ -21,15 +22,16 @@ import {
 } from '@/shared/ui';
 
 export default function CategoryNew() {
-  const c = useColors();
   const add = useCategoryStore((s) => s.add);
 
   const [label, setLabel] = useState('');
   const [icon, setIcon] = useState<IconKey>('utensils');
-  const [tintIndex, setTintIndex] = useState(0);
+  const [tintColor, setTintColor] = useState<ColorName>('hueViolet');
   const [income, setIncome] = useState(false);
 
-  const tint = CATEGORY_TINTS[tintIndex];
+  const tint = tintPair(tintColor);
+  const recentColors = useAppState((st) => st.recentColors) as ColorName[];
+  const rememberColor = useAppState((st) => st.rememberColor);
   const canSave = label.trim().length > 0;
 
   const save = () => {
@@ -86,21 +88,16 @@ export default function CategoryNew() {
             </FormField>
 
             <FormField label="색상">
-              <Row gap="xl" style={styles.wrap}>
-                {CATEGORY_TINTS.map((t, i) => (
-                  <Pressable
-                    key={t.tint}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: i === tintIndex }}
-                    accessibilityLabel={TINT_NAME[t.tint] ?? '색'}
-                    onPress={() => setTintIndex(i)}
-                  >
-                    <View style={[styles.swatch, { backgroundColor: c[t.tint] }]}>
-                      {i === tintIndex ? <IconCheck size={18} color={c.onColor} strokeWidth={2.6} /> : null}
-                    </View>
-                  </Pressable>
-                ))}
-              </Row>
+              <ColorPick
+                value={tintColor}
+                onChange={(next) => {
+                  setTintColor(next);
+                  rememberColor(next);
+                }}
+                choices={TINT_CHOICES}
+                suggested={recentColors}
+                names={TINT_NAME}
+              />
             </FormField>
 
             <ToggleRow label="수입 카테고리" on={income} onChange={setIncome} />
@@ -119,11 +116,4 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
   preview: { paddingTop: space.xl, paddingBottom: space['5xl'] },
   wrap: { flexWrap: 'wrap' },
-  swatch: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

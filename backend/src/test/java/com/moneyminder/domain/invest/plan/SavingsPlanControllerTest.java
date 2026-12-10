@@ -163,9 +163,9 @@ public class SavingsPlanControllerTest extends ControllerTest {
                 .toList();
 
         assertAll(
-                () -> assertThat(statusOf(계획_저장_요청_빌더().emergencyMonths(2).build()))
+                () -> assertThat(statusOf(계획_저장_요청_빌더().emergencyMonths(0).build()))
                         .isEqualTo(HttpStatus.BAD_REQUEST.value()),
-                () -> assertThat(statusOf(계획_저장_요청_빌더().emergencyMonths(7).build()))
+                () -> assertThat(statusOf(계획_저장_요청_빌더().emergencyMonths(13).build()))
                         .isEqualTo(HttpStatus.BAD_REQUEST.value()),
                 () -> assertThat(statusOf(계획_저장_요청_빌더().emergencySaved(-1L).build()))
                         .isEqualTo(HttpStatus.BAD_REQUEST.value()),

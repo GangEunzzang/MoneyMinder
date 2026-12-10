@@ -1,4 +1,4 @@
-import type { ColorName } from '@/shared/theme';
+import { ALL_TINTS, type ColorName, softOf } from '@/shared/theme/tokens';
 
 /** shared/ui/icons 의 아이콘 키. 화면은 이 키로 아이콘을 고른다. */
 export type IconKey =
@@ -119,4 +119,10 @@ export function expenseCategories(list: readonly Category[]): Category[] {
 
 export function incomeCategories(list: readonly Category[]): Category[] {
   return list.filter((c) => c.income || c.id === 'etc');
+}
+
+export const TINT_CHOICES: ColorName[] = ALL_TINTS;
+
+export function tintPair(tint: ColorName): { tint: ColorName; tintSoft: ColorName } {
+  return CATEGORY_TINTS.find((t) => t.tint === tint) ?? { tint, tintSoft: softOf(tint) };
 }

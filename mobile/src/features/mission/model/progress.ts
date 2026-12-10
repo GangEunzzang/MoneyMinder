@@ -39,11 +39,12 @@ export function missionProgress(
   active: Pick<ActiveMission, 'target'>,
   txns: readonly Transaction[],
   today: Date,
+  pending: string | null = null,
 ): Progress {
   const target = active.target;
 
   if (spec.id === 'no-spend') {
-    const done = weekProgress(txns, startOfWeek(today), today).achieved;
+    const done = weekProgress(txns, startOfWeek(today), today, pending).achieved;
 
     return { done, target, ratio: clamp(done / target), ceiling: false, achieved: done >= target };
   }

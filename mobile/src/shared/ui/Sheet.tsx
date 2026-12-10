@@ -12,6 +12,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { radius, space, useColors } from "../theme";
+import { IconButton } from "./Button";
+import { IconClose } from "./solar-icons";
 import { Text } from "./Text";
 
 const OPEN_MS = 260;
@@ -84,14 +86,14 @@ export function BottomSheet({
               },
             ]}
           >
-            <View style={styles.grabber}>
-              <View style={[styles.handle, { backgroundColor: c.fillStrong }]} />
-            </View>
-            {content.title ? (
-              <Text variant="headline2" weight="bold" style={styles.title}>
-                {content.title}
+            <View style={styles.head}>
+              <Text variant="heading2" weight="bold" style={styles.title} numberOfLines={1}>
+                {content.title ?? ""}
               </Text>
-            ) : null}
+              <IconButton label="닫기" onPress={visible ? onClose : undefined}>
+                <IconClose size={24} color={c.ink} />
+              </IconButton>
+            </View>
             {content.children}
           </Animated.View>
         </View>
@@ -108,7 +110,13 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius["6xl"],
     borderTopRightRadius: radius["6xl"],
   },
-  grabber: { alignItems: "center", paddingVertical: 7 },
-  handle: { width: 40, height: 5, borderRadius: radius.pill },
-  title: { paddingTop: space.xl, paddingBottom: space.md },
+  head: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingTop: space["4xl"],
+    paddingBottom: space.xl,
+    marginRight: -space.md,
+  },
+  title: { flex: 1 },
 });

@@ -40,9 +40,10 @@ export function badgeStates(
   ym: string,
   today: Date,
   completions: number,
+  pending: string | null = null,
 ): BadgeState[] {
-  const streak = currentStreak(txns, today);
-  const monthDays = noSpendDaysInMonth(txns, ym, today);
+  const streak = currentStreak(txns, today, pending);
+  const monthDays = noSpendDaysInMonth(txns, ym, today, pending);
 
   return BADGES.map((b) => {
     const progress = b.kind === 'streak' ? streak : b.kind === 'count' ? monthDays : completions;

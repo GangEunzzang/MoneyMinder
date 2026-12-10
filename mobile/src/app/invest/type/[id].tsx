@@ -10,6 +10,7 @@ import {
   ProjectionChart,
   putSlice,
   RiskMeter,
+  TypeIconBadge,
   useInvest,
   textOf,
 } from "@/features/invest";
@@ -21,6 +22,7 @@ import {
   Band,
   Button,
   Chip,
+  ContentBadge,
   DetailRow,
   EmptyState,
   Loading,
@@ -29,6 +31,7 @@ import {
   ScreenHeader,
   SectionHeader,
   SectionMessage,
+  SettingRow,
   Slider,
   Snackbar,
   Stack,
@@ -37,6 +40,7 @@ import {
 } from "@/shared/ui";
 
 const YEARS = [3, 5, 10, 20];
+const YEAR_ALL = Array.from({ length: 30 }, (_, i) => i + 1);
 
 function Bullets({ items }: { items: string[] }) {
   const c = useColors();
@@ -62,6 +66,7 @@ export default function TypeDetailScreen() {
   const item = details[id];
   const [monthly, setMonthly] = useState(100000);
   const [years, setYears] = useState(10);
+  const [allYears, setAllYears] = useState(false);
   const [notice, setNotice] = useState({ visible: false, full: false });
 
   useEffect(() => {
@@ -90,6 +95,7 @@ export default function TypeDetailScreen() {
   }
 
   const has = allocation.some((s) => s.id === item.id);
+  const principalKept = item.facts.some((f) => f.label === "원금" && f.value.includes("보장"));
   const [low, high] = item.range ?? [0, 0];
   const series = project(monthly, years, low, high);
   const last = years;
@@ -103,10 +109,23 @@ export default function TypeDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Stack gap="xl" style={styles.lead}>
-          <Text variant="headline2" weight="bold" color="inkStrong">
-            {item.summary}
-          </Text>
-          <RiskMeter grade={item.risk} />
+          <TypeIconBadge icon={item.icon} />
+          <Stack gap="xs">
+            <Text variant="heading2" weight="bold" color="inkStrong">
+              {item.name}
+            </Text>
+            <Text variant="label1Reading" color="inkSoft">
+              {item.summary}
+            </Text>
+          </Stack>
+          <Row gap="md" style={styles.tags}>
+            <ContentBadge
+              label={principalKept ? "원금 보장" : "원금 손실 가능"}
+              tone={principalKept ? "positive" : "caution"}
+            />
+            <ContentBadge label={`묶이는 기간 · ${item.lock}`} tone="neutral" />
+          </Row>
+          {principalKept ? null : <RiskMeter grade={item.risk} />}
         </Stack>
 
         <Band />
@@ -161,8 +180,8 @@ export default function TypeDetailScreen() {
                 onChange={setMonthly}
                 accessibilityLabel="매달 넣는 금액"
               />
-              <Row gap="md">
-                {YEARS.map((y) => (
+              <Row gap="md" style={styles.tags}>
+                {(allYears ? YEAR_ALL : [...new Set([...YEARS, years])].sort((a, b) => a - b)).map((y) => (
                   <Chip
                     key={y}
                     label={`${y}년`}
@@ -170,6 +189,7 @@ export default function TypeDetailScreen() {
                     onPress={() => setYears(y)}
                   />
                 ))}
+                {allYears ? null : <Chip label="직접" onPress={() => setAllYears(true)} />}
               </Row>
             </Stack>
             <Note>
@@ -194,6 +214,11 @@ export default function TypeDetailScreen() {
             </Text>
           </>
         ) : null}
+
+        <Stack style={styles.gap} />
+        <Band thin />
+        <SettingRow label="용어 풀이" value="원금 · 보수 · 분산" onPress={() => router.push("/invest/glossary")} />
+        <SettingRow label="가정으로 계산해 보기" value="수익 보장 아님" onPress={() => router.push("/invest/portfolio")} />
 
         {item.faq.length > 0 ? (
           <>
@@ -263,4 +288,5 @@ const styles = StyleSheet.create({
   more: { paddingTop: space.xl },
   gap: { height: space["4xl"] },
   controls: { paddingTop: space["3xl"] },
+  tags: { flexWrap: "wrap" },
 });

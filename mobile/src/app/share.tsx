@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet } from 'react-native';
+import { ScrollView, Share, StyleSheet } from 'react-native';
 
+import { useAppState } from '@/entities/app/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
-import { longestStreak, noSpendDaysInMonth, noSpendSavings } from '@/features/mission';
+import { longestStreak, noSpendDaysInMonth, noSpendSavings, usePendingDay } from '@/features/mission';
 import { headline, monthlyReport } from '@/features/report';
 import { won } from '@/shared/lib/format';
-import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
+import { type ColorName, DEEP_TINTS, screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
+  ColorPick,
   Button,
   HeroCard,
-  IconCheck,
-  Note,
+  ToggleRow,
   NumText,
   Row,
   ScreenHeader,
@@ -20,31 +21,29 @@ import {
   Text,
 } from '@/shared/ui';
 
-const TONES: { color: ColorName; label: string }[] = [
-  { color: 'brandFill', label: '파랑' },
-  { color: 'accentViolet', label: '보라' },
-  { color: 'positive', label: '초록' },
-  { color: 'caution', label: '주황' },
-];
-
 export default function ShareScreen() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const [tone, setTone] = useState<ColorName>('brandFill');
+  const recentColors = useAppState((st) => st.recentColors) as ColorName[];
+  const rememberColor = useAppState((st) => st.rememberColor);
+  // 공유 카드는 남에게 보이는 것 — 금액은 기본으로 가리고, 보여 줄지는 사용자가 고른다.
+  const [showAmount, setShowAmount] = useState(false);
 
   const view = useMemo(() => {
     const today = new Date();
     const ym = monthKey(today);
-    const noSpend = noSpendDaysInMonth(transactions, ym, today);
+    const noSpend = noSpendDaysInMonth(transactions, ym, today, pending);
 
     return {
       ym,
       report: monthlyReport(transactions, ym),
       noSpend,
       savings: noSpendSavings(filterMonth(transactions, ym), noSpend),
-      streak: longestStreak(transactions, today),
+      streak: longestStreak(transactions, today, pending),
     };
-  }, [transactions]);
+  }, [transactions, pending]);
 
   const month = Number(view.ym.slice(5));
   const cardTone = { backgroundColor: c[tone] };
@@ -56,9 +55,11 @@ export default function ShareScreen() {
         `${month}월 가계부 결산`,
         headline(view.report),
         `무지출 ${view.noSpend}일 · 최장 스트릭 ${view.streak}일`,
-        `총 지출 ${won(view.report.expense)}원`,
+        showAmount ? `총 지출 ${won(view.report.expense)}원` : null,
         '— MoneyMinder',
-      ].join('\n'),
+      ]
+        .filter(Boolean)
+        .join('\n'),
     });
 
   const metric = (label: string, value: string) => (
@@ -83,19 +84,21 @@ export default function ShareScreen() {
 
           <Stack gap="xs">
             <Text variant="label2" color="onColorHigh">
-              {view.report.prevExpense > 0 ? '지난달보다' : '이번 달'}
+              {showAmount && view.report.prevExpense > 0 ? '지난달보다' : '이번 달'}
             </Text>
             <Text variant="title3" weight="bold" color="onColor">
-              {view.report.saved > 0
-                ? `${won(view.report.saved)}원 아꼈어요`
-                : `${won(view.report.expense)}원 썼어요`}
+              {!showAmount
+                ? `무지출 ${view.noSpend}일 달성`
+                : view.report.saved > 0
+                  ? `${won(view.report.saved)}원 아꼈어요`
+                  : `${won(view.report.expense)}원 썼어요`}
             </Text>
           </Stack>
 
           <Row gap="xl">
             {metric('무지출', `${view.noSpend}일`)}
             {metric('최장 스트릭', `${view.streak}일`)}
-            {metric('총 지출', won(view.report.expense))}
+            {showAmount ? metric('총 지출', won(view.report.expense)) : null}
           </Row>
 
           <Text variant="caption1" weight="medium" color="onColorLow">
@@ -103,22 +106,32 @@ export default function ShareScreen() {
           </Text>
         </HeroCard>
 
-        <Row gap="xl" style={styles.tones}>
-          {TONES.map((t) => (
-            <Pressable
-              key={t.color}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.label} 배경`}
-              accessibilityState={{ selected: t.color === tone }}
-              hitSlop={space.xs}
-              onPress={() => setTone(t.color)}
-              style={[styles.swatch, { backgroundColor: c[t.color] }]}
-            >
-              {t.color === tone ? <IconCheck size={20} color={c.onColor} /> : null}
-            </Pressable>
-          ))}
-        </Row>
-        <Note>카드 배경색을 바꿀 수 있어요</Note>
+        <Stack style={styles.options}>
+          <Stack gap="lg" style={styles.colorBlock}>
+            <Text variant="body2" weight="medium">
+              배경색
+            </Text>
+            <ColorPick
+              value={tone}
+              onChange={(next) => {
+                setTone(next);
+                rememberColor(next);
+              }}
+              choices={['brandFill', ...DEEP_TINTS]}
+              suggested={recentColors.filter((k) => k === 'brandFill' || DEEP_TINTS.includes(k))}
+              names={{ brandFill: '기본' }}
+            />
+          </Stack>
+          <ToggleRow
+            label="금액도 보여 주기"
+            hint="끄면 무지출 일수만 보여요"
+            on={showAmount}
+            onChange={setShowAmount}
+          />
+          <Text variant="label2" color="inkMuted" style={styles.privacy}>
+            결제처 · 결제수단은 카드에 넣지 않아요
+          </Text>
+        </Stack>
       </ScrollView>
 
       <ActionArea>
@@ -136,12 +149,7 @@ const styles = StyleSheet.create({
     paddingBottom: space['5xl'],
   },
   metric: { flex: 1, minWidth: 0 },
-  tones: { paddingTop: space['5xl'] },
-  swatch: {
-    width: space['7xl'],
-    height: space['7xl'],
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  options: { paddingTop: space['3xl'] },
+  colorBlock: { paddingVertical: space.xl },
+  privacy: { paddingTop: space.md },
 });

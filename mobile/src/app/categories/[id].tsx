@@ -1,20 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
-import { CATEGORY_ICONS, CATEGORY_TINTS, ICON_NAME, type IconKey, SEED_CATEGORIES, TINT_NAME } from '@/entities/category/model';
+import { CATEGORY_ICONS, ICON_NAME, type IconKey, SEED_CATEGORIES, TINT_NAME, tintPair, TINT_CHOICES } from '@/entities/category/model';
+import { useAppState } from '@/entities/app/store';
 import { useCategories, useCategoryStore } from '@/entities/category/store';
 import { useLedger } from '@/entities/transaction/store';
 import { withParticle } from '@/shared/lib/format';
-import { radius, screenPadding, space, useColors } from '@/shared/theme';
+import { type ColorName, screenPadding, space } from '@/shared/theme';
 import {
+  ColorPick,
   ActionArea,
   Button,
   CategoryIcon,
   ConfirmDialog,
   EmptyState,
   FormField,
-  IconCheck,
   KeyboardFrame,
   Row,
   ScreenHeader,
@@ -29,7 +30,6 @@ const SEED_IDS = new Set(SEED_CATEGORIES.map((c) => c.id));
 
 export default function CategoryEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const c = useColors();
   const categories = useCategories();
   const update = useCategoryStore((s) => s.update);
   const remove = useCategoryStore((s) => s.remove);
@@ -38,13 +38,10 @@ export default function CategoryEdit() {
   const existing = categories.find((cat) => cat.id === id);
   const [label, setLabel] = useState(existing?.label ?? '');
   const [icon, setIcon] = useState<IconKey>(existing?.icon ?? 'utensils');
-  const [tintIndex, setTintIndex] = useState(() =>
-    Math.max(
-      0,
-      CATEGORY_TINTS.findIndex((t) => t.tint === existing?.tint),
-    ),
-  );
+  const [tintColor, setTintColor] = useState<ColorName>(existing?.tint ?? 'violet');
   const [removing, setRemoving] = useState(false);
+  const recentColors = useAppState((st) => st.recentColors) as ColorName[];
+  const rememberColor = useAppState((st) => st.rememberColor);
 
   if (!existing) {
     return (
@@ -60,7 +57,7 @@ export default function CategoryEdit() {
     );
   }
 
-  const tint = CATEGORY_TINTS[tintIndex];
+  const tint = tintPair(tintColor);
   const canSave = label.trim().length > 0;
   const used = transactions.filter((t) => t.categoryId === existing.id).length;
   const removable = !SEED_IDS.has(existing.id);
@@ -119,21 +116,16 @@ export default function CategoryEdit() {
             </FormField>
 
             <FormField label="색상">
-              <Row gap="xl" style={styles.wrap}>
-                {CATEGORY_TINTS.map((t, i) => (
-                  <Pressable
-                    key={t.tint}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: i === tintIndex }}
-                    accessibilityLabel={TINT_NAME[t.tint] ?? '색'}
-                    onPress={() => setTintIndex(i)}
-                  >
-                    <View style={[styles.swatch, { backgroundColor: c[t.tint] }]}>
-                      {i === tintIndex ? <IconCheck size={18} color={c.onColor} strokeWidth={2.6} /> : null}
-                    </View>
-                  </Pressable>
-                ))}
-              </Row>
+              <ColorPick
+                value={tintColor}
+                onChange={(next) => {
+                  setTintColor(next);
+                  rememberColor(next);
+                }}
+                choices={TINT_CHOICES}
+                suggested={recentColors}
+                names={TINT_NAME}
+              />
             </FormField>
 
             {removable ? (
@@ -171,11 +163,4 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
   preview: { paddingTop: space.xl, paddingBottom: space['5xl'] },
   wrap: { flexWrap: 'wrap' },
-  swatch: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

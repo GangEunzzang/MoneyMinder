@@ -11,8 +11,9 @@ import org.springframework.util.Assert;
 @Getter
 public class SavingsPlan {
 
-    private static final int MIN_EMERGENCY_MONTHS = 3;
-    private static final int MAX_EMERGENCY_MONTHS = 6;
+    private static final int MIN_EMERGENCY_MONTHS = 1;
+    private static final int MAX_EMERGENCY_MONTHS = 12;
+    private static final int DEFAULT_EMERGENCY_MONTHS = 3;
     private static final long MAX_PENSION_PAID = 18_000_000L;
     private static final int MAX_ALLOCATIONS = 20;
 
@@ -45,7 +46,7 @@ public class SavingsPlan {
     public static SavingsPlan defaultOf(Long userId, int currentYear) {
         return SavingsPlan.builder()
                 .userId(userId)
-                .emergencyMonths(MIN_EMERGENCY_MONTHS)
+                .emergencyMonths(DEFAULT_EMERGENCY_MONTHS)
                 .emergencySaved(0)
                 .portfolioType(PortfolioType.BALANCED)
                 .pensionPaid(0)

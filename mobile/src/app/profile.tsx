@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { useLedger } from '@/entities/transaction/store';
-import { currentStreak } from '@/features/mission';
+import { currentStreak, usePendingDay } from '@/features/mission';
 import { screenPadding, space } from '@/shared/theme';
 import {
   ActionArea,
@@ -25,12 +25,13 @@ export default function ProfileEdit() {
   const bio = useAppState((s) => s.bio);
   const editProfile = useAppState((s) => s.editProfile);
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
 
   const [draftName, setDraftName] = useState(nickname);
   const [draftEmail, setDraftEmail] = useState(email);
   const [draftBio, setDraftBio] = useState(bio);
 
-  const streak = currentStreak(transactions, new Date());
+  const streak = currentStreak(transactions, new Date(), pending);
   const canSave = draftName.trim().length > 0;
 
   const save = () => {

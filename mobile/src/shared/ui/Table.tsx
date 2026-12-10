@@ -8,10 +8,13 @@ export function Table({
   head,
   rows,
   firstWidth,
+  dense = false,
 }: {
   head: string[];
   rows: string[][];
   firstWidth: number;
+  /** 칸이 넷 이상이면 글자 · 여백을 줄인다. */
+  dense?: boolean;
 }) {
   const c = useColors();
   const widthOf = (i: number) =>
@@ -27,13 +30,13 @@ export function Table({
           ]}
         >
           {head.map((h, i) => (
-            <View key={h} style={[styles.headCell, widthOf(i)]}>
+            <View key={h || "head"} style={[styles.headCell, dense && styles.denseCell, widthOf(i)]}>
               <Text variant="label2" weight="bold" color="inkSoft">
                 {h}
               </Text>
             </View>
           ))}
-          <View style={styles.tail} />
+          <View style={dense ? styles.denseTail : styles.tail} />
         </View>
         {rows.map((row, r) => (
           <View
@@ -45,9 +48,9 @@ export function Table({
             ]}
           >
             {row.map((cell, i) => (
-              <View key={head[i]} style={[styles.cell, widthOf(i)]}>
+              <View key={head[i] || "head"} style={[styles.cell, dense && styles.denseCell, widthOf(i)]}>
                 <Text
-                  variant={i === 0 ? "label2" : "body1"}
+                  variant={i === 0 ? "label2" : dense ? "label1" : "body1"}
                   weight={i === 0 ? "bold" : "regular"}
                   color={i === 0 ? "inkSoft" : "ink"}
                 >
@@ -55,7 +58,7 @@ export function Table({
                 </Text>
               </View>
             ))}
-            <View style={styles.tail} />
+            <View style={dense ? styles.denseTail : styles.tail} />
           </View>
         ))}
       </View>
@@ -80,5 +83,7 @@ const styles = StyleSheet.create({
     paddingLeft: space["4xl"],
   },
   tail: { width: space["4xl"] },
+  denseCell: { paddingLeft: space.xl, paddingVertical: space.xl },
+  denseTail: { width: space.xl },
   grow: { flex: 1 },
 });

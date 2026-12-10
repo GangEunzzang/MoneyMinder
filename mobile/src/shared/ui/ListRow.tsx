@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { type ColorName, radius, space, useColors } from '../theme';
 import { PressOverlay } from './interaction';
 import { Row, Stack } from './layout';
-import { IconChevronRight } from './solar-icons';
+import { IconCheck, IconChevronRight } from './solar-icons';
 import { NumText, Text } from './Text';
 
 function Cell({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
@@ -119,6 +119,55 @@ export function SettingRow({
   );
 }
 
+/** 시트에서 하나를 고르는 줄. 고른 줄에만 체크가 붙고, 이동 줄이 아니라 화살표는 없다. */
+export function SheetOption({
+  label,
+  value,
+  leading,
+  selected,
+  onPress,
+}: {
+  label: string;
+  value?: string;
+  leading?: ReactNode;
+  selected?: boolean;
+  onPress: () => void;
+}) {
+  const c = useColors();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!selected }}
+      onPress={onPress}
+    >
+      {({ pressed }) => (
+        <>
+          <PressOverlay pressed={pressed} strength="light" radius={radius.card} bleed={space.xl} />
+          <Row gap="xl" style={styles.option}>
+            {leading}
+            <Text
+              variant="body1"
+              weight={selected ? 'bold' : 'medium'}
+              color={selected ? 'brand' : 'ink'}
+              style={styles.mid}
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
+            {value ? (
+              <Text variant="label1" color="inkMuted" numberOfLines={1}>
+                {value}
+              </Text>
+            ) : null}
+            {selected ? <IconCheck size={22} color={c.brand} /> : null}
+          </Row>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
 export function IconBadge({
   children,
   tone = 'fill',
@@ -161,6 +210,7 @@ export function ColorSwatch({ color }: { color: ColorName }) {
 const styles = StyleSheet.create({
   leading: { paddingRight: space.md },
   setting: { minHeight: 48 },
+  option: { minHeight: 60 },
   mid: { flex: 1, minWidth: 0 },
   below: { paddingTop: space.sm },
   badge: { alignItems: 'center', justifyContent: 'center' },

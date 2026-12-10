@@ -54,13 +54,22 @@ class SavingsPlanTest {
         assertThat(plan.getAllocations()).isEmpty();
     }
 
-    @DisplayName("비상금 목표는 3~6개월이다.")
+    @DisplayName("비상금 목표는 1~12개월이다.")
     @ParameterizedTest
-    @ValueSource(ints = {2, 7})
+    @ValueSource(ints = {0, 13})
     void rejectsEmergencyMonthsOutOfRange(int emergencyMonths) {
         assertThatThrownBy(() -> 계획(emergencyMonths, 0, 0, CURRENT_YEAR, List.of()))
                 .isInstanceOf(BaseException.class)
                 .hasFieldOrPropertyWithValue("resultCode", ResultCode.SAVINGS_PLAN_INVALID_EMERGENCY_MONTHS);
+    }
+
+    @DisplayName("비상금 목표 1개월 · 12개월은 받는다.")
+    @ParameterizedTest
+    @ValueSource(ints = {1, 12})
+    void acceptsEmergencyMonthsAtEdges(int emergencyMonths) {
+        SavingsPlan plan = 계획(emergencyMonths, 0, 0, CURRENT_YEAR, List.of());
+
+        assertThat(plan.getEmergencyMonths()).isEqualTo(emergencyMonths);
     }
 
     @DisplayName("모아 둔 비상금은 음수일 수 없다.")
@@ -135,7 +144,7 @@ class SavingsPlanTest {
         assertThat(plan.getPensionPaid()).isEqualTo(6_000_000);
         assertThat(plan.getAllocations()).extracting(SavingsAllocation::productCode)
                 .containsExactly("pension", "isa");
-        assertThatThrownBy(() -> plan.replace(변경(7, 0, 0, List.of())))
+        assertThatThrownBy(() -> plan.replace(변경(13, 0, 0, List.of())))
                 .isInstanceOf(BaseException.class);
         assertThat(plan.getEmergencyMonths()).isEqualTo(5);
     }

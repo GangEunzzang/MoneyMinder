@@ -11,6 +11,7 @@ import {
   currentStreak,
   noSpendDaysInMonth,
   noSpendSavings,
+  usePendingDay,
 } from '@/features/mission';
 import { biggestJump, headline, monthlyReport, TrendChart } from '@/features/report';
 import { monthHeading, shiftMonth, signedPercent, won, wonUnit } from '@/shared/lib/format';
@@ -38,25 +39,27 @@ import {
 export default function MonthlyReportScreen() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const categories = useCategories();
-  const [ym, setYm] = useState(() => monthKey(new Date()));
+  // 결산은 끝난 달 이야기다. 진행 중인 달을 먼저 보여 주면 「아낀 돈」이 확정처럼 읽힌다.
+  const [ym, setYm] = useState(() => shiftMonth(monthKey(new Date()), -1));
 
   const view = useMemo(() => {
     const today = new Date();
     const report = monthlyReport(transactions, ym);
-    const noSpend = noSpendDaysInMonth(transactions, ym, today);
+    const noSpend = noSpendDaysInMonth(transactions, ym, today, pending);
     const prevYm = shiftMonth(ym, -1);
 
     return {
       report,
       noSpend,
-      prevNoSpend: noSpendDaysInMonth(transactions, prevYm, today),
+      prevNoSpend: noSpendDaysInMonth(transactions, prevYm, today, pending),
       savings: noSpendSavings(filterMonth(transactions, ym), noSpend),
       avgDaily: avgSpendPerSpendingDay(filterMonth(transactions, ym)),
-      streak: currentStreak(transactions, today),
+      streak: currentStreak(transactions, today, pending),
       jump: biggestJump(report.categories),
     };
-  }, [transactions, ym]);
+  }, [transactions, pending, ym]);
 
   const { report } = view;
   const saved = report.saved > 0;
@@ -113,9 +116,9 @@ export default function MonthlyReportScreen() {
             <Row gap="xl" style={styles.stats}>
               {stat('무지출', `${view.noSpend}일`, `지난달 ${view.prevNoSpend}일`)}
               {stat(
-                '아낀 돈',
+                '추정 절약',
                 view.savings ? wonUnit(view.savings.amount) : '—',
-                view.savings ? '무지출로' : '기록 더 필요',
+                view.savings ? '무지출 날 × 평소 하루' : '기록 더 필요',
               )}
               {stat('하루 평균', wonUnit(view.avgDaily), '쓴 날 기준')}
             </Row>

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useMissions } from '@/entities/mission/store';
 import { monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
-import { type CalendarDay, calendarCopy, noSpendCalendar, type WeekGoal } from '@/features/mission';
+import { type CalendarDay, calendarCopy, noSpendCalendar, type WeekGoal, usePendingDay } from '@/features/mission';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
 import { Band, IconCheck, MonthPager, NumText, Row, ScreenHeader, Stack, Text } from '@/shared/ui';
 
@@ -14,12 +14,13 @@ const HEADS = ['월', '화', '수', '목', '금', '토', '일'] as const;
 export default function MissionCalendar() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const weeklyGoal = useMissions((s) => s.weeklyGoal);
   const [ym, setYm] = useState(() => monthKey(new Date()));
 
   const cal = useMemo(
-    () => noSpendCalendar(transactions, ym, new Date(), weeklyGoal),
-    [transactions, ym, weeklyGoal],
+    () => noSpendCalendar(transactions, ym, new Date(), weeklyGoal, pending),
+    [transactions, pending, ym, weeklyGoal],
   );
   const copy = calendarCopy(cal, Number(ym.slice(5)));
 

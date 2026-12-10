@@ -10,7 +10,7 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { isExpense, type Transaction } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
-import { completion, MissionIcon, missionProgress, remainingLabel, startOfWeek } from '@/features/mission';
+import { completion, MissionIcon, missionProgress, remainingLabel, startOfWeek, usePendingDay } from '@/features/mission';
 import { KOREAN_WEEKDAYS, signedWon, toDateKey, withParticle, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -39,6 +39,7 @@ export default function MissionDetail() {
   const stop = useMissions((s) => s.stop);
   const celebrated = useMissions((s) => s.celebrated);
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
   const [stopping, setStopping] = useState(false);
@@ -76,7 +77,7 @@ export default function MissionDetail() {
     });
 
     return {
-      progress: missionProgress(spec, active, transactions, today),
+      progress: missionProgress(spec, active, transactions, today, pending),
       days,
       rows: transactions
         .filter(
@@ -89,7 +90,7 @@ export default function MissionDetail() {
         .sort((a, b) => b.date.localeCompare(a.date)),
       methodName: new Map(methods.map((m) => [m.id, m.name])),
     };
-  }, [spec, active, transactions, methods]);
+  }, [spec, active, transactions, methods, pending]);
 
   if (!spec || !active || !view) {
     return (
@@ -237,6 +238,11 @@ export default function MissionDetail() {
         <Band thin />
 
         <Stack style={styles.list}>
+          <SettingRow
+            label="목표 바꾸기"
+            value={`${PERIOD_LABEL[active.period]} · ${targetLabel(spec, active.target)}`}
+            onPress={() => router.push(`/missions/setup/${spec.id}`)}
+          />
           <SettingRow label="미션 그만두기" danger onPress={() => setStopping(true)} />
         </Stack>
       </ScrollView>

@@ -21,6 +21,10 @@ type State = {
   /** 알림 스위치. 키는 화면과 1:1이라 새 알림이 생기면 여기만 늘린다. */
   notify: Record<NotifyKey, boolean>;
   accent: Accent;
+  /** 밝기. system 이면 기기 설정을 따른다. */
+  scheme: 'system' | 'light' | 'dark';
+  /** 최근 고른 색. 색 고르기 줄 앞쪽에 먼저 보인다. */
+  recentColors: string[];
 };
 
 export type NotifyKey =
@@ -39,6 +43,8 @@ type Actions = {
   editProfile: (patch: Partial<Pick<State, 'nickname' | 'email' | 'bio'>>) => void;
   setNotify: (key: NotifyKey, on: boolean) => void;
   setAccent: (accent: Accent) => void;
+  setScheme: (scheme: 'system' | 'light' | 'dark') => void;
+  rememberColor: (color: string) => void;
 };
 
 export const useAppState = create<State & Actions>()(
@@ -60,6 +66,8 @@ export const useAppState = create<State & Actions>()(
         marketing: false,
       },
       accent: DEFAULT_ACCENT,
+      recentColors: [],
+      scheme: 'system',
       complete: () => set({ onboarded: true }),
       reset: () => set({ onboarded: false }),
       alertBudget: (ym) =>
@@ -69,11 +77,15 @@ export const useAppState = create<State & Actions>()(
 
       setNotify: (key, on) => set((s) => ({ notify: { ...s.notify, [key]: on } })),
       setAccent: (accent) => set({ accent }),
+      setScheme: (scheme) => set({ scheme }),
+      rememberColor: (color) =>
+        set((s) => ({ recentColors: [color, ...s.recentColors.filter((x) => x !== color)].slice(0, 8) })),
     }),
     {
       name: 'moneyminder.app.v1',
       storage: persistStorage,
-      partialize: ({ onboarded, budgetAlerted, nickname, email, bio, notify, accent }) => ({
+      partialize: ({ onboarded, budgetAlerted, nickname, email, bio, notify, accent, scheme, recentColors }) => ({
+        recentColors,
         onboarded,
         budgetAlerted,
         nickname,
@@ -81,6 +93,7 @@ export const useAppState = create<State & Actions>()(
         bio,
         notify,
         accent,
+        scheme,
       }),
       onRehydrateStorage: () => () => useAppState.setState({ hydrated: true }),
     },

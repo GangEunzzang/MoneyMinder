@@ -2,7 +2,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { useSession } from '@/entities/session/store';
@@ -36,6 +36,12 @@ export default function RootLayout() {
   useEffect(() => {
     useAccent.getState().setAccent(accent);
   }, [accent]);
+
+  const scheme = useAppState((s) => s.scheme);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') Appearance.setColorScheme(scheme === 'system' ? 'unspecified' : scheme);
+  }, [scheme]);
 
   // 서버가 없어도 로컬 데이터로 계속 그린다. 붙으면 서버 데이터로 덮는다.
   // 강제 업데이트가 걸린 버전은 서버에 올리지도 받지도 않는다.

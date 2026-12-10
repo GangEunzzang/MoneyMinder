@@ -8,6 +8,7 @@ import {
   isNoSpendDay,
   noSpendDaysInMonth,
   noSpendSavings,
+  usePendingDay,
 } from '@/features/mission';
 import { dateFull, monthLabel, percent, toDateKey, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
@@ -28,12 +29,13 @@ const GOAL = 100_000;
 
 export default function SavingsJar() {
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
 
   const view = useMemo(() => {
     const today = new Date();
     const ym = monthKey(today);
     const monthTxns = filterMonth(transactions, ym);
-    const days = noSpendDaysInMonth(transactions, ym, today);
+    const days = noSpendDaysInMonth(transactions, ym, today, pending);
     const savings = noSpendSavings(monthTxns, days);
     const rate = avgSpendPerSpendingDay(monthTxns);
     const todayKey = toDateKey(today);
@@ -50,11 +52,11 @@ export default function SavingsJar() {
       const key = `${ym}-${String(d).padStart(2, '0')}`;
       if (key > todayKey) continue;
       if (first == null || key < first) break;
-      if (isNoSpendDay(transactions, key)) entries.push(key);
+      if (isNoSpendDay(transactions, key, pending)) entries.push(key);
     }
 
     return { ym, days, savings, rate, entries, todayKey };
-  }, [transactions]);
+  }, [transactions, pending]);
 
   const amount = view.savings?.amount ?? 0;
 
@@ -63,11 +65,11 @@ export default function SavingsJar() {
       <ScreenHeader title="무지출 저금통" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Summary
-          label="무지출로 아낀 돈"
+          label="무지출로 아낀 돈 · 추정"
           value={won(amount)}
           caption={
             view.savings
-              ? `${view.days}일 무지출 × 평균 ${wonUnit(view.rate)}`
+              ? `무지출 ${view.days}일 × 쓴 날 평균 ${wonUnit(view.rate)} · 실제 저축과는 달라요`
               : `무지출 ${view.days}일 · 평균을 낼 기록이 아직 모자라요`
           }
         />
@@ -92,7 +94,7 @@ export default function SavingsJar() {
         <Band />
 
         <Stack style={styles.list}>
-          <SectionHeader title="적립 내역" meta={`${view.entries.length}일`} first />
+          <SectionHeader title="무지출한 날" meta={`${view.entries.length}일`} first />
           {view.entries.length === 0 ? (
             <Text variant="label2" color="inkMuted" style={styles.none}>
               아직 이번 달 무지출인 날이 없어요.{'\n'}

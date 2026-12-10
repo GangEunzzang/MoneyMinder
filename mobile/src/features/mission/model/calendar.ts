@@ -48,6 +48,7 @@ export function noSpendCalendar(
   ym: string,
   today: Date,
   weeklyGoal: number,
+  pending: string | null = null,
 ): NoSpendCalendar {
   const [y, m] = ym.split('-').map(Number);
   const firstOfMonth = new Date(y, m - 1, 1);
@@ -67,7 +68,7 @@ export function noSpendCalendar(
       const key = toDateKey(d);
       const future = key > todayKey;
       const beforeRecords = first == null || key < first;
-      const noSpend = !future && !beforeRecords && isNoSpendDay(txns, key);
+      const noSpend = !future && !beforeRecords && isNoSpendDay(txns, key, pending);
       if (noSpend) achieved += 1;
 
       days.push({
@@ -100,7 +101,7 @@ export function noSpendCalendar(
     weeks,
     weeksCounted: counted.length,
     weeksMet: counted.filter((w) => w.goal.state === 'met').length,
-    noSpend: noSpendDaysInMonth(txns, ym, today),
+    noSpend: noSpendDaysInMonth(txns, ym, today, pending),
     streak: current ? runningStreak(weeks, todayKey) : longestInMonth(weeks),
     current,
   };

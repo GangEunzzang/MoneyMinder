@@ -1,33 +1,38 @@
-import { router } from "expo-router";
-import { ScrollView, StyleSheet } from "react-native";
+import { type Href, router } from "expo-router";
+import { type ReactNode, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import {
   averageLabel,
-  balance,
-  eligibility,
-  EMERGENCY_SLICE,
-  emergencyProgress,
+  Caption,
   manwon,
-  room,
-  SliceBar,
-  sliceAmount,
-  sliceColor,
-  SliceDot,
-  useInvest,
+  ReadyAction,
   textOf,
+  useInvestView,
+  useReadiness,
 } from "@/features/invest";
-import { percent, won, wonUnit } from "@/shared/lib/format";
-import { screenPadding, space, useColors } from "@/shared/theme";
+import { won } from "@/shared/lib/format";
+import { radius, screenPadding, space, useColors } from "@/shared/theme";
 import {
   Band,
-  ContentBadge,
+  BottomSheet,
+  Button,
   EmptyState,
   FAB,
+  IconBook,
+  IconChart,
+  IconChartFill,
+  IconChartLine,
+  IconChevronRight,
+  IconColumn,
+  IconDocument,
+  IconPerson,
   IconPiggy,
+  IconReceipt,
+  IconWallet,
   ListRow,
   Loading,
   Note,
-  NumText,
   ProgressBar,
   ProgressTracker,
   Row,
@@ -35,32 +40,47 @@ import {
   SectionHeader,
   SectionMessage,
   SettingRow,
+  SheetOption,
   Stack,
   Summary,
   Text,
-  TextButton,
   type TrackerStep,
 } from "@/shared/ui";
 
-const ELIGIBILITY = {
-  eligible: { label: "가입 조건에 맞아요", tone: "positive" },
-  ineligible: { label: "조건에 맞지 않아요", tone: "negative" },
-  needInput: { label: "조건 입력 필요", tone: "neutral" },
-} as const;
 
-function Caption({ children }: { children: string }) {
+function ToolRow({
+  icon,
+  title,
+  subtitle,
+  value,
+  to,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  value?: string;
+  to: Href;
+}) {
+  const c = useColors();
+
   return (
-    <Text variant="label2" color="inkMuted">
-      {children}
-    </Text>
+    <ListRow
+      leading={<View style={[styles.glyph, { backgroundColor: c.brandSoft }]}>{icon}</View>}
+      title={title}
+      subtitle={subtitle}
+      value={value}
+      trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+      onPress={() => router.push(to)}
+    />
   );
 }
 
 export default function InvestScreen() {
   const c = useColors();
-  const { plan, profile, surplus, products, policy, source, content } =
-    useInvest();
-  const { allocation, emergencyMonths, emergencySaved } = plan;
+  const [debtOpen, setDebtOpen] = useState(false);
+  const { checkExpense, setDebt } = useReadiness();
+  const { invest, ready } = useInvestView();
+  const { plan, profile, surplus, products, source, content } = invest;
 
   if (!surplus) {
     return (
@@ -71,7 +91,7 @@ export default function InvestScreen() {
     );
   }
 
-  if (!surplus.enough) {
+  if (!ready) {
     return (
       <>
         <ScreenHeader variant="display" title="투자" />
@@ -86,240 +106,166 @@ export default function InvestScreen() {
     );
   }
 
-  const monthly = sliceAmount(allocation, EMERGENCY_SLICE);
-  const { target, left, filled, monthsToFill } = emergencyProgress({
-    expense: surplus.expense,
-    months: emergencyMonths,
-    saved: emergencySaved,
-    monthly,
-  });
-  const { kind, amount, spendable } = balance(surplus.average);
-  const unassigned = room(surplus.average, allocation).left;
-  const joinable = ELIGIBILITY[eligibility(policy)];
-  const buffered = surplus.expense > 0 && emergencySaved >= surplus.expense;
-  const ratePercent = (rate: number) => Math.round(rate * 100);
+  const { money, readyCount, debt, expenseChecked, planned, next, unassigned } = ready;
+  const allReady = readyCount === 3;
 
-  const steps: TrackerStep[] = [
+  const readySteps: TrackerStep[] = [
     {
-      id: "buffer",
-      label: "한 달 생활비 모으기",
-      state: buffered ? "done" : "active",
-      trailing: <Caption>{manwon(surplus.expense)}</Caption>,
-    },
-    {
-      id: "debt",
-      label: "금리 높은 빚 갚기",
-      state: buffered ? "done" : "todo",
-      trailing: <Caption>직접 확인</Caption>,
-    },
-    {
-      id: "emergency",
-      label: `비상금 ${emergencyMonths}개월치 채우기`,
-      state: filled ? "done" : buffered ? "active" : "todo",
-      trailing: <Caption>{`${percent(emergencySaved, target)}%`}</Caption>,
-      children: filled ? null : (
-        <Stack gap="md">
-          <ProgressBar
-            value={target > 0 ? emergencySaved / target : 0}
-            height={space.xs}
-          />
-          <Row between gap="xl">
-            <NumText variant="label2" weight="bold">
-              {wonUnit(emergencySaved)}
-            </NumText>
-            <NumText variant="label2" color="inkMuted">
-              목표 {wonUnit(target)}
-            </NumText>
-          </Row>
-          <Row>
-            <TextButton
-              label="비상금 정하기"
-              onPress={() => router.push("/invest/emergency")}
-            />
-          </Row>
+      id: "expense",
+      label: "생활비 확인",
+      state: expenseChecked ? "done" : "active",
+      children: (
+        <Stack gap="xs">
+          <Caption>{`최근 3개월 월평균 지출 ${ready.wonExpense}원`}</Caption>
+          {expenseChecked ? null : <ReadyAction label="맞아요" onPress={checkExpense} />}
         </Stack>
       ),
     },
     {
-      id: "policy",
-      label: "정부가 보태 주는 상품",
-      state: "todo",
-      trailing: <ContentBadge label={joinable.label} tone={joinable.tone} />,
+      id: "debt",
+      label: "빚과 필수 지출 확인",
+      state: debt ? "done" : expenseChecked ? "active" : "todo",
       children: (
-        <Caption>
-          {policy
-            ? `${policy.name} · 넣은 돈의 ${ratePercent(policy.generalRate)}~${ratePercent(policy.preferredRate)}%를 정부가 더해요`
-            : "정부가 돈을 더해 주는 상품 · 조건이 맞을 때"}
-        </Caption>
+        <Stack gap="xs">
+          <Caption>
+            {debt == null ? "아직 확인하지 않았어요" : debt === "none" ? "갚을 빚이 없어요" : "이자 높은 빚부터 갚아요"}
+          </Caption>
+          <ReadyAction label={debt == null ? "직접 확인" : "바꾸기"} onPress={() => setDebtOpen(true)} />
+        </Stack>
       ),
-      onPress: () => router.push("/invest/policy"),
     },
     {
-      id: "tax",
-      label: "세금 돌려받는 계좌",
-      state: "todo",
-      children: <Caption>연금저축 · IRP · ISA</Caption>,
-      onPress: () => router.push("/invest/compare"),
-    },
-    {
-      id: "market",
-      label: "지수에 나눠 투자",
-      state: "todo",
-      children: <Caption>5년 넘게 두어도 되는 돈으로</Caption>,
-      onPress: () => router.push("/invest/type/etf-kr"),
+      id: "emergency",
+      label: "비상금 목표 정하기",
+      state: planned ? "done" : debt ? "active" : "todo",
+      children: (
+        <Stack gap="xs">
+          <Caption>
+            {planned
+              ? `목표 ${ready.manwonTarget} · 모은 돈 ${manwon(plan.emergencySaved)}`
+              : "아직 정하지 않았어요"}
+          </Caption>
+          <ReadyAction
+            label={planned ? "바꾸기" : "정하기"}
+            onPress={() => router.push("/invest/emergency")}
+          />
+        </Stack>
+      ),
     },
   ];
-  const done = steps.filter((s) => s.state === "done").length;
+
+  const setupCard = allReady ? null : (
+    <Stack gap="xl" style={[styles.setup, { backgroundColor: c.brandSoft }]}>
+      <Row between>
+        <Text variant="body1" weight="bold">
+          투자 준비
+        </Text>
+        <Text variant="label1" weight="bold" color="brand">
+          {`${readyCount}/3`}
+        </Text>
+      </Row>
+      <ProgressBar value={readyCount / 3} height={space.xs} />
+      <Text variant="label2" color="inkSoft">
+        생활비 · 빚 · 비상금을 차례로 확인해요 · 1분이면 돼요
+      </Text>
+      <Button label={readyCount === 0 ? "한 번에 설정하기" : "이어서 설정하기"} onPress={() => router.push("/invest/setup")} />
+    </Stack>
+  );
+
+  const readiness = (
+    <Stack style={styles.block}>
+      <SectionHeader title="준비 상태 확인" meta={`${readyCount}/3`} />
+      <Stack style={styles.tracker}>
+        <ProgressTracker steps={readySteps} />
+      </Stack>
+    </Stack>
+  );
+
+  const nextCard = next ? (
+    <Stack style={styles.block}>
+      <SectionHeader title="다음 단계" meta="전체 순서" accent onPressMeta={() => router.push("/invest/order")} />
+      <ProgressTracker steps={[{ ...next, state: "active" }]} />
+    </Stack>
+  ) : null;
 
   return (
     <>
       <ScreenHeader variant="display" title="투자" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Summary
-          label={kind === "deficit" ? "매달 모자라는 돈" : "매달 남는 돈"}
-          value={won(amount)}
-          color={kind === "deficit" ? "negative" : undefined}
-          caption={`${averageLabel(surplus)} · 수입 ${won(surplus.income)} − 지출 ${won(surplus.expense)}`}
-        >
-          <Row gap="xl">
-            {surplus.months.map((m) => (
-              <Stack key={`${m.year}-${m.month}`} gap="xxs" style={styles.cell}>
-                <Text variant="caption1" color="inkMuted">
-                  {`${m.month}월`}
-                </Text>
-                <NumText variant="label1" weight="bold">
-                  {won(m.surplus)}
-                </NumText>
-              </Stack>
-            ))}
-          </Row>
-        </Summary>
+          label={money.kind === "deficit" ? "가계부상 매달 모자라는 돈" : "가계부상 매달 남는 돈"}
+          value={won(money.amount)}
+          color={money.kind === "deficit" ? "negative" : undefined}
+          caption={`${averageLabel(surplus)} 수입 − 지출 · 실제 계좌 잔액과 달라요`}
+        />
 
-        {spendable > 0 ? (
-          <SectionMessage
-            title={
-              filled
-                ? "비상금을 다 채웠어요"
-                : `비상금 ${emergencyMonths}개월치까지 ${manwon(left)} 남았어요`
-            }
-            description={
-              filled
-                ? "다음 단계는 조건이 맞는 정부 지원 상품을 확인하는 거예요"
-                : monthsToFill
-                  ? `${monthsToFill}개월 뒤 다 채워요 · 매달 ${manwon(monthly)}씩 넣을 때`
-                  : "매달 넣을 금액을 정해 보세요"
-            }
-          />
-        ) : (
+        {money.spendable > 0 ? null : (
           <SectionMessage
             variant="cautionary"
             title="지출부터 살펴봐요"
             description={
-              kind === "deficit"
+              money.kind === "deficit"
                 ? "수입보다 많이 쓰고 있어요. 남는 돈은 비상금부터 채워요"
                 : "수입만큼 쓰고 있어요. 남는 돈은 비상금부터 채워요"
             }
           />
         )}
 
-        <Stack style={styles.block}>
-          <SectionHeader
-            title="돈 굴리는 순서"
-            meta={`${done}/${steps.length} 단계`}
-          />
-          <Stack style={styles.tracker}>
-            <ProgressTracker steps={steps} />
-          </Stack>
-          <Note>{textOf(content, "home.order.note")}</Note>
-        </Stack>
+        {setupCard}
+        {readiness}
+        {allReady ? nextCard : null}
 
         <Band />
 
         <Stack style={styles.list}>
-          <SectionHeader
-            first
-            title="내 배분"
-            meta="바꾸기"
-            accent
-            onPressMeta={() => router.push("/invest/allocation")}
-          />
-          <SliceBar
-            slices={[
-              ...allocation.map((s, i) => ({
-                id: s.id,
-                ratio: s.amount,
-                color: sliceColor(i),
-              })),
-              {
-                id: "rest",
-                ratio: unassigned,
-                color: "fillStrong" as const,
-              },
-            ]}
-          />
-          {allocation.map((s, i) => (
-            <ListRow
-              key={s.id}
-              leading={<SliceDot color={sliceColor(i)} />}
-              title={s.label}
-              value={wonUnit(s.amount)}
-            />
-          ))}
-          <ListRow
-            leading={<SliceDot color="fillStrong" />}
-            title="정하지 않은 돈"
-            value={wonUnit(unassigned)}
-            dimmed
-          />
-        </Stack>
-
-        <Band />
-
-        <Stack style={styles.list}>
-          <SectionHeader first title="알아보기" />
-          <SettingRow
-            label="투자 종류"
+          <SectionHeader first title="여유자금 계획" />
+          <ToolRow icon={<IconWallet size={20} color={c.brand} />} title="내 배분" subtitle={`아직 나누지 않은 돈 ${manwon(unassigned)}`} to="/invest/allocation" />
+          <ToolRow icon={<IconDocument size={20} color={c.brand} />} title="정부 지원 상품" subtitle="내 조건과 모집 기간 확인" to="/invest/policy" />
+          <ToolRow icon={<IconColumn size={20} color={c.brand} />} title="절세 계좌 비교" subtitle="계좌마다 다른 조건과 제약" to="/invest/compare" />
+          <ToolRow
+            icon={<IconChart size={20} color={c.brand} />}
+            title="투자 종류"
+            subtitle="목적 · 위험 · 기간으로 알아보기"
             value={`${products.filter((p) => content.groups.some((g) => g.id === p.group)).length}가지`}
-            onPress={() => router.push("/invest/types")}
+            to="/invest/types"
           />
-          <SettingRow
-            label="절세 계좌 비교"
-            onPress={() => router.push("/invest/compare")}
+          <ToolRow icon={<IconChartLine size={20} color={c.brand} />} title="모으면 얼마가 될까" subtitle="가정에 따른 예상 결과" to="/invest/portfolio" />
+          <ToolRow icon={<IconReceipt size={20} color={c.brand} />} title="연말정산 환급 계산" subtitle="실제 환급액과 구별한 예상 공제" to="/invest/refund" />
+          <ToolRow icon={<IconChartFill size={20} color={c.brand} />} title="시장 지표" subtitle="기준 시각과 함께 보기" to="/invest/market" />
+          <ToolRow
+            icon={<IconPerson size={20} color={c.brand} />}
+            title="내 조건"
+            subtitle={profile ? `만 ${profile.age}세 · 연 ${manwon(profile.salary)}` : "상품 조건을 확인할 때만 사용"}
+            to="/invest/profile"
           />
-          <SettingRow
-            label="모으면 얼마가 될까"
-            onPress={() => router.push("/invest/portfolio")}
-          />
-          <SettingRow
-            label="연말정산 환급 계산"
-            onPress={() => router.push("/invest/refund")}
-          />
-          <SettingRow
-            label="시장 지표"
-            onPress={() => router.push("/invest/market")}
-          />
-          <SettingRow
-            label="내 조건"
-            value={
-              profile
-                ? `만 ${profile.age}세 · 연 ${manwon(profile.salary)}`
-                : "입력 전"
-            }
-            onPress={() => router.push("/invest/profile")}
-          />
-          <SettingRow
-            label="용어 풀이"
-            onPress={() => router.push("/invest/glossary")}
-          />
+          <ToolRow icon={<IconBook size={20} color={c.brand} />} title="용어 풀이" subtitle="모르는 말부터 찾아보기" to="/invest/glossary" />
+          <SettingRow label="돈 굴리는 순서 전체 보기" onPress={() => router.push("/invest/order")} />
         </Stack>
 
         <Note>
           {`${source === "server" ? "서버에 올라간 가계부" : "이 기기의 가계부"}로 계산했어요. ${textOf(content, "home.note")}`}
         </Note>
       </ScrollView>
+
+      <BottomSheet visible={debtOpen} title="갚을 빚이 있나요?" onClose={() => setDebtOpen(false)}>
+        <SheetOption
+          label="없어요"
+          selected={debt === "none"}
+          onPress={() => {
+            setDebt("none");
+            setDebtOpen(false);
+          }}
+        />
+        <SheetOption
+          label="있어요"
+          value="카드론 · 현금서비스 · 마이너스통장"
+          selected={debt === "has"}
+          onPress={() => {
+            setDebt("has");
+            setDebtOpen(false);
+          }}
+        />
+      </BottomSheet>
     </>
   );
 }
@@ -329,8 +275,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     paddingBottom: FAB + space["6xl"],
   },
-  cell: { flex: 1 },
   block: { paddingBottom: space["4xl"] },
   tracker: { paddingTop: space.md },
   list: { paddingBottom: space.md },
+  setup: { marginTop: space["3xl"], padding: space["3xl"], borderRadius: radius.card },
+  glyph: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
 });

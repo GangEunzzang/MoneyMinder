@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { findMission, MISSIONS, targetLabel } from '@/entities/mission/model';
 import { useMissions } from '@/entities/mission/store';
 import { useLedger } from '@/entities/transaction/store';
-import { MissionIcon, missionProgress, remainingLabel } from '@/features/mission';
+import { MissionIcon, missionProgress, remainingLabel, usePendingDay } from '@/features/mission';
 import { wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -24,6 +24,7 @@ export default function MissionPicker() {
   const c = useColors();
   const active = useMissions((s) => s.active);
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
 
   const view = useMemo(() => {
     const today = new Date();
@@ -31,7 +32,7 @@ export default function MissionPicker() {
       .map((m) => {
         const spec = findMission(m.id);
 
-        return spec ? { spec, active: m, progress: missionProgress(spec, m, transactions, today) } : null;
+        return spec ? { spec, active: m, progress: missionProgress(spec, m, transactions, today, pending) } : null;
       })
       .filter((x) => x != null);
 
@@ -39,7 +40,7 @@ export default function MissionPicker() {
       running,
       available: MISSIONS.filter((spec) => !active.some((m) => m.id === spec.id)),
     };
-  }, [active, transactions]);
+  }, [active, transactions, pending]);
 
   return (
     <>

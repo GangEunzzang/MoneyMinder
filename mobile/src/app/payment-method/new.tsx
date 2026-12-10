@@ -1,24 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { aliasHolder, KIND_LABEL, type PaymentKind } from '@/entities/payment-method/model';
 import { TINT_NAME } from '@/entities/category/model';
+import { useAppState } from '@/entities/app/store';
+import { CardFace } from '@/entities/payment-method/CardFace';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { linkCard } from '@/features/capture';
 import type { ColorName } from '@/shared/theme';
-import { radius, screenPadding, space, useColors } from '@/shared/theme';
+import { DEEP_TINTS, radius, screenPadding, space } from '@/shared/theme';
 import {
+  ColorPick,
   ActionArea,
   Button,
   ConfirmDialog,
   DayPickerSheet,
   FieldButton,
   FormField,
-  IconCheck,
   KeyboardFrame,
   Note,
-  Row,
   ScreenHeader,
   Segmented,
   Stack,
@@ -31,10 +32,7 @@ const KINDS: SegmentItem<PaymentKind>[] = (['card', 'cash', 'account'] as const)
   label: KIND_LABEL[value],
 }));
 
-const SWATCHES: ColorName[] = ['violet', 'violetDeep', 'mint', 'peach', 'red', 'mist'];
-
 export default function PaymentMethodForm() {
-  const c = useColors();
   const add = usePaymentMethods((s) => s.add);
   const update = usePaymentMethods((s) => s.update);
   const methods = usePaymentMethods((s) => s.methods);
@@ -44,7 +42,9 @@ export default function PaymentMethodForm() {
   const [movingFrom, setMovingFrom] = useState<string | null>(null);
   const [kind, setKind] = useState<PaymentKind>(editing?.kind ?? 'card');
   const [name, setName] = useState(editing?.name ?? '');
-  const [color, setColor] = useState<ColorName>(editing?.color ?? 'violet');
+  const [color, setColor] = useState<ColorName>(editing?.color ?? 'hueVioletDeep');
+  const recentColors = useAppState((st) => st.recentColors) as ColorName[];
+  const rememberColor = useAppState((st) => st.rememberColor);
   const [billingDay, setBillingDay] = useState<number | null>(editing?.billingDay ?? null);
   const [dayOpen, setDayOpen] = useState(false);
   const [alias, setAlias] = useState(params.alias ?? '');
@@ -88,6 +88,19 @@ export default function PaymentMethodForm() {
           showsVerticalScrollIndicator={false}
         >
           <Stack gap="5xl">
+            <CardFace
+              name={name.trim()}
+              kind={kind}
+              color={color}
+              caption={
+                kind === 'card'
+                  ? billingDay
+                    ? `신용카드 · 매월 ${billingDay}일`
+                    : '체크카드'
+                  : KIND_LABEL[kind]
+              }
+            />
+
             <Segmented items={KINDS} value={kind} onChange={setKind} />
 
             <FormField label={`${KIND_LABEL[kind]} 이름`}>
@@ -122,20 +135,17 @@ export default function PaymentMethodForm() {
             )}
 
             <FormField label="색상">
-              <Row gap="xl" style={styles.wrap}>
-                {SWATCHES.map((s) => (
-                  <Pressable
-                    key={s}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: s === color }}
-                    accessibilityLabel={TINT_NAME[s] ?? '색'}
-                    onPress={() => setColor(s)}
-                    style={[styles.swatch, { backgroundColor: c[s] }]}
-                  >
-                    {s === color ? <IconCheck size={16} color={c.onColor} /> : null}
-                  </Pressable>
-                ))}
-              </Row>
+              <ColorPick
+                value={color}
+                onChange={(next) => {
+                  setColor(next);
+                  rememberColor(next);
+                }}
+                choices={DEEP_TINTS}
+                suggested={recentColors.filter((k) => DEEP_TINTS.includes(k))}
+                shape="card"
+                names={TINT_NAME}
+              />
             </FormField>
           </Stack>
 

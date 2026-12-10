@@ -44,11 +44,14 @@ export default function HistorySearch() {
   const results = useMemo(() => {
     if (trimmed.length === 0) return [];
 
-    return transactions.filter(
-      (t) =>
-        (month == null || t.date.startsWith(month)) &&
-        matches(t, findCategory(categories, t.categoryId).label, trimmed),
-    );
+    // 내역과 같은 순서 — 최근 기록이 위.
+    return transactions
+      .filter(
+        (t) =>
+          (month == null || t.date.startsWith(month)) &&
+          matches(t, findCategory(categories, t.categoryId).label, trimmed),
+      )
+      .sort((a, b) => b.date.localeCompare(a.date) || (b.occurredAt ?? '').localeCompare(a.occurredAt ?? ''));
   }, [transactions, categories, trimmed, month]);
 
   const methodName = useMemo(() => new Map(methods.map((m) => [m.id, m.name])), [methods]);

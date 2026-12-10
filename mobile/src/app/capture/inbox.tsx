@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   PENDING_REASON_LABEL,
@@ -30,7 +30,9 @@ import {
   ScreenHeader,
   SectionHeader,
   SettingRow,
+  SheetOption,
   Stack,
+  TextButton,
   TextField,
 } from '@/shared/ui';
 
@@ -250,26 +252,26 @@ export default function CaptureInbox() {
       >
         {linking ? (
           <Stack>
-            {linkable.map((method, index) => (
-              <SettingRow
+            {linkable.map((method) => (
+              <SheetOption
                 key={method.id}
                 label={method.name}
                 value={method.captureAlias ?? undefined}
-                divider={index > 0}
                 onPress={() => {
                   linkCard(linking, method.id);
                   setLinking(null);
                 }}
               />
             ))}
-            <SettingRow
-              label="새 결제수단 만들기"
-              divider={linkable.length > 0}
-              onPress={() => {
-                setLinking(null);
-                router.push(`/payment-method/new?alias=${encodeURIComponent(linking)}`);
-              }}
-            />
+            <View style={styles.newMethod}>
+              <TextButton
+                label="새 결제수단 만들기"
+                onPress={() => {
+                  setLinking(null);
+                  router.push(`/payment-method/new?alias=${encodeURIComponent(linking)}`);
+                }}
+              />
+            </View>
             <SettingRow
               label="연결하지 않기"
               divider
@@ -286,6 +288,7 @@ export default function CaptureInbox() {
 }
 
 const styles = StyleSheet.create({
+  newMethod: { alignItems: 'center', paddingTop: space.xl },
   content: { paddingHorizontal: screenPadding, paddingBottom: space['7xl'] },
   group: { paddingBottom: space.md },
   wrap: { flexWrap: 'wrap' },

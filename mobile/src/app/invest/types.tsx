@@ -24,6 +24,21 @@ import {
 
 const ALL = "all";
 
+/** 돈을 언제 쓸지로 묶는다. 상품 종류(예금 · 주식)보다 「이 돈을 어디에 둘까」에 바로 답한다. */
+const PURPOSES = [
+  { id: "cash", label: "언제든 꺼내 쓸 돈", hint: "비상금 · 곧 쓸 돈을 두는 곳", from: ["safe"], ids: ["parking", "cma"] },
+  { id: "lump", label: "목돈 모을 돈", hint: "1~3년 뒤 쓸 돈 · 정부가 보태 주기도 해요", from: ["policy"], ids: ["deposit", "youth", "housing"] },
+  { id: "tax", label: "세금 아끼며 모을 돈", hint: "넣을 때나 불어날 때 세금을 줄여요", from: ["tax"], ids: [] },
+  { id: "grow", label: "오래 불릴 돈", hint: "5년 넘게 둘 돈 · 값이 오르내려요", from: ["market"], ids: [] },
+] as const;
+
+function purposeOf(item: ProductSummary): string {
+  const byId = PURPOSES.find((p) => (p.ids as readonly string[]).includes(item.id));
+  if (byId) return byId.id;
+
+  return PURPOSES.find((p) => (p.from as readonly string[]).includes(item.group))?.id ?? "grow";
+}
+
 function TypeRow({ item }: { item: ProductSummary }) {
   const c = useColors();
 
@@ -52,11 +67,9 @@ export default function TypesScreen() {
   const content = useInvest((s) => s.content);
   const tabs: TabItem<string>[] = [
     { value: ALL, label: "전체" },
-    ...content.groups.map((g) => ({ value: g.id, label: g.label })),
+    ...PURPOSES.map((g) => ({ value: g.id, label: g.label })),
   ];
-  const groups = content.groups.filter(
-    (g) => filter === ALL || g.id === filter,
-  );
+  const groups = PURPOSES.filter((g) => filter === ALL || g.id === filter);
 
   return (
     <>
@@ -75,7 +88,7 @@ export default function TypesScreen() {
               {g.hint}
             </Text>
             {products
-              .filter((t) => t.group === g.id)
+              .filter((t) => content.groups.some((cg) => cg.id === t.group) && purposeOf(t) === g.id)
               .map((t) => (
                 <TypeRow key={t.id} item={t} />
               ))}

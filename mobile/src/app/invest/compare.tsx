@@ -1,39 +1,32 @@
 import { router } from "expo-router";
-import { ScrollView, StyleSheet } from "react-native";
+import { type ReactNode } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 
-import {
-  koreanDate,
-  manwon,
-  pensionRules,
-  refund,
-  textOf,
-  useInvest,
-} from "@/features/invest";
-import { percent } from "@/shared/lib/format";
-import { screenPadding, space } from "@/shared/theme";
+import { koreanDate, manwon, pensionRules, refund, textOf, useInvest } from "@/features/invest";
+import { radius, screenPadding, space, useColors } from "@/shared/theme";
 import {
   Band,
+  IconBook,
+  IconPerson,
+  IconReceipt,
   ListRow,
+  IconChevronRight,
   Note,
-  NumText,
-  ProgressBar,
-  Row,
   ScreenHeader,
   SectionHeader,
-  SettingRow,
+  SectionMessage,
   Stack,
   Table,
-  Text,
 } from "@/shared/ui";
 
-const HEAD = ["", "연금 계좌", "ISA"];
+const HEAD = ["", "연금저축", "IRP", "ISA"];
 
 const ROWS = [
-  ["혜택", "benefit"],
-  ["연 한도", "limit"],
-  ["묶이는 기간", "lock"],
-  ["중간에 빼면", "withdraw"],
-  ["누가", "who"],
+  ["목적", "노후 준비", "노후 · 퇴직금", "3년 넘게 굴릴 목돈"],
+  ["혜택", "넣은 돈의 13.2~16.5% 환급", "연금저축과 합쳐 900만원까지 환급", "수익 200만원까지 비과세"],
+  ["연 한도", "연금 계좌 합쳐 1,800만원", "연금 계좌 합쳐 1,800만원", "2,000만원"],
+  ["기간", "만 55세까지", "만 55세까지", "3년"],
+  ["중도 인출", "16.5% 세금", "정해진 사유 아니면 해지", "넣은 원금은 뺄 수 있어요"],
 ];
 
 const PICKS = [
@@ -42,75 +35,54 @@ const PICKS = [
   { title: "ISA", id: "isa" },
 ] as const;
 
+function Glyph({ children }: { children: ReactNode }) {
+  const c = useColors();
+
+  return <View style={[styles.glyph, { backgroundColor: c.brandSoft }]}>{children}</View>;
+}
+
 export default function CompareScreen() {
+  const c = useColors();
   const { plan, profile, content } = useInvest();
-  const { pensionPaid } = plan;
   const rules = pensionRules(content);
-  const salary = profile?.salary ?? 0;
-  const back = refund(pensionPaid, salary, rules);
-  const full = refund(rules.totalLimit, salary, rules);
-  const rows = ROWS.map(([label, key]) => [
-    label,
-    textOf(content, `compare.${key}.pension`),
-    textOf(content, `compare.${key}.isa`),
-  ]);
+  const back = refund(plan.pensionPaid, profile?.salary ?? 0, rules);
+  const chevron = <IconChevronRight size={16} color={c.inkFaint} />;
 
   return (
     <>
       <ScreenHeader title="절세 계좌 비교" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <Stack gap="md" style={styles.lead}>
-          <Text variant="headline2" weight="bold" color="inkStrong">
-            {textOf(content, "compare.lead.title")}
-          </Text>
-          <Text variant="label1Reading" color="inkSoft">
-            {textOf(content, "compare.lead.body")}
-          </Text>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Stack style={styles.lead}>
+          <SectionMessage title="계좌마다 목적이 달라요" description="넣을 때 · 뺄 때 · 세금 조건을 같은 줄에서 비교해요" />
         </Stack>
 
-        <Table head={HEAD} rows={rows} firstWidth={100} />
+        <Table head={HEAD} rows={ROWS} firstWidth={64} dense />
 
         <Stack style={styles.gap} />
         <Band />
 
         <Stack style={styles.list}>
-          <SectionHeader
-            first
-            title="올해 연금 계좌 한도"
-            meta={`${percent(pensionPaid, rules.totalLimit)}%`}
-          />
-          <ProgressBar
-            value={pensionPaid / rules.totalLimit}
-            height={space.xs}
-          />
-          <Row between gap="xl" style={styles.numbers}>
-            <NumText variant="label2" weight="bold">
-              넣은 돈 {manwon(pensionPaid)}
-            </NumText>
-            <NumText variant="label2" color="inkMuted">
-              남은 한도 {manwon(rules.totalLimit - pensionPaid)}
-            </NumText>
-          </Row>
+          <SectionHeader first title="내 조건으로 확인" />
           <ListRow
-            title="지금까지 돌려받을 돈"
-            subtitle={
-              profile
-                ? `공제율 ${(back.rate * 100).toFixed(1)}%`
-                : "내 조건을 넣어 주세요 · 결과가 정확해져요"
-            }
-            value={manwon(back.amount)}
+            leading={<Glyph><IconPerson size={20} color={c.brand} /></Glyph>}
+            title="내 조건 입력"
+            subtitle={profile ? `만 ${profile.age}세 · 연 ${manwon(profile.salary)}` : "나이 · 소득만 넣으면 돼요"}
+            trailing={chevron}
+            onPress={() => router.push("/invest/profile")}
           />
           <ListRow
-            title="한도까지 채우면"
-            subtitle={textOf(content, "compare.full.hint")}
-            value={manwon(full.amount)}
-          />
-          <SettingRow
-            label="연말정산 환급 계산"
+            leading={<Glyph><IconReceipt size={20} color={c.brand} /></Glyph>}
+            title="연말정산 환급 계산"
+            subtitle={`올해 넣은 돈 ${manwon(plan.pensionPaid)} · 돌려받을 돈 ${manwon(back.amount)}`}
+            trailing={chevron}
             onPress={() => router.push("/invest/refund")}
+          />
+          <ListRow
+            leading={<Glyph><IconBook size={20} color={c.brand} /></Glyph>}
+            title="계좌 용어 알아보기"
+            subtitle="세액공제 · 비과세 · 분리과세"
+            trailing={chevron}
+            onPress={() => router.push("/invest/glossary")}
           />
         </Stack>
 
@@ -123,14 +95,13 @@ export default function CompareScreen() {
               key={p.id}
               title={p.title}
               subtitle={textOf(content, `compare.pick.${p.id}`)}
+              trailing={chevron}
               onPress={() => router.push(`/invest/type/${p.id}`)}
             />
           ))}
         </Stack>
 
-        <Note>
-          {`${koreanDate(rules.asOf)} 기준 · ${textOf(content, "compare.source")}\n${textOf(content, "compare.note")}`}
-        </Note>
+        <Note>{`${koreanDate(rules.asOf)} 기준 · 세부 한도와 가입 자격은 가입할 때 금융회사 안내로 확인해 주세요`}</Note>
       </ScrollView>
     </>
   );
@@ -138,8 +109,8 @@ export default function CompareScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space["6xl"] },
-  lead: { paddingTop: space.xl, paddingBottom: space["4xl"] },
+  lead: { paddingTop: space.xl, paddingBottom: space["3xl"] },
   gap: { height: space["4xl"] },
   list: { paddingBottom: space.md },
-  numbers: { paddingTop: space.md, paddingBottom: space.md },
+  glyph: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
 });

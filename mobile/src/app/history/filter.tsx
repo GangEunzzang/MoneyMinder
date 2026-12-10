@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { expenseCategories } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import {
+  applyFilter,
   EMPTY,
   type Filter,
   type Range,
@@ -13,6 +14,8 @@ import {
   useFilter,
 } from '@/entities/filter/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { monthKey } from '@/entities/transaction/model';
+import { useLedger } from '@/entities/transaction/store';
 import { screenPadding, space } from '@/shared/theme';
 import {
   ActionArea,
@@ -42,6 +45,12 @@ export default function HistoryFilter() {
   const apply = useFilter((s) => s.apply);
 
   const [draft, setDraft] = useState<Filter>(current);
+  const transactions = useLedger((s) => s.transactions);
+  // 적용하기 전에 몇 건이 남는지 보여 준다. 0건이면 조건을 풀어 보라는 신호가 된다.
+  const matched = useMemo(
+    () => applyFilter(transactions, draft, monthKey(new Date()), new Date()).length,
+    [transactions, draft],
+  );
 
   const patch = (next: Partial<Filter>) => setDraft({ ...draft, ...next });
 
@@ -113,7 +122,8 @@ export default function HistoryFilter() {
       </ScrollView>
       <ActionArea>
         <Button
-          label="적용하기"
+          label={matched > 0 ? `내역 ${matched}건 보기` : '맞는 내역이 없어요'}
+          muted={matched === 0}
           onPress={() => {
             apply(draft);
             router.back();

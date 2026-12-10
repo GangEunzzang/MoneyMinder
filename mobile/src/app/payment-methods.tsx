@@ -9,6 +9,7 @@ import {
   stackSegments,
   type PaymentMethod,
 } from '@/entities/payment-method/model';
+import { CardThumb } from '@/entities/payment-method/CardFace';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { filterMonth, monthKey, sumByPaymentMethod, sumExpense } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
@@ -19,7 +20,6 @@ import {
   ActionArea,
   Band,
   Button,
-  ColorSwatch,
   EmptyState,
   IconCard,
   IconChevronRight,
@@ -53,9 +53,9 @@ export default function PaymentMethodsScreen() {
   const renderRow = (pm: PaymentMethod) => (
     <ListRow
       key={pm.id}
-      leading={<ColorSwatch color={pm.color} />}
+      leading={<CardThumb kind={pm.kind} color={pm.color} />}
       title={pm.name}
-      subtitle={describe(pm)}
+      subtitle={[describe(pm), pm.captureAlias ? '자동기록 연결' : null].filter(Boolean).join(' · ')}
       value={wonUnit(view.spendById.get(pm.id) ?? 0)}
       trailing={<IconChevronRight size={16} color={c.inkFaint} />}
       onPress={() => router.push(`/payment-method/${pm.id}`)}

@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,13 +11,13 @@ import { withParticle, wonUnit } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Button,
+  ContentBadge,
   EmptyState,
-  IconPartyPopper,
   IconShare,
   IconTrophy,
-  NumText,
-  Row,
   ScreenHeader,
+  Stat,
+  StatBox,
   Spring,
   Stack,
   Text,
@@ -77,41 +76,35 @@ export default function MissionComplete() {
   ];
 
   return (
-    <View style={[styles.screen, { backgroundColor: c[spec.tint], paddingTop: insets.top }]}>
-      <StatusBar style="light" />
-
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingTop: insets.top }]}>
       <Stack gap="5xl" center style={styles.hero}>
-        <View style={[styles.badge, { backgroundColor: c.onColorSoft }]}>
-          <IconPartyPopper size={32} color={c.onColor} />
+        <View style={[styles.badge, { backgroundColor: c.brandSoft }]}>
+          <IconTrophy size={32} color={c.brand} />
         </View>
 
         <Stack gap="md" center>
-          <Text variant="label2" weight="bold" color="onColorMid">
+          <Text variant="label2" weight="bold" color="inkMuted">
             미션 완주
           </Text>
-          <Text variant="heading1" weight="bold" color="onColor" style={styles.center}>
+          <Text variant="heading1" weight="bold" color="inkStrong" style={styles.center}>
             {spec.title} 성공!
           </Text>
-          <Text variant="label1Reading" color="onColorHigh" style={styles.center}>
+          <Text variant="label1Reading" color="inkMuted" style={styles.center}>
             {`${past} ${targetLabel(spec, result.target)} 목표에 ${withParticle(`${result.done}${unit}`, '으로', '로')} 마쳤어요\n`}
             {reduced > 0
               ? `${past}보다 ${reduced}${unit} 줄였어요`
               : `목표까지 ${spared}${unit} 여유가 있었어요`}
           </Text>
+          <View style={styles.tag}><ContentBadge label="목표 달성" tone="positive" /></View>
         </Stack>
 
-        <Row style={[styles.stats, { backgroundColor: c.onColorSoft }]}>
-          {stats.map(([label, value]) => (
-            <Stack key={label} gap="xs" center style={styles.stat}>
-              <Text variant="caption1" weight="medium" color="onColorMid">
-                {label}
-              </Text>
-              <NumText variant="body2" weight="bold" color="onColor">
-                {value}
-              </NumText>
-            </Stack>
-          ))}
-        </Row>
+        <View style={styles.stats}>
+          <StatBox>
+            {stats.map(([label, value], i) => (
+              <Stat key={label} label={label} value={value} divided={i > 0} />
+            ))}
+          </StatBox>
+        </View>
       </Stack>
 
       <Spring />
@@ -120,20 +113,12 @@ export default function MissionComplete() {
         gap="md"
         style={[styles.actions, { paddingBottom: Math.max(insets.bottom, space['3xl']) }]}
       >
+        <Button label={AGAIN_LABEL[active.period]} onPress={leave} />
         <Button
           label="자랑하기"
           variant="secondary"
-          icon={<IconShare size={18} color={c[spec.tint]} />}
-          labelColor={spec.tint}
-          style={[styles.action, { backgroundColor: c.onColor }]}
+          icon={<IconShare size={18} color={c.ink} />}
           onPress={() => router.push('/share')}
-        />
-        <Button
-          label={AGAIN_LABEL[active.period]}
-          variant="secondary"
-          labelColor="onColor"
-          style={[styles.action, { backgroundColor: c.onColorSoft }]}
-          onPress={leave}
         />
       </Stack>
     </View>
@@ -151,13 +136,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   center: { textAlign: 'center' },
-  stats: {
-    alignSelf: 'stretch',
-    paddingVertical: space['3xl'],
-    paddingHorizontal: space['4xl'],
-    borderRadius: radius.card,
-  },
-  stat: { flex: 1 },
+  tag: { alignSelf: 'center' },
+  stats: { alignSelf: 'stretch' },
   actions: { paddingHorizontal: screenPadding, paddingTop: space.xl },
-  action: { alignSelf: 'stretch' },
 });

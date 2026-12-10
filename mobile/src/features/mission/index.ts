@@ -30,6 +30,8 @@ export {
   noSpendKeysInMonth,
   noSpendSavings,
   savedAmount,
+  pendingDay,
+  spentOn,
   startOfWeek,
   weekProgress,
 } from './model/no-spend';
@@ -39,3 +41,4 @@ export { Badge } from './ui/Badge';
 export { WeekDots } from './ui/WeekDots';
 export { WeekStrip } from './ui/WeekStrip';
 export { MissionIcon } from './ui/MissionIcon';
+export { usePendingDay } from './usePendingDay';

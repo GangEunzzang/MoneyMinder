@@ -1,9 +1,10 @@
-import { Fragment } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Fragment, useEffect, useState } from 'react';
+import { AppState, Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { type NotifyKey, useAppState } from '@/entities/app/store';
+import { hasPermission } from '@/shared/lib/notifications';
 import { screenPadding, space } from '@/shared/theme';
-import { Band, Note, ScreenHeader, SectionHeader, Stack, ToggleRow } from '@/shared/ui';
+import { Band, ScreenHeader, SectionHeader, SettingRow, Stack, ToggleRow } from '@/shared/ui';
 
 const GROUPS: { title: string; rows: { key: NotifyKey; label: string }[] }[] = [
   {
@@ -28,11 +29,33 @@ const GROUPS: { title: string; rows: { key: NotifyKey; label: string }[] }[] = [
 export default function NotificationSettings() {
   const notify = useAppState((s) => s.notify);
   const setNotify = useAppState((s) => s.setNotify);
+  // 앱 안 스위치를 켜도 기기에서 막혀 있으면 알림이 오지 않는다. 그 상태를 맨 위에 보인다.
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const check = () => hasPermission().then(setAllowed).catch(() => setAllowed(null));
+    check();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+
+    return () => sub.remove();
+  }, []);
 
   return (
     <>
       <ScreenHeader title="알림 설정" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {allowed == null ? null : (
+          <>
+            <Stack style={styles.group}>
+              <SettingRow
+                label="기기 알림"
+                value={allowed ? '허용됨' : '꺼져 있음 · 설정 열기'}
+                onPress={allowed ? undefined : () => Linking.openSettings().catch(() => undefined)}
+              />
+            </Stack>
+            <Band thin />
+          </>
+        )}
         {GROUPS.map((group, gi) => (
           <Fragment key={group.title}>
             {gi > 0 ? <Band thin /> : null}
@@ -51,9 +74,6 @@ export default function NotificationSettings() {
           </Fragment>
         ))}
 
-        <Note>
-          알림은 이 기기에서 울려요. 기기 설정에서 알림을 허용해 주세요.
-        </Note>
       </ScrollView>
     </>
   );

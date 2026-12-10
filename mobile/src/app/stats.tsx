@@ -24,6 +24,7 @@ import {
   spentSentence,
   storeList,
   storeShares,
+  monthPace,
 } from '@/features/report';
 import { monthShort, wonShort, wonUnit } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
@@ -131,6 +132,8 @@ export default function ReportScreen() {
     router.push({ pathname: '/history', params: { ym } });
   };
 
+  // 진행 중인 달은 지난달 같은 날짜까지와 견준다. 지난 달은 비교할 부분 기간이 없다.
+  const pace = ym === monthKey(new Date()) ? monthPace(transactions, ym, new Date()) : null;
   const fixedTotal = monthlyTotal(recurrings);
   const fixedSpent = transactions
     .filter((t) => t.autoRecorded && t.type === 'expense' && t.date.startsWith(ym))
@@ -169,6 +172,11 @@ export default function ReportScreen() {
                 </Text>
               ) : null}
               {view.avgLine.lead ? ` · ${view.avgLine.rest}` : view.avgLine.rest}
+            </Text>
+          ) : null}
+          {pace && pace.previous > 0 ? (
+            <Text variant="label2" weight="medium" color={pace.saved >= 0 ? 'positive' : 'negative'}>
+              {`지난달 1~${new Date().getDate()}일보다 ${wonUnit(Math.abs(pace.saved))} ${pace.saved >= 0 ? '덜' : '더'} 썼어요`}
             </Text>
           ) : null}
         </Stack>

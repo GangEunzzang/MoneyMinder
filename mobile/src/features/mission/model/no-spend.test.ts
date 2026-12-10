@@ -7,6 +7,7 @@ import {
   noSpendDaysInMonth,
   noSpendKeysInMonth,
   noSpendSavings,
+  pendingDay,
   savedAmount,
   startOfWeek,
   weekProgress,
@@ -244,5 +245,40 @@ describe('noSpendKeysInMonth', () => {
 
   it('기록이 하나도 없으면 비어 있다', () => {
     expect(noSpendKeysInMonth([], '2026-12', today).size).toBe(0);
+  });
+});
+
+describe('오늘 확인 (pending)', () => {
+  const today = new Date('2026-07-10T12:00:00');
+  const history = [txn('2026-07-06'), txn('2026-07-07', { type: 'income' })];
+
+  it('확인하지 않은 오늘은 지출이 없어도 무지출로 세지 않는다', () => {
+    const pending = pendingDay([], today);
+
+    expect(pending).toBe('2026-07-10');
+    expect(isNoSpendDay(history, '2026-07-10', pending)).toBe(false);
+    expect(currentStreak(history, today, pending)).toBe(3);
+    expect(weekProgress(history, startOfWeek(today), today, pending).achieved).toBe(3);
+  });
+
+  it('확인한 오늘은 무지출로 센다', () => {
+    const pending = pendingDay(['2026-07-10'], today);
+
+    expect(pending).toBeNull();
+    expect(isNoSpendDay(history, '2026-07-10', pending)).toBe(true);
+    expect(currentStreak(history, today, pending)).toBe(4);
+    expect(noSpendDaysInMonth(history, '2026-07', today, pending)).toBe(4);
+  });
+
+  it('확인한 뒤 지출을 기록하면 오늘은 다시 무지출이 아니다', () => {
+    const pending = pendingDay(['2026-07-10'], today);
+    const spent = [...history, txn('2026-07-10')];
+
+    expect(isNoSpendDay(spent, '2026-07-10', pending)).toBe(false);
+    expect(currentStreak(spent, today, pending)).toBe(3);
+  });
+
+  it('어제 이전 날은 확인과 상관없다', () => {
+    expect(isNoSpendDay(history, '2026-07-09', pendingDay([], today))).toBe(true);
   });
 });

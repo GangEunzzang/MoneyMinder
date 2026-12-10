@@ -4,7 +4,15 @@ import { KOREAN_WEEKDAYS } from '@/shared/lib/format';
 import { radius, useColors } from '@/shared/theme';
 import { IconCheck, Row, Stack, Text } from '@/shared/ui';
 
-export function WeekDots({ week, todayIndex }: { week: boolean[]; todayIndex: number }) {
+export function WeekDots({
+  week,
+  todayIndex,
+  pending = false,
+}: {
+  week: boolean[];
+  todayIndex: number;
+  pending?: boolean;
+}) {
   const c = useColors();
 
   return (
@@ -24,7 +32,13 @@ export function WeekDots({ week, todayIndex }: { week: boolean[]; todayIndex: nu
                   : { backgroundColor: c.fillStrong },
             ]}
           >
-            {week[i] ? <IconCheck size={16} color={c.onColor} /> : null}
+            {week[i] ? (
+              <IconCheck size={16} color={c.onColor} />
+            ) : pending && i === todayIndex ? (
+              <Text variant="caption1" weight="bold" color="brand">
+                ?
+              </Text>
+            ) : null}
           </View>
         </Stack>
       ))}

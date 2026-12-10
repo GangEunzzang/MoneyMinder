@@ -29,6 +29,8 @@ type State = {
   seenBadges: string[];
   /** 미션코드 → 서버가 발급한 id. 수정·중단은 이 id 로 간다. */
   serverIds: Record<string, number>;
+  /** 사용자가 무지출을 확인한 날. 최근 것만 둔다. */
+  confirmedDays: string[];
 };
 
 type Actions = {
@@ -39,7 +41,11 @@ type Actions = {
   configure: (patch: Partial<Pick<State, 'weeklyGoal' | 'remindHour'>>) => void;
   resetStreak: () => void;
   seeBadges: (ids: string[]) => void;
+  confirmDay: (dateKey: string) => void;
+  unconfirmDay: (dateKey: string) => void;
 };
+
+const KEEP_CONFIRMED = 14;
 
 export function celebrationKey(id: string, periodKey: string): string {
   return `${id}:${periodKey}`;
@@ -54,6 +60,16 @@ export const useMissions = create<State & Actions>()(
       weeklyGoal: 4,
       remindHour: 21,
       serverIds: {},
+      confirmedDays: [],
+
+      confirmDay: (dateKey) =>
+        set((s) =>
+          s.confirmedDays.includes(dateKey)
+            ? s
+            : { confirmedDays: [...s.confirmedDays, dateKey].slice(-KEEP_CONFIRMED) },
+        ),
+      unconfirmDay: (dateKey) =>
+        set((s) => ({ confirmedDays: s.confirmedDays.filter((d) => d !== dateKey) })),
 
       start: (m) => {
         set((s) => ({

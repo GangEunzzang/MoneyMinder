@@ -13,7 +13,7 @@ import { useSession } from '@/entities/session/store';
 import { useLedger } from '@/entities/transaction/store';
 import { AccountRow } from '@/features/auth';
 import { captureCopy, notificationCapture, useReviewCount } from '@/features/capture';
-import { currentStreak } from '@/features/mission';
+import { currentStreak, usePendingDay } from '@/features/mission';
 import { wonUnit } from '@/shared/lib/format';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -65,6 +65,7 @@ function MenuRow({
 export default function AllScreen() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const budget = useLedger((s) => s.budget);
   const recurring = useRecurring((s) => s.items);
   const methods = usePaymentMethods((s) => s.methods);
@@ -73,7 +74,7 @@ export default function AllScreen() {
   const captureCount = useReviewCount();
   const account = useSession((s) => s.account);
 
-  const streak = useMemo(() => currentStreak(transactions, new Date()), [transactions]);
+  const streak = useMemo(() => currentStreak(transactions, new Date(), pending), [transactions, pending]);
   const cards = methods.filter(isCard).length;
 
   return (

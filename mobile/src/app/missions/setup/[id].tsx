@@ -39,10 +39,13 @@ export default function MissionSetup() {
   const c = useColors();
   const spec = findMission(id);
   const start = useMissions((s) => s.start);
+  const update = useMissions((s) => s.update);
+  // 진행 중인 미션이면 목표만 바꾼다. 다시 시작하면 지금까지의 진행이 사라진다.
+  const running = useMissions((s) => s.active.find((m) => m.id === id));
   const transactions = useLedger((s) => s.transactions);
 
-  const [target, setTarget] = useState(spec?.defaultTarget ?? 0);
-  const [period, setPeriod] = useState<MissionPeriod>('week');
+  const [target, setTarget] = useState(running?.target ?? spec?.defaultTarget ?? 0);
+  const [period, setPeriod] = useState<MissionPeriod>(running?.period ?? 'week');
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
 
@@ -72,6 +75,13 @@ export default function MissionSetup() {
   }
 
   const onStart = () => {
+    if (running) {
+      update(running.id, { target, period });
+      router.back();
+
+      return;
+    }
+
     start({ id: spec.id, target, period, startedOn: toDateKey(new Date()) });
 
     // 미션을 시작한 지금이 알림의 값을 가장 잘 아는 순간이다 ([[DECISIONS#BD14]]).
@@ -83,7 +93,7 @@ export default function MissionSetup() {
 
   return (
     <>
-      <ScreenHeader title="미션 설정" />
+      <ScreenHeader title={running ? '목표 바꾸기' : '미션 설정'} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Row gap="xl" style={styles.head}>
           <MissionIcon spec={spec} size={48} />
@@ -140,7 +150,7 @@ export default function MissionSetup() {
       </ScrollView>
 
       <ActionArea>
-        <Button label="미션 시작하기" onPress={onStart} />
+        <Button label={running ? '목표 저장' : '미션 시작하기'} onPress={onStart} />
       </ActionArea>
 
       <BottomSheet visible={typing} title={spec.question} onClose={() => setTyping(false)}>

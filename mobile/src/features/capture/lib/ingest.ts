@@ -7,6 +7,7 @@ import { useLedger } from '@/entities/transaction/store';
 import { type ParsedPayment, type ParseFailure, parsePayment, type RawMessage } from '../model/parse';
 import { type CapturePlan, pendingToTransaction, planCapture } from '../model/plan';
 import type { CapturedNotification } from './native';
+import { currentKeywords } from './keywords';
 
 export type Reading =
   | { ok: false; reason: ParseFailure }
@@ -24,6 +25,7 @@ export function readMessage(raw: RawMessage, source: CaptureSource): Reading {
     categories: useCategoryStore.getState().categories,
     seenKeys: capture.seenKeys,
     pendingKeys: capture.pending.map((p) => p.captureKey),
+    keywords: currentKeywords(),
   });
 
   return { ok: true, payment: parsed.payment, plan };

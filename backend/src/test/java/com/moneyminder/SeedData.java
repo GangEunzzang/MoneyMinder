@@ -14,6 +14,7 @@ public class SeedData {
 
     private static final String INVEST_SEED = "db/migration/V10__invest_seed.sql";
     private static final String INVEST_CONTENT_SEED = "db/migration/V16__invest_content_seed.sql";
+    private static final String CATEGORY_KEYWORD_SEED = "db/migration/V19__category_keyword_seed.sql";
 
     private final DataSource dataSource;
 
@@ -27,6 +28,10 @@ public class SeedData {
 
     public void loadInvestContentSeed() {
         load(INVEST_CONTENT_SEED);
+    }
+
+    public void loadCategoryKeywordSeed() {
+        load(CATEGORY_KEYWORD_SEED);
     }
 
     private void load(String path) {

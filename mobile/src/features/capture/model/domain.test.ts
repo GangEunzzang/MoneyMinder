@@ -107,6 +107,29 @@ describe('guessCategory', () => {
     expect(guessCategory('CGV강남', [], fromServer)).toBeNull();
   });
 
+  it('낱말이 여럿 걸리면 가장 긴 낱말이 이긴다', () => {
+    const all = [...CATEGORIES, { id: 'living' }, { id: 'culture' }];
+
+    expect(guessCategory('이마트24 역삼점', [], all)).toBe('food');
+    expect(guessCategory('이마트 성수점', [], all)).toBe('living');
+    expect(guessCategory('쿠팡이츠', [], all)).toBe('food');
+    expect(guessCategory('쿠팡', [], all)).toBe('shopping');
+    expect(guessCategory('만화카페 놀숲', [], all)).toBe('culture');
+  });
+
+  it('가장 긴 낱말의 카테고리가 없으면 그 안의 짧은 낱말로 넘겨짚지 않는다', () => {
+    const withoutCafe = CATEGORIES.filter((c) => c.id !== 'cafe');
+
+    expect(guessCategory('스타벅스 강남점', [], withoutCafe)).toBeNull();
+  });
+
+  it('받아 둔 낱말표가 있으면 그것을 쓴다', () => {
+    const table = [{ categoryId: 'shopping', labels: ['쇼핑'], words: ['한빛상회'] }];
+
+    expect(guessCategory('한빛상회', [], CATEGORIES, table)).toBe('shopping');
+    expect(guessCategory('스타벅스', [], CATEGORIES, table)).toBeNull();
+  });
+
   it('모르면 null 이다', () => {
     expect(guessCategory('ㅁㄴㅇㄹ상사', [], CATEGORIES)).toBeNull();
     expect(guessCategory('', [], CATEGORIES)).toBeNull();

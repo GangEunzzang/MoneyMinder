@@ -12,10 +12,14 @@ import {
   ActionArea,
   Band,
   Button,
+  ContentBadge,
+  Row,
+  SectionMessage,
+  Text,
+  TextButton,
   FormField,
   KeyboardFrame,
   ListRow,
-  Note,
   ScreenHeader,
   SectionHeader,
   Stack,
@@ -36,6 +40,28 @@ function statusOf(reading: Reading): string {
   if (plan.action === 'pending') return `확인함으로 · ${PENDING_REASON_LABEL[plan.item.reason]}`;
 
   return plan.reviewReason ? `기록하고 확인함에 표시 · ${REVIEW_REASON_LABEL[plan.reviewReason]}` : '바로 기록해요';
+}
+
+function badgeOf(reading: Reading): { label: string; tone: 'positive' | 'brand' | 'neutral' | 'negative' } {
+  if (!reading.ok) return { label: '못 읽음', tone: 'negative' };
+  const { plan } = reading;
+  if (plan.action === 'skip') return { label: '이미 기록', tone: 'neutral' };
+  if (plan.action === 'cancel') return { label: '취소', tone: 'neutral' };
+  if (plan.action === 'pending') return { label: '확인함으로', tone: 'brand' };
+
+  return { label: plan.reviewReason ? '기록 · 확인 필요' : '바로 기록', tone: 'positive' };
+}
+
+const STEPS = ['붙여넣기', '읽은 내용 확인', '저장'] as const;
+
+function Steps({ at }: { at: number }) {
+  return (
+    <Row gap="md" style={styles.steps}>
+      {STEPS.map((label, i) => (
+        <ContentBadge key={label} label={`${i + 1} ${label}`} tone={i === at ? 'brand' : i < at ? 'positive' : 'neutral'} />
+      ))}
+    </Row>
+  );
 }
 
 function when(occurredAt: string): string {
@@ -76,11 +102,21 @@ export default function CapturePaste() {
   // iOS 의 여러 줄 입력칸은 비워도 늘어난 높이가 남는다. 저장하면 새로 그린다.
   const [round, setRound] = useState(0);
   const linkAutoSave = useCapture((s) => s.linkAutoSave);
+  const noteAutoArrival = useCapture((s) => s.noteAutoArrival);
   const wantsAuto = params.auto === '1' && linkAutoSave;
   const arrival = `${params.at ?? ''}|${shared}`;
   const [handled, setHandled] = useState(arrival);
   const [autoFor, setAutoFor] = useState(wantsAuto && shared !== '' ? arrival : null);
   const autoSaved = useRef<string | null>(null);
+
+  const fromAutomation = params.auto === '1' && shared !== '';
+  const noted = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!fromAutomation || noted.current === arrival) return;
+    noted.current = arrival;
+    noteAutoArrival();
+  }, [fromAutomation, arrival, noteAutoArrival]);
 
   // 화면이 떠 있는 채로 다음 문자가 링크로 또 들어온다. 들어올 때마다 새 글로 바꾼다.
   if (shared && handled !== arrival) {
@@ -119,15 +155,23 @@ export default function CapturePaste() {
 
   return (
     <>
-      <ScreenHeader title="결제 문자 붙여넣기" />
+      <ScreenHeader title="문자 붙여넣기" />
       <KeyboardFrame>
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Stack gap="5xl" style={styles.form}>
-            <FormField label="결제 문자 · 알림 내용">
+          <Steps at={done ? 2 : readings.length > 0 ? 1 : 0} />
+          <Stack gap="md" style={styles.form}>
+            <FormField
+              label="결제 문자 · 알림 내용"
+              trailing={
+                text ? null : (
+                  <TextButton label="예시 넣어 보기" size="small" onPress={() => setText(SAMPLE)} />
+                )
+              }
+            >
               <TextField
                 key={round}
                 value={text}
@@ -142,9 +186,12 @@ export default function CapturePaste() {
                 style={styles.input}
               />
             </FormField>
+            <Text variant="label2" color="inkMuted">
+              문자 원문은 저장하지 않고 결제 정보만 읽어요 · 여러 건을 한꺼번에 붙여도 돼요
+            </Text>
           </Stack>
 
-          {done ? <Note>{done}</Note> : null}
+          {done ? <SectionMessage variant="positive" title="저장했어요" description={done} /> : null}
 
           {readings.length > 0 ? (
             <>
@@ -160,7 +207,16 @@ export default function CapturePaste() {
                         ? `${reading.payment.cardLabel} · ${when(reading.payment.occurredAt)}`
                         : statusOf(reading)
                     }
-                    below={reading.ok ? <Note>{statusOf(reading)}</Note> : undefined}
+                    below={
+                      <Row gap="md" style={styles.badge}>
+                        <ContentBadge {...badgeOf(reading)} />
+                        {reading.ok && reading.plan.action !== 'insert' ? (
+                          <Text variant="caption1" color="inkMuted" style={styles.fill}>
+                            {statusOf(reading)}
+                          </Text>
+                        ) : null}
+                      </Row>
+                    }
                     value={amountOf(reading)}
                     dimmed={!reading.ok || reading.plan.action === 'skip'}
                     divider={index > 0}
@@ -169,10 +225,9 @@ export default function CapturePaste() {
               </Stack>
             </>
           ) : done ? null : (
-            <Note>
-              카드사 결제 문자나 알림 내용을 복사해 붙여넣어 주세요. 여러 건을 한꺼번에 붙여도 돼요.
-              광고나 인증번호 문자는 읽지 않아요.
-            </Note>
+            <Stack style={styles.tip}>
+              <SectionMessage title="저장 전에 한 번 더 보여 줘요" description="금액이나 결제수단을 잘못 읽으면 확인함에서 고칠 수 있어요. 광고 · 인증번호 문자는 읽지 않아요" />
+            </Stack>
           )}
         </ScrollView>
 
@@ -203,6 +258,10 @@ export default function CapturePaste() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingTop: space.md, paddingBottom: space['5xl'] },
   form: { paddingBottom: space['4xl'] },
+  steps: { flexWrap: 'wrap', paddingBottom: space['3xl'] },
+  badge: { paddingTop: space.xs },
+  fill: { flex: 1 },
+  tip: { paddingTop: space.md },
   group: { paddingBottom: space.md },
   input: { textAlignVertical: 'top' },
   action: { flex: 1 },

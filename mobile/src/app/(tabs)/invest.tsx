@@ -229,7 +229,7 @@ export default function InvestScreen() {
             value={`${products.filter((p) => content.groups.some((g) => g.id === p.group)).length}가지`}
             to="/invest/types"
           />
-          <ToolRow icon={<IconChartLine size={20} color={c.brand} />} title="모으면 얼마가 될까" subtitle="가정에 따른 예상 결과" to="/invest/portfolio" />
+          <ToolRow icon={<IconChartLine size={20} color={c.brand} />} title="적립 시뮬레이션" subtitle="가정에 따른 예상 결과" to="/invest/portfolio" />
           <ToolRow icon={<IconReceipt size={20} color={c.brand} />} title="연말정산 환급 계산" subtitle="실제 환급액과 구별한 예상 공제" to="/invest/refund" />
           <ToolRow icon={<IconChartFill size={20} color={c.brand} />} title="시장 지표" subtitle="기준 시각과 함께 보기" to="/invest/market" />
           <ToolRow

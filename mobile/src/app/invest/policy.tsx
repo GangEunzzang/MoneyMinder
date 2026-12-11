@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import {
   contribution,
@@ -15,10 +15,16 @@ import {
   textOf,
 } from "@/features/invest";
 import { won } from "@/shared/lib/format";
-import { screenPadding, space } from "@/shared/theme";
+import { radius, screenPadding, space, useColors } from "@/shared/theme";
 import {
   Accordion,
   ActionArea,
+  AmountSheet,
+  FieldButton,
+  IconCheck,
+  IconChevronRight,
+  Row,
+  Text,
   Band,
   Button,
   ContentBadge,
@@ -27,13 +33,10 @@ import {
   ListRow,
   Loading,
   Note,
-  NumText,
   ScreenHeader,
   SectionHeader,
   SectionMessage,
-  Slider,
   Stack,
-  Summary,
 } from "@/shared/ui";
 
 type Verdict = { label: string; tone: "positive" | "negative" | "neutral" };
@@ -45,6 +48,22 @@ function Badge({ verdict }: { verdict: Verdict }) {
   return <ContentBadge label={verdict.label} tone={verdict.tone} />;
 }
 
+function Step({ n, done }: { n: number; done: boolean }) {
+  const c = useColors();
+
+  return (
+    <View style={[styles.step, { backgroundColor: done ? c.brandFill : c.fillStrong }]}>
+      {done ? (
+        <IconCheck size={14} color={c.onColor} />
+      ) : (
+        <Text variant="caption1" weight="bold" color="onColor">
+          {String(n)}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function badge(judged: Judged, label: string): Verdict {
   if (judged === "needInput") return NEED;
   if (judged === "selfCheck") return SELF;
@@ -54,9 +73,11 @@ function badge(judged: Judged, label: string): Verdict {
 
 export default function PolicyScreen() {
   const { profile, plan, policy, content } = useInvest();
+  const c = useColors();
   const [monthly, setMonthly] = useState(
     sliceAmount(plan.allocation, POLICY_CODE) || 300000,
   );
+  const [editing, setEditing] = useState(false);
 
   if (!policy) {
     return (
@@ -94,16 +115,25 @@ export default function PolicyScreen() {
   return (
     <>
       <EdgeBackOnly />
-      <ScreenHeader title={policy.name} />
+      <ScreenHeader title="정부 지원 상품" />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Summary
-          label={`${years}년 뒤 정부가 보태는 돈`}
-          value={won(pay(monthly))}
-          caption={`월 ${manwon(monthly)} · ${policy.months}개월 · ${kind}`}
-        />
+        <Stack gap="md" style={styles.lead}>
+          <Text variant="heading2" weight="bold" color="inkStrong">
+            {policy.name}
+          </Text>
+          <Text variant="label1Reading" color="inkSoft">
+            {`${years}년 동안 넣으면 정부가 넣은 돈의 ${percentOf(policy.generalRate)}~${percentOf(policy.preferredRate)}%를 보태요`}
+          </Text>
+          <Row>
+            <ContentBadge
+              label={!profile ? "조건 확인 전" : out ? "조건에 안 맞아요" : prefer ? "우대형 대상" : "가입할 수 있어요"}
+              tone={!profile ? "neutral" : out ? "negative" : "positive"}
+            />
+          </Row>
+        </Stack>
 
         {policy.recruiting ? (
           <SectionMessage
@@ -120,7 +150,32 @@ export default function PolicyScreen() {
         )}
 
         <Stack style={styles.list}>
+          <SectionHeader title="가입 전 확인 순서" />
+          <ListRow
+            leading={<Step n={1} done={!!profile} />}
+            title="내 조건 입력"
+            subtitle={profile ? `만 ${profile.age}세 · 연 ${manwon(profile.salary)}` : "나이 · 소득 · 일하는 형태"}
+            trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+            onPress={() => router.push("/invest/profile")}
+          />
+          <ListRow
+            leading={<Step n={2} done={policy.recruiting} />}
+            title="모집 기간"
+            subtitle={policy.recruiting ? "지금 모집하고 있어요" : policy.roundNote}
+          />
+          <ListRow
+            leading={<Step n={3} done={!!profile && !out} />}
+            title="정부 기여금"
+            subtitle={kind}
+          />
+          <ListRow leading={<Step n={4} done={false} />} title="중도 해지" subtitle="만기 전에 깨면 기여금은 받지 못해요" />
+        </Stack>
+
+        <Band thin />
+
+        <Stack style={styles.list}>
           <SectionHeader
+            first
             title="가입 조건"
             meta={profile ? "내 조건 바꾸기" : "내 조건 넣기"}
             accent
@@ -180,25 +235,13 @@ export default function PolicyScreen() {
 
         <Stack gap="xl" style={styles.list}>
           <SectionHeader first title="매달 얼마씩 넣을까" />
-          <FormField
-            label="월 납입액"
-            trailing={
-              <NumText variant="label1" weight="bold" color="brand">
-                {manwon(monthly)}
-              </NumText>
-            }
-          >
-            <Slider
-              value={monthly}
-              min={50000}
-              max={policy.monthlyLimit}
-              step={50000}
-              onChange={setMonthly}
-              accessibilityLabel="월 납입액"
-            />
+          <FormField label={`월 납입액 · 최대 ${manwon(policy.monthlyLimit)}`}>
+            <FieldButton value={`${won(monthly)}원`} placeholder="0원" onPress={() => setEditing(true)} />
           </FormField>
           <Stack>
+            <DetailRow label={`${years}년 뒤 정부가 보태는 돈`} value={`${won(pay(monthly))}원`} />
             <DetailRow
+              divider
               label={`${years}년 동안 넣는 돈`}
               value={manwon(monthly * policy.months)}
             />
@@ -226,6 +269,18 @@ export default function PolicyScreen() {
         <Note>{`${koreanDate(policy.asOf)} 기준 · ${policy.source}\n${say("note")}`}</Note>
       </ScrollView>
 
+      <AmountSheet
+        visible={editing}
+        title="월 납입액"
+        value={monthly}
+        hint={`최대 ${won(policy.monthlyLimit)}원`}
+        onClose={() => setEditing(false)}
+        onConfirm={(n) => {
+          setMonthly(Math.min(Math.max(n, 0), policy.monthlyLimit));
+          setEditing(false);
+        }}
+      />
+
       <ActionArea>
         <Button
           label={profile ? "절세 계좌도 보기" : "내 조건 넣고 확인하기"}
@@ -241,5 +296,7 @@ export default function PolicyScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space["5xl"] },
   list: { paddingBottom: space.md },
+  lead: { paddingTop: space.xl, paddingBottom: space["3xl"] },
+  step: { width: 24, height: 24, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   message: { paddingTop: space.md, paddingBottom: space.md },
 });

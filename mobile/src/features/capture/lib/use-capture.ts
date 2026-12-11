@@ -8,7 +8,9 @@ import { ingestNotification } from './ingest';
 import { notificationCapture } from './native';
 
 function drain(): void {
-  for (const n of notificationCapture.drain()) ingestNotification(n);
+  for (const n of notificationCapture.drain()) {
+    if (ingestNotification(n)?.ok) useCapture.getState().noteAutoArrival();
+  }
 }
 
 /**

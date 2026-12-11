@@ -70,7 +70,7 @@ export default function ProfileEdit() {
                 accessibilityLabel="닉네임"
               />
             </FormField>
-            <FormField label="이메일">
+            <FormField label="이메일" trailing={<Text variant="caption1" color="inkMuted">선택</Text>}>
               <TextField
                 value={draftEmail}
                 onChangeText={setDraftEmail}
@@ -80,7 +80,7 @@ export default function ProfileEdit() {
                 accessibilityLabel="이메일"
               />
             </FormField>
-            <FormField label="한 줄 소개">
+            <FormField label="한 줄 소개" trailing={<Text variant="caption1" color="inkMuted">선택</Text>}>
               <TextField
                 value={draftBio}
                 onChangeText={setDraftBio}

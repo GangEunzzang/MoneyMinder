@@ -10,14 +10,13 @@ import { wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
-  Band,
   Button,
   CategoryIcon,
   ConfirmDialog,
   IconChevronRight,
   ListRow,
   ScreenHeader,
-  SectionHeader,
+  Segmented,
   Stack,
 } from '@/shared/ui';
 
@@ -27,6 +26,7 @@ export default function CategoryManage() {
   const remove = useCategoryStore((s) => s.remove);
   const transactions = useLedger((s) => s.transactions);
   const [removing, setRemoving] = useState<Category | null>(null);
+  const [tab, setTab] = useState<'expense' | 'income'>('expense');
 
   const spend = useMemo(
     () => sumByCategory(filterMonth(transactions, monthKey(new Date()))),
@@ -52,24 +52,24 @@ export default function CategoryManage() {
     <>
       <ScreenHeader title="카테고리 관리" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack style={styles.group}>
-          <SectionHeader title="지출" meta={`${expense.length}개`} first />
-          {expense.map(renderRow)}
+        <Stack style={styles.tabs}>
+          <Segmented
+            items={[
+              { value: 'expense', label: `지출 ${expense.length}` },
+              { value: 'income', label: `수입 ${income.length}` },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
         </Stack>
-
-        <Band thin />
-
-        <Stack style={styles.group}>
-          <SectionHeader title="수입" meta={`${income.length}개`} first />
-          {income.map(renderRow)}
-        </Stack>
+        <Stack style={styles.group}>{(tab === 'expense' ? expense : income).map(renderRow)}</Stack>
       </ScrollView>
 
       <ActionArea>
         <Button
           label="카테고리 추가"
           variant="secondary"
-          onPress={() => router.push('/categories/new')}
+          onPress={() => router.push(tab === 'income' ? '/categories/new?income=1' : '/categories/new')}
         />
       </ActionArea>
 
@@ -95,4 +95,5 @@ export default function CategoryManage() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
   group: { paddingBottom: space.md },
+  tabs: { paddingTop: space.md, paddingBottom: space.md },
 });

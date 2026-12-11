@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
@@ -27,7 +27,8 @@ export default function CategoryNew() {
   const [label, setLabel] = useState('');
   const [icon, setIcon] = useState<IconKey>('utensils');
   const [tintColor, setTintColor] = useState<ColorName>('hueViolet');
-  const [income, setIncome] = useState(false);
+  const params = useLocalSearchParams<{ income?: string }>();
+  const [income, setIncome] = useState(params.income === '1');
 
   const tint = tintPair(tintColor);
   const recentColors = useAppState((st) => st.recentColors) as ColorName[];

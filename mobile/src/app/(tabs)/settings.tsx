@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { expenseCategories, incomeCategories } from '@/entities/category/model';
+import { useCapture } from '@/entities/capture/store';
 import { useCategories } from '@/entities/category/store';
 import { isCard } from '@/entities/payment-method/model';
 import { usePaymentMethods } from '@/entities/payment-method/store';
@@ -73,6 +74,7 @@ export default function AllScreen() {
   const nickname = useAppState((s) => s.nickname);
   const captureCount = useReviewCount();
   const account = useSession((s) => s.account);
+  const autoLinked = useCapture((s) => s.autoLastAt != null);
 
   const streak = useMemo(() => currentStreak(transactions, new Date(), pending), [transactions, pending]);
   const cards = methods.filter(isCard).length;
@@ -139,7 +141,7 @@ export default function AllScreen() {
             icon={<IconDocument size={22} color={c.red} />}
             tone="redSoft"
             title={captureCopy(notificationCapture.supported).title}
-            subtitle={captureCount > 0 ? `확인 ${captureCount}건` : '문자를 붙여 넣으면 기록돼요'}
+            subtitle={captureCount > 0 ? `확인 ${captureCount}건` : autoLinked ? '자동 기록 연결됨' : '자동 기록 설정 · 문자 붙여넣기'}
             onPress={() => router.push('/capture')}
           />
         </Stack>

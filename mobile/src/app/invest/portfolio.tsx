@@ -16,24 +16,28 @@ import {
   textOf,
 } from "@/features/invest";
 import { screenPadding, space } from "@/shared/theme";
+import { won } from "@/shared/lib/format";
 import {
   ActionArea,
+  AmountSheet,
   Band,
   Button,
   Chip,
+  DetailRow,
+  FieldButton,
   FormField,
   ListRow,
   Note,
-  NumText,
   Row,
   ScreenHeader,
   SectionHeader,
+  SectionMessage,
   Segmented,
   type SegmentItem,
-  Slider,
   Snackbar,
   Stack,
   Summary,
+  Text,
 } from "@/shared/ui";
 
 const KINDS: SegmentItem<PortfolioKind>[] = [
@@ -43,6 +47,7 @@ const KINDS: SegmentItem<PortfolioKind>[] = [
 ];
 
 const YEARS = [3, 5, 10, 20];
+const YEAR_ALL = Array.from({ length: 30 }, (_, i) => i + 1);
 
 export default function PortfolioScreen() {
   const { plan, savePlan, content } = useInvest();
@@ -51,6 +56,8 @@ export default function PortfolioScreen() {
   const [years, setYears] = useState(10);
   const [monthly, setMonthly] = useState(200000);
   const [saved, setSaved] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [allYears, setAllYears] = useState(false);
   const rule = portfolioRule(content, kind);
   const model = {
     label: PORTFOLIO_LABEL[kind],
@@ -63,47 +70,47 @@ export default function PortfolioScreen() {
   return (
     <>
       <EdgeBackOnly />
-      <ScreenHeader title="모으면 얼마가 될까" />
+      <ScreenHeader title="적립 시뮬레이션" />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <Summary
-          label={`월 ${manwon(monthly)} · ${years}년 뒤`}
+          label={`${years}년 뒤의 가정 결과`}
           value={`${manwon(series.low[years]).replace("만원", "")}~${manwon(series.high[years])}`}
           unit=""
-          caption={`넣은 돈 ${manwon(series.principal[years])}`}
+          caption={`매달 ${manwon(monthly)} · 연 ${Math.round(model.low * 100)}~${Math.round(model.high * 100)}% 가정`}
         />
         <ProjectionChart series={series} labels={["지금", `${years}년 뒤`]} />
+        <Text variant="caption1" color="inkMuted" style={styles.legend}>
+          점선 = 넣은 원금 · 띠 = 가정한 결과 범위
+        </Text>
+
+        <DetailRow label="넣는 원금" value={`${won(series.principal[years])}원`} />
+        <DetailRow
+          label="가정으로 계산한 손익"
+          value={`+${manwon(series.low[years] - series.principal[years]).replace("만원", "")}~${manwon(series.high[years] - series.principal[years])}`}
+          divider
+        />
+        <Stack style={styles.caution}>
+          <SectionMessage
+            title="수익을 보장하지 않는 계산이에요"
+            description="세금 · 비용 · 물가는 빼고 계산했어요. 값이 내려간 해도 있을 수 있어요"
+          />
+        </Stack>
+
+        <Band thin />
 
         <Stack gap="5xl" style={styles.form}>
-          <FormField
-            label="매달 넣는 돈"
-            trailing={
-              <NumText variant="label1" weight="bold" color="brand">
-                {manwon(monthly)}
-              </NumText>
-            }
-          >
-            <Slider
-              value={monthly}
-              min={50000}
-              max={1000000}
-              step={50000}
-              onChange={setMonthly}
-              accessibilityLabel="매달 넣는 돈"
-            />
+          <FormField label="매달 넣는 돈">
+            <FieldButton value={`${won(monthly)}원`} placeholder="0원" onPress={() => setEditing(true)} />
           </FormField>
           <FormField label="기간">
-            <Row gap="md">
-              {YEARS.map((y) => (
-                <Chip
-                  key={y}
-                  label={`${y}년`}
-                  selected={y === years}
-                  onPress={() => setYears(y)}
-                />
+            <Row gap="md" style={styles.wrap}>
+              {(allYears ? YEAR_ALL : [...new Set([...YEARS, years])].sort((x, y) => x - y)).map((y) => (
+                <Chip key={y} label={`${y}년`} selected={y === years} onPress={() => setYears(y)} />
               ))}
+              {allYears ? null : <Chip label="직접" onPress={() => setAllYears(true)} />}
             </Row>
           </FormField>
         </Stack>
@@ -133,9 +140,20 @@ export default function PortfolioScreen() {
         </Stack>
 
         <Note>
-          {`점선은 넣은 돈, 띠는 연 ${Math.round(model.low * 100)}~${Math.round(model.high * 100)}%로 가정한 범위예요.\n${textOf(content, "portfolio.note")}`}
+          {textOf(content, "portfolio.note")}
         </Note>
       </ScrollView>
+
+      <AmountSheet
+        visible={editing}
+        title="매달 넣는 돈"
+        value={monthly}
+        onClose={() => setEditing(false)}
+        onConfirm={(n) => {
+          if (n > 0) setMonthly(n);
+          setEditing(false);
+        }}
+      />
 
       <ActionArea>
         <Button
@@ -159,6 +177,9 @@ export default function PortfolioScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space["5xl"] },
   form: { paddingTop: space["4xl"], paddingBottom: space["5xl"] },
+  legend: { paddingTop: space.md, paddingBottom: space.xl },
+  caution: { paddingTop: space.xl, paddingBottom: space["4xl"] },
+  wrap: { flexWrap: "wrap" },
   parts: { paddingBottom: space.md },
   bar: { paddingTop: space["4xl"], paddingBottom: space.md },
 });

@@ -8,18 +8,26 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useLedger } from '@/entities/transaction/store';
 import { useInvest } from '@/features/invest';
 import { useInbox } from '@/features/notification';
-import { leaveSocialAccount } from '@/features/auth';
+import { type LoginOption, leaveSocialAccount, PROVIDER_NAME } from '@/features/auth';
+import { useSession } from '@/entities/session/store';
 import { leaveAccount } from '@/features/sync';
-import { screenPadding, space } from '@/shared/theme';
+import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   ConfirmDialog,
-  Note,
+  IconBadge,
+  IconChevronRight,
+  IconDocument,
+  IconPerson,
+  ListRow,
+  Row,
   ScreenHeader,
   SectionHeader,
-  SettingRow,
+  SectionMessage,
   Snackbar,
   Stack,
+  Text,
+  TextButton,
 } from '@/shared/ui';
 
 /** 엑셀이 쉼표를 열 구분으로 먹으므로 값 안의 쉼표·따옴표는 감싸서 내보낸다. */
@@ -31,6 +39,9 @@ export default function DataScreen() {
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
+  const c = useColors();
+  const account = useSession((s) => s.account);
+  const social = account.kind === 'social';
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -79,29 +90,69 @@ export default function DataScreen() {
       <ScreenHeader title="데이터 관리" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="내보내기" first />
-          <SettingRow
-            label="CSV로 내보내기"
+          <SectionHeader title="기록 보관 상태" first />
+          <Stack gap="md">
+            {social ? (
+              <SectionMessage
+                variant="positive"
+                title={`${PROVIDER_NAME[account.provider as LoginOption]} 계정에 저장하고 있어요`}
+                description="기기를 바꿔도 로그인하면 그대로 이어져요"
+              />
+            ) : (
+              <SectionMessage title="로그인 없이 쓰고 있어요" description="계정을 연결하면 다른 기기에서 기록을 이어 쓸 수 있어요" />
+            )}
+            {social ? null : (
+              <ListRow
+                leading={
+                  <IconBadge tone="brandSoft" round="pill">
+                    <IconPerson size={18} color={c.brand} />
+                  </IconBadge>
+                }
+                title="계정 연결"
+                subtitle="로그인 방법과 기록 연결 확인"
+                trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+                onPress={() => router.push('/login')}
+              />
+            )}
+          </Stack>
+        </Stack>
+
+        <Band thin />
+
+        <Stack style={styles.group}>
+          <SectionHeader title="내보내기" first />
+          <ListRow
+            leading={
+              <IconBadge tone="brandSoft" round="pill">
+                <IconDocument size={18} color={c.brand} />
+              </IconBadge>
+            }
+            title="CSV로 내보내기"
+            subtitle="날짜 · 금액 · 카테고리 · 결제처"
             value={`${transactions.length}건`}
-            onPress={transactions.length > 0 ? exportCsv : undefined}
             dimmed={transactions.length === 0}
+            trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+            onPress={transactions.length > 0 ? exportCsv : undefined}
           />
         </Stack>
 
         <Band thin />
 
         <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="계정" first />
-          <SettingRow
-            label="회원 탈퇴"
-            value={busy ? '처리 중' : undefined}
-            danger
-            dimmed={busy}
-            onPress={busy ? undefined : () => setLeaving(true)}
-          />
+          <SectionHeader title="계정 삭제" first />
+          <Stack gap="xl" style={styles.leave}>
+            <Text variant="body2" color="inkSoft">
+              탈퇴 전에 필요한 기록을 내보내 주세요
+            </Text>
+            <Row>
+              <TextButton
+                label={busy ? '처리 중' : '회원 탈퇴'}
+                color="negative"
+                onPress={busy ? undefined : () => setLeaving(true)}
+              />
+            </Row>
+          </Stack>
         </Stack>
-
-        <Note>공유 시트로 내보내요. 메일 · 메모 등 보낼 곳을 고르세요.</Note>
       </ScrollView>
 
       <ConfirmDialog
@@ -125,5 +176,6 @@ export default function DataScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space['7xl'] },
-  group: { paddingTop: space.md, paddingBottom: space.md },
+  group: { paddingTop: space.md, paddingBottom: space.xl },
+  leave: { paddingTop: space.md },
 });

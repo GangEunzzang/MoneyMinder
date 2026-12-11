@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
-import { findMission, PERIOD_LABEL, targetLabel } from '@/entities/mission/model';
+import { countsToward, findMission, PERIOD_LABEL, targetLabel } from '@/entities/mission/model';
 import { celebrationKey, useMissions } from '@/entities/mission/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { isExpense, type Transaction } from '@/entities/transaction/model';
@@ -70,7 +70,7 @@ export default function MissionDetail() {
       d.setDate(from.getDate() + i);
       const key = toDateKey(d);
       const hits = transactions.filter(
-        (t) => t.date === key && isExpense(t) && (spec.categoryId == null || t.categoryId === spec.categoryId),
+        (t) => t.date === key && isExpense(t) && countsToward(spec, t),
       );
 
       return { key, future: key > toDateKey(today), count: hits.length };
@@ -85,7 +85,7 @@ export default function MissionDetail() {
             t.date >= toDateKey(from) &&
             t.date <= toDateKey(today) &&
             isExpense(t) &&
-            (spec.categoryId == null || t.categoryId === spec.categoryId),
+            countsToward(spec, t),
         )
         .sort((a, b) => b.date.localeCompare(a.date)),
       methodName: new Map(methods.map((m) => [m.id, m.name])),
@@ -109,7 +109,7 @@ export default function MissionDetail() {
 
   const { progress } = view;
   // 기록 묶음은 미션이 세는 것으로 부른다. 「이번 주 기록」은 무엇을 센 건지 말하지 않는다.
-  const countedName = spec.categoryId ? `${findCategory(categories, spec.categoryId).label} 결제` : '지출';
+  const countedName = spec.countedLabel ? `${spec.countedLabel} 결제` : spec.categoryId ? `${findCategory(categories, spec.categoryId).label} 결제` : '지출';
   const over = progress.ceiling && !progress.achieved;
   const reached = !progress.ceiling && progress.achieved;
 

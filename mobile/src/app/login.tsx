@@ -20,7 +20,6 @@ import {
   stayGuest,
   useLoginOptions,
 } from '@/features/auth';
-import { captureCopy, notificationCapture } from '@/features/capture';
 import { clearLocalRecords } from '@/features/sync';
 import { openLegal } from '@/shared/lib/legal';
 import { screenPadding, space, useColors } from '@/shared/theme';
@@ -29,13 +28,12 @@ import {
   ConfirmDialog,
   IconBadge,
   IconWallet,
-  Row,
   ScreenHeader,
   SectionMessage,
   Snackbar,
   Stack,
   Text,
-  TextButton,
+  Button,
 } from '@/shared/ui';
 
 type Conflict = Extract<SignInResult, { kind: 'conflict' }>;
@@ -132,7 +130,7 @@ export default function Login() {
               오늘 쓴 돈,{'\n'}한 번에 정리해요
             </Text>
             <Text variant="body2" color="inkMuted">
-              {captureCopy(notificationCapture.supported).tagline}{'\n'}무지출 미션으로 지출을 줄여요
+              {'계정을 연결하면 기기를 바꿔도\n기록을 다시 불러올 수 있어요'}
             </Text>
           </Stack>
         </Stack>
@@ -150,6 +148,17 @@ export default function Login() {
             )}
             <ProviderArea providers={providers} layout="stacked" busy={busy} onPress={start} />
           </Stack>
+
+          {guest ? (
+            <Stack gap="md">
+              <Button label={guest.label} variant="secondary" onPress={withoutLogin} />
+              {inApp ? null : (
+                <Text variant="caption1" color="inkMuted" style={styles.terms}>
+                  로그인 없이 쓰면 앱을 지우거나 기기를 바꿀 때 기록을 되살릴 수 없어요
+                </Text>
+              )}
+            </Stack>
+          ) : null}
 
           <Text variant="caption1" color="inkMuted" style={styles.terms}>
             <Text
@@ -174,11 +183,6 @@ export default function Login() {
             에 동의하고 시작해요
           </Text>
 
-          {guest ? (
-            <Row center>
-              <TextButton label={guest.label} size="small" color="inkMuted" onPress={withoutLogin} />
-            </Row>
-          ) : null}
         </ActionArea>
       </ScrollView>
 

@@ -15,6 +15,7 @@ export function AmountSheet({
   title,
   value,
   hint,
+  unit = '원',
   onClose,
   onConfirm,
 }: {
@@ -22,6 +23,8 @@ export function AmountSheet({
   title: string;
   value: number;
   hint?: string;
+  /** 원이 아니면 천 단위 쉼표 없이 숫자 그대로 보여 준다(나이 · 개월). */
+  unit?: string;
   onClose: () => void;
   onConfirm: (next: number) => void;
 }) {
@@ -37,7 +40,12 @@ export function AmountSheet({
   return (
     <BottomSheet visible={visible} title={title} onClose={onClose}>
       <Stack gap="xs" style={styles.amount}>
-        <AmountText value={n > 0 ? won(n) : '0'} size="title3" color={n > 0 ? 'ink' : 'inkFaint'} />
+        <AmountText
+          value={n > 0 ? (unit === '원' ? won(n) : String(n)) : '0'}
+          unit={unit}
+          size="title3"
+          color={n > 0 ? 'ink' : 'inkFaint'}
+        />
         {hint ? (
           <Text variant="label2" color="inkMuted">
             {hint}

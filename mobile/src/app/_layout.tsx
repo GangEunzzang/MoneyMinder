@@ -13,6 +13,7 @@ import { useInvestSync } from '@/features/invest';
 import { connectAccount } from '@/features/auth';
 import { useServerSync } from '@/features/sync';
 import { fontAssets, type Palette, useAccent, usePalette } from '@/shared/theme';
+import { DEMO } from '@/shared/lib/api';
 import { Splash } from '@/shared/ui';
 
 /** 네비게이션 크롬도 앱과 같은 팔레트를 쓴다. 헤더만 회색이면 화면이 두 겹으로 보인다. */
@@ -77,7 +78,7 @@ export default function RootLayout() {
            * 온보딩 전후를 guard 로 가른다. 예전처럼 내비게이터 대신 <Redirect> 를 반환하면
            * 온보딩 화면이 마운트될 자리가 없어 라우터가 무한히 다시 그린다.
            */}
-          <Stack.Protected guard={!onboarded}>
+          <Stack.Protected guard={!onboarded || DEMO}>
             <Stack.Screen name="onboarding" />
           </Stack.Protected>
           <Stack.Protected guard={onboarded}>

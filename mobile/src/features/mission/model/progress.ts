@@ -1,4 +1,4 @@
-import type { ActiveMission, MissionSpec } from '@/entities/mission/model';
+import { type ActiveMission, countsToward, type MissionSpec } from '@/entities/mission/model';
 import { filterMonth, isExpense, sumExpense, type Transaction } from '@/entities/transaction/model';
 import { monthKey, toDateKey } from '@/shared/lib/format';
 
@@ -25,9 +25,8 @@ function weekTxns(txns: readonly Transaction[], today: Date): Transaction[] {
   return txns.filter((t) => t.date >= from && t.date <= to);
 }
 
-function countIn(txns: readonly Transaction[], categoryId: string | null): number {
-  return txns.filter((t) => isExpense(t) && (categoryId == null || t.categoryId === categoryId))
-    .length;
+function countIn(txns: readonly Transaction[], spec: MissionSpec): number {
+  return txns.filter((t) => isExpense(t) && countsToward(spec, t)).length;
 }
 
 function clamp(value: number): number {
@@ -65,7 +64,7 @@ export function missionProgress(
     return { done, target, ratio: clamp(done / target), ceiling: true, achieved: done <= target };
   }
 
-  const done = countIn(weekTxns(txns, today), spec.categoryId);
+  const done = countIn(weekTxns(txns, today), spec);
 
   return { done, target, ratio: clamp(done / target), ceiling: true, achieved: done <= target };
 }

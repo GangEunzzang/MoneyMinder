@@ -23,6 +23,7 @@ import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupInvit
 import com.moneyminder.domain.sharing.group.domain.InviteToken;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupInvite;
 import com.moneyminder.domain.sharing.group.domain.type.ShareGroupRole;
+import com.moneyminder.global.config.ClockConfig;
 import com.moneyminder.global.exception.ResultCode;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
@@ -251,7 +252,7 @@ class ShareGroupServiceTest {
                 .groupId(groupId)
                 .tokenHash(token.hash())
                 .createdBy(ADMIN)
-                .expiresAt(LocalDateTime.now().minusMinutes(1))
+                .expiresAt(LocalDateTime.now(ClockConfig.SERVICE_ZONE).minusMinutes(1))
                 .build());
         return token;
     }

@@ -9,6 +9,7 @@ import com.moneyminder.domain.account.user.domain.User;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupInviteRepository;
 import com.moneyminder.domain.sharing.group.domain.InviteToken;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupInvite;
+import com.moneyminder.global.config.ClockConfig;
 import com.moneyminder.global.exception.ResultCode;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
@@ -177,7 +178,7 @@ class ShareGroupControllerTest extends ControllerTest {
 
         assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
         assertThat(token).hasSizeGreaterThanOrEqualTo(40);
-        assertThat(expiresAt).isAfter(LocalDateTime.now().plusHours(71)).isBefore(LocalDateTime.now().plusHours(73));
+        assertThat(expiresAt).isAfter(LocalDateTime.now(ClockConfig.SERVICE_ZONE).plusHours(71)).isBefore(LocalDateTime.now(ClockConfig.SERVICE_ZONE).plusHours(73));
         assertThat(inviteRepository.getByToken(InviteToken.of(token)).getTokenHash()).isNotEqualTo(token);
     }
 
@@ -232,7 +233,7 @@ class ShareGroupControllerTest extends ControllerTest {
                 .then().extract().statusCode();
         InviteToken expired = InviteToken.issue();
         inviteRepository.save(ShareGroupInvite.builder().groupId(groupId).tokenHash(expired.hash()).createdBy(admin)
-                .expiresAt(LocalDateTime.now().minusSeconds(1)).build());
+                .expiresAt(LocalDateTime.now(ClockConfig.SERVICE_ZONE).minusSeconds(1)).build());
 
         ExtractableResponse<Response> revoked = 참여(stranger, invite.jsonPath().getString("data.token"));
         ExtractableResponse<Response> late = 참여(stranger, expired.raw());

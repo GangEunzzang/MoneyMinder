@@ -27,6 +27,10 @@ spring:
             enable: true
             required: true
 
+  # 이벤트 발행 기록만 쓴다. 종료 때 비동기 작업을 기다리게 바꾸는 기본값은 끈다
+  modulith:
+    default-async-termination: false
+
 management:
   # 메일 서버는 배포 성공 조건이 아니다. health 는 DB 와 Redis 만 본다.
   health:

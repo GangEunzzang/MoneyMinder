@@ -7,11 +7,13 @@ import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.reque
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodRes;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.out.PaymentMethodRepository;
 import com.moneyminder.domain.ledger.paymentmethod.domain.PaymentMethod;
+import com.moneyminder.domain.ledger.paymentmethod.domain.event.PaymentMethodEvent;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethodQuery {
 
     private final PaymentMethodRepository paymentMethodRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -58,6 +61,7 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
         paymentMethod.validateOwner(userId);
 
         paymentMethodRepository.delete(paymentMethod);
+        eventPublisher.publishEvent(PaymentMethodEvent.Deleted.from(paymentMethod));
     }
 
     @Override

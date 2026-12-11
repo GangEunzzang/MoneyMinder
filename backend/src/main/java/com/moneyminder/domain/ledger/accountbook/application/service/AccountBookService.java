@@ -17,6 +17,7 @@ import com.moneyminder.domain.ledger.accountbook.application.port.out.PaymentMet
 import com.moneyminder.domain.ledger.accountbook.domain.AccountBook;
 import com.moneyminder.domain.ledger.accountbook.domain.AccountBookCategory;
 import com.moneyminder.domain.ledger.accountbook.domain.AmountByDate;
+import com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookEvent;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.math.BigInteger;
@@ -29,6 +30,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +42,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     private final AccountBookRepository accountBookRepository;
     private final CategoryReader categoryReader;
     private final PaymentMethodReader paymentMethodReader;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -53,6 +56,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
         AccountBookCategory category = categoryOf(createRequest.categoryCode());
         AccountBook accountBook = accountBookRepository.save(createRequest.toDomain(category.transactionType()));
+        eventPublisher.publishEvent(AccountBookEvent.Recorded.from(accountBook));
 
         return AccountBookRes.from(accountBook, category);
     }
@@ -69,6 +73,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         accountBook.update(updateRequest.toChange(category.transactionType()));
 
         accountBookRepository.save(accountBook);
+        eventPublisher.publishEvent(AccountBookEvent.Updated.from(accountBook));
 
         return AccountBookRes.from(accountBook, category);
     }
@@ -76,7 +81,9 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Override
     @Transactional
     public void autoRecord(AccountBookServiceAutoRecordReq request) {
-        accountBookRepository.save(request.toDomain(categoryOf(request.categoryCode()).transactionType()));
+        AccountBook accountBook = accountBookRepository.save(
+                request.toDomain(categoryOf(request.categoryCode()).transactionType()));
+        eventPublisher.publishEvent(AccountBookEvent.Recorded.from(accountBook));
     }
 
     @Override
@@ -88,6 +95,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         accountBook.markReviewed();
 
         accountBookRepository.save(accountBook);
+        eventPublisher.publishEvent(AccountBookEvent.Reviewed.from(accountBook));
 
         return AccountBookRes.from(accountBook, categoryOf(accountBook.getCategoryCode()));
     }
@@ -100,6 +108,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
                 categoryOf(accountBook.getCategoryCode()));
 
         accountBookRepository.delete(accountBook);
+        eventPublisher.publishEvent(AccountBookEvent.Deleted.from(accountBook));
 
         return cancelled;
     }
@@ -112,6 +121,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         accountBook.validateOwner(userId);
 
         accountBookRepository.delete(accountBook);
+        eventPublisher.publishEvent(AccountBookEvent.Deleted.from(accountBook));
     }
 
     @Override

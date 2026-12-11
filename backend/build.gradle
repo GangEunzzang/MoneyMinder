@@ -85,6 +85,12 @@ dependencies {
     implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-mysql'
 
+    // 도메인 이벤트 발행 기록(event_publication). 1.2.x 가 Boot 3.3 기준이다
+    implementation platform('org.springframework.modulith:spring-modulith-bom:1.2.13')
+    implementation 'org.springframework.modulith:spring-modulith-events-api'
+    runtimeOnly 'org.springframework.modulith:spring-modulith-events-jpa'
+    runtimeOnly 'org.springframework.modulith:spring-modulith-events-jackson'
+
     // embedded-redis
     compileOnly group: 'it.ozimov', name: 'embedded-redis', version: '0.7.2'
     testImplementation group: 'it.ozimov', name: 'embedded-redis', version: '0.7.2'

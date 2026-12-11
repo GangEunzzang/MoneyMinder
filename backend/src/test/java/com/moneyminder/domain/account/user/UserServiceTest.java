@@ -11,7 +11,7 @@ import com.moneyminder.domain.account.user.application.port.in.dto.response.User
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.application.service.UserService;
 import com.moneyminder.domain.account.user.domain.User;
-import com.moneyminder.domain.account.user.domain.event.UserRegistered;
+import com.moneyminder.domain.account.user.domain.event.UserEvent;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -75,8 +75,10 @@ class UserServiceTest {
         void whenSignup_thenUserRegisteredPublished() {
             가입해둔다();
 
-            assertThat(events.stream(UserRegistered.class))
-                    .containsExactly(new UserRegistered(EMAIL, "테스터"));
+            Long userId = userRepository.findByEmail(EMAIL).orElseThrow().getId();
+
+            assertThat(events.stream(UserEvent.Registered.class))
+                    .containsExactly(new UserEvent.Registered(userId));
         }
 
         @DisplayName("이미 가입한 이메일이면 가입 이벤트가 나가지 않는다.")
@@ -86,7 +88,7 @@ class UserServiceTest {
 
             assertThatThrownBy(() -> 가입해둔다()).isInstanceOf(BaseException.class);
 
-            assertThat(events.stream(UserRegistered.class)).hasSize(1);
+            assertThat(events.stream(UserEvent.Registered.class)).hasSize(1);
         }
 
         @DisplayName("비밀번호는 평문으로 저장되지 않는다.")
@@ -178,7 +180,7 @@ class UserServiceTest {
 
             assertThat(again.id()).isEqualTo(first.id());
             assertThat(again.email()).isEqualTo(SOCIAL_EMAIL);
-            assertThat(events.stream(UserRegistered.class)).hasSize(1);
+            assertThat(events.stream(UserEvent.Registered.class)).hasSize(1);
         }
 
         @DisplayName("식별자를 받아 두기 전에 가입한 소셜 회원은 같은 제공자 · 같은 이메일로 들어올 때 한 번 묶인다.")

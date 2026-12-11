@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
 import { useMissions } from '@/entities/mission/store';
+import { hourLabel, RemindHourSheet } from '@/features/mission';
 import { screenPadding, space } from '@/shared/theme';
 import {
   Band,
@@ -20,14 +21,6 @@ import {
 } from '@/shared/ui';
 
 const GOAL_CHOICES = [1, 2, 3, 4, 5, 6, 7];
-/** 저녁 시간을 먼저 보여 주고, 다른 시간은 「다른 시간」에서 24시간 모두 고른다. */
-const HOUR_SUGGEST = [19, 20, 21, 22, 23];
-const HOUR_ALL = Array.from({ length: 24 }, (_, i) => i);
-
-function hourLabel(h: number): string {
-  return h < 12 ? `오전 ${h}:00` : `오후 ${h === 12 ? 12 : h - 12}:00`;
-}
-
 export default function MissionSettings() {
   const weeklyGoal = useMissions((s) => s.weeklyGoal);
   const remind = useAppState((s) => s.notify.noSpendRemind);
@@ -37,7 +30,6 @@ export default function MissionSettings() {
   const resetStreak = useMissions((s) => s.resetStreak);
 
   const [picking, setPicking] = useState<'goal' | 'hour' | null>(null);
-  const [allHours, setAllHours] = useState(false);
   const [resetting, setResetting] = useState(false);
 
   return (
@@ -83,42 +75,17 @@ export default function MissionSettings() {
         </Note>
       </ScrollView>
 
-      <BottomSheet
-        visible={picking != null}
-        title={picking === 'hour' ? '언제 알려드릴까요?' : '일주일에 며칠 도전할까요?'}
-        onClose={() => {
-          setPicking(null);
-          setAllHours(false);
-        }}
-      >
+      <BottomSheet visible={picking === 'goal'} title="일주일에 며칠 도전할까요?" onClose={() => setPicking(null)}>
         <Stack gap="5xl" style={styles.sheet}>
-          {picking === 'hour' ? (
-            <Row gap="md" style={styles.wrap}>
-              {(allHours ? HOUR_ALL : [...new Set([...HOUR_SUGGEST, remindHour])].sort((a, b) => a - b)).map((v) => (
-                <Chip
-                  key={v}
-                  label={hourLabel(v)}
-                  selected={v === remindHour}
-                  onPress={() => configure({ remindHour: v })}
-                />
-              ))}
-              {allHours ? null : <Chip label="다른 시간" onPress={() => setAllHours(true)} />}
-            </Row>
-          ) : (
-            <Row gap="md" style={styles.wrap}>
-              {GOAL_CHOICES.map((v) => (
-                <Chip
-                  key={v}
-                  label={`주 ${v}일`}
-                  selected={v === weeklyGoal}
-                  onPress={() => configure({ weeklyGoal: v })}
-                />
-              ))}
-            </Row>
-          )}
+          <Row gap="md" style={styles.wrap}>
+            {GOAL_CHOICES.map((v) => (
+              <Chip key={v} label={`주 ${v}일`} selected={v === weeklyGoal} onPress={() => configure({ weeklyGoal: v })} />
+            ))}
+          </Row>
           <Button label="확인" onPress={() => setPicking(null)} />
         </Stack>
       </BottomSheet>
+      <RemindHourSheet visible={picking === 'hour'} onClose={() => setPicking(null)} />
 
       <ConfirmDialog
         visible={resetting}

@@ -6,14 +6,14 @@ import { findMission, MISSIONS, targetLabel } from '@/entities/mission/model';
 import { useMissions } from '@/entities/mission/store';
 import { useLedger } from '@/entities/transaction/store';
 import { MissionIcon, missionProgress, remainingLabel, usePendingDay } from '@/features/mission';
-import { wonUnit } from '@/shared/lib/format';
+import { wonShort } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   IconChevronRight,
   ListRow,
   Note,
-  ProgressBar,
+  SectionMessage,
   ScreenHeader,
   SectionHeader,
   Stack,
@@ -46,6 +46,9 @@ export default function MissionPicker() {
     <>
       <ScreenHeader title="미션 고르기" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Stack style={styles.lead}>
+          <SectionMessage title="줄이고 싶은 행동 하나부터" description="여러 미션을 함께 진행해도 돼요" />
+        </Stack>
         <Stack style={styles.group}>
           <SectionHeader title="진행 중" meta={`${view.running.length}개`} first />
           {view.running.length === 0 ? (
@@ -60,20 +63,14 @@ export default function MissionPicker() {
                   <MissionIcon spec={spec} size={36} />
                 }
                 title={spec.title}
-                subtitle={`${targetLabel(spec, m.target)} 목표 · ${remainingLabel(spec, progress)}`}
+                subtitle={remainingLabel(spec, progress)}
+                subtitleColor={progress.ceiling && !progress.achieved ? 'negative' : 'inkMuted'}
                 value={
                   spec.unit === 'won'
-                    ? wonUnit(progress.done)
-                    : `${progress.done}/${progress.target}${spec.unitLabel}`
+                    ? `${wonShort(progress.done)} / ${targetLabel(spec, m.target)}`
+                    : `${progress.done} / ${targetLabel(spec, m.target)}`
                 }
                 trailing={<IconChevronRight size={16} color={c.inkFaint} />}
-                below={
-                  <ProgressBar
-                    value={progress.ratio}
-                    height={space.xs}
-                    color={progress.ceiling && !progress.achieved ? 'negative' : 'brandFill'}
-                  />
-                }
                 onPress={() => router.push(`/missions/${spec.id}`)}
               />
             ))
@@ -84,7 +81,7 @@ export default function MissionPicker() {
           <>
             <Band thin />
             <Stack style={styles.group}>
-              <SectionHeader title="더 고를 수 있어요" meta={`${view.available.length}개`} first />
+              <SectionHeader title="새로 시작하기" meta={`${view.available.length}개`} first />
               {view.available.map((spec) => (
                 <ListRow
                   key={spec.id}
@@ -111,6 +108,7 @@ export default function MissionPicker() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space['6xl'] },
+  lead: { paddingTop: space.xl },
   group: { paddingTop: space.md, paddingBottom: space['3xl'] },
   none: { paddingVertical: space.xl },
 });

@@ -1,4 +1,4 @@
-import type { ActiveMission, MissionPeriod, MissionSpec } from '@/entities/mission/model';
+import { type ActiveMission, countsToward, type MissionPeriod, type MissionSpec } from '@/entities/mission/model';
 import { isExpense, type Transaction } from '@/entities/transaction/model';
 import { monthKey, toDateKey } from '@/shared/lib/format';
 
@@ -101,13 +101,11 @@ export function completionStreak(
 
 function averagePrice(
   txns: readonly Transaction[],
-  categoryId: string | null,
+  spec: MissionSpec,
   until: Date,
 ): number | null {
   const untilKey = toDateKey(until);
-  const scope = txns.filter(
-    (t) => isExpense(t) && t.date <= untilKey && (categoryId == null || t.categoryId === categoryId),
-  );
+  const scope = txns.filter((t) => isExpense(t) && t.date <= untilKey && countsToward(spec, t));
 
   if (scope.length < MIN_SAMPLES) return null;
 
@@ -130,7 +128,7 @@ export function savedByMission(
   if (spec.unit === 'won') return spared;
   if (spec.unit !== 'count') return null;
 
-  const price = averagePrice(txns, spec.categoryId, until);
+  const price = averagePrice(txns, spec, until);
 
   return price == null ? null : price * spared;
 }

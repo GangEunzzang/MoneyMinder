@@ -1,15 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { findMission, type MissionPeriod, PERIOD_LABEL, targetLabel } from '@/entities/mission/model';
-import { MissionIcon } from '@/features/mission';
+import { countsToward, findMission, type MissionPeriod, PERIOD_LABEL, targetLabel } from '@/entities/mission/model';
+import { firstRecordDate, isNoSpendDay, MissionIcon, startOfWeek } from '@/features/mission';
+import { findCategory } from '@/entities/category/model';
+import { useCategories } from '@/entities/category/store';
 import { useMissions } from '@/entities/mission/store';
-import { filterMonth, isExpense, monthKey } from '@/entities/transaction/model';
+import { isExpense } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
-import { toDateKey, won } from '@/shared/lib/format';
+import { toDateKey, won, wonShort } from '@/shared/lib/format';
 import { requestPermission } from '@/shared/lib/notifications';
-import { screenPadding, space, useColors } from '@/shared/theme';
+import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
   AmountText,
@@ -20,7 +22,6 @@ import {
   FormField,
   IconTarget,
   Keypad,
-  Note,
   NumText,
   Row,
   ScreenHeader,
@@ -43,20 +44,38 @@ export default function MissionSetup() {
   // 진행 중인 미션이면 목표만 바꾼다. 다시 시작하면 지금까지의 진행이 사라진다.
   const running = useMissions((s) => s.active.find((m) => m.id === id));
   const transactions = useLedger((s) => s.transactions);
+  const categories = useCategories();
 
   const [target, setTarget] = useState(running?.target ?? spec?.defaultTarget ?? 0);
   const [period, setPeriod] = useState<MissionPeriod>(running?.period ?? 'week');
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
 
-  /** 목표를 고르기 전에 "지금 얼마나 쓰는지"를 보여줘야 숫자를 정할 수 있다. */
-  const baseline = useMemo(() => {
-    if (!spec?.categoryId) return null;
-    const month = filterMonth(transactions, monthKey(new Date()));
-    const hits = month.filter((t) => isExpense(t) && t.categoryId === spec.categoryId);
-    if (hits.length === 0) return null;
+  const weeks = useMemo(() => {
+    if (!spec || spec.id === 'fixed-cost') return null;
+    const today = new Date();
+    const thisWeek = startOfWeek(today);
+    const todayKey = toDateKey(today);
+    const first = firstRecordDate(transactions);
+    const labels = ['3주 전', '2주 전', '지난주', '이번 주'];
 
-    return Math.round((hits.length / 4) * 10) / 10;
+    return labels.map((label, i) => {
+      const startDay = new Date(thisWeek);
+      startDay.setDate(thisWeek.getDate() - (3 - i) * 7);
+      const keys = Array.from({ length: 7 }, (_, d) => {
+        const day = new Date(startDay);
+        day.setDate(startDay.getDate() + d);
+
+        return toDateKey(day);
+      }).filter((k) => k <= todayKey);
+      const inWeek = transactions.filter((t) => isExpense(t) && keys.includes(t.date));
+      let value: number;
+      if (spec.unit === 'day') value = keys.filter((k) => first != null && k >= first && isNoSpendDay(transactions, k)).length;
+      else if (spec.unit === 'won') value = inWeek.reduce((sum, t) => sum + t.amount, 0);
+      else value = inWeek.filter((t) => countsToward(spec, t)).length;
+
+      return { label, value };
+    });
   }, [transactions, spec]);
 
   if (!spec) {
@@ -73,6 +92,20 @@ export default function MissionSetup() {
       </>
     );
   }
+
+  const weeklyTarget = period === 'month' ? Math.round(target / 4) : target;
+  const avg = weeks ? weeks.slice(0, 3).reduce((sum, w) => sum + w.value, 0) / 3 : 0;
+  const peak = weeks ? Math.max(1, weeklyTarget, ...weeks.map((w) => w.value)) : 1;
+  const catLabel = spec.countedLabel ?? (spec.categoryId ? findCategory(categories, spec.categoryId).label : '');
+  const rules = [
+    spec.unit === 'day'
+      ? '그날 지출이 0원이면 무지출 · 오늘은 「오늘 무지출 확인」을 눌러야 세요'
+      : spec.unit === 'won'
+        ? '이 기간 지출 합계로 세요'
+        : `${catLabel} 결제 1건을 1${spec.unitLabel}로 세요 · 한 번에 여러 개를 사도 결제 한 건이면 1${spec.unitLabel}`,
+    period === 'week' ? '매주 월요일에 새로 시작해요' : period === 'month' ? '매달 1일에 새로 시작해요' : '그만둘 때까지 이어서 세요',
+    '목표를 못 지켜도 다른 미션과 연속 기록엔 영향이 없어요',
+  ];
 
   const onStart = () => {
     if (running) {
@@ -144,9 +177,67 @@ export default function MissionSetup() {
           </FormField>
         </Stack>
 
-        {baseline != null ? (
-          <Note>{`지난 4주 평균은 주 ${baseline}${spec.unitLabel}이었어요`}</Note>
+        {weeks ? (
+          <Stack gap="xl" style={styles.block}>
+            <Row between>
+              <Text variant="body1" weight="bold">
+                지난 4주
+              </Text>
+              <Text variant="label2" color="inkMuted">
+                {spec.unit === 'won'
+                  ? `주 평균 ${wonShort(avg)}`
+                  : `주 평균 ${Math.round(avg * 10) / 10}${spec.unitLabel}`}
+              </Text>
+            </Row>
+            <Row gap="xl" style={styles.bars}>
+              {weeks.map((w, i) => {
+                const over = spec.unit === 'day' ? false : w.value > weeklyTarget;
+                return (
+                  <Stack key={w.label} gap="xs" center style={styles.barCol}>
+                    <NumText variant="label2" weight="bold" color={over ? 'negative' : i === 3 ? 'brand' : 'ink'}>
+                      {spec.unit === 'won' ? wonShort(w.value) : `${w.value}${spec.unitLabel}`}
+                    </NumText>
+                    <View style={[styles.barTrack, { backgroundColor: c.fillSoft }]}>
+                      <View
+                        style={[
+                          styles.bar,
+                          {
+                            height: `${Math.max(4, Math.round((w.value / peak) * 100))}%`,
+                            backgroundColor: over ? c.negativeSoft : i === 3 ? c.brandFill : c.fillStrong,
+                          },
+                        ]}
+                      />
+                    </View>
+                    <Text variant="caption1" color="inkMuted">
+                      {w.label}
+                    </Text>
+                  </Stack>
+                );
+              })}
+            </Row>
+            {spec.unit !== 'won' ? (
+              <Text variant="label2" color="inkSoft">
+                {spec.unit === 'day'
+                  ? `목표 주 ${weeklyTarget}일 — 지난 4주 중 ${weeks.filter((w) => w.value >= weeklyTarget).length}주를 채웠을 거예요`
+                  : `목표 주 ${weeklyTarget}${spec.unitLabel} — 지난 4주 중 ${weeks.filter((w) => w.value <= weeklyTarget).length}주는 지켰을 거예요`}
+              </Text>
+            ) : null}
+          </Stack>
         ) : null}
+
+        <Stack gap="md" style={styles.block}>
+          <Text variant="body1" weight="bold">
+            이렇게 세요
+          </Text>
+          {rules.map((rule) => (
+            <Row key={rule} gap="md" style={styles.rule}>
+              <View style={[styles.dot, { backgroundColor: c.inkFaint }]} />
+              <Text variant="label1Reading" color="inkSoft" style={styles.headText}>
+                {rule}
+              </Text>
+            </Row>
+          ))}
+        </Stack>
       </ScrollView>
 
       <ActionArea>
@@ -183,5 +274,12 @@ const styles = StyleSheet.create({
   headText: { flex: 1 },
   choices: { flexWrap: 'wrap', rowGap: space.md },
   sheetAmount: { paddingVertical: space['3xl'] },
+  block: { paddingTop: space['5xl'] },
+  bars: { alignItems: 'flex-end' },
+  barCol: { flex: 1 },
+  barTrack: { width: 28, height: 64, borderRadius: radius.sm, justifyContent: 'flex-end', overflow: 'hidden' },
+  bar: { width: '100%', borderRadius: radius.sm },
+  rule: { alignItems: 'flex-start' },
+  dot: { width: space.xs, height: space.xs, borderRadius: space.xs, marginTop: space.md },
   sheetCta: { marginTop: space.xl },
 });

@@ -1,30 +1,48 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { AppState, Platform, ScrollView, StyleSheet } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useCapture } from '@/entities/capture/store';
 import { captureCopy, ISSUERS, notificationCapture, useReviewCount } from '@/features/capture';
-import { screenPadding, space } from '@/shared/theme';
+import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
+  Accordion,
   Band,
+  Button,
   ConfirmDialog,
+  IconBell,
+  IconInfoFill,
+  IconReceiptLine,
+  IconChevronRight,
+  IconPhone,
+  ListRow,
+  SectionMessage,
+  Text,
   Note,
   ScreenHeader,
   SectionHeader,
-  SettingRow,
   Stack,
-  ToggleRow,
+  Toggle,
 } from '@/shared/ui';
 
 const CONFIRMED = ISSUERS.filter((issuer) => issuer.confirmed.sms).map((issuer) => issuer.label);
 const GUESSED = ISSUERS.filter((issuer) => !issuer.confirmed.sms).map((issuer) => issuer.label);
 
+function Glyph({ children }: { children: ReactNode }) {
+  const c = useColors();
+
+  return <View style={[styles.glyph, { backgroundColor: c.brandSoft }]}>{children}</View>;
+}
+
 export default function CaptureSettings() {
+  const c = useColors();
   const enabled = useCapture((s) => s.enabled);
   const disclosed = useCapture((s) => s.disclosed);
   const setEnabled = useCapture((s) => s.setEnabled);
   const agree = useCapture((s) => s.agree);
   const hiddenCount = useCapture((s) => s.hiddenCount);
+  const shortcutReady = useCapture((s) => s.shortcutReadyAt != null);
+  const shortcutLinked = useCapture((s) => s.autoLastAt != null);
   const count = useReviewCount();
   const [asking, setAsking] = useState(false);
   const [granted, setGranted] = useState(notificationCapture.isAccessGranted());
@@ -54,62 +72,71 @@ export default function CaptureSettings() {
     <>
       <ScreenHeader title={captureCopy(notificationCapture.supported).title} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Stack gap="xl" style={styles.top}>
+          <SectionMessage title="문자 내용을 확인한 뒤 저장해요" description="금액 · 결제처 · 결제수단을 읽고, 맞는지 먼저 보여 줘요" />
+          <Button label="결제 문자 붙여넣기" onPress={() => router.push('/capture/paste')} />
+        </Stack>
+        <ListRow
+          leading={<Glyph><IconReceiptLine size={20} color={c.brand} /></Glyph>}
+          title="확인함"
+          subtitle="읽은 내용을 검토하고 저장해요"
+          value={count > 0 ? `${count}건` : '0건'}
+          trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+          onPress={() => router.push('/capture/inbox')}
+        />
+
+        <Band thin />
+
         <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="기록" first />
-          <SettingRow
-            label="확인함"
-            value={count > 0 ? `${count}건` : '없음'}
-            onPress={() => router.push('/capture/inbox')}
+          <SectionHeader title="기기에서 자동으로 읽기" first />
+          <ListRow
+            leading={<Glyph><IconBell size={20} color={notificationCapture.supported ? c.brand : c.inkMuted} /></Glyph>}
+            title="결제 알림 읽기"
+            subtitle={notificationCapture.supported ? '고른 카드 · 은행 앱 알림만 읽어요' : 'Android 에서만 돼요'}
+            dimmed={!notificationCapture.supported}
+            trailing={
+              notificationCapture.supported ? <Toggle on={enabled && granted} onChange={onToggle} /> : undefined
+            }
           />
-          <SettingRow label="결제 문자 붙여넣기" onPress={() => router.push('/capture/paste')} />
-        </Stack>
-
-        <Band thin />
-
-        <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="자동으로 읽기" first />
           {notificationCapture.supported ? (
-            <>
-              <ToggleRow label="결제 알림 읽기" on={enabled && granted} onChange={onToggle} />
-              <SettingRow
-                label="알림 접근 권한"
-                value={granted ? '허용됨' : '허용 필요'}
-                divider
-                onPress={() => notificationCapture.openAccessSettings()}
-              />
-              <Note>
-                카드 · 은행 · 간편결제 앱의 결제 알림만 읽어요. 문자와 메신저 알림은 읽지 않아요. 금액 ·
-                가맹점 · 시각 · 카드 끝자리만 기록으로 남겨요. 알림 원문은 저장하지 않아요.
-              </Note>
-              {hiddenCount > 0 ? (
-                <Note>
-                  {`알림 ${hiddenCount}건을 읽지 못했어요. Android 15 부터 카드 번호 · 인증번호처럼 보이는 숫자가 든 알림은 내용이 가려져요. 빠진 결제는 「결제 문자 붙여넣기」로 넣어 주세요.`}
-                </Note>
-              ) : null}
-            </>
-          ) : Platform.OS === 'ios' ? (
-            <>
-              <SettingRow label="단축어로 자동 기록" onPress={() => router.push('/capture/shortcut')} />
-              <Note>
-                단축어 자동화로 카드 문자를 넘겨받아 기록해요. iPhone 에서는 앱이 다른 앱의 알림 · 문자를
-                읽지 못해요. 자동화는 한 번만 만들면 돼요. 직접 넣을 때는 결제 문자를 복사해 「결제 문자
-                붙여넣기」에 넣어 주세요.
-              </Note>
-            </>
+            <ListRow
+              leading={<Glyph><IconInfoFill size={20} color={c.brand} /></Glyph>}
+              title="설정 · 연결 상태"
+              subtitle="읽는 범위 · 알림 접근 · 첫 결제 확인"
+              value={!granted ? '허용 필요' : shortcutLinked ? '연결됨' : '확인 중'}
+              valueColor={!granted ? 'caution' : shortcutLinked ? 'positive' : 'caution'}
+              trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+              onPress={() => router.push('/capture/android')}
+            />
           ) : (
-            <Note>이 빌드는 알림을 읽지 못해요. 결제 문자를 붙여넣어 기록해 주세요.</Note>
+            <ListRow
+              leading={<Glyph><IconPhone size={20} color={c.brand} /></Glyph>}
+              title="iPhone 단축어"
+              subtitle="카드 문자를 넘겨받아 기록 · 설정 방법"
+              value={shortcutLinked ? '연결됨' : shortcutReady ? '확인 중' : '설정 전'}
+              valueColor={shortcutLinked ? 'positive' : shortcutReady ? 'caution' : 'inkMuted'}
+              trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+              onPress={() => router.push('/capture/shortcut')}
+            />
           )}
+          {hiddenCount > 0 ? (
+            <Note>
+              {`알림 ${hiddenCount}건을 읽지 못했어요. Android 15 부터 카드 번호처럼 보이는 숫자가 든 알림은 내용이 가려져요. 빠진 결제는 「결제 문자 붙여넣기」로 넣어 주세요.`}
+            </Note>
+          ) : null}
         </Stack>
 
         <Band thin />
 
         <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="읽는 방식" first />
-          <Note>
-            {`지출만 기록해요. 확실한 결제는 바로 내역에 넣고 「자동」으로 표시해요. 애매한 것은 넣은 뒤 확인함에서 물어봐요. 이미 적은 기록과 겹쳐 보이는 것, 원화 금액이 없는 해외 결제, 짝을 못 찾은 취소는 확인함에 둬요. 내역에는 넣지 않아요.`}
-          </Note>
-          <Note>{`문자 형식을 확인한 곳: ${CONFIRMED.join(' · ')}`}</Note>
-          <Note>{`실제 알림으로 확인하지 못한 곳: ${GUESSED.join(' · ')}, 모든 앱 푸시. 이곳의 결제는 확인함에서 한 번 물어봐요.`}</Note>
+          <SectionHeader title="읽는 범위" first />
+          <Text variant="label1Reading" color="inkSoft">
+            지출 결제만 기록해요. 알림 · 문자 원문은 저장하지 않아요.
+          </Text>
+          <Accordion
+            title="어떻게 읽나요?"
+            description={`확실한 결제는 바로 내역에 넣고 「자동」으로 표시해요. 이미 적은 기록과 겹쳐 보이는 것, 원화 금액이 없는 해외 결제, 짝을 못 찾은 취소는 확인함에 둬요.\n\n문자 형식을 확인한 곳: ${CONFIRMED.join(' · ')}\n아직 실제 문자로 확인하지 못한 곳: ${GUESSED.join(' · ')} — 이곳의 결제는 확인함에서 한 번 물어봐요.`}
+          />
         </Stack>
       </ScrollView>
 
@@ -134,4 +161,6 @@ export default function CaptureSettings() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space['7xl'] },
   group: { paddingTop: space.md, paddingBottom: space.md },
+  top: { paddingTop: space.xl, paddingBottom: space.md },
+  glyph: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

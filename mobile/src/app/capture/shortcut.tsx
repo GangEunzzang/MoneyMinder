@@ -1,135 +1,281 @@
-import { Linking, ScrollView, Share, StyleSheet } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { screenPadding, space } from '@/shared/theme';
+import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import { useCapture } from '@/entities/capture/store';
 import {
+  Accordion,
   ActionArea,
   Band,
   Button,
+  ContentBadge,
+  IconBadge,
+  IconBell,
+  IconCard,
+  IconCircleCheckFill,
+  IconPhone,
+  type IconProps,
   ListRow,
-  Note,
+  ProgressTracker,
+  Row,
   ScreenHeader,
-  SectionHeader,
   SectionMessage,
   Stack,
   Text,
+  TextButton,
   ToggleRow,
+  type TrackerStep,
 } from '@/shared/ui';
 
-const LINK = 'moneyminder://capture/paste?auto=1&text=';
-const SAMPLE = '[Web발신]\nKB국민카드1*2*승인\n홍*동님\n4,500원 일시불\n12/06 14:30\n스타벅스\n누적34,000원';
+const ACTION = '머니마인더에 결제 기록';
 
-const STEPS: { title: string; body: string }[] = [
+type Trigger = 'sms' | 'wallet' | 'push';
+type Status = 'idle' | 'waiting' | 'connected';
+type Tap = { before?: string; target: string; after?: string };
+
+const TRIGGERS: {
+  key: Trigger;
+  title: string;
+  hint: string;
+  Icon: (p: IconProps) => React.ReactElement;
+  badge?: string;
+  taps: Tap[];
+}[] = [
   {
-    title: '1. 메시지 자동화 만들기',
-    body: '단축어 앱 → 아래 「자동화」 → 오른쪽 위 + → 「메시지」를 골라요.',
+    key: 'sms',
+    title: '카드 문자',
+    hint: '결제 문자가 오는 모든 카드',
+    Icon: IconPhone,
+    badge: '추천',
+    taps: [
+      { before: '아래 「자동화」 탭 → ', target: '새로운 자동화', after: ' 또는 +' },
+      { target: '메시지' },
+      { target: '메시지 포함 내용', after: '에 승인 입력' },
+      { target: '즉시 실행', after: ' → 다음' },
+      { target: ACTION, after: ' 고르기' },
+    ],
   },
   {
-    title: '2. 어떤 문자에 움직일지 정하기',
-    body: '「메시지 포함 내용」에 승인 을 적어요. 「보낸 사람」에 카드사 번호도 넣을 수 있어요. 두 조건이 모두 맞는 문자에만 움직여요. 아래에서 「즉시 실행」을 고르고 「다음」을 눌러요.',
+    key: 'wallet',
+    title: 'Apple Pay',
+    hint: '애플페이 결제 · 금액이 정확하게 와요',
+    Icon: IconCard,
+    taps: [
+      { before: '아래 「자동화」 탭 → ', target: '새로운 자동화', after: ' 또는 +' },
+      { target: '지갑' },
+      { before: '쓰는 ', target: '카드', after: ' 고르기' },
+      { target: '즉시 실행', after: ' → 다음' },
+      { target: ACTION, after: ' 고르기' },
+    ],
   },
   {
-    title: '3. URL 인코딩 넣기',
-    body: '「새로운 빈 자동화」 → 동작 검색에서 「URL 인코딩」을 넣어요. 입력 칸은 「단축어 입력」으로 둬요. 문자 내용이 여기로 들어와요.',
-  },
-  {
-    title: '4. 주소 만들기',
-    body: `「텍스트」 동작을 넣고 아래 주소를 적은 뒤, 바로 뒤에 변수 「URL 인코딩된 텍스트」를 붙여요.\n\n${LINK}`,
-  },
-  {
-    title: '5. URL 열기 넣기',
-    body: '「URL 열기」 동작을 넣고 입력을 위의 「텍스트」로 둬요. 「완료」를 누르면 끝이에요.',
-  },
-  {
-    title: '6. 취소 문자도 받기',
-    body: '「승인취소」 문자도 위 자동화가 받아요. 「취소」라고만 보내는 카드사는 포함 내용을 취소 로 바꾼 자동화를 하나 더 만들어요.',
+    key: 'push',
+    title: '카드 앱 알림',
+    hint: '앱 알림만 오는 카드 · iOS 27 부터',
+    Icon: IconBell,
+    taps: [
+      { before: '아래 「자동화」 탭 → ', target: '새로운 자동화', after: ' 또는 +' },
+      { target: '알림' },
+      { before: '카드 · 은행 ', target: '앱', after: ' 고르기' },
+      { target: '즉시 실행', after: ' → 다음' },
+      { target: ACTION, after: ' 고르기' },
+    ],
   },
 ];
 
+// 「알림」 트리거는 iOS 27 단축어부터 있다.
+const PUSH_TRIGGER = Platform.OS === 'ios' && Number.parseInt(String(Platform.Version), 10) >= 27;
+
+const open = (url: string) => Linking.openURL(url).catch(() => undefined);
+
+function stamp(at: number) {
+  const d = new Date(at);
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function TapList({ taps }: { taps: Tap[] }) {
+  const c = useColors();
+
+  return (
+    <View style={[styles.taps, { backgroundColor: c.fillSoft }]}>
+      {taps.map((tap, i) => (
+        <Row key={`${tap.target}-${i}`} gap="md" style={styles.tap}>
+          <View style={[styles.tapNo, { backgroundColor: c.bg }]}>
+            <Text variant="caption1" weight="bold" color="brand">
+              {i + 1}
+            </Text>
+          </View>
+          <Text variant="label1" color="inkSoft" style={styles.fill}>
+            {tap.before}
+            <Text variant="label1" weight="bold" color="inkStrong">
+              {`「${tap.target}」`}
+            </Text>
+            {tap.after}
+          </Text>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
 export default function CaptureShortcut() {
+  const c = useColors();
+  const { first } = useLocalSearchParams<{ first?: string }>();
+  const onboarding = first === '1';
   const linkAutoSave = useCapture((s) => s.linkAutoSave);
   const setLinkAutoSave = useCapture((s) => s.setLinkAutoSave);
+  const readyAt = useCapture((s) => s.shortcutReadyAt);
+  const lastAt = useCapture((s) => s.autoLastAt);
+  const count = useCapture((s) => s.autoCount);
+  const markReady = useCapture((s) => s.markShortcutReady);
+  const reset = useCapture((s) => s.resetShortcut);
+  const [trigger, setTrigger] = useState<Trigger>('sms');
+  const [opened, setOpened] = useState(false);
+
+  const status: Status = lastAt ? 'connected' : readyAt ? 'waiting' : 'idle';
+  const picked = TRIGGERS.find((t) => t.key === trigger)!;
+  const leave = () => (onboarding ? router.replace('/') : router.back());
+  const openShortcuts = () => {
+    setOpened(true);
+    open('shortcuts://');
+  };
+
+  const steps: TrackerStep[] = [
+    {
+      id: 'pick',
+      label: '언제 기록할지 고르기',
+      state: status === 'idle' ? 'active' : 'done',
+      children: (
+        <View>
+          {TRIGGERS.map((t) => {
+            const on = t.key === trigger;
+            const off = t.key === 'push' && !PUSH_TRIGGER;
+
+            return (
+              <ListRow
+                key={t.key}
+                leading={
+                  <IconBadge tone={on ? 'brandSoft' : 'fill'} round="pill">
+                    <t.Icon size={18} color={on ? c.brand : c.inkMuted} />
+                  </IconBadge>
+                }
+                title={t.title}
+                subtitle={t.hint}
+                dimmed={off}
+                trailing={
+                  <Row gap="sm">
+                    {t.badge ? <ContentBadge label={t.badge} tone="brand" /> : null}
+                    {off ? null : on ? (
+                      <IconCircleCheckFill size={22} color={c.brand} />
+                    ) : (
+                      <View style={[styles.radio, { borderColor: c.lineStrong }]} />
+                    )}
+                  </Row>
+                }
+                onPress={off ? undefined : () => setTrigger(t.key)}
+              />
+            );
+          })}
+        </View>
+      ),
+    },
+    {
+      id: 'automate',
+      label: '단축어 앱에서 다섯 번 누르기',
+      state: status === 'idle' ? 'todo' : 'done',
+      children: (
+        <Stack gap="md">
+          <TapList taps={picked.taps} />
+          <Text variant="caption1" color="inkMuted">
+            {`「${ACTION}」은 머니마인더를 깔면 단축어 앱에 이미 들어 있어요`}
+          </Text>
+        </Stack>
+      ),
+    },
+    {
+      id: 'confirm',
+      label: '첫 결제로 자동 확인',
+      state: status === 'connected' ? 'done' : status === 'waiting' ? 'active' : 'todo',
+      children: (
+        <Text variant="label2" color={status === 'connected' ? 'positive' : 'inkMuted'}>
+          {status === 'connected'
+            ? `${stamp(lastAt!)} 에 받았어요 · 지금까지 ${count}건`
+            : '결제하면 여기서 저절로 확인돼요 · 앱을 열 필요 없어요'}
+        </Text>
+      ),
+    },
+  ];
+
+  const message =
+    status === 'connected'
+      ? ({ variant: 'positive', title: '연결됐어요', description: '결제할 때마다 앱을 열지 않아도 기록돼요' } as const)
+      : status === 'waiting'
+        ? ({ variant: 'cautionary', title: '첫 결제를 기다리는 중', description: '들어오면 「연결됐어요」로 바뀌어요' } as const)
+        : ({ variant: 'info', title: '자동화 하나면 끝나요', description: '머니마인더 동작은 이미 단축어 앱에 들어 있어요 · 1분' } as const);
 
   return (
     <>
-      <ScreenHeader title="iPhone 단축어로 자동 기록" />
+      <ScreenHeader title="카드 결제 자동 기록" onBack={onboarding ? leave : undefined} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack gap="xl" style={styles.group}>
-          <SectionMessage
-            variant="cautionary"
-            title="실제 문자로는 아직 확인하지 못했어요"
-            description="앱이 링크를 받아 기록하는 것은 시뮬레이터에서 확인했어요. 실제 iPhone 에서 단축어가 카드 문자로 링크를 여는 것은 시험하지 못했어요. 처음 며칠은 내역과 확인함을 같이 봐 주세요."
-          />
-          <Note>
-            단축어 자동화가 카드 문자를 머니마인더로 넘겨줘요. iPhone 에서는 앱이 문자를 직접 읽지 못해요. 자동화는 한 번만 만들면 돼요.
-          </Note>
+        <Stack gap="md" style={styles.group}>
+          <SectionMessage {...message} />
+          {status !== 'idle' ? (
+            <Row>
+              <TextButton label="처음부터 다시 설정" size="small" color="inkMuted" onPress={reset} />
+            </Row>
+          ) : null}
         </Stack>
+
+        <ProgressTracker steps={steps} />
 
         <Band thin />
 
-        <Stack gap="xl" style={styles.group}>
-          <ToggleRow label="링크로 온 문자 바로 저장" on={linkAutoSave} onChange={setLinkAutoSave} />
-          <Note>
-            단축어를 만든 뒤에 켜 주세요. 꺼져 있으면 넘겨받은 문자를 미리보기로만 보여줘요.
-          </Note>
-        </Stack>
+        <ToggleRow
+          label="받은 결제 바로 저장"
+          hint="꺼져 있으면 확인함에서 한 번 보고 저장해요"
+          on={linkAutoSave}
+          onChange={setLinkAutoSave}
+        />
 
         <Band thin />
 
-        <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="만드는 순서" first />
-          {STEPS.map((step, index) => (
-            <ListRow
-              key={step.title}
-              title={step.title}
-              below={
-                <Text variant="label1Reading" color="inkSoft" selectable>
-                  {step.body}
-                </Text>
-              }
-              divider={index > 0}
-            />
-          ))}
-        </Stack>
-
-        <Band thin />
-
-        <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="이렇게 움직여요" first />
-          <Note>
-            확실한 결제는 바로 내역에 들어가고 「자동」으로 표시돼요. 애매한 것, 이미 적은 기록과 겹쳐 보이는 것, 짝을 못 찾은 취소는 확인함으로 가요. 결제 문자가 아닌 것은 기록하지 않아요.
-          </Note>
-          <Note>문자 원문은 저장하지 않아요. 금액 · 가맹점 · 시각 · 카드 끝자리만 남겨요.</Note>
-        </Stack>
-
-        <Band thin />
-
-        <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="알아 둘 점" first />
-          <Note>
-            머니마인더가 화면에 떠야 링크가 열려요. iPhone 이 잠겨 있으면 문자가 늦게 들어오거나 빠질 수 있어요. 빠진 결제는 「결제 문자 붙여넣기」로 넣어 주세요.
-          </Note>
-          <Note>
-            iOS 업데이트 뒤 자동화가 멈출 수 있어요. 「보낸 사람」 연락처를 지우고 다시 골라 보세요. 같은 번호의 연락처가 여럿이거나 +82 가 붙은 번호에서 멈춘 사례가 있어요.
-          </Note>
-          <Note>
-            같은 문자는 두 번 넘어와도 한 번만 기록해요. 카드 앱 알림도 2번에서 「메시지」 대신 「앱 알림」을 골라 같은 방식으로 받을 수 있어요. 이 방법은 확인하지 못했어요.
-          </Note>
-        </Stack>
+        <Accordion
+          title="왜 자동화는 직접 만드나요?"
+          description="iPhone 은 문자 · 결제를 읽는 자동화를 앱이 대신 만들지 못하게 막아 두었어요. 그래서 다른 가계부 앱도 모두 이 한 번은 직접 만들어요. 대신 머니마인더 동작이 단축어 앱에 이미 들어 있어서 고르기만 하면 돼요."
+        />
+        <Accordion
+          divider
+          title="안 될 때"
+          description={
+            '현대카드처럼 RCS 로 오는 문자는 보낸 사람이 이메일이에요 — 「보낸 사람」은 비워 두고 「승인」으로만 걸러 주세요.\n\n' +
+            '자동화 저장이 안 되면 만들어 둔 다른 자동화를 길게 눌러 복제한 뒤 고쳐 보세요.\n\n' +
+            '「취소」라고만 보내는 카드는 메시지 포함을 「취소」로 바꾼 자동화를 하나 더 만들어요. 빠진 결제는 「문자 붙여넣기」로 넣어 주세요.'
+          }
+        />
       </ScrollView>
 
       <ActionArea row>
-        <Button
-          label="주소 내보내기"
-          variant="secondary"
-          style={styles.action}
-          onPress={() => Share.share({ message: LINK })}
-        />
-        <Button
-          label="예시로 시험하기"
-          style={styles.action}
-          onPress={() => Linking.openURL(`moneyminder://capture/paste?text=${encodeURIComponent(SAMPLE)}`)}
-        />
+        {status === 'connected' ? (
+          <Button label="완료" style={styles.action} onPress={leave} />
+        ) : status === 'waiting' ? (
+          <Button label="다음 결제 때 확인할게요" style={styles.action} onPress={leave} />
+        ) : (
+          <>
+            {onboarding ? (
+              <Button label="나중에 할게요" variant="secondary" style={styles.action} onPress={leave} />
+            ) : opened ? (
+              <Button label="단축어 앱 열기" variant="secondary" style={styles.action} onPress={openShortcuts} />
+            ) : null}
+            {opened ? (
+              <Button label="만들었어요" style={styles.action} onPress={markReady} />
+            ) : (
+              <Button label="단축어 앱 열기" style={styles.action} onPress={openShortcuts} />
+            )}
+          </>
+        )}
       </ActionArea>
     </>
   );
@@ -137,6 +283,11 @@ export default function CaptureShortcut() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: space['7xl'] },
-  group: { paddingTop: space.md, paddingBottom: space.md },
+  group: { paddingTop: space.md, paddingBottom: space['3xl'] },
   action: { flex: 1 },
+  fill: { flex: 1 },
+  taps: { padding: space.xl, borderRadius: radius.lg, gap: space.md },
+  tap: { alignItems: 'center' },
+  tapNo: { width: 22, height: 22, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 22, height: 22, borderRadius: radius.pill, borderWidth: 1.5 },
 });

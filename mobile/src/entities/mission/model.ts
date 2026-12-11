@@ -22,6 +22,10 @@ export type MissionSpec = {
   unitLabel: string;
   /** 이 미션이 세는 카테고리. null 이면 전체 지출. */
   categoryId: string | null;
+  /** 카테고리 대신 가게 이름으로 셀 때. 식비 전체가 아니라 배달 앱만 세야 하는 미션이 쓴다. */
+  merchants?: readonly string[];
+  /** 무엇을 세는지 화면에 부르는 이름. 없으면 카테고리 이름. */
+  countedLabel?: string;
   defaultTarget: number;
   targetChoices: readonly number[];
   tint: ColorName;
@@ -76,6 +80,8 @@ export const MISSIONS: readonly MissionSpec[] = [
     unit: 'count',
     unitLabel: '번',
     categoryId: 'food',
+    merchants: ['배달의민족', '배민', '쿠팡이츠', '요기요'],
+    countedLabel: '배달 앱',
     defaultTarget: 2,
     targetChoices: [1, 2, 3, 4],
     tint: 'red',
@@ -137,4 +143,14 @@ export function targetLabel(spec: MissionSpec, target: number): string {
   if (target >= 10_000) return `${target / 10_000}만원`;
 
   return `${target.toLocaleString('ko-KR')}원`;
+}
+
+/** 이 거래가 미션의 세는 대상인지. 화면 · 진행 계산이 같은 규칙을 쓰도록 한곳에 둔다. */
+export function countsToward(
+  spec: Pick<MissionSpec, 'categoryId' | 'merchants'>,
+  t: { categoryId: string; merchant?: string | null },
+): boolean {
+  if (spec.merchants) return spec.merchants.some((m) => (t.merchant ?? '').includes(m));
+
+  return spec.categoryId == null || t.categoryId === spec.categoryId;
 }

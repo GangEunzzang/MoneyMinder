@@ -25,6 +25,7 @@ export {
   avgSpendPerSpendingDay,
   currentStreak,
   longestStreak,
+  firstRecordDate,
   isNoSpendDay,
   noSpendDaysInMonth,
   noSpendKeysInMonth,
@@ -42,3 +43,4 @@ export { WeekDots } from './ui/WeekDots';
 export { WeekStrip } from './ui/WeekStrip';
 export { MissionIcon } from './ui/MissionIcon';
 export { usePendingDay } from './usePendingDay';
+export { hourLabel, RemindHourSheet } from './ui/RemindHourSheet';

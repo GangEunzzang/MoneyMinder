@@ -3,40 +3,56 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type NotifyKey, useAppState } from '@/entities/app/store';
+import { useMissions } from '@/entities/mission/store';
+import { useRecurring } from '@/entities/recurring/store';
+import { hourLabel } from '@/features/mission';
+import { wonUnit } from '@/shared/lib/format';
 import { requestPermission } from '@/shared/lib/notifications';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
   Button,
-  IconAward,
   IconBadge,
   IconBell,
   IconChart,
   type IconProps,
+  IconRepeat,
   ListRow,
   Note,
   Stack,
   Text,
 } from '@/shared/ui';
 
-const ITEMS: {
-  key: NotifyKey;
-  label: string;
-  hint: string;
-  Icon: (p: IconProps) => React.ReactElement;
-}[] = [
-  { key: 'noSpendRemind', label: '무지출 리마인더', hint: '자정 전 오늘의 무지출 확인', Icon: IconBell },
-  { key: 'missionDone', label: '미션 달성 축하', hint: '스트릭·배지 달성 순간 알림', Icon: IconAward },
-  { key: 'weekly', label: '주간 리포트', hint: '매주 지출 요약 정리', Icon: IconChart },
-];
+const KEYS: NotifyKey[] = ['noSpendRemind', 'missionDone', 'weekly'];
+
+type Preview = { title: string; body: string; when: string; Icon: (p: IconProps) => React.ReactElement };
 
 export default function Permission() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const setNotify = useAppState((s) => s.setNotify);
+  const remindHour = useMissions((s) => s.remindHour);
+  const recurring = useRecurring((s) => s.items.find((r) => r.remindBeforeDays > 0));
+
+  const bill = recurring ?? { name: 'SKT 통신비', amount: 55_000, remindBeforeDays: 3 };
+  const previews: Preview[] = [
+    {
+      title: '오늘 기록을 남겨 주세요',
+      body: '무지출 확인 알림',
+      when: hourLabel(remindHour),
+      Icon: IconBell,
+    },
+    {
+      title: `${bill.name} 결제가 다가와요`,
+      body: `결제 ${bill.remindBeforeDays}일 전 · ${wonUnit(bill.amount)}`,
+      when: '오전 9:00',
+      Icon: IconRepeat,
+    },
+    { title: '지난주 소비 리포트', body: '주간 리포트', when: '월요일 오전 9:00', Icon: IconChart },
+  ];
 
   const allow = async () => {
-    ITEMS.forEach((item) => setNotify(item.key, true));
+    KEYS.forEach((key) => setNotify(key, true));
     await requestPermission().catch(() => false);
     router.back();
   };
@@ -44,34 +60,36 @@ export default function Permission() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Stack gap="4xl" center style={styles.head}>
-          <IconBadge tone="brandSoft" size={64} round="pill">
-            <IconBell size={28} color={c.brand} />
+        <Stack gap="3xl" style={styles.head}>
+          <IconBadge tone="brandFill" size={56} round="2xl">
+            <IconBell size={28} color={c.onColor} />
           </IconBadge>
-          <Stack gap="md" center>
-            <Text variant="heading1" weight="bold" color="inkStrong">
-              알림을 켜 주세요
+          <Stack gap="md">
+            <Text variant="title3" weight="bold" color="inkStrong">
+              {'놓치기 쉬운 일만\n제때 알려드려요'}
             </Text>
-            <Text variant="body2Reading" color="inkSoft" style={styles.center}>
-              {'무지출 리마인더와 미션 소식을 알려드려요'}
+            <Text variant="body2" color="inkMuted">
+              무지출 확인 · 다가오는 결제일 · 지난주 리포트
             </Text>
           </Stack>
         </Stack>
 
-        {ITEMS.map((item) => (
-          <ListRow
-            key={item.key}
-            leading={
-              <IconBadge>
-                <item.Icon size={18} color={c.inkSoft} />
-              </IconBadge>
-            }
-            title={item.label}
-            subtitle={item.hint}
-          />
-        ))}
+        <View>
+          {previews.map((item) => (
+            <ListRow
+              key={item.title}
+              leading={
+                <IconBadge tone="brandSoft" round="pill">
+                  <item.Icon size={18} color={c.brand} />
+                </IconBadge>
+              }
+              title={item.title}
+              subtitle={`${item.when} · ${item.body}`}
+            />
+          ))}
+        </View>
 
-        <Note>고른 알림만 이 기기에서 보내요. 기기 알림 권한은 「알림 허용하기」에서 물어봐요.</Note>
+        <Note>알림 없이도 모든 기능을 쓸 수 있어요 · 종류와 시간은 설정에서 바꿔요</Note>
       </ScrollView>
 
       <ActionArea>
@@ -85,6 +103,5 @@ export default function Permission() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: screenPadding, paddingBottom: space['5xl'] },
-  head: { paddingTop: space['7xl'], paddingBottom: space['6xl'] },
-  center: { textAlign: 'center' },
+  head: { paddingTop: space['6xl'], paddingBottom: space['5xl'] },
 });

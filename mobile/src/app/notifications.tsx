@@ -2,6 +2,8 @@ import { Fragment, useEffect, useState } from 'react';
 import { AppState, Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { type NotifyKey, useAppState } from '@/entities/app/store';
+import { useMissions } from '@/entities/mission/store';
+import { hourLabel, RemindHourSheet } from '@/features/mission';
 import { hasPermission } from '@/shared/lib/notifications';
 import { screenPadding, space } from '@/shared/theme';
 import { Band, ScreenHeader, SectionHeader, SettingRow, Stack, ToggleRow } from '@/shared/ui';
@@ -31,6 +33,8 @@ export default function NotificationSettings() {
   const setNotify = useAppState((s) => s.setNotify);
   // 앱 안 스위치를 켜도 기기에서 막혀 있으면 알림이 오지 않는다. 그 상태를 맨 위에 보인다.
   const [allowed, setAllowed] = useState<boolean | null>(null);
+  const remindHour = useMissions((s) => s.remindHour);
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     const check = () => hasPermission().then(setAllowed).catch(() => setAllowed(null));
@@ -62,19 +66,29 @@ export default function NotificationSettings() {
             <Stack style={styles.group}>
               <SectionHeader size="xsmall" title={group.title} first />
               {group.rows.map((row, i) => (
-                <ToggleRow
-                  key={row.key}
-                  label={row.label}
-                  divider={i > 0}
-                  on={notify[row.key]}
-                  onChange={(on) => setNotify(row.key, on)}
-                />
+                <Fragment key={row.key}>
+                  <ToggleRow
+                    label={row.label}
+                    divider={i > 0}
+                    on={notify[row.key]}
+                    onChange={(on) => setNotify(row.key, on)}
+                  />
+                  {row.key === 'noSpendRemind' ? (
+                    <SettingRow
+                      label="리마인더 시간"
+                      value={hourLabel(remindHour)}
+                      dimmed={!notify.noSpendRemind}
+                      onPress={notify.noSpendRemind ? () => setPicking(true) : undefined}
+                    />
+                  ) : null}
+                </Fragment>
               ))}
             </Stack>
           </Fragment>
         ))}
 
       </ScrollView>
+      <RemindHourSheet visible={picking} onClose={() => setPicking(false)} />
     </>
   );
 }

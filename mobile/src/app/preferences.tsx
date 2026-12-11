@@ -1,12 +1,15 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
+import { useMissions } from '@/entities/mission/store';
 import { useSession } from '@/entities/session/store';
 import { type LoginOption, PROVIDER_NAME, signOutAccount } from '@/features/auth';
 import { LEGAL_DOCUMENTS } from '@/features/legal';
 import { useInvest } from '@/features/invest';
+import { hourLabel } from '@/features/mission';
 import { useInbox } from '@/features/notification';
 import { clearLocalRecords, flushLocalRecords } from '@/features/sync';
 import { openLegal } from '@/shared/lib/legal';
@@ -18,15 +21,18 @@ import {
   SectionHeader,
   SettingRow,
   Stack,
-  Toggle,
 } from '@/shared/ui';
 
+const VERSION = Constants.expoConfig?.version ?? '';
+const SCHEME_LABEL = { system: '기기 설정', light: '라이트', dark: '다크' } as const;
 const SOLAR_LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 
 export default function PreferencesScreen() {
   const remind = useAppState((s) => s.notify.noSpendRemind);
-  const setNotify = useAppState((s) => s.setNotify);
+  const remindHour = useMissions((s) => s.remindHour);
   const accent = useAppState((s) => s.accent);
+  const scheme = useAppState((s) => s.scheme);
+  const nickname = useAppState((s) => s.nickname);
   const account = useSession((s) => s.account);
   const [leaving, setLeaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -65,63 +71,45 @@ export default function PreferencesScreen() {
       <ScreenHeader title="설정" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="알림" first />
+          <SectionHeader size="xsmall" title="자주 쓰는 설정" first />
           <SettingRow
-            label="무지출 리마인더"
-            trailing={<Toggle on={remind} onChange={(on) => setNotify('noSpendRemind', on)} />}
+            label="알림 설정"
+            value={remind ? `리마인더 ${hourLabel(remindHour)}` : '리마인더 꺼짐'}
+            onPress={() => router.push('/notifications')}
           />
-          <SettingRow label="알림 설정" onPress={() => router.push('/notifications')} />
-        </Stack>
-
-        <Band thin />
-
-        <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="화면" first />
           <SettingRow
-            label="테마 색"
-            value={ACCENTS.find((a) => a.id === accent)?.label}
+            label="테마"
+            value={`${ACCENTS.find((a) => a.id === accent)?.label ?? ''} · ${SCHEME_LABEL[scheme]}`}
             onPress={() => router.push('/theme')}
           />
+          <SettingRow label="프로필" value={nickname} onPress={() => router.push('/profile')} />
         </Stack>
 
         <Band thin />
 
         <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="계정" first />
-          <SettingRow
-            label="데이터 관리"
-            value="내보내기 · 탈퇴"
-            onPress={() => router.push('/data')}
-          />
+          <SectionHeader size="xsmall" title="계정과 기록" first />
           {account.kind === 'social' ? (
             <SettingRow
               label="로그아웃"
-              value={signingOut ? '기록 올리는 중' : PROVIDER_NAME[account.provider as LoginOption]}
+              value={signingOut ? '기록 올리는 중' : `${PROVIDER_NAME[account.provider as LoginOption]} 계정`}
               onPress={() => setLeaving(true)}
             />
-          ) : null}
+          ) : (
+            <SettingRow label="계정 연결" value="기기를 바꿔도 이어 쓰기" onPress={() => router.push('/login')} />
+          )}
+          <SettingRow label="데이터 관리" value="내보내기 · 탈퇴" onPress={() => router.push('/data')} />
+          <SettingRow label="약관과 정책" onPress={() => openLegal(LEGAL_DOCUMENTS[0].slug)} />
         </Stack>
 
         <Band thin />
 
         <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="약관 및 정책" first />
-          {LEGAL_DOCUMENTS.map((doc) => (
-            <SettingRow
-              key={doc.slug}
-              label={doc.title}
-              onPress={() => openLegal(doc.slug)}
-            />
-          ))}
-        </Stack>
-
-        <Band thin />
-
-        <Stack style={styles.group}>
-          <SectionHeader size="xsmall" title="정보" first />
+          <SectionHeader size="xsmall" title="앱 정보" first />
+          <SettingRow label="버전" value={VERSION} />
           <SettingRow
-            label="아이콘"
-            value="Solar · 480 Design · CC BY 4.0"
+            label="아이콘 라이선스"
+            value="Solar · CC BY 4.0"
             onPress={() => Linking.openURL(SOLAR_LICENSE_URL).catch(() => {})}
           />
         </Stack>

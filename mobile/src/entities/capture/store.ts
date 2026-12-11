@@ -23,6 +23,11 @@ type State = {
   hiddenCount: number;
   /** 링크로 들어온 문자를 누르지 않고 저장한다. 꺼 두면 다른 앱이나 웹이 연 링크가 내역을 채우지 못한다. */
   linkAutoSave: boolean;
+  /** 사용자가 단축어 자동화를 다 만들었다고 알린 시각. 첫 문자가 오기 전까지는 연결을 기다린다. */
+  shortcutReadyAt: number | null;
+  /** 자동으로 받은 결제(iPhone 단축어 · Android 알림)가 마지막으로 들어온 시각. 이것으로 연결을 판단한다. */
+  autoLastAt: number | null;
+  autoCount: number;
 };
 
 type Actions = {
@@ -37,6 +42,9 @@ type Actions = {
   forgetUnlinked: (cardLabel: string) => void;
   noteHidden: () => void;
   setLinkAutoSave: (on: boolean) => void;
+  markShortcutReady: () => void;
+  noteAutoArrival: () => void;
+  resetShortcut: () => void;
   wipe: () => void;
 };
 
@@ -49,6 +57,9 @@ const initial: State = {
   unlinked: {},
   hiddenCount: 0,
   linkAutoSave: false,
+  shortcutReadyAt: null,
+  autoLastAt: null,
+  autoCount: 0,
 };
 
 export const useCapture = create<State & Actions>()(
@@ -97,6 +108,11 @@ export const useCapture = create<State & Actions>()(
       noteHidden: () => set((s) => ({ hiddenCount: s.hiddenCount + 1 })),
 
       setLinkAutoSave: (linkAutoSave) => set({ linkAutoSave }),
+
+      markShortcutReady: () => set((s) => ({ shortcutReadyAt: s.shortcutReadyAt ?? Date.now() })),
+      noteAutoArrival: () =>
+        set((s) => ({ autoLastAt: Date.now(), autoCount: s.autoCount + 1 })),
+      resetShortcut: () => set({ shortcutReadyAt: null, autoLastAt: null, autoCount: 0 }),
 
       wipe: () => set(initial),
     }),

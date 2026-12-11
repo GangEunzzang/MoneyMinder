@@ -7,3 +7,4 @@ export { splitMessages, type ParsedPayment, type ParseFailure } from './model/pa
 export { ISSUERS } from './model/patterns';
 export type { CapturePlan } from './model/plan';
 export { useReviewCount } from './lib/use-review-count';
+export { useKeywordSync } from './lib/keywords';

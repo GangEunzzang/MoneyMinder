@@ -7,7 +7,7 @@ import { Appearance, Platform, useColorScheme } from 'react-native';
 import { useAppState } from '@/entities/app/store';
 import { useSession } from '@/entities/session/store';
 import { AppUpdateGate, useSyncAllowed } from '@/features/app-update';
-import { usePaymentCapture } from '@/features/capture';
+import { useKeywordSync, usePaymentCapture } from '@/features/capture';
 import { useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
 import { connectAccount } from '@/features/auth';
@@ -52,6 +52,7 @@ export default function RootLayout() {
   useInvestSync(syncAllowed);
   useNotifications();
   usePaymentCapture(syncAllowed);
+  useKeywordSync(syncAllowed);
 
   const account = useSession((s) => s.account.kind);
   const onLogin = useSegments()[0] === 'login';

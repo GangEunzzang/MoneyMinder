@@ -3,6 +3,7 @@ import type { NewTransaction, Transaction } from '@/entities/transaction/model';
 
 import { findCancelTarget, findOverlap } from './dedupe';
 import { guessCategory, matchMethod } from './guess';
+import type { KeywordGroup } from './keywords';
 import type { ParsedPayment } from './parse';
 
 export type CaptureContext = {
@@ -11,6 +12,7 @@ export type CaptureContext = {
   categories: readonly { id: string; label?: string; income?: boolean }[];
   seenKeys: readonly string[];
   pendingKeys: readonly string[];
+  keywords?: readonly KeywordGroup[];
 };
 
 export type CapturePlan =
@@ -58,7 +60,7 @@ export function planCapture(payment: ParsedPayment, source: CaptureSource, ctx: 
     return { action: 'skip', reason: 'seen' };
   }
 
-  const guessed = guessCategory(payment.merchant, ctx.transactions, ctx.categories);
+  const guessed = guessCategory(payment.merchant, ctx.transactions, ctx.categories, ctx.keywords);
   const categoryId = guessed ?? fallbackCategory(ctx.categories);
   const method = matchMethod(payment, ctx.methods);
 

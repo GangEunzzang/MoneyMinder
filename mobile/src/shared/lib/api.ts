@@ -436,6 +436,9 @@ export const api = {
         body: JSON.stringify(input),
       }),
     remove: (id: number) => request<void>(`/api/v1/categories/${id}`, { method: 'DELETE' }),
+    /** 모양은 받는 쪽에서 검사한다. */
+    keywords: () => request<unknown>('/api/v1/category-keywords'),
+    keywordsVersion: () => request<unknown>('/api/v1/category-keywords/version'),
   },
 
   transactions: {

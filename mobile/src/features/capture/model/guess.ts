@@ -1,4 +1,4 @@
-import { CATEGORY_KEYWORDS } from './keywords';
+import { CATEGORY_KEYWORDS, type KeywordGroup } from './keywords';
 import type { ParsedPayment } from './parse';
 import { ISSUERS } from './patterns';
 
@@ -36,6 +36,7 @@ export function guessCategory(
   merchant: string,
   history: readonly PastRecord[],
   categories: readonly CategoryRef[],
+  keywords: readonly KeywordGroup[] = CATEGORY_KEYWORDS,
 ): string | null {
   const name = normalizeMerchant(merchant);
   if (name.length < 2) return null;
@@ -56,19 +57,22 @@ export function guessCategory(
   if (near) return near;
 
   const upper = merchant.toUpperCase();
-  const expense = categories.filter((c) => !c.income);
+  let best: { word: string; group: KeywordGroup } | null = null;
 
-  for (const row of CATEGORY_KEYWORDS) {
-    if (!row.words.some((word) => upper.includes(word.toUpperCase()))) continue;
-
-    const target =
-      expense.find((c) => c.id === row.categoryId) ??
-      expense.find((c) => row.labels.some((hint) => c.label?.includes(hint)));
-
-    if (target) return target.id;
+  // 가장 긴 낱말이 이긴다 — 「이마트24」는 「이마트」보다, 「스타벅스」는 그 안의 「벅스」보다 먼저다.
+  for (const group of keywords) {
+    for (const word of group.words) {
+      if (word.length > (best?.word.length ?? 0) && upper.includes(word.toUpperCase())) best = { word, group };
+    }
   }
+  if (!best) return null;
 
-  return null;
+  const { categoryId, labels } = best.group;
+  const expense = categories.filter((c) => !c.income);
+  const target =
+    expense.find((c) => c.id === categoryId) ?? expense.find((c) => labels.some((hint) => c.label?.includes(hint)));
+
+  return target?.id ?? null;
 }
 
 type Alias = { issuer: string; suffix: string | null };

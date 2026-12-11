@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import com.moneyminder.domain.account.user.adapter.in.event.WelcomeMailListener;
 import com.moneyminder.domain.account.user.application.port.in.UserQuery;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
-import com.moneyminder.domain.account.user.domain.event.UserRegistered;
+import com.moneyminder.domain.account.user.domain.event.UserEvent;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import java.io.ByteArrayOutputStream;
@@ -34,7 +34,7 @@ class WelcomeMailListenerTest {
         when(userQuery.findById(USER_ID))
                 .thenReturn(Optional.of(new UserResult(USER_ID, "welcome@moneyminder.com", "테스터", "ROLE_USER")));
 
-        new WelcomeMailListener(mailSender, userQuery, "sender@moneyminder.com").on(new UserRegistered(USER_ID));
+        new WelcomeMailListener(mailSender, userQuery, "sender@moneyminder.com").on(new UserEvent.Registered(USER_ID));
 
         ByteArrayOutputStream sent = new ByteArrayOutputStream();
         message.writeTo(sent);
@@ -51,7 +51,7 @@ class WelcomeMailListenerTest {
         JavaMailSender mailSender = mock(JavaMailSender.class);
         UserQuery userQuery = mock(UserQuery.class);
 
-        new WelcomeMailListener(mailSender, userQuery, "").on(new UserRegistered(USER_ID));
+        new WelcomeMailListener(mailSender, userQuery, "").on(new UserEvent.Registered(USER_ID));
 
         verifyNoInteractions(mailSender, userQuery);
     }
@@ -63,7 +63,7 @@ class WelcomeMailListenerTest {
         UserQuery userQuery = mock(UserQuery.class);
         when(userQuery.findById(USER_ID)).thenReturn(Optional.empty());
 
-        new WelcomeMailListener(mailSender, userQuery, "sender@moneyminder.com").on(new UserRegistered(USER_ID));
+        new WelcomeMailListener(mailSender, userQuery, "sender@moneyminder.com").on(new UserEvent.Registered(USER_ID));
 
         verifyNoInteractions(mailSender);
     }

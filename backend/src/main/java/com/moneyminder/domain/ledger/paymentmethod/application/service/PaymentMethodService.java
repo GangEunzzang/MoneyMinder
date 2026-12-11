@@ -7,7 +7,7 @@ import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.reque
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodRes;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.out.PaymentMethodRepository;
 import com.moneyminder.domain.ledger.paymentmethod.domain.PaymentMethod;
-import com.moneyminder.domain.ledger.paymentmethod.domain.event.PaymentMethodDeleted;
+import com.moneyminder.domain.ledger.paymentmethod.domain.event.PaymentMethodEvent;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.List;
@@ -61,7 +61,7 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
         paymentMethod.validateOwner(userId);
 
         paymentMethodRepository.delete(paymentMethod);
-        eventPublisher.publishEvent(PaymentMethodDeleted.from(paymentMethod));
+        eventPublisher.publishEvent(PaymentMethodEvent.Deleted.from(paymentMethod));
     }
 
     @Override

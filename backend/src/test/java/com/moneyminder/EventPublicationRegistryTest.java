@@ -5,15 +5,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.application.service.UserService;
-import com.moneyminder.domain.account.user.domain.event.UserRegistered;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBookUseCase;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceAutoRecordReq;
+import com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookEvent;
 import com.moneyminder.global.event.CompletedEventPublicationCleaner;
+import java.math.BigInteger;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.modulith.events.CompletedEventPublications;
+import org.springframework.modulith.events.EventPublication;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @SpringBootTest
 class EventPublicationRegistryTest {
@@ -32,6 +43,38 @@ class EventPublicationRegistryTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private AccountBookUseCase accountBookUseCase;
+
+    @Autowired
+    private CompletedEventPublications completedEventPublications;
+
+    @Autowired
+    private RecordedListener recordedListener;
+
+    @TestConfiguration
+    static class ListenerConfig {
+
+        @Bean
+        RecordedListener recordedListener() {
+            return new RecordedListener();
+        }
+    }
+
+    static class RecordedListener {
+
+        private final List<AccountBookEvent.Recorded> received = new ArrayList<>();
+
+        @TransactionalEventListener
+        void on(AccountBookEvent.Recorded event) {
+            received.add(event);
+        }
+
+        List<AccountBookEvent.Recorded> received() {
+            return received;
+        }
+    }
+
     @BeforeEach
     void setUp() {
         userRepository.deleteAllInBatch();
@@ -45,10 +88,31 @@ class EventPublicationRegistryTest {
 
         Map<String, Object> row = jdbcTemplate.queryForMap("select event_type, serialized_event from event_publication");
 
-        assertThat(row.get("event_type")).isEqualTo(UserRegistered.class.getName());
+        assertThat(row.get("event_type"))
+                .isEqualTo("com.moneyminder.domain.account.user.domain.event.UserEvent$Registered");
         assertThat((String) row.get("serialized_event"))
                 .isEqualTo("{\"userId\":" + user.id() + "}")
                 .doesNotContain(EMAIL, "기록");
+    }
+
+    @DisplayName("중첩 레코드 이벤트도 바이너리 이름으로 저장되고 같은 값으로 다시 읽힌다.")
+    @Test
+    void whenNestedRecordEvent_thenStoredAndReadBack() {
+        accountBookUseCase.autoRecord(AccountBookServiceAutoRecordReq.builder()
+                .userId(901L)
+                .categoryCode("없는카테고리")
+                .amount(BigInteger.valueOf(9_900))
+                .transactionDate(LocalDate.of(2026, 12, 11))
+                .merchant("구독")
+                .build());
+
+        AccountBookEvent.Recorded received = recordedListener.received().get(0);
+
+        assertThat(jdbcTemplate.queryForObject("select event_type from event_publication", String.class))
+                .isEqualTo("com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookEvent$Recorded");
+        assertThat(completedEventPublications.findAll())
+                .extracting(EventPublication::getEvent)
+                .containsExactly(received);
     }
 
     @DisplayName("전달을 마친 지 7일이 지난 기록만 지우고, 아직 전달하지 못한 기록은 오래돼도 남긴다.")

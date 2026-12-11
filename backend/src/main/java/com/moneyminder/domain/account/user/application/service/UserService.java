@@ -8,7 +8,7 @@ import com.moneyminder.domain.account.user.application.port.in.dto.response.User
 import com.moneyminder.domain.account.user.application.port.out.PasswordHasher;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.domain.User;
-import com.moneyminder.domain.account.user.domain.event.UserRegistered;
+import com.moneyminder.domain.account.user.domain.event.UserEvent;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -96,7 +96,7 @@ public class UserService implements UserUseCase {
     private User register(User newUser) {
         User user = userRepository.save(newUser);
 
-        eventPublisher.publishEvent(new UserRegistered(user.getId()));
+        eventPublisher.publishEvent(new UserEvent.Registered(user.getId()));
 
         return user;
     }

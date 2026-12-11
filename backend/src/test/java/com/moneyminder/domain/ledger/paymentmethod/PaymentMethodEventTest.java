@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceCreateReq;
-import com.moneyminder.domain.ledger.paymentmethod.domain.event.PaymentMethodDeleted;
+import com.moneyminder.domain.ledger.paymentmethod.domain.event.PaymentMethodEvent;
 import com.moneyminder.domain.ledger.paymentmethod.domain.type.PaymentKind;
 import com.moneyminder.global.exception.BaseException;
 import org.junit.jupiter.api.DisplayName;
@@ -35,8 +35,8 @@ class PaymentMethodEventTest {
 
         paymentMethodUseCase.delete(paymentMethodId, USER_ID);
 
-        assertThat(events.stream(PaymentMethodDeleted.class))
-                .containsExactly(new PaymentMethodDeleted(paymentMethodId, USER_ID));
+        assertThat(events.stream(PaymentMethodEvent.Deleted.class))
+                .containsExactly(new PaymentMethodEvent.Deleted(paymentMethodId, USER_ID));
     }
 
     @DisplayName("남의 결제수단을 지우려다 거부되면 이벤트를 내지 않는다.")
@@ -47,7 +47,7 @@ class PaymentMethodEventTest {
         assertThatThrownBy(() -> paymentMethodUseCase.delete(paymentMethodId, OTHER_ID))
                 .isInstanceOf(BaseException.class);
 
-        assertThat(events.stream(PaymentMethodDeleted.class)).isEmpty();
+        assertThat(events.stream(PaymentMethodEvent.Deleted.class)).isEmpty();
     }
 
     private Long 등록(String name) {

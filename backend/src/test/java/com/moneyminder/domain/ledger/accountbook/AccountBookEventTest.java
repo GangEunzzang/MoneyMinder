@@ -14,10 +14,7 @@ import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.respons
 import com.moneyminder.domain.ledger.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.ledger.accountbook.application.port.out.CategoryReader;
 import com.moneyminder.domain.ledger.accountbook.application.service.AccountBookService;
-import com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookDeleted;
-import com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookRecorded;
-import com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookReviewed;
-import com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookUpdated;
+import com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookEvent;
 import com.moneyminder.domain.ledger.accountbook.domain.type.RecordSource;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceCreateReq;
@@ -78,8 +75,8 @@ class AccountBookEventTest {
     void whenCreate_thenRecorded() {
         AccountBookRes created = accountBookService.create(캡처("k-1", true));
 
-        assertThat(events.stream(AccountBookRecorded.class))
-                .containsExactly(new AccountBookRecorded(created.accountId(), USER_ID, cardId, DATE, true));
+        assertThat(events.stream(AccountBookEvent.Recorded.class))
+                .containsExactly(new AccountBookEvent.Recorded(created.accountId(), USER_ID, cardId, DATE, true));
     }
 
     @DisplayName("같은 캡처 키로 다시 올라와 있던 기록을 돌려줄 때는 이벤트를 내지 않는다.")
@@ -106,8 +103,8 @@ class AccountBookEventTest {
                 .build());
 
         Long accountId = accountBookRepository.findByUserId(USER_ID).get(0).getAccountId();
-        assertThat(events.stream(AccountBookRecorded.class))
-                .containsExactly(new AccountBookRecorded(accountId, USER_ID, cardId, DATE, false));
+        assertThat(events.stream(AccountBookEvent.Recorded.class))
+                .containsExactly(new AccountBookEvent.Recorded(accountId, USER_ID, cardId, DATE, false));
     }
 
     @DisplayName("확인하면 확인 이벤트가 나간다.")
@@ -118,7 +115,7 @@ class AccountBookEventTest {
 
         accountBookService.markReviewed(accountId, USER_ID);
 
-        assertThat(ledgerEvents()).containsExactly(new AccountBookReviewed(accountId, USER_ID, cardId, DATE));
+        assertThat(ledgerEvents()).containsExactly(new AccountBookEvent.Reviewed(accountId, USER_ID, cardId, DATE));
     }
 
     @DisplayName("고치면 바뀐 날짜를 담은 수정 이벤트가 나간다.")
@@ -135,7 +132,7 @@ class AccountBookEventTest {
                 .transactionDate(DATE.plusDays(1))
                 .build());
 
-        assertThat(ledgerEvents()).containsExactly(new AccountBookUpdated(accountId, USER_ID, DATE.plusDays(1)));
+        assertThat(ledgerEvents()).containsExactly(new AccountBookEvent.Updated(accountId, USER_ID, DATE.plusDays(1)));
     }
 
     @DisplayName("지우면 삭제 이벤트가 나간다.")
@@ -146,7 +143,7 @@ class AccountBookEventTest {
 
         accountBookService.delete(accountId, USER_ID);
 
-        assertThat(ledgerEvents()).containsExactly(new AccountBookDeleted(accountId, USER_ID));
+        assertThat(ledgerEvents()).containsExactly(new AccountBookEvent.Deleted(accountId, USER_ID));
     }
 
     @DisplayName("자동기록을 취소해도 삭제 이벤트가 나간다.")
@@ -160,7 +157,7 @@ class AccountBookEventTest {
                 .captureKey("k-6")
                 .build());
 
-        assertThat(ledgerEvents()).containsExactly(new AccountBookDeleted(accountId, USER_ID));
+        assertThat(ledgerEvents()).containsExactly(new AccountBookEvent.Deleted(accountId, USER_ID));
     }
 
     @DisplayName("남의 기록을 지우려다 거부되면 이벤트를 내지 않는다.")

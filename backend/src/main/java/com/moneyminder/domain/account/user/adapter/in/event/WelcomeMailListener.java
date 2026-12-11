@@ -2,7 +2,7 @@ package com.moneyminder.domain.account.user.adapter.in.event;
 
 import com.moneyminder.domain.account.user.application.port.in.UserQuery;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
-import com.moneyminder.domain.account.user.domain.event.UserRegistered;
+import com.moneyminder.domain.account.user.domain.event.UserEvent;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.io.IOException;
@@ -36,7 +36,7 @@ public class WelcomeMailListener {
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void on(UserRegistered event) throws MessagingException, IOException {
+    public void on(UserEvent.Registered event) throws MessagingException, IOException {
         if (mailUsername.isBlank()) {
             return;
         }

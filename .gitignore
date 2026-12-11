@@ -47,3 +47,4 @@ _workspace/
 ### deploy ###
 config/deploy/.env
 config/deploy/.backup.env
+/backend/spy.log

@@ -13,6 +13,7 @@ import lombok.Getter;
 public class User {
 
     private static final String DEVICE_EMAIL_DOMAIN = "@moneyminder.local";
+    public static final int MAX_NICKNAME_LENGTH = 20;
 
     private final Long id;
     private String email;
@@ -22,10 +23,11 @@ public class User {
     private String password;
     private UserRole userRole;
     private boolean isEmailVerified;
+    private String nickname;
 
     @Builder
     private User(Long id, String email, String name, String password, UserRole userRole, SocialType socialType,
-            String providerId, boolean isEmailVerified) {
+            String providerId, boolean isEmailVerified, String nickname) {
         Assert.hasText(email, "email must not be empty");
         Assert.hasText(name, "name must not be empty");
         Assert.notNull(socialType, "socialType must not be null");
@@ -38,6 +40,7 @@ public class User {
         this.socialType = socialType;
         this.providerId = providerId;
         this.isEmailVerified = isEmailVerified;
+        this.nickname = nickname;
     }
 
     public static User create(String email, String name, String password, SocialType socialType) {
@@ -132,6 +135,16 @@ public class User {
         Assert.hasText(name, "name must not be empty");
 
         this.name = name;
+    }
+
+    public void changeNickname(String nickname) {
+        String trimmed = nickname == null ? "" : nickname.trim();
+
+        if (trimmed.isEmpty() || trimmed.length() > MAX_NICKNAME_LENGTH) {
+            throw new BaseException(ResultCode.USER_NICKNAME_LENGTH);
+        }
+
+        this.nickname = trimmed;
     }
 
     public void changePassword(String encodedPassword) {

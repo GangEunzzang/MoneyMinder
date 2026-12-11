@@ -1,8 +1,10 @@
 package com.moneyminder.domain.account.user.adapter.in.web;
 
+import com.moneyminder.domain.account.user.adapter.in.web.dto.UserNicknameReq;
 import com.moneyminder.domain.account.user.adapter.in.web.dto.UserSignupReq;
 import com.moneyminder.domain.account.user.application.port.in.UserUseCase;
 import com.moneyminder.domain.account.user.application.port.in.UserWithdrawUseCase;
+import com.moneyminder.domain.account.user.application.port.in.dto.response.UserNicknameResult;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.APIResponse;
 import com.moneyminder.global.response.DataResponse;
@@ -10,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,6 +30,12 @@ public class UserController {
         userUseCase.signup(signupReq.toService());
 
         return DataResponse.empty();
+    }
+
+    @PutMapping("/me/nickname")
+    public DataResponse<UserNicknameResult> changeNickname(@CurrentUserId Long userId,
+            @Valid @RequestBody UserNicknameReq request) {
+        return DataResponse.of(userUseCase.changeNickname(request.toService(userId)));
     }
 
     @DeleteMapping("/me")

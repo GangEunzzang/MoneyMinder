@@ -8,7 +8,7 @@ final class SubDomains {
 
     static final String ROOT = "com.moneyminder.domain.";
 
-    private static final Set<String> CONTEXTS = Set.of("account", "invest", "ledger", "platform");
+    private static final Set<String> CONTEXTS = Set.of("account", "invest", "ledger", "platform", "sharing");
     private static final Set<String> LAYERS = Set.of("domain", "application", "adapter");
 
     private SubDomains() {

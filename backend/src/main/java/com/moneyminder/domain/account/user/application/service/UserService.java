@@ -1,9 +1,11 @@
 package com.moneyminder.domain.account.user.application.service;
 
 import com.moneyminder.domain.account.user.application.port.in.UserUseCase;
+import com.moneyminder.domain.account.user.application.port.in.dto.request.UserServiceNicknameReq;
 import com.moneyminder.domain.account.user.application.port.in.dto.request.UserServiceSignupReq;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.SocialLinkResult;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.SocialLinkResult.Outcome;
+import com.moneyminder.domain.account.user.application.port.in.dto.response.UserNicknameResult;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
 import com.moneyminder.domain.account.user.application.port.out.PasswordHasher;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
@@ -71,6 +73,16 @@ public class UserService implements UserUseCase {
         user.convertToSocial(email, nameOf(name, email), socialType, providerId);
 
         return new SocialLinkResult(UserResult.from(userRepository.save(user)), Outcome.LINKED);
+    }
+
+    @Transactional
+    @Override
+    public UserNicknameResult changeNickname(UserServiceNicknameReq request) {
+        User user = userRepository.getById(request.userId());
+
+        user.changeNickname(request.nickname());
+
+        return UserNicknameResult.from(userRepository.save(user));
     }
 
     private SocialType socialTypeOf(String provider, String email, String providerId) {

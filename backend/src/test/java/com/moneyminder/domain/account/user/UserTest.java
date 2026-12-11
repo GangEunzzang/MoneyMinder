@@ -8,6 +8,7 @@ import com.moneyminder.domain.account.user.domain.User;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
 import com.moneyminder.domain.account.user.domain.type.UserRole;
 import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.util.function.BiPredicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -113,6 +114,22 @@ class UserTest {
             User user = User.normalCreate("test@moneyminder.com", "테스터", "비밀번호");
 
             assertThatThrownBy(() -> user.changeName("")).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @DisplayName("닉네임은 앞뒤 공백을 떼고 1자에서 20자까지 정할 수 있다.")
+        @Test
+        void whenChangeNickname_thenTrimmedWithinLimit() {
+            User user = User.normalCreate("test@moneyminder.com", "테스터", "비밀번호");
+
+            user.changeNickname("  지민  ");
+
+            assertThat(user.getNickname()).isEqualTo("지민");
+            for (String invalid : new String[]{null, "   ", "가".repeat(User.MAX_NICKNAME_LENGTH + 1)}) {
+                assertThatThrownBy(() -> user.changeNickname(invalid))
+                        .isInstanceOf(BaseException.class)
+                        .extracting("resultCode").isEqualTo(ResultCode.USER_NICKNAME_LENGTH);
+            }
+            assertThat(user.getNickname()).isEqualTo("지민");
         }
     }
 

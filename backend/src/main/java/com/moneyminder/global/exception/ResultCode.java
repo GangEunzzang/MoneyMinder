@@ -21,6 +21,7 @@ public enum ResultCode {
     INVALID_EMAIL(400, HttpStatus.BAD_REQUEST, "이메일 형식이 올바르지 않습니다."),
     USER_EMAIL_NOT_BLANK(400, HttpStatus.BAD_REQUEST, "이메일은 공백일 수 없습니다."),
     USER_NAME_LENGTH(400, HttpStatus.BAD_REQUEST, "이름은 1자 이상 20자 이하여야 합니다."),
+    USER_NICKNAME_LENGTH(400, HttpStatus.BAD_REQUEST, "닉네임은 1자 이상 20자 이하여야 합니다."),
     NOT_FOUND_ROLE(404, HttpStatus.NOT_FOUND, "일치하는 유저 권한을 찾을 수 없습니다"),
     UNSUPPORTED_LOGIN_TYPE(400, HttpStatus.BAD_REQUEST, "지원하지 않는 로그인 방식입니다."),
     OAUTH2_LOGIN_FAILED(401, HttpStatus.UNAUTHORIZED, "소셜 로그인에 실패했습니다."),
@@ -95,6 +96,15 @@ public enum ResultCode {
     SAVINGS_PLAN_TOO_MANY_ALLOCATIONS(400, HttpStatus.BAD_REQUEST, "배분 항목은 20개까지 둘 수 있습니다."),
     SAVINGS_PLAN_DUPLICATED_PRODUCT(400, HttpStatus.BAD_REQUEST, "같은 상품을 두 번 배분할 수 없습니다."),
     SAVINGS_PLAN_UNKNOWN_PRODUCT(400, HttpStatus.BAD_REQUEST, "목록에 없는 상품은 배분할 수 없습니다."),
+
+    // shareGroup
+    SHARE_GROUP_NOT_FOUND(404, HttpStatus.NOT_FOUND, "공유 그룹을 찾을 수 없습니다."),
+    SHARE_GROUP_ADMIN_ONLY(403, HttpStatus.FORBIDDEN, "그룹 관리자만 할 수 있습니다."),
+    SHARE_GROUP_FULL(409, HttpStatus.CONFLICT, "그룹은 10명까지 함께할 수 있습니다."),
+    SHARE_GROUP_MEMBER_NOT_FOUND(404, HttpStatus.NOT_FOUND, "그룹 멤버를 찾을 수 없습니다."),
+    SHARE_INVITE_NOT_FOUND(404, HttpStatus.NOT_FOUND, "초대 링크를 찾을 수 없습니다."),
+    SHARE_INVITE_EXPIRED(410, HttpStatus.GONE, "기간이 지난 초대 링크입니다."),
+    SHARE_INVITE_REVOKED(410, HttpStatus.GONE, "관리자가 끊은 초대 링크입니다."),
 
     // investProduct
     INVEST_PRODUCT_NOT_FOUND(404, HttpStatus.NOT_FOUND, "투자 상품을 찾을 수 없습니다."),

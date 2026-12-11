@@ -74,6 +74,12 @@ class LayerDependencyTest {
                     .because("다른 도메인은 adapter.out 에서 상대의 application.port.in 으로만 부른다"));
 
     @ArchTest
+    static final ArchRule 가계부는_공유를_모른다 =
+            noClasses().that().resideInAPackage("com.moneyminder.domain.ledger..")
+                    .should().dependOnClassesThat().resideInAPackage("com.moneyminder.domain.sharing..")
+                    .because("공유는 가계부 이벤트를 듣고 따라간다. 가계부가 공유를 부르면 의존이 거꾸로 돈다");
+
+    @ArchTest
     static final ArchRule 맥락_패키지에는_하위_도메인만_있다 =
             classes().that().resideInAPackage("com.moneyminder.domain..")
                     .should(sitInsideASubDomain())

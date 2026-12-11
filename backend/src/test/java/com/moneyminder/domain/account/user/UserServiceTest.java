@@ -75,8 +75,10 @@ class UserServiceTest {
         void whenSignup_thenUserRegisteredPublished() {
             가입해둔다();
 
+            Long userId = userRepository.findByEmail(EMAIL).orElseThrow().getId();
+
             assertThat(events.stream(UserRegistered.class))
-                    .containsExactly(new UserRegistered(EMAIL, "테스터"));
+                    .containsExactly(new UserRegistered(userId));
         }
 
         @DisplayName("이미 가입한 이메일이면 가입 이벤트가 나가지 않는다.")

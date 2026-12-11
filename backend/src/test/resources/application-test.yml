@@ -30,6 +30,8 @@ spring:
           starttls:
             enable: true
             required: true
+  modulith:
+    default-async-termination: false
   data:
     redis:
       host: localhost

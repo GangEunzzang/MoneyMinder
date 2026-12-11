@@ -96,7 +96,7 @@ public class UserService implements UserUseCase {
     private User register(User newUser) {
         User user = userRepository.save(newUser);
 
-        eventPublisher.publishEvent(new UserRegistered(user.getEmail(), user.getName()));
+        eventPublisher.publishEvent(new UserRegistered(user.getId()));
 
         return user;
     }

@@ -19,6 +19,7 @@ public class DatabaseCleanup implements InitializingBean {
     private EntityManager entityManager;
 
     private List<String> tableNames;
+    private Set<String> sequencedTableNames;
 
     @Override
     public void afterPropertiesSet() {
@@ -37,6 +38,23 @@ public class DatabaseCleanup implements InitializingBean {
                 .toList();
 
         tableNames.addAll(entityNames);
+
+        sequencedTableNames = entities.stream()
+                .filter(e -> isEntity(e) && Number.class.isAssignableFrom(boxed(e.getIdType().getJavaType())))
+                .map(this::tableNameOf)
+                .collect(Collectors.toSet());
+    }
+
+    private String tableNameOf(final EntityType<?> e) {
+        if (hasTableAnnotation(e) && !e.getJavaType().getAnnotation(Table.class).name().isBlank()) {
+            return e.getJavaType().getAnnotation(Table.class).name();
+        }
+
+        return CaseFormat.UPPER_CAMEL.to(CaseFormat.LOWER_UNDERSCORE, e.getName());
+    }
+
+    private static Class<?> boxed(final Class<?> type) {
+        return type == long.class ? Long.class : type == int.class ? Integer.class : type;
     }
 
     private boolean isEntity(final EntityType<?> e) {
@@ -54,7 +72,9 @@ public class DatabaseCleanup implements InitializingBean {
 
         tableNames.forEach(tableName -> {
             entityManager.createNativeQuery("TRUNCATE TABLE " + tableName).executeUpdate();
-            entityManager.createNativeQuery("ALTER TABLE " + tableName + " ALTER COLUMN  ID RESTART WITH 1").executeUpdate();
+            if (sequencedTableNames.contains(tableName)) {
+                entityManager.createNativeQuery("ALTER TABLE " + tableName + " ALTER COLUMN  ID RESTART WITH 1").executeUpdate();
+            }
         });
 
         entityManager.createNativeQuery("SET referential_integrity TRUE").executeUpdate();

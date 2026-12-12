@@ -5,11 +5,13 @@ import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBook
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceAutoRecordReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceCancelCaptureReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServicePaymentMethodMonthReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceSearchReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceUpdateReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookCategorySummaryRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookMonthSummaryRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookRes;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookShareRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookYearSummaryRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.ledger.accountbook.application.port.out.CategoryReader;
@@ -22,6 +24,7 @@ import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.math.BigInteger;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -180,6 +183,32 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
         return totalByCategory.entrySet().stream()
                 .map(entry -> AccountBookCategorySummaryRes.from(entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AccountBookShareRes> findByIds(Collection<Long> accountIds) {
+        return toShareResponses(accountBookRepository.findByIds(accountIds));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AccountBookShareRes> findByPaymentMethodInMonth(AccountBookServicePaymentMethodMonthReq request) {
+        return toShareResponses(accountBookRepository.findByPaymentMethod(request.userId(),
+                request.paymentMethodId(), request.startDate(), request.endDate()));
+    }
+
+    private List<AccountBookShareRes> toShareResponses(List<AccountBook> accountBooks) {
+        if (accountBooks.isEmpty()) {
+            return List.of();
+        }
+
+        Map<String, AccountBookCategory> categories = categoriesOf(accountBooks);
+
+        return accountBooks.stream()
+                .map(accountBook -> AccountBookShareRes.from(accountBook,
+                        categories.getOrDefault(accountBook.getCategoryCode(), AccountBookCategory.unclassified())))
                 .toList();
     }
 

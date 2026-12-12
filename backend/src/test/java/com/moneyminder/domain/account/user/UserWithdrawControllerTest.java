@@ -38,6 +38,10 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.request.Shar
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceCreateReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceTokenReq;
 import com.moneyminder.domain.sharing.group.domain.type.ShareGroupRole;
+import com.moneyminder.domain.sharing.share.application.port.in.AutoShareRuleUseCase;
+import com.moneyminder.domain.sharing.share.application.port.in.RecordShareUseCase;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServiceTurnOnReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceShareReq;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
@@ -109,6 +113,12 @@ class UserWithdrawControllerTest extends ControllerTest {
 
     @Autowired
     private ShareInviteUseCase shareInviteUseCase;
+
+    @Autowired
+    private RecordShareUseCase recordShareUseCase;
+
+    @Autowired
+    private AutoShareRuleUseCase autoShareRuleUseCase;
 
     // 테스트는 사용자 id 를 1 부터 다시 쓴다. 탈퇴 표시가 남으면 다음 테스트의 1번 사용자가 막힌다
     @AfterEach
@@ -241,7 +251,7 @@ class UserWithdrawControllerTest extends ControllerTest {
         Long paymentMethodId = paymentMethodRepository
                 .save(PaymentMethod.create(userId, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234"))
                 .getId();
-        accountBookRepository.save(지출(userId, categoryCode, paymentMethodId));
+        Long accountId = accountBookRepository.save(지출(userId, categoryCode, paymentMethodId)).getAccountId();
         accountBookRepository.delete(accountBookRepository.save(지출(userId, categoryCode, paymentMethodId)));
         budgetRepository.save(Budget.builder().year(2026).month(12).userId(userId).categoryCode(categoryCode)
                 .amount(BigInteger.valueOf(300_000)).build());
@@ -253,7 +263,11 @@ class UserWithdrawControllerTest extends ControllerTest {
         investProfileRepository.save(InvestProfile.create(userId, 1995, 40_000_000L, WorkType.EMPLOYEE, true, 2026));
         계획_저장_요청(userId, 계획_저장_요청_빌더().build());
         appleCredentialRepository.save(userId, "apple-refresh-" + userId);
-        그룹_만들기(userId, "혼자 쓰는 그룹");
+        Long groupId = 그룹_만들기(userId, "혼자 쓰는 그룹");
+        recordShareUseCase.share(RecordShareServiceShareReq.builder()
+                .accountId(accountId).userId(userId).groupId(groupId).build());
+        autoShareRuleUseCase.turnOn(AutoShareRuleServiceTurnOnReq.builder()
+                .paymentMethodId(paymentMethodId).userId(userId).groupId(groupId).build());
         return userId;
     }
 

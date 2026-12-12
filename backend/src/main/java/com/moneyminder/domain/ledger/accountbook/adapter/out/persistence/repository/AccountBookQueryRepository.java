@@ -15,6 +15,9 @@ public interface AccountBookQueryRepository {
 
     List<AccountBookEntity> findRowsByDate(Long userId, LocalDate startDate, LocalDate endDate);
 
+    List<AccountBookEntity> findRowsByPaymentMethod(Long userId, Long paymentMethodId, LocalDate startDate,
+            LocalDate endDate);
+
     List<AmountByMonth> findMonthlyTotals(Long userId, int year);
 
     List<AmountByDate> findDailyTotals(Long userId, LocalDate startDate, LocalDate endDate);

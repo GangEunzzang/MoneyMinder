@@ -28,8 +28,10 @@ spring:
             required: true
 
   # 이벤트 발행 기록만 쓴다. 종료 때 비동기 작업을 기다리게 바꾸는 기본값은 끈다
+  # 전달하지 못한 이벤트는 다시 띄울 때 한 번 더 보낸다. 리스너는 두 번 받아도 같은 결과를 낸다
   modulith:
     default-async-termination: false
+    republish-outstanding-events-on-restart: true
 
 management:
   # 메일 서버는 배포 성공 조건이 아니다. health 는 DB 와 Redis 만 본다.

@@ -1,5 +1,6 @@
 package com.moneyminder.domain.sharing.group.domain.event;
 
+import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
 
 public sealed interface ShareGroupEvent {
@@ -11,8 +12,8 @@ public sealed interface ShareGroupEvent {
             Long userId
     ) implements ShareGroupEvent {
 
-        public static MemberLeft from(ShareGroupMember member) {
-            return new MemberLeft(member.getGroupId(), member.getUserId());
+        public static MemberLeft of(ShareGroup group, ShareGroupMember member) {
+            return new MemberLeft(group.getId(), member.getUserId());
         }
     }
 }

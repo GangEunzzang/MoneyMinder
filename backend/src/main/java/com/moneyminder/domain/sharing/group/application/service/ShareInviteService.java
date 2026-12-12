@@ -10,13 +10,11 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.response.Sha
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareInviteRes;
 import com.moneyminder.domain.sharing.group.application.port.out.MemberNicknameReader;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupInviteRepository;
-import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupMemberRepository;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupRepository;
 import com.moneyminder.domain.sharing.group.domain.InviteToken;
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupInvite;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
-import com.moneyminder.domain.sharing.group.domain.ShareGroupMembers;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.time.Clock;
@@ -30,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class ShareInviteService implements ShareInviteUseCase, ShareInviteQuery {
 
     private final ShareGroupRepository groupRepository;
-    private final ShareGroupMemberRepository memberRepository;
     private final ShareGroupInviteRepository inviteRepository;
     private final MemberNicknameReader nicknameReader;
     private final Clock clock;
@@ -38,10 +35,11 @@ public class ShareInviteService implements ShareInviteUseCase, ShareInviteQuery 
     @Override
     @Transactional
     public ShareInviteRes create(ShareInviteServiceCreateReq request) {
-        ShareGroupMember admin = memberRepository.getMembers(request.groupId()).requireAdmin(request.userId());
+        ShareGroup group = groupRepository.get(request.groupId());
         InviteToken token = InviteToken.issue();
 
-        ShareGroupInvite invite = inviteRepository.save(ShareGroupInvite.issue(admin, token, now()));
+        ShareGroupInvite invite = inviteRepository.save(
+                ShareGroupInvite.issue(group, request.userId(), token, LocalDateTime.now(clock)));
 
         return ShareInviteRes.of(invite, token);
     }
@@ -49,11 +47,10 @@ public class ShareInviteService implements ShareInviteUseCase, ShareInviteQuery 
     @Override
     @Transactional
     public void revoke(ShareInviteServiceRevokeReq request) {
-        memberRepository.getMembers(request.groupId()).requireAdmin(request.userId());
-
+        ShareGroup group = groupRepository.get(request.groupId());
         ShareGroupInvite invite = inviteRepository.getById(request.inviteId());
-        invite.validateBelongsTo(request.groupId());
-        invite.revoke();
+
+        invite.revoke(group, request.userId());
 
         inviteRepository.save(invite);
     }
@@ -61,37 +58,32 @@ public class ShareInviteService implements ShareInviteUseCase, ShareInviteQuery 
     @Override
     @Transactional(readOnly = true)
     public ShareInvitePreviewRes getPreview(ShareInviteServiceTokenReq request) {
-        ShareGroupInvite invite = usableInvite(request.toToken());
-        ShareGroup group = groupRepository.findById(invite.getGroupId())
+        ShareGroupInvite invite = usableInvite(request, LocalDateTime.now(clock));
+        ShareGroup group = groupRepository.find(invite.getGroupId())
                 .orElseThrow(() -> new BaseException(ResultCode.SHARE_INVITE_NOT_FOUND));
 
-        return ShareInvitePreviewRes.of(group, memberRepository.getMembers(group.getId()), invite,
-                request.userId());
+        return ShareInvitePreviewRes.of(group, invite, request.userId());
     }
 
-    /** 10명 제한은 그룹 행을 잠근 채 세어야 동시에 수락해도 넘지 않는다. 이미 멤버면 그대로 성공한다. */
     @Override
     @Transactional
     public ShareGroupSummaryRes accept(ShareInviteServiceTokenReq request) {
-        ShareGroupInvite invite = usableInvite(request.toToken());
-        ShareGroup group = groupRepository.findByIdForUpdate(invite.getGroupId())
+        LocalDateTime now = LocalDateTime.now(clock);
+        ShareGroupInvite invite = usableInvite(request, now);
+        ShareGroup group = groupRepository.findForUpdate(invite.getGroupId())
                 .orElseThrow(() -> new BaseException(ResultCode.SHARE_INVITE_NOT_FOUND));
-        ShareGroupMembers members = memberRepository.getMembersForUpdate(group.getId());
 
-        ShareGroupMember me = members.find(request.userId())
-                .orElseGet(() -> memberRepository.save(members.join(request.userId(), now())));
+        group.join(request.userId(), now);
+        ShareGroup saved = groupRepository.save(group);
+        ShareGroupMember me = saved.requireMember(request.userId());
 
-        return ShareGroupSummaryRes.of(group, members, me, nicknameReader.findNicknames(members.userIds()));
+        return ShareGroupSummaryRes.of(saved, me, nicknameReader.findNicknames(saved.memberUserIds()));
     }
 
-    private ShareGroupInvite usableInvite(InviteToken token) {
-        ShareGroupInvite invite = inviteRepository.getByToken(token);
-        invite.validateUsable(now());
+    private ShareGroupInvite usableInvite(ShareInviteServiceTokenReq request, LocalDateTime now) {
+        ShareGroupInvite invite = inviteRepository.getByToken(request.toToken());
+        invite.validateUsable(now);
 
         return invite;
-    }
-
-    private LocalDateTime now() {
-        return LocalDateTime.now(clock);
     }
 }

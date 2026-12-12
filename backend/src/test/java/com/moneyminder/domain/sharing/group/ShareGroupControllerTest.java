@@ -138,11 +138,13 @@ class ShareGroupControllerTest extends ControllerTest {
                 .then().extract();
         ExtractableResponse<Response> kick = 요청(stranger).when().delete(GROUPS + "/" + groupId + "/members/" + member)
                 .then().extract();
+        ExtractableResponse<Response> leave = 요청(stranger).when().delete(GROUPS + "/" + groupId + "/members/me")
+                .then().extract();
         ExtractableResponse<Response> missing = 요청(admin).when().get(GROUPS + "/" + (groupId + 100))
                 .then().extract();
 
         for (ExtractableResponse<Response> response : new ExtractableResponse[]{summary, members, invite, revoke,
-                kick, missing}) {
+                kick, leave, missing}) {
             assertThat(response.statusCode()).isEqualTo(HttpStatus.NOT_FOUND.value());
             assertThat(response.jsonPath().getString("message"))
                     .isEqualTo(ResultCode.SHARE_GROUP_NOT_FOUND.getMessage());
@@ -265,7 +267,7 @@ class ShareGroupControllerTest extends ControllerTest {
     @DisplayName("관리자가 나가면 가장 오래된 멤버가 관리자가 된다.")
     @Test
     void whenAdminLeaves_thenHandover() {
-        int leave = 요청(admin).when().delete(GROUPS + "/" + groupId + "/members/" + admin).then().extract()
+        int leave = 요청(admin).when().delete(GROUPS + "/" + groupId + "/members/me").then().extract()
                 .statusCode();
 
         ExtractableResponse<Response> summary = 요청(member).when().get(GROUPS + "/" + groupId).then().extract();
@@ -291,6 +293,30 @@ class ShareGroupControllerTest extends ControllerTest {
         assertThat(notMember.statusCode()).isEqualTo(HttpStatus.NOT_FOUND.value());
         assertThat(notMember.jsonPath().getString("message"))
                 .isEqualTo(ResultCode.SHARE_GROUP_MEMBER_NOT_FOUND.getMessage());
+    }
+
+    @DisplayName("관리자가 자기 식별자로 내보내기를 부르면 나가기를 쓰라고 답하고 그룹은 그대로다.")
+    @Test
+    void whenAdminKicksSelf_thenBadRequest() {
+        ExtractableResponse<Response> self = 요청(admin).when()
+                .delete(GROUPS + "/" + groupId + "/members/" + admin).then().extract();
+
+        assertThat(self.statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(self.jsonPath().getString("message"))
+                .isEqualTo(ResultCode.SHARE_GROUP_CANNOT_KICK_SELF.getMessage());
+        assertThat(요청(admin).when().get(GROUPS + "/" + groupId).then().extract().jsonPath().getInt("data.memberCount"))
+                .isEqualTo(2);
+    }
+
+    @DisplayName("멤버는 나가기로 그룹에서 빠진다.")
+    @Test
+    void whenMemberLeaves_thenGone() {
+        int leave = 요청(member).when().delete(GROUPS + "/" + groupId + "/members/me").then().extract().statusCode();
+
+        assertThat(leave).isEqualTo(HttpStatus.OK.value());
+        assertThat(요청(member).when().get(GROUPS).then().extract().jsonPath().getList("data")).isEmpty();
+        assertThat(요청(admin).when().get(GROUPS + "/" + groupId).then().extract().jsonPath().getInt("data.memberCount"))
+                .isEqualTo(1);
     }
 
     private Long 가입(String email) {

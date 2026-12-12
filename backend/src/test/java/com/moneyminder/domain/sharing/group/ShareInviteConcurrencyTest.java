@@ -8,7 +8,7 @@ import com.moneyminder.domain.sharing.group.application.port.in.ShareInviteUseCa
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceCreateReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceCreateReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceTokenReq;
-import com.moneyminder.domain.sharing.group.domain.ShareGroupMembers;
+import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.ArrayList;
@@ -86,11 +86,11 @@ class ShareInviteConcurrencyTest {
                 outcomes.add(result.get(30, TimeUnit.SECONDS));
             }
 
-            assertThat(outcomes).filteredOn(ResultCode.SUCCESS::equals).hasSize(ShareGroupMembers.MAX_MEMBERS - 1);
+            assertThat(outcomes).filteredOn(ResultCode.SUCCESS::equals).hasSize(ShareGroup.MAX_MEMBERS - 1);
             assertThat(outcomes).filteredOn(ResultCode.SHARE_GROUP_FULL::equals)
-                    .hasSize(CALLERS - (ShareGroupMembers.MAX_MEMBERS - 1));
+                    .hasSize(CALLERS - (ShareGroup.MAX_MEMBERS - 1));
             assertThat(jdbcTemplate.queryForObject("select count(*) from share_group_member where group_id = ?",
-                    Integer.class, groupId)).isEqualTo(ShareGroupMembers.MAX_MEMBERS);
+                    Integer.class, groupId)).isEqualTo(ShareGroup.MAX_MEMBERS);
         } finally {
             pool.shutdownNow();
             assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();

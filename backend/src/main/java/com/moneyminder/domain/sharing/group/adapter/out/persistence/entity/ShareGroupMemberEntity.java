@@ -61,20 +61,23 @@ public class ShareGroupMemberEntity extends BaseTimeEntity {
         this.joinedAt = joinedAt;
     }
 
-    public static ShareGroupMemberEntity from(ShareGroupMember member) {
+    public static ShareGroupMemberEntity from(ShareGroupMember member, Long groupId) {
         return ShareGroupMemberEntity.builder()
                 .id(member.getId())
-                .groupId(member.getGroupId())
+                .groupId(groupId)
                 .userId(member.getUserId())
                 .role(member.getRole())
                 .joinedAt(member.getJoinedAt())
                 .build();
     }
 
+    public void changeRole(ShareGroupRole role) {
+        this.role = role;
+    }
+
     public ShareGroupMember toDomain() {
         return ShareGroupMember.builder()
                 .id(id)
-                .groupId(groupId)
                 .userId(userId)
                 .role(role)
                 .joinedAt(joinedAt)

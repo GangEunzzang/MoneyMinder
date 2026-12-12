@@ -3,26 +3,20 @@ package com.moneyminder.domain.sharing.group.application.service;
 import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupQuery;
 import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupUseCase;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceCreateReq;
-import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceMemberRemoveReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceKickReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceLeaveReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceReadReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceWithdrawReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;
 import com.moneyminder.domain.sharing.group.application.port.out.MemberNicknameReader;
-import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupMemberRepository;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupRepository;
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
-import com.moneyminder.domain.sharing.group.domain.ShareGroupMembers;
-import com.moneyminder.domain.sharing.group.domain.ShareGroupMembers.Departure;
-import com.moneyminder.domain.sharing.group.domain.event.ShareGroupEvent;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -33,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class ShareGroupService implements ShareGroupUseCase, ShareGroupQuery {
 
     private final ShareGroupRepository groupRepository;
-    private final ShareGroupMemberRepository memberRepository;
     private final MemberNicknameReader nicknameReader;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
@@ -41,100 +34,74 @@ public class ShareGroupService implements ShareGroupUseCase, ShareGroupQuery {
     @Override
     @Transactional
     public ShareGroupSummaryRes create(ShareGroupServiceCreateReq request) {
-        ShareGroup group = groupRepository.save(request.toDomain());
-        ShareGroupMember founder = memberRepository.save(ShareGroupMember.founderOf(group, LocalDateTime.now(clock)));
+        ShareGroup group = groupRepository.save(request.toDomain(LocalDateTime.now(clock)));
 
-        return summaryOf(group, ShareGroupMembers.of(group.getId(), List.of(founder)), founder);
+        return summaryOf(group, group.requireMember(request.userId()));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ShareGroupRes> getMyGroups(Long userId) {
-        Map<Long, ShareGroupMember> mine = memberRepository.findByUserId(userId).stream()
-                .collect(Collectors.toMap(ShareGroupMember::getGroupId, Function.identity()));
-
-        if (mine.isEmpty()) {
-            return List.of();
-        }
-
-        Map<Long, Long> memberCounts = memberRepository.findByGroupIds(mine.keySet()).stream()
-                .collect(Collectors.groupingBy(ShareGroupMember::getGroupId, Collectors.counting()));
-
-        return groupRepository.findAllById(mine.keySet()).stream()
-                .sorted(Comparator.comparing((ShareGroup group) -> mine.get(group.getId()).getJoinedAt())
-                        .thenComparing(ShareGroup::getId))
-                .map(group -> ShareGroupRes.of(group, memberCounts.get(group.getId()).intValue(),
-                        mine.get(group.getId())))
+        return groupRepository.findMyGroups(userId).stream()
+                .map(ShareGroupRes::from)
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public ShareGroupSummaryRes getSummary(ShareGroupServiceReadReq request) {
-        ShareGroupMembers members = memberRepository.getMembers(request.groupId());
-        ShareGroupMember me = members.requireMember(request.userId());
+        ShareGroup group = groupRepository.get(request.groupId());
+        ShareGroupMember me = group.requireMember(request.userId());
 
-        return summaryOf(groupRepository.getById(request.groupId()), members, me);
+        return summaryOf(group, me);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ShareGroupMemberRes> getMembers(ShareGroupServiceReadReq request) {
-        ShareGroupMembers members = memberRepository.getMembers(request.groupId());
-        members.requireMember(request.userId());
+        ShareGroup group = groupRepository.get(request.groupId());
+        group.requireMember(request.userId());
 
-        Map<Long, String> nicknames = nicknameReader.findNicknames(members.userIds());
-
-        return members.list().stream()
-                .map(member -> ShareGroupMemberRes.of(member, nicknames))
-                .toList();
+        return ShareGroupMemberRes.listOf(group, nicknameReader.findNicknames(group.memberUserIds()));
     }
 
     @Override
     @Transactional
-    public void removeMember(ShareGroupServiceMemberRemoveReq request) {
-        ShareGroup group = groupRepository.getByIdForUpdate(request.groupId());
-        ShareGroupMembers members = memberRepository.getMembersForUpdate(group.getId());
+    public void leave(ShareGroupServiceLeaveReq request) {
+        ShareGroup group = groupRepository.getForUpdate(request.groupId());
 
-        if (request.isLeaving()) {
-            members.requireMember(request.requesterId());
-        } else {
-            members.requireAdmin(request.requesterId());
-        }
+        group.leave(request.userId());
 
-        Departure departure = members.leave(request.targetUserId());
-        apply(group, departure);
-
-        eventPublisher.publishEvent(ShareGroupEvent.MemberLeft.from(departure.leaver()));
+        saveAndPublish(group);
     }
 
-    /** 탈퇴는 그 사람의 데이터를 모두 지우는 길이라 멤버마다 이벤트를 내지 않는다. */
     @Override
     @Transactional
-    public void leaveAllByUser(Long userId) {
-        List<Long> groupIds = memberRepository.findByUserId(userId).stream()
-                .map(ShareGroupMember::getGroupId)
-                .sorted()
-                .toList();
+    public void kick(ShareGroupServiceKickReq request) {
+        ShareGroup group = groupRepository.getForUpdate(request.groupId());
 
-        for (Long groupId : groupIds) {
-            ShareGroup group = groupRepository.getByIdForUpdate(groupId);
-            ShareGroupMembers members = memberRepository.getMembersForUpdate(groupId);
+        group.kick(request.adminId(), request.targetUserId());
 
-            apply(group, members.leave(userId));
+        saveAndPublish(group);
+    }
+
+    // 그룹 잠금은 식별자 오름차순으로 잡는다. 두 탈퇴가 같은 그룹들을 거꾸로 잠그면 교착된다
+    @Override
+    @Transactional
+    public void withdraw(ShareGroupServiceWithdrawReq request) {
+        for (Long groupId : groupRepository.findGroupIdsOf(request.userId())) {
+            ShareGroup group = groupRepository.getForUpdate(groupId);
+            group.withdraw(request.userId());
+            groupRepository.save(group);
         }
     }
 
-    private void apply(ShareGroup group, Departure departure) {
-        memberRepository.delete(departure.leaver());
-        departure.handedOverTo().ifPresent(memberRepository::save);
-
-        if (departure.groupEmptied()) {
-            groupRepository.delete(group);
-        }
+    private void saveAndPublish(ShareGroup group) {
+        groupRepository.save(group);
+        group.pullEvents().forEach(eventPublisher::publishEvent);
     }
 
-    private ShareGroupSummaryRes summaryOf(ShareGroup group, ShareGroupMembers members, ShareGroupMember me) {
-        return ShareGroupSummaryRes.of(group, members, me, nicknameReader.findNicknames(members.userIds()));
+    private ShareGroupSummaryRes summaryOf(ShareGroup group, ShareGroupMember me) {
+        return ShareGroupSummaryRes.of(group, me, nicknameReader.findNicknames(group.memberUserIds()));
     }
 }

@@ -1,8 +1,10 @@
 package com.moneyminder.domain.sharing.group.application.port.in.dto.response;
 
+import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
 import com.moneyminder.domain.sharing.group.domain.type.ShareGroupRole;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import lombok.Builder;
 
@@ -21,5 +23,11 @@ public record ShareGroupMemberRes(
                 .role(member.getRole())
                 .joinedAt(member.getJoinedAt())
                 .build();
+    }
+
+    public static List<ShareGroupMemberRes> listOf(ShareGroup group, Map<Long, String> nicknames) {
+        return group.getMembers().stream()
+                .map(member -> of(member, nicknames))
+                .toList();
     }
 }

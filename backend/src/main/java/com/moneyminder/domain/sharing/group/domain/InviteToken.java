@@ -8,7 +8,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import org.springframework.util.Assert;
 
-/** 원문은 만들 때 한 번만 돌려준다. 저장과 대조는 해시로만 하고, 원문은 로그에 남기지 않는다. */
+// 원문은 만들 때 한 번만 돌려주고 저장 · 대조는 해시로만 한다. 원문을 로그에 남기지 않는다
 public final class InviteToken {
 
     private static final SecureRandom RANDOM = new SecureRandom();

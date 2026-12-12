@@ -1,13 +1,19 @@
 package com.moneyminder.domain.sharing.group.adapter.out.persistence.repository;
 
 import com.moneyminder.domain.sharing.group.adapter.out.persistence.entity.ShareGroupEntity;
+import com.moneyminder.domain.sharing.group.adapter.out.persistence.entity.ShareGroupMemberEntity;
+import com.moneyminder.domain.sharing.group.application.port.out.MyShareGroupRow;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupRepository;
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
+import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -15,44 +21,62 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ShareGroupRepositoryImpl implements ShareGroupRepository {
 
-    private final ShareGroupJpaRepository jpaRepository;
+    private final ShareGroupJpaRepository groupJpaRepository;
+    private final ShareGroupMemberJpaRepository memberJpaRepository;
 
     @Override
     public ShareGroup save(ShareGroup group) {
-        return jpaRepository.save(ShareGroupEntity.from(group)).toDomain();
+        ShareGroupEntity groupEntity = group.getId() == null
+                ? groupJpaRepository.save(ShareGroupEntity.from(group))
+                : groupJpaRepository.findById(group.getId())
+                        .orElseThrow(() -> new BaseException(ResultCode.SHARE_GROUP_NOT_FOUND));
+        groupEntity.update(group);
+
+        Map<Long, ShareGroupMemberEntity> stored = memberJpaRepository.findByGroupId(groupEntity.getId()).stream()
+                .collect(Collectors.toMap(ShareGroupMemberEntity::getId, Function.identity()));
+        List<ShareGroupMemberEntity> current = new ArrayList<>();
+
+        for (ShareGroupMember member : group.getMembers()) {
+            if (member.getId() == null) {
+                current.add(memberJpaRepository.save(ShareGroupMemberEntity.from(member, groupEntity.getId())));
+                continue;
+            }
+
+            ShareGroupMemberEntity entity = stored.remove(member.getId());
+            entity.changeRole(member.getRole());
+            current.add(entity);
+        }
+
+        memberJpaRepository.deleteAll(stored.values());
+
+        return groupEntity.toDomain(toDomain(current));
     }
 
     @Override
-    public ShareGroup getById(Long id) {
-        return findById(id)
-                .orElseThrow(() -> new BaseException(ResultCode.SHARE_GROUP_NOT_FOUND));
+    public Optional<ShareGroup> find(Long groupId) {
+        return groupJpaRepository.findById(groupId)
+                .map(group -> group.toDomain(toDomain(memberJpaRepository.findByGroupId(groupId))));
     }
 
     @Override
-    public Optional<ShareGroup> findById(Long id) {
-        return jpaRepository.findById(id).map(ShareGroupEntity::toDomain);
+    public Optional<ShareGroup> findForUpdate(Long groupId) {
+        return groupJpaRepository.findByIdForUpdate(groupId)
+                .map(group -> group.toDomain(toDomain(memberJpaRepository.findByGroupIdForUpdate(groupId))));
     }
 
     @Override
-    public Optional<ShareGroup> findByIdForUpdate(Long id) {
-        return jpaRepository.findByIdForUpdate(id).map(ShareGroupEntity::toDomain);
+    public List<MyShareGroupRow> findMyGroups(Long userId) {
+        return memberJpaRepository.findMyGroups(userId);
     }
 
     @Override
-    public ShareGroup getByIdForUpdate(Long id) {
-        return findByIdForUpdate(id)
-                .orElseThrow(() -> new BaseException(ResultCode.SHARE_GROUP_NOT_FOUND));
+    public List<Long> findGroupIdsOf(Long userId) {
+        return memberJpaRepository.findGroupIdsByUserId(userId);
     }
 
-    @Override
-    public List<ShareGroup> findAllById(Collection<Long> ids) {
-        return jpaRepository.findAllById(ids).stream()
-                .map(ShareGroupEntity::toDomain)
+    private List<ShareGroupMember> toDomain(List<ShareGroupMemberEntity> entities) {
+        return entities.stream()
+                .map(ShareGroupMemberEntity::toDomain)
                 .toList();
-    }
-
-    @Override
-    public void delete(ShareGroup group) {
-        jpaRepository.deleteById(group.getId());
     }
 }

@@ -102,6 +102,7 @@ public enum ResultCode {
     SHARE_GROUP_ADMIN_ONLY(403, HttpStatus.FORBIDDEN, "그룹 관리자만 할 수 있습니다."),
     SHARE_GROUP_FULL(409, HttpStatus.CONFLICT, "그룹은 10명까지 함께할 수 있습니다."),
     SHARE_GROUP_MEMBER_NOT_FOUND(404, HttpStatus.NOT_FOUND, "그룹 멤버를 찾을 수 없습니다."),
+    SHARE_GROUP_CANNOT_KICK_SELF(400, HttpStatus.BAD_REQUEST, "자기 자신은 내보낼 수 없습니다. 그룹 나가기를 이용해 주세요."),
     SHARE_INVITE_NOT_FOUND(404, HttpStatus.NOT_FOUND, "초대 링크를 찾을 수 없습니다."),
     SHARE_INVITE_EXPIRED(410, HttpStatus.GONE, "기간이 지난 초대 링크입니다."),
     SHARE_INVITE_REVOKED(410, HttpStatus.GONE, "관리자가 끊은 초대 링크입니다."),

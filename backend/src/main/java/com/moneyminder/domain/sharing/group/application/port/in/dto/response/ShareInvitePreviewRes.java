@@ -2,7 +2,6 @@ package com.moneyminder.domain.sharing.group.application.port.in.dto.response;
 
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupInvite;
-import com.moneyminder.domain.sharing.group.domain.ShareGroupMembers;
 import java.time.LocalDateTime;
 import lombok.Builder;
 
@@ -16,14 +15,13 @@ public record ShareInvitePreviewRes(
         LocalDateTime expiresAt
 ) {
 
-    public static ShareInvitePreviewRes of(ShareGroup group, ShareGroupMembers members, ShareGroupInvite invite,
-            Long viewerId) {
+    public static ShareInvitePreviewRes of(ShareGroup group, ShareGroupInvite invite, Long viewerId) {
         return ShareInvitePreviewRes.builder()
                 .groupId(group.getId())
                 .groupName(group.getName())
-                .memberCount(members.size())
-                .alreadyMember(members.find(viewerId).isPresent())
-                .full(members.isFull())
+                .memberCount(group.memberCount())
+                .alreadyMember(group.findMember(viewerId).isPresent())
+                .full(group.isFull())
                 .expiresAt(invite.getExpiresAt())
                 .build();
     }

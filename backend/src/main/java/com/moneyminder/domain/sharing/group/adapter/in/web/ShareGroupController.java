@@ -3,7 +3,8 @@ package com.moneyminder.domain.sharing.group.adapter.in.web;
 import com.moneyminder.domain.sharing.group.adapter.in.web.dto.ShareGroupCreateReq;
 import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupQuery;
 import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupUseCase;
-import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceMemberRemoveReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceKickReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceLeaveReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceReadReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupRes;
@@ -51,12 +52,22 @@ public class ShareGroupController {
         return DataResponse.of(shareGroupQuery.getMembers(readRequest(groupId, userId)));
     }
 
-    @DeleteMapping("/{groupId}/members/{memberUserId}")
-    public DataResponse<Void> removeMember(@CurrentUserId Long userId, @PathVariable Long groupId,
-            @PathVariable Long memberUserId) {
-        shareGroupUseCase.removeMember(ShareGroupServiceMemberRemoveReq.builder()
+    @DeleteMapping("/{groupId}/members/me")
+    public DataResponse<Void> leave(@CurrentUserId Long userId, @PathVariable Long groupId) {
+        shareGroupUseCase.leave(ShareGroupServiceLeaveReq.builder()
                 .groupId(groupId)
-                .requesterId(userId)
+                .userId(userId)
+                .build());
+
+        return DataResponse.empty();
+    }
+
+    @DeleteMapping("/{groupId}/members/{memberUserId}")
+    public DataResponse<Void> kick(@CurrentUserId Long userId, @PathVariable Long groupId,
+            @PathVariable Long memberUserId) {
+        shareGroupUseCase.kick(ShareGroupServiceKickReq.builder()
+                .groupId(groupId)
+                .adminId(userId)
                 .targetUserId(memberUserId)
                 .build());
 

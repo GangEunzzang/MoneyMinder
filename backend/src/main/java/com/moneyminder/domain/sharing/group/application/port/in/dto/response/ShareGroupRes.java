@@ -1,7 +1,6 @@
 package com.moneyminder.domain.sharing.group.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.group.domain.ShareGroup;
-import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
+import com.moneyminder.domain.sharing.group.application.port.out.MyShareGroupRow;
 import com.moneyminder.domain.sharing.group.domain.type.ShareGroupRole;
 import lombok.Builder;
 
@@ -13,12 +12,12 @@ public record ShareGroupRes(
         ShareGroupRole myRole
 ) {
 
-    public static ShareGroupRes of(ShareGroup group, int memberCount, ShareGroupMember me) {
+    public static ShareGroupRes from(MyShareGroupRow row) {
         return ShareGroupRes.builder()
-                .groupId(group.getId())
-                .name(group.getName())
-                .memberCount(memberCount)
-                .myRole(me.getRole())
+                .groupId(row.groupId())
+                .name(row.name())
+                .memberCount(Math.toIntExact(row.memberCount()))
+                .myRole(row.myRole())
                 .build();
     }
 }

@@ -1,6 +1,7 @@
 package com.moneyminder.domain.sharing.group.adapter.out.persistence.entity;
 
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
+import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
 import com.moneyminder.global.base.BaseTimeEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,18 +9,17 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
-import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@SQLDelete(sql = "UPDATE share_group SET is_deleted = TRUE WHERE id = ?")
 @SQLRestriction("is_deleted = false")
 @Entity
 @Table(name = "share_group")
@@ -43,10 +43,11 @@ public class ShareGroupEntity extends BaseTimeEntity {
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
-    private ShareGroupEntity(Long id, String name, Long createdBy) {
+    private ShareGroupEntity(Long id, String name, Long createdBy, boolean isDeleted) {
         this.id = id;
         this.name = name;
         this.createdBy = createdBy;
+        this.isDeleted = isDeleted;
     }
 
     public static ShareGroupEntity from(ShareGroup group) {
@@ -54,14 +55,22 @@ public class ShareGroupEntity extends BaseTimeEntity {
                 .id(group.getId())
                 .name(group.getName())
                 .createdBy(group.getCreatedBy())
+                .isDeleted(group.isDeleted())
                 .build();
     }
 
-    public ShareGroup toDomain() {
+    public void update(ShareGroup group) {
+        this.name = group.getName();
+        this.isDeleted = group.isDeleted();
+    }
+
+    public ShareGroup toDomain(List<ShareGroupMember> members) {
         return ShareGroup.builder()
                 .id(id)
                 .name(name)
                 .createdBy(createdBy)
+                .deleted(isDeleted)
+                .members(members)
                 .build();
     }
 }

@@ -9,8 +9,10 @@ import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupUseCas
 import com.moneyminder.domain.sharing.group.application.port.in.ShareInviteQuery;
 import com.moneyminder.domain.sharing.group.application.port.in.ShareInviteUseCase;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceCreateReq;
-import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceMemberRemoveReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceKickReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceLeaveReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceReadReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceWithdrawReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceCreateReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceRevokeReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceTokenReq;
@@ -117,7 +119,7 @@ class ShareGroupServiceTest {
         shareInviteUseCase.accept(토큰(JIMIN, token));
         shareInviteUseCase.accept(토큰(MINSU, token));
 
-        shareGroupUseCase.removeMember(빼기(groupId, ADMIN, ADMIN));
+        shareGroupUseCase.leave(나가기(groupId, ADMIN));
 
         ShareGroupSummaryRes summary = shareGroupQuery.getSummary(읽기(groupId, JIMIN));
         assertThat(summary.myRole()).isEqualTo(ShareGroupRole.ADMIN);
@@ -132,7 +134,7 @@ class ShareGroupServiceTest {
         Long groupId = 그룹_만들기(ADMIN, "혼자").groupId();
         String token = 초대(groupId, ADMIN).token();
 
-        shareGroupUseCase.removeMember(빼기(groupId, ADMIN, ADMIN));
+        shareGroupUseCase.leave(나가기(groupId, ADMIN));
 
         assertThat(count("select count(*) from share_group where id = ? and is_deleted = true", groupId)).isEqualTo(1);
         assertThat(count("select count(*) from share_group_member where group_id = ?", groupId)).isZero();
@@ -149,10 +151,10 @@ class ShareGroupServiceTest {
         shareInviteUseCase.accept(토큰(JIMIN, token));
         shareInviteUseCase.accept(토큰(MINSU, token));
 
-        assertThatThrownBy(() -> shareGroupUseCase.removeMember(빼기(groupId, JIMIN, MINSU)))
+        assertThatThrownBy(() -> shareGroupUseCase.kick(내보내기(groupId, JIMIN, MINSU)))
                 .extracting("resultCode").isEqualTo(ResultCode.SHARE_GROUP_ADMIN_ONLY);
 
-        shareGroupUseCase.removeMember(빼기(groupId, ADMIN, MINSU));
+        shareGroupUseCase.kick(내보내기(groupId, ADMIN, MINSU));
 
         assertThat(shareGroupQuery.getMembers(읽기(groupId, ADMIN)))
                 .extracting(ShareGroupMemberRes::userId).containsExactly(ADMIN, JIMIN);
@@ -169,9 +171,11 @@ class ShareGroupServiceTest {
                 .extracting("resultCode").isEqualTo(ResultCode.SHARE_GROUP_NOT_FOUND);
         assertThatThrownBy(() -> 초대(groupId, STRANGER))
                 .extracting("resultCode").isEqualTo(ResultCode.SHARE_GROUP_NOT_FOUND);
-        assertThatThrownBy(() -> shareGroupUseCase.removeMember(빼기(groupId, STRANGER, ADMIN)))
+        assertThatThrownBy(() -> shareGroupUseCase.kick(내보내기(groupId, STRANGER, ADMIN)))
                 .extracting("resultCode").isEqualTo(ResultCode.SHARE_GROUP_NOT_FOUND);
-        assertThatThrownBy(() -> shareGroupUseCase.removeMember(빼기(groupId + 100, ADMIN, ADMIN)))
+        assertThatThrownBy(() -> shareGroupUseCase.leave(나가기(groupId, STRANGER)))
+                .extracting("resultCode").isEqualTo(ResultCode.SHARE_GROUP_NOT_FOUND);
+        assertThatThrownBy(() -> shareGroupUseCase.leave(나가기(groupId + 100, ADMIN)))
                 .extracting("resultCode").isEqualTo(ResultCode.SHARE_GROUP_NOT_FOUND);
     }
 
@@ -230,7 +234,7 @@ class ShareGroupServiceTest {
         shareInviteUseCase.accept(토큰(JIMIN, 초대(shared, ADMIN).token()));
         shareInviteUseCase.accept(토큰(ADMIN, 초대(joined, MINSU).token()));
 
-        shareGroupUseCase.leaveAllByUser(ADMIN);
+        shareGroupUseCase.withdraw(ShareGroupServiceWithdrawReq.builder().userId(ADMIN).build());
 
         assertThat(count("select count(*) from share_group_member where user_id = ?", ADMIN)).isZero();
         assertThat(shareGroupQuery.getSummary(읽기(shared, JIMIN)).myRole()).isEqualTo(ShareGroupRole.ADMIN);
@@ -265,9 +269,13 @@ class ShareGroupServiceTest {
         return ShareGroupServiceReadReq.builder().groupId(groupId).userId(userId).build();
     }
 
-    private ShareGroupServiceMemberRemoveReq 빼기(Long groupId, Long requesterId, Long targetUserId) {
-        return ShareGroupServiceMemberRemoveReq.builder()
-                .groupId(groupId).requesterId(requesterId).targetUserId(targetUserId).build();
+    private ShareGroupServiceLeaveReq 나가기(Long groupId, Long userId) {
+        return ShareGroupServiceLeaveReq.builder().groupId(groupId).userId(userId).build();
+    }
+
+    private ShareGroupServiceKickReq 내보내기(Long groupId, Long adminId, Long targetUserId) {
+        return ShareGroupServiceKickReq.builder()
+                .groupId(groupId).adminId(adminId).targetUserId(targetUserId).build();
     }
 
     private int count(String sql, Object... args) {

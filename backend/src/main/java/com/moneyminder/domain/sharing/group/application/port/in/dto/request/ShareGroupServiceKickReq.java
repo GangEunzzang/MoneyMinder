@@ -3,13 +3,10 @@ package com.moneyminder.domain.sharing.group.application.port.in.dto.request;
 import lombok.Builder;
 
 @Builder
-public record ShareGroupServiceMemberRemoveReq(
+public record ShareGroupServiceKickReq(
         Long groupId,
-        Long requesterId,
+        Long adminId,
         Long targetUserId
 ) {
 
-    public boolean isLeaving() {
-        return requesterId.equals(targetUserId);
-    }
 }

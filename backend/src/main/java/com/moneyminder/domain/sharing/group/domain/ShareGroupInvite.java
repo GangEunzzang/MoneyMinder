@@ -36,13 +36,13 @@ public class ShareGroupInvite {
         this.revoked = revoked;
     }
 
-    public static ShareGroupInvite issue(ShareGroupMember admin, InviteToken token, LocalDateTime now) {
-        Assert.isTrue(admin.isAdmin(), "only an admin issues invites");
+    public static ShareGroupInvite issue(ShareGroup group, Long issuerId, InviteToken token, LocalDateTime now) {
+        group.requireAdmin(issuerId);
 
         return ShareGroupInvite.builder()
-                .groupId(admin.getGroupId())
+                .groupId(group.getId())
                 .tokenHash(token.hash())
-                .createdBy(admin.getUserId())
+                .createdBy(issuerId)
                 .expiresAt(now.plus(VALIDITY))
                 .revoked(false)
                 .build();
@@ -58,13 +58,13 @@ public class ShareGroupInvite {
         }
     }
 
-    public void validateBelongsTo(Long groupId) {
-        if (!this.groupId.equals(groupId)) {
+    public void revoke(ShareGroup group, Long userId) {
+        group.requireAdmin(userId);
+
+        if (!groupId.equals(group.getId())) {
             throw new BaseException(ResultCode.SHARE_INVITE_NOT_FOUND);
         }
-    }
 
-    public void revoke() {
         this.revoked = true;
     }
 }

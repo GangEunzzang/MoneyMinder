@@ -7,7 +7,9 @@ import com.moneyminder.DatabaseCleanup;
 import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupUseCase;
 import com.moneyminder.domain.sharing.group.application.port.in.ShareInviteUseCase;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceCreateReq;
-import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceMemberRemoveReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceKickReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceLeaveReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceWithdrawReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceCreateReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceTokenReq;
 import com.moneyminder.domain.sharing.group.domain.event.ShareGroupEvent;
@@ -56,7 +58,7 @@ class ShareGroupEventTest {
     @DisplayName("멤버가 나가면 나간 사람과 그룹이 담긴 이벤트가 나간다.")
     @Test
     void whenLeave_thenMemberLeft() {
-        shareGroupUseCase.removeMember(빼기(MEMBER, MEMBER));
+        shareGroupUseCase.leave(ShareGroupServiceLeaveReq.builder().groupId(groupId).userId(MEMBER).build());
 
         assertThat(events.stream(ShareGroupEvent.MemberLeft.class))
                 .containsExactly(new ShareGroupEvent.MemberLeft(groupId, MEMBER));
@@ -65,7 +67,7 @@ class ShareGroupEventTest {
     @DisplayName("관리자가 내보내도 내보낸 사람의 이벤트가 나간다.")
     @Test
     void whenKick_thenMemberLeft() {
-        shareGroupUseCase.removeMember(빼기(ADMIN, OTHER));
+        shareGroupUseCase.kick(내보내기(ADMIN, OTHER));
 
         assertThat(events.stream(ShareGroupEvent.MemberLeft.class))
                 .containsExactly(new ShareGroupEvent.MemberLeft(groupId, OTHER));
@@ -74,7 +76,7 @@ class ShareGroupEventTest {
     @DisplayName("멤버가 남을 내보내려다 거부되면 이벤트를 내지 않는다.")
     @Test
     void whenKickRejected_thenNoEvent() {
-        assertThatThrownBy(() -> shareGroupUseCase.removeMember(빼기(MEMBER, OTHER)))
+        assertThatThrownBy(() -> shareGroupUseCase.kick(내보내기(MEMBER, OTHER)))
                 .isInstanceOf(BaseException.class);
 
         assertThat(events.stream(ShareGroupEvent.MemberLeft.class)).isEmpty();
@@ -83,13 +85,13 @@ class ShareGroupEventTest {
     @DisplayName("탈퇴로 빠질 때는 멤버마다 이벤트를 내지 않는다.")
     @Test
     void whenLeaveAllByUser_thenNoEvent() {
-        shareGroupUseCase.leaveAllByUser(MEMBER);
+        shareGroupUseCase.withdraw(ShareGroupServiceWithdrawReq.builder().userId(MEMBER).build());
 
         assertThat(events.stream(ShareGroupEvent.MemberLeft.class)).isEmpty();
     }
 
-    private ShareGroupServiceMemberRemoveReq 빼기(Long requesterId, Long targetUserId) {
-        return ShareGroupServiceMemberRemoveReq.builder()
-                .groupId(groupId).requesterId(requesterId).targetUserId(targetUserId).build();
+    private ShareGroupServiceKickReq 내보내기(Long adminId, Long targetUserId) {
+        return ShareGroupServiceKickReq.builder()
+                .groupId(groupId).adminId(adminId).targetUserId(targetUserId).build();
     }
 }

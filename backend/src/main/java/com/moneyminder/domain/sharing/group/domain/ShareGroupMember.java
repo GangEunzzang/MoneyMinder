@@ -15,43 +15,28 @@ public class ShareGroupMember {
             .thenComparing(ShareGroupMember::getId, Comparator.nullsLast(Comparator.naturalOrder()));
 
     private final Long id;
-    private final Long groupId;
     private final Long userId;
     private ShareGroupRole role;
     private final LocalDateTime joinedAt;
 
     @Builder
-    private ShareGroupMember(Long id, Long groupId, Long userId, ShareGroupRole role, LocalDateTime joinedAt) {
-        Assert.notNull(groupId, "groupId must not be null");
+    private ShareGroupMember(Long id, Long userId, ShareGroupRole role, LocalDateTime joinedAt) {
         Assert.notNull(userId, "userId must not be null");
         Assert.notNull(role, "role must not be null");
         Assert.notNull(joinedAt, "joinedAt must not be null");
 
         this.id = id;
-        this.groupId = groupId;
         this.userId = userId;
         this.role = role;
         this.joinedAt = joinedAt;
     }
 
-    public static ShareGroupMember founderOf(ShareGroup group, LocalDateTime now) {
-        Assert.notNull(group.getId(), "group must be saved first");
-
-        return ShareGroupMember.builder()
-                .groupId(group.getId())
-                .userId(group.getCreatedBy())
-                .role(ShareGroupRole.ADMIN)
-                .joinedAt(now)
-                .build();
+    static ShareGroupMember founder(Long userId, LocalDateTime now) {
+        return new ShareGroupMember(null, userId, ShareGroupRole.ADMIN, now);
     }
 
-    static ShareGroupMember joining(Long groupId, Long userId, LocalDateTime now) {
-        return ShareGroupMember.builder()
-                .groupId(groupId)
-                .userId(userId)
-                .role(ShareGroupRole.MEMBER)
-                .joinedAt(now)
-                .build();
+    static ShareGroupMember joining(Long userId, LocalDateTime now) {
+        return new ShareGroupMember(null, userId, ShareGroupRole.MEMBER, now);
     }
 
     void promote() {
@@ -66,7 +51,6 @@ public class ShareGroupMember {
         return this.userId.equals(userId);
     }
 
-    /** 닉네임이 없는 멤버도 목록에서 서로 구별되게 식별자 끝 네 자리를 붙인다. */
     public String displayName(String nickname) {
         if (nickname != null && !nickname.isBlank()) {
             return nickname;

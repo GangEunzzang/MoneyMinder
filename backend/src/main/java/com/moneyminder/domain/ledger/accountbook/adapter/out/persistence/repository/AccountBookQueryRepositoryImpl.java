@@ -50,6 +50,16 @@ public class AccountBookQueryRepositoryImpl implements AccountBookQueryRepositor
     }
 
     @Override
+    public List<AccountBookEntity> findRowsByPaymentMethod(Long userId, Long paymentMethodId, LocalDate startDate,
+            LocalDate endDate) {
+        return queryFactory.selectFrom(accountBookEntity)
+                .where(accountBookEntity.userId.eq(userId),
+                        accountBookEntity.paymentMethodId.eq(paymentMethodId),
+                        accountBookEntity.transactionDate.between(startDate, endDate))
+                .fetch();
+    }
+
+    @Override
     public List<AmountByMonth> findMonthlyTotals(Long userId, int year) {
         return queryFactory.select(Projections.constructor(AmountByMonth.class,
                         accountBookEntity.transactionDate.month(),

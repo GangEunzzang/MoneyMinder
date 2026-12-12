@@ -9,6 +9,7 @@ import com.moneyminder.domain.ledger.accountbook.domain.AmountByMonth;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -69,6 +70,21 @@ public class AccountBookRepositoryImpl implements AccountBookRepository {
     @Override
     public List<AccountBook> findByDate(Long userId, LocalDate startDate, LocalDate endDate) {
         return toDomains(jpaRepository.findRowsByDate(userId, startDate, endDate));
+    }
+
+    @Override
+    public List<AccountBook> findByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+
+        return toDomains(jpaRepository.findAllById(ids));
+    }
+
+    @Override
+    public List<AccountBook> findByPaymentMethod(Long userId, Long paymentMethodId, LocalDate startDate,
+            LocalDate endDate) {
+        return toDomains(jpaRepository.findRowsByPaymentMethod(userId, paymentMethodId, startDate, endDate));
     }
 
     @Override

@@ -5,6 +5,7 @@ import com.moneyminder.domain.ledger.accountbook.domain.AccountBookSearchCond;
 import com.moneyminder.domain.ledger.accountbook.domain.AmountByDate;
 import com.moneyminder.domain.ledger.accountbook.domain.AmountByMonth;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,10 @@ public interface AccountBookRepository {
     List<AccountBook> findByUserIdAndSearch(Long userId, AccountBookSearchCond cond);
 
     List<AccountBook> findByDate(Long userId, LocalDate startDate, LocalDate endDate);
+
+    List<AccountBook> findByIds(Collection<Long> ids);
+
+    List<AccountBook> findByPaymentMethod(Long userId, Long paymentMethodId, LocalDate startDate, LocalDate endDate);
 
     List<AmountByMonth> findMonthlyTotals(Long userId, int year);
 

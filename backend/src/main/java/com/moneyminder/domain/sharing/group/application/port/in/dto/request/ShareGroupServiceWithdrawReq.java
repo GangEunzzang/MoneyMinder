@@ -1,0 +1,10 @@
+package com.moneyminder.domain.sharing.group.application.port.in.dto.request;
+
+import lombok.Builder;
+
+@Builder
+public record ShareGroupServiceWithdrawReq(
+        Long userId
+) {
+
+}

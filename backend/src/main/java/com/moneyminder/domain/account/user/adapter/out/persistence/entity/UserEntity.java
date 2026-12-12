@@ -46,9 +46,13 @@ public class UserEntity extends BaseTimeEntity {
     @Comment("이메일 인증 여부")
     private Boolean isEmailVerified = false;
 
+    @Column(length = 20)
+    @Comment("공유 그룹에서 보이는 이름")
+    private String nickname;
+
     @Builder
     private UserEntity(Long id, String email, String name, String password, UserRole userRole, SocialType socialType,
-                       String providerId, Boolean isEmailVerified) {
+                       String providerId, Boolean isEmailVerified, String nickname) {
         this.id = id;
         this.email = email;
         this.name = name;
@@ -57,6 +61,7 @@ public class UserEntity extends BaseTimeEntity {
         this.socialType = socialType;
         this.providerId = providerId;
         this.isEmailVerified = isEmailVerified;
+        this.nickname = nickname;
     }
 
     public static UserEntity from(User user) {
@@ -69,6 +74,7 @@ public class UserEntity extends BaseTimeEntity {
                 .socialType(user.getSocialType())
                 .providerId(user.getProviderId())
                 .isEmailVerified(user.isEmailVerified())
+                .nickname(user.getNickname())
                 .build();
     }
 
@@ -82,6 +88,7 @@ public class UserEntity extends BaseTimeEntity {
                 .socialType(socialType)
                 .providerId(providerId)
                 .isEmailVerified(isEmailVerified)
+                .nickname(nickname)
                 .build();
     }
 }

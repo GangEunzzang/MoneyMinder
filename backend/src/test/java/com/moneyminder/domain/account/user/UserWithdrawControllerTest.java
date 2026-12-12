@@ -30,6 +30,14 @@ import com.moneyminder.domain.mission.domain.type.MissionPeriod;
 import com.moneyminder.domain.platform.notification.application.port.out.DeviceTokenRepository;
 import com.moneyminder.domain.platform.notification.domain.DeviceToken;
 import com.moneyminder.domain.platform.notification.domain.type.DevicePlatform;
+import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupQuery;
+import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupUseCase;
+import com.moneyminder.domain.sharing.group.application.port.in.ShareInviteUseCase;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceCreateReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceReadReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceCreateReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceTokenReq;
+import com.moneyminder.domain.sharing.group.domain.type.ShareGroupRole;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
@@ -93,6 +101,15 @@ class UserWithdrawControllerTest extends ControllerTest {
     @Autowired
     private AppleCredentialRepository appleCredentialRepository;
 
+    @Autowired
+    private ShareGroupUseCase shareGroupUseCase;
+
+    @Autowired
+    private ShareGroupQuery shareGroupQuery;
+
+    @Autowired
+    private ShareInviteUseCase shareInviteUseCase;
+
     // 테스트는 사용자 id 를 1 부터 다시 쓴다. 탈퇴 표시가 남으면 다음 테스트의 1번 사용자가 막힌다
     @AfterEach
     void forgetWithdrawnUsers() {
@@ -120,6 +137,26 @@ class UserWithdrawControllerTest extends ControllerTest {
         assertThat(count("select count(*) from users where id = ?", stayer)).isEqualTo(1);
         assertThat(count("select count(*) from category where user_id = 0")).isEqualTo(1);
         assertThat(count("select count(*) from savings_allocation")).isEqualTo(3);
+    }
+
+    @DisplayName("관리자가 탈퇴하면 남은 멤버가 관리자가 되고, 혼자 있던 그룹은 지운 것으로 표시된다.")
+    @Test
+    void whenAdminWithdraws_thenGroupsHandedOverOrClosed() {
+        Long leaver = 가입하고_데이터를_채운다(LEAVER);
+        Long stayer = 가입하고_데이터를_채운다(STAYER);
+        Long sharedGroupId = 그룹_만들기(leaver, "같이 쓰는 그룹");
+        String token = shareInviteUseCase.create(ShareInviteServiceCreateReq.builder()
+                .groupId(sharedGroupId).userId(leaver).build()).token();
+        shareInviteUseCase.accept(ShareInviteServiceTokenReq.builder().userId(stayer).token(token).build());
+
+        탈퇴(로그인(LEAVER).jsonPath().getString("data.accessToken"));
+
+        assertThat(shareGroupQuery.getSummary(ShareGroupServiceReadReq.builder()
+                .groupId(sharedGroupId).userId(stayer).build()).myRole()).isEqualTo(ShareGroupRole.ADMIN);
+        assertThat(count("select count(*) from share_group where created_by = ? and is_deleted = false", leaver))
+                .isEqualTo(1);
+        assertThat(count("select count(*) from share_group where created_by = ? and is_deleted = true", leaver))
+                .isEqualTo(1);
     }
 
     @DisplayName("탈퇴한 뒤에는 전에 받은 액세스 토큰과 리프레시 토큰이 모두 거절된다.")
@@ -216,7 +253,13 @@ class UserWithdrawControllerTest extends ControllerTest {
         investProfileRepository.save(InvestProfile.create(userId, 1995, 40_000_000L, WorkType.EMPLOYEE, true, 2026));
         계획_저장_요청(userId, 계획_저장_요청_빌더().build());
         appleCredentialRepository.save(userId, "apple-refresh-" + userId);
+        그룹_만들기(userId, "혼자 쓰는 그룹");
         return userId;
+    }
+
+    private Long 그룹_만들기(Long userId, String name) {
+        return shareGroupUseCase.create(ShareGroupServiceCreateReq.builder().userId(userId).name(name).build())
+                .groupId();
     }
 
     private AccountBook 지출(Long userId, String categoryCode, Long paymentMethodId) {

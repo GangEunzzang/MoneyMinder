@@ -6,6 +6,8 @@ import com.moneyminder.domain.account.user.domain.User;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -36,6 +38,13 @@ public class UserRepositoryImpl implements UserRepository {
     public Optional<User> findByEmail(String email) {
         return jpaRepository.findByEmail(email)
                 .map(UserEntity::toDomain);
+    }
+
+    @Override
+    public List<User> findAllById(Collection<Long> ids) {
+        return jpaRepository.findAllById(ids).stream()
+                .map(UserEntity::toDomain)
+                .toList();
     }
 
     @Override

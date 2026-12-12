@@ -248,6 +248,45 @@ class FlywayBaselineTest {
         }
     }
 
+    @DisplayName("공유 그룹 표가 생기고, 한 사람은 한 그룹에 한 번만 · 같은 초대 토큰은 한 번만 들어간다.")
+    @Test
+    void shareGroupTables() throws Exception {
+        String url = "jdbc:h2:mem:flyway_share_group;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").target("20").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.execute("insert into users (id, email, name, create_time, update_time) values "
+                    + "(11, 'a@moneyminder.com', 'A', now(), now())");
+        }
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            assertThat(rows(statement, "select email, nickname from users")).containsExactly("a@moneyminder.com=null");
+
+            statement.execute("insert into share_group (id, name, created_by, create_time, update_time) "
+                    + "values (1, '우리집', 11, now(), now())");
+            assertThat(rows(statement, "select name, is_deleted from share_group")).containsExactly("우리집=FALSE");
+
+            statement.execute("insert into share_group_member (group_id, user_id, role, joined_at, create_time, "
+                    + "update_time) values (1, 11, 'ADMIN', now(), now(), now())");
+            assertThatThrownBy(() -> statement.execute("insert into share_group_member (group_id, user_id, role, "
+                    + "joined_at, create_time, update_time) values (1, 11, 'MEMBER', now(), now(), now())"))
+                    .isInstanceOf(SQLException.class);
+
+            statement.execute("insert into share_group_invite (group_id, token_hash, created_by, expires_at, "
+                    + "create_time, update_time) values (1, '" + "a".repeat(64) + "', 11, now(), now(), now())");
+            assertThat(rows(statement, "select group_id, revoked from share_group_invite"))
+                    .containsExactly("1=FALSE");
+            assertThatThrownBy(() -> statement.execute("insert into share_group_invite (group_id, token_hash, "
+                    + "created_by, expires_at, create_time, update_time) values (1, '" + "a".repeat(64)
+                    + "', 11, now(), now(), now())")).isInstanceOf(SQLException.class);
+        }
+    }
+
     private List<String> rows(Statement statement, String sql) throws Exception {
         List<String> rows = new ArrayList<>();
 

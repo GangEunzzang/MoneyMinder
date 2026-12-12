@@ -11,4 +11,9 @@ public sealed interface UserEvent {
             Long userId
     ) implements UserEvent {
     }
+
+    record Withdrawn(
+            Long userId
+    ) implements UserEvent {
+    }
 }

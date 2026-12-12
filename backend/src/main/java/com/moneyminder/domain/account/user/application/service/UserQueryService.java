@@ -1,12 +1,15 @@
 package com.moneyminder.domain.account.user.application.service;
 
 import com.moneyminder.domain.account.user.application.port.in.UserQuery;
+import com.moneyminder.domain.account.user.application.port.in.dto.response.UserNicknameResult;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
 import com.moneyminder.domain.account.user.application.port.out.PasswordHasher;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.domain.User;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -40,5 +43,13 @@ public class UserQueryService implements UserQuery {
     @Override
     public Optional<UserResult> findByEmail(String email) {
         return userRepository.findByEmail(email).map(UserResult::from);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<UserNicknameResult> findNicknames(Collection<Long> userIds) {
+        return userRepository.findAllById(userIds).stream()
+                .map(UserNicknameResult::from)
+                .toList();
     }
 }

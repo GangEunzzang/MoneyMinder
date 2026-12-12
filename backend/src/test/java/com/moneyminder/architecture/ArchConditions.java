@@ -59,8 +59,10 @@ final class ArchConditions {
 
                     boolean throughPort = item.getPackageName().contains(".adapter.out")
                             && targetPackage.contains(".application.port.in");
+                    boolean listeningToEvent = item.getPackageName().contains(".adapter.in")
+                            && targetPackage.contains(".domain.event");
 
-                    if (!throughPort) {
+                    if (!throughPort && !listeningToEvent) {
                         events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
                     }
                 }

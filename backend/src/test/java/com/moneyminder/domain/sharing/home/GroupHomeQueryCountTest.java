@@ -45,7 +45,9 @@ class GroupHomeQueryCountTest {
     private static final int MEMBERS = 10;
     private static final int RECORDS_PER_MEMBER = 60;
     private static final int OTHER_GROUPS = 4;
+    private static final int ASSETS_PER_MEMBER = 2;
     private static final int MAX_STATEMENTS = 12;
+    private static final int HOME_MAX_STATEMENTS = MAX_STATEMENTS + 1;
 
     @Autowired
     private GroupBudgetQuery groupBudgetQuery;
@@ -111,6 +113,11 @@ class GroupHomeQueryCountTest {
                         .build());
             }
         }
+        for (Long member : members) {
+            for (int i = 0; i < ASSETS_PER_MEMBER; i++) {
+                fixture.shareAsset(member, fixture.asset(member, "자산" + i, 1_000_000L), groupId);
+            }
+        }
         fixture.awaitEvents();
         List<Long> ids = jdbcTemplate.queryForList("select id from account_book", Long.class);
         recordShareRepository.saveAll(accountBookQuery.findByIds(ids).stream()
@@ -123,7 +130,8 @@ class GroupHomeQueryCountTest {
                 .toList());
     }
 
-    @DisplayName("멤버 10명 · 600건인 그룹의 예산 화면 · 홈 · 내 그룹 목록도 기록 수와 상관없이 정해진 몇 번의 쿼리로 읽는다.")
+    @DisplayName("멤버 10명 · 600건 · 공유 자산 20개인 그룹의 예산 화면 · 홈 · 내 그룹 목록도 건수와 상관없이 정해진 몇 번의 쿼리로 읽는다."
+            + " 홈은 공유 자산(자산 공유 · 자산) 두 번이 더해진다.")
     @Test
     void whenReadScreens_thenConstantQueries() {
         GroupBudgetServiceMonthReq request = GroupBudgetServiceMonthReq.builder()
@@ -141,11 +149,12 @@ class GroupHomeQueryCountTest {
         assertThat(usage.categories()).hasSize(2);
         assertThat(home.recentExpenses()).hasSize(5);
         assertThat(home.autoShareCards()).hasSize(1);
+        assertThat(home.sharedAssets()).hasSize(MEMBERS * ASSETS_PER_MEMBER);
         assertThat(groups).hasSize(1 + OTHER_GROUPS);
         assertThat(groups.get(0).remainingBudget()).isEqualTo(BigInteger.valueOf(50_000_000)
                 .subtract(usage.budget().spent()));
         assertThat(usageStatements).isLessThanOrEqualTo(MAX_STATEMENTS);
-        assertThat(homeStatements).isLessThanOrEqualTo(MAX_STATEMENTS);
+        assertThat(homeStatements).isLessThanOrEqualTo(HOME_MAX_STATEMENTS);
         assertThat(listStatements).isLessThanOrEqualTo(MAX_STATEMENTS);
     }
 

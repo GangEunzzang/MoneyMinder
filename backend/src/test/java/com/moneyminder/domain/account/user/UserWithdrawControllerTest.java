@@ -14,6 +14,9 @@ import com.moneyminder.domain.invest.profile.domain.type.WorkType;
 import com.moneyminder.domain.ledger.accountbook.application.port.out.AccountBookRepository;
 import com.moneyminder.domain.ledger.accountbook.domain.AccountBook;
 import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
+import com.moneyminder.domain.ledger.asset.application.port.in.AssetUseCase;
+import com.moneyminder.domain.ledger.asset.application.port.in.dto.request.AssetServiceCreateReq;
+import com.moneyminder.domain.ledger.asset.domain.type.AssetKind;
 import com.moneyminder.domain.ledger.budget.application.port.out.BudgetRepository;
 import com.moneyminder.domain.ledger.budget.domain.Budget;
 import com.moneyminder.domain.ledger.category.application.port.out.CategoryRepository;
@@ -38,8 +41,10 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.request.Shar
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceCreateReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceTokenReq;
 import com.moneyminder.domain.sharing.group.domain.type.ShareGroupRole;
+import com.moneyminder.domain.sharing.share.application.port.in.AssetShareUseCase;
 import com.moneyminder.domain.sharing.share.application.port.in.AutoShareRuleUseCase;
 import com.moneyminder.domain.sharing.share.application.port.in.RecordShareUseCase;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AssetShareServiceGroupReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServiceTurnOnReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceShareReq;
 import io.restassured.RestAssured;
@@ -119,6 +124,12 @@ class UserWithdrawControllerTest extends ControllerTest {
 
     @Autowired
     private AutoShareRuleUseCase autoShareRuleUseCase;
+
+    @Autowired
+    private AssetUseCase assetUseCase;
+
+    @Autowired
+    private AssetShareUseCase assetShareUseCase;
 
     // 테스트는 사용자 id 를 1 부터 다시 쓴다. 탈퇴 표시가 남으면 다음 테스트의 1번 사용자가 막힌다
     @AfterEach
@@ -268,6 +279,11 @@ class UserWithdrawControllerTest extends ControllerTest {
                 .accountId(accountId).userId(userId).groupId(groupId).build());
         autoShareRuleUseCase.turnOn(AutoShareRuleServiceTurnOnReq.builder()
                 .paymentMethodId(paymentMethodId).userId(userId).groupId(groupId).build());
+        Long assetId = assetUseCase.create(AssetServiceCreateReq.builder().userId(userId).name("내 파킹통장")
+                .amount(BigInteger.valueOf(1_240_000)).asOf(LocalDate.of(2026, 12, 1)).kind(AssetKind.BANK).build())
+                .assetId();
+        assetShareUseCase.share(AssetShareServiceGroupReq.builder()
+                .assetId(assetId).userId(userId).groupId(groupId).build());
         return userId;
     }
 

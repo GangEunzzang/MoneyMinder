@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public interface HomeShareReader {
 
@@ -12,4 +13,6 @@ public interface HomeShareReader {
     Map<Long, BigInteger> findMyGroupsSpent(Long userId, YearMonth month);
 
     List<HomeCard> findMyAutoShareCards(Long groupId, Long userId);
+
+    List<HomeAsset> findSharedAssets(Long groupId, Set<Long> memberIds);
 }

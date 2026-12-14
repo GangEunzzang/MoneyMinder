@@ -108,6 +108,7 @@ class ShareGroupServiceTest {
         assertThat(beforeJoin.memberCount()).isEqualTo(1);
         assertThat(beforeJoin.alreadyMember()).isFalse();
         assertThat(beforeJoin.full()).isFalse();
+        assertThat(beforeJoin.inviterName()).isEqualTo("사용자 7001");
         assertThat(asAdmin.alreadyMember()).isTrue();
     }
 

@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -82,6 +83,10 @@ function InviteBody({ id, created, first }: { id: string; created: boolean; firs
   const full = count >= MAX_MEMBERS;
   const link = invite ? inviteLink(invite.token) : '';
   const send = () => void Share.share({ message: `${name}에 초대해요 ${link}` });
+  const copy = () =>
+    Clipboard.setStringAsync(link)
+      .catch(() => false)
+      .then((copied) => setToast(copied ? '초대 링크를 복사했어요' : '링크를 복사하지 못했어요'));
   const renew = () =>
     api.sharing
       .invite(Number(id))
@@ -154,7 +159,7 @@ function InviteBody({ id, created, first }: { id: string; created: boolean; firs
           label={full ? '자리가 없어요' : '링크 복사'}
           disabled={!live || full}
           style={styles.half}
-          onPress={() => void Share.share({ url: link })}
+          onPress={copy}
         />
       </ActionArea>
 

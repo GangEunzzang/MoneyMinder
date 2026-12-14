@@ -58,7 +58,8 @@ public record HomeGroup(
     public record Member(
             Long userId,
             String nickname,
-            String role
+            String role,
+            boolean guest
     ) {
 
         private static final String ADMIN = "ADMIN";

@@ -10,6 +10,7 @@ import {
   MAX_MEMBERS,
   ME,
   type Member,
+  memberLine,
   MemberMark,
   ME_SPACE,
   RemoteGate,
@@ -37,14 +38,6 @@ import {
 } from '@/shared/ui';
 
 type Roster = { name: string; admin: boolean; members: Member[]; home: GroupHome };
-
-function joinedLine(m: Member): string {
-  const role = m.role === 'admin' ? '관리자' : '멤버';
-  if (!m.joinedAt) return role;
-  const [, mm, dd] = m.joinedAt.slice(0, 10).split('-').map(Number);
-
-  return `${role} · ${mm}월 ${dd}일 참여`;
-}
 
 export default function Members() {
   const { id, leave: leaveParam } = useLocalSearchParams<{ id: string; leave?: string }>();
@@ -148,7 +141,7 @@ function RosterView({
               key={m.id}
               leading={<MemberMark member={m} members={members} />}
               title={m.id === ME ? `${m.name} (나)` : m.name}
-              subtitle={joinedLine(m)}
+              subtitle={memberLine(m)}
               trailing={
                 roster.admin && m.id !== ME ? (
                   <TextButton label="내보내기" size="small" color="inkMuted" onPress={() => setTarget(m)} />

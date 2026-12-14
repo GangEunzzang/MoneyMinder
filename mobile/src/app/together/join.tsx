@@ -6,10 +6,9 @@ import { useSession } from '@/entities/session/store';
 import {
   GroupGlyph,
   INVITE_HOURS,
+  inviteLine,
   inviteToken,
   isLive,
-  leftLine,
-  MAX_MEMBERS,
   RemoteGate,
   useRemote,
   useShareGroups,
@@ -157,7 +156,7 @@ function Invitation({ token, preview }: { token: string; preview: ServerShareInv
               {`${preview.groupName}에 초대받았어요`}
             </Text>
             <Text variant="label1" color="inkMuted" style={styles.centered}>
-              {`멤버 ${preview.memberCount} / ${MAX_MEMBERS}명 · ${leftLine(preview.expiresAt)}`}
+              {inviteLine(preview)}
             </Text>
           </Stack>
         </Stack>

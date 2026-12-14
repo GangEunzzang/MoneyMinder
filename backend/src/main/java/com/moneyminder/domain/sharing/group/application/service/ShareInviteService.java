@@ -8,7 +8,7 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.request.Shar
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareInvitePreviewRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareInviteRes;
-import com.moneyminder.domain.sharing.group.application.port.out.MemberNicknameReader;
+import com.moneyminder.domain.sharing.group.application.port.out.MemberProfileReader;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupInviteRepository;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupRepository;
 import com.moneyminder.domain.sharing.group.domain.InviteToken;
@@ -19,6 +19,7 @@ import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +30,7 @@ public class ShareInviteService implements ShareInviteUseCase, ShareInviteQuery 
 
     private final ShareGroupRepository groupRepository;
     private final ShareGroupInviteRepository inviteRepository;
-    private final MemberNicknameReader nicknameReader;
+    private final MemberProfileReader profileReader;
     private final Clock clock;
 
     @Override
@@ -62,7 +63,8 @@ public class ShareInviteService implements ShareInviteUseCase, ShareInviteQuery 
         ShareGroup group = groupRepository.find(invite.getGroupId())
                 .orElseThrow(() -> new BaseException(ResultCode.SHARE_INVITE_NOT_FOUND));
 
-        return ShareInvitePreviewRes.of(group, invite, request.userId());
+        return ShareInvitePreviewRes.of(group, invite, request.userId(),
+                profileReader.findProfiles(List.of(invite.getCreatedBy())));
     }
 
     @Override
@@ -77,7 +79,7 @@ public class ShareInviteService implements ShareInviteUseCase, ShareInviteQuery 
         ShareGroup saved = groupRepository.save(group);
         ShareGroupMember me = saved.requireMember(request.userId());
 
-        return ShareGroupSummaryRes.of(saved, me, nicknameReader.findNicknames(saved.memberUserIds()));
+        return ShareGroupSummaryRes.of(saved, me, profileReader.findProfiles(saved.memberUserIds()));
     }
 
     private ShareGroupInvite usableInvite(ShareInviteServiceTokenReq request, LocalDateTime now) {

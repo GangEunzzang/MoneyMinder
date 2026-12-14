@@ -26,7 +26,7 @@ public class HomeGroupReaderAdapter implements HomeGroupReader {
         return new HomeGroup(summary.groupId(), summary.name(), String.valueOf(summary.myRole()),
                 summary.members().stream()
                         .map(member -> new HomeGroup.Member(member.userId(), member.nickname(),
-                                String.valueOf(member.role())))
+                                String.valueOf(member.role()), member.guest()))
                         .toList());
     }
 

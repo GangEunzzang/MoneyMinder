@@ -4,11 +4,13 @@ import {
   dayGroups,
   groupSubtitle,
   hoursLeft,
+  inviteLine,
   isLive,
   leftLine,
   handover,
   leaveLines,
   manWon,
+  memberLine,
   memberName,
   memberTint,
   latestFirst,
@@ -107,5 +109,23 @@ describe('together view', () => {
   it('keeps my color fixed across groups', () => {
     expect(memberTint(members, 'me').tint).toBe(memberTint([members[0]], 'me').tint);
     expect(memberTint(members, 'a').tint).not.toBe(memberTint(members, 'me').tint);
+  });
+
+  it('초대 미리보기 줄은 초대한 사람이 있으면 앞에 붙이고, 떠났으면 뺀다', () => {
+    const now = new Date('2026-12-11T00:00:00Z');
+    const preview = { memberCount: 4, expiresAt: '2026-12-12T21:00:00Z' };
+
+    expect(inviteLine({ ...preview, inviterName: '박서준' }, now)).toBe('박서준님이 초대 · 멤버 4 / 10명 · 45시간 남음');
+    expect(inviteLine({ ...preview, inviterName: null }, now)).toBe('멤버 4 / 10명 · 45시간 남음');
+  });
+
+  it('멤버 줄은 역할 · 참여일, 게스트면 끝에 게스트를 붙인다', () => {
+    expect(memberLine({ id: 'a', name: '지민', role: 'member', joinedAt: '2026-09-04T10:00:00' })).toBe(
+      '멤버 · 9월 4일 참여',
+    );
+    expect(memberLine({ id: 'a', name: '지민', role: 'admin', joinedAt: '2026-09-04', guest: true })).toBe(
+      '관리자 · 9월 4일 참여 · 게스트',
+    );
+    expect(memberLine({ id: 'a', name: '지민', role: 'member', guest: true })).toBe('멤버 · 게스트');
   });
 });

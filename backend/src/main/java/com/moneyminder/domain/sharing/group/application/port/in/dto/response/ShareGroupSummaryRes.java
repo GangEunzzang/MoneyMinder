@@ -1,5 +1,6 @@
 package com.moneyminder.domain.sharing.group.application.port.in.dto.response;
 
+import com.moneyminder.domain.sharing.group.application.port.out.MemberProfile;
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
 import com.moneyminder.domain.sharing.group.domain.type.ShareGroupRole;
@@ -16,13 +17,13 @@ public record ShareGroupSummaryRes(
         List<ShareGroupMemberRes> members
 ) {
 
-    public static ShareGroupSummaryRes of(ShareGroup group, ShareGroupMember me, Map<Long, String> nicknames) {
+    public static ShareGroupSummaryRes of(ShareGroup group, ShareGroupMember me, Map<Long, MemberProfile> profiles) {
         return ShareGroupSummaryRes.builder()
                 .groupId(group.getId())
                 .name(group.getName())
                 .memberCount(group.memberCount())
                 .myRole(me.getRole())
-                .members(ShareGroupMemberRes.listOf(group, nicknames))
+                .members(ShareGroupMemberRes.listOf(group, profiles))
                 .build();
     }
 }

@@ -10,6 +10,7 @@ export type PushResult = {
   saved: ServerTransaction[];
   /** 서버 id → captureKey. 서버는 키를 돌려주지 않는다. */
   keyById: Map<string, string>;
+  shareById: Map<string, string>;
   /** 서버에 닿지 못해 기기에 그대로 둬야 하는 것. */
   kept: Transaction[];
 };
@@ -39,7 +40,7 @@ export async function pushRows(
   create: (input: TransactionInput) => Promise<ServerTransaction>,
   methodId: (t: Transaction) => number | null,
 ): Promise<PushResult> {
-  const result: PushResult = { saved: [], keyById: new Map(), kept: [] };
+  const result: PushResult = { saved: [], keyById: new Map(), shareById: new Map(), kept: [] };
 
   for (const transaction of [...rows].reverse()) {
     try {
@@ -47,6 +48,9 @@ export async function pushRows(
 
       result.saved.push(row);
       if (transaction.captureKey) result.keyById.set(String(row.accountId), transaction.captureKey);
+      if (transaction.pendingShareGroupId) {
+        result.shareById.set(String(row.accountId), transaction.pendingShareGroupId);
+      }
     } catch (error) {
       if (!(error instanceof ApiError && error.status === GONE)) result.kept.unshift(transaction);
     }

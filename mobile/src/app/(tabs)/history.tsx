@@ -28,6 +28,7 @@ import {
   weekView,
 } from '@/features/mission';
 import { monthPace } from '@/features/report';
+import { SpaceHeader, useSpaceGroup } from '@/features/together';
 import { dateFull, monthHeading, shiftMonth, signedWon, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -46,12 +47,13 @@ import {
   ListRow,
   NumText,
   Row,
-  ScreenHeader,
   SectionHeader,
   SheetOption,
   Stack,
   TextButton,
 } from '@/shared/ui';
+
+import GroupEntries from '../together/[id]/entries';
 
 /** 월 선택기에 띄울 과거 범위. 이보다 옛날은 기록도 거의 없다. */
 const PICKER_MONTHS = 12;
@@ -73,6 +75,7 @@ export default function HistoryScreen() {
     if (linkedYm && YM.test(linkedYm)) setYm(linkedYm);
   }
   const [picking, setPicking] = useState(false);
+  const spaceGroup = useSpaceGroup();
   const [pickedWeek, setPickedWeek] = useState<string | null>(null);
   const list = useRef<FlatList<DayGroup>>(null);
 
@@ -192,29 +195,47 @@ export default function HistoryScreen() {
     </>
   );
 
+  const headerIcons = (
+    <>
+      <IconButton label="검색" onPress={() => router.push('/history/search')}>
+        <IconSearch size={22} color={c.ink} />
+      </IconButton>
+      <IconButton
+        label="필터"
+        active={filters > 0}
+        onPress={() => router.push('/history/filter')}
+      >
+        <IconFilter size={22} color={filters > 0 ? c.brand : c.ink} />
+      </IconButton>
+      <IconButton label="달력으로 보기" onPress={() => router.push('/history/calendar')}>
+        <IconCalendar size={22} color={c.ink} />
+      </IconButton>
+    </>
+  );
+  const screenHeader = (
+    <SpaceHeader
+      meLabel="내 가계부"
+      right={headerIcons}
+      groupRight={
+        <IconButton label="검색" onPress={() => router.push('/history/search')}>
+          <IconSearch size={22} color={c.ink} />
+        </IconButton>
+      }
+    />
+  );
+
+  if (spaceGroup) {
+    return (
+      <>
+        {screenHeader}
+        <GroupEntries key={spaceGroup.id} groupId={spaceGroup.id} header={null} tab />
+      </>
+    );
+  }
+
   return (
     <>
-      <ScreenHeader
-        variant="display"
-        title="내역"
-        right={
-          <>
-            <IconButton label="검색" onPress={() => router.push('/history/search')}>
-              <IconSearch size={22} color={c.ink} />
-            </IconButton>
-            <IconButton
-              label="필터"
-              active={filters > 0}
-              onPress={() => router.push('/history/filter')}
-            >
-              <IconFilter size={22} color={filters > 0 ? c.brand : c.ink} />
-            </IconButton>
-            <IconButton label="달력으로 보기" onPress={() => router.push('/history/calendar')}>
-              <IconCalendar size={22} color={c.ink} />
-            </IconButton>
-          </>
-        }
-      />
+      {screenHeader}
       <FlatList
         ref={list}
         data={view.entries}

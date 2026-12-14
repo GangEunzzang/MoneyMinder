@@ -16,6 +16,7 @@ function txn(date: string, amount: number, type: 'expense' | 'income' = 'expense
     captureKey: null,
     occurredAt: null,
     needsReview: false,
+    pendingShareGroupId: null,
   };
 }
 

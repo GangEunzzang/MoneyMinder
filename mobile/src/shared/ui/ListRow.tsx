@@ -30,6 +30,8 @@ type Props = {
   below?: ReactNode;
   value?: string;
   valueColor?: ColorName;
+  /** `below` 가 행마다 같은 폭으로 끝나게 값을 제목 줄에 둔다. */
+  valueOnTitle?: boolean;
   trailing?: ReactNode;
   /** 누를 수 있는 행에는 선을 긋지 않는다. onPress 가 있으면 무시된다. */
   divider?: boolean;
@@ -45,19 +47,42 @@ export function ListRow({
   below,
   value,
   valueColor = 'ink',
+  valueOnTitle,
   trailing,
   divider,
   dimmed,
   onPress,
 }: Props) {
+  const valueText = value ? (
+    <NumText variant="body2" weight="bold" color={dimmed ? 'inkMuted' : valueColor}>
+      {value}
+    </NumText>
+  ) : null;
+  const titleText = (
+    <Text
+      variant="body2"
+      weight="medium"
+      color={dimmed ? 'inkMuted' : 'ink'}
+      numberOfLines={1}
+      style={valueOnTitle ? styles.mid : undefined}
+    >
+      {title}
+    </Text>
+  );
+
   return (
     <Cell onPress={onPress}>
       <Row gap="md" py="xl" divider={divider && !onPress}>
         {leading ? <View style={styles.leading}>{leading}</View> : null}
         <Stack style={styles.mid}>
-          <Text variant="body2" weight="medium" color={dimmed ? 'inkMuted' : 'ink'} numberOfLines={1}>
-            {title}
-          </Text>
+          {valueOnTitle ? (
+            <Row gap="md">
+              {titleText}
+              {valueText}
+            </Row>
+          ) : (
+            titleText
+          )}
           {subtitle ? (
             <Text variant="label2" color={subtitleColor} numberOfLines={1}>
               {subtitle}
@@ -65,11 +90,7 @@ export function ListRow({
           ) : null}
           {below ? <View style={styles.below}>{below}</View> : null}
         </Stack>
-        {value ? (
-          <NumText variant="body2" weight="bold" color={dimmed ? 'inkMuted' : valueColor}>
-            {value}
-          </NumText>
-        ) : null}
+        {valueOnTitle ? null : valueText}
         {trailing}
       </Row>
     </Cell>

@@ -22,6 +22,7 @@ function txn(over: Partial<Transaction>): Transaction {
     captureKey: 'k1',
     occurredAt: '2026-12-06T14:30:00',
     needsReview: false,
+    pendingShareGroupId: null,
     ...over,
   };
 }
@@ -64,6 +65,14 @@ describe('pushRows', () => {
     expect(result.saved).toEqual([row(7), row(8)]);
     expect([...result.keyById]).toEqual([['8', 'k1']]);
     expect(result.kept).toEqual([]);
+  });
+
+  it('올라간 뒤 걸 공유를 서버 id 로 짝지어 둔다', async () => {
+    const create = jest.fn().mockResolvedValueOnce(row(9));
+
+    const result = await pushRows([txn({ pendingShareGroupId: '3' })], create, () => null);
+
+    expect([...result.shareById]).toEqual([['9', '3']]);
   });
 
   it('오래된 것부터 올린다', async () => {

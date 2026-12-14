@@ -1,8 +1,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { api } from '@/shared/lib/api';
 import { persistStorage } from '@/shared/lib/storage';
 import { type Accent, DEFAULT_ACCENT } from '@/shared/theme';
+
+const NICKNAME_MAX = 20;
 
 type State = {
   /** 온보딩을 끝냈는지. 첫 실행 판정의 유일한 기준이다. */
@@ -73,7 +76,10 @@ export const useAppState = create<State & Actions>()(
       alertBudget: (ym) =>
         set((s) => (s.budgetAlerted.includes(ym) ? s : { budgetAlerted: [...s.budgetAlerted, ym] })),
 
-      editProfile: (patch) => set(patch),
+      editProfile: (patch) => {
+        set(patch);
+        if (patch.nickname) api.users.changeNickname(patch.nickname.slice(0, NICKNAME_MAX)).catch(() => undefined);
+      },
 
       setNotify: (key, on) => set((s) => ({ notify: { ...s.notify, [key]: on } })),
       setAccent: (accent) => set({ accent }),

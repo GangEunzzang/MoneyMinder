@@ -17,6 +17,7 @@ function spend(date: string): Transaction {
     captureKey: null,
     occurredAt: null,
     needsReview: false,
+    pendingShareGroupId: null,
   };
 }
 

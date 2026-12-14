@@ -24,6 +24,7 @@ function txn(over: Partial<Transaction> = {}): Transaction {
     captureKey: null,
     occurredAt: null,
     needsReview: false,
+    pendingShareGroupId: null,
     ...over,
   };
 }

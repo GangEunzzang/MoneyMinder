@@ -15,17 +15,21 @@ import { useLedger } from '@/entities/transaction/store';
 import { AccountRow } from '@/features/auth';
 import { captureCopy, notificationCapture, useReviewCount } from '@/features/capture';
 import { currentStreak, usePendingDay } from '@/features/mission';
+import { manWon, useRemote, useShareGroups } from '@/features/together';
+import { api } from '@/shared/lib/api';
 import { wonUnit } from '@/shared/lib/format';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   FAB,
+  IconBank,
   IconButton,
   IconCard,
   IconChartLine,
   IconChevronRight,
   IconDocument,
   IconPersonFill,
+  IconPersons,
   IconPiggy,
   IconReceipt,
   IconRepeat,
@@ -75,6 +79,8 @@ export default function AllScreen() {
   const captureCount = useReviewCount();
   const account = useSession((s) => s.account);
   const autoLinked = useCapture((s) => s.autoLastAt != null);
+  const groups = useShareGroups((s) => s.groups) ?? [];
+  const assets = useRemote('assets', () => api.assets.list()).data;
 
   const streak = useMemo(() => currentStreak(transactions, new Date(), pending), [transactions, pending]);
   const cards = methods.filter(isCard).length;
@@ -138,11 +144,35 @@ export default function AllScreen() {
             onPress={() => router.push('/payment-methods')}
           />
           <MenuRow
+            icon={<IconBank size={22} color={c.mint} />}
+            tone="mintSoft"
+            title="자산"
+            subtitle={
+              assets && assets.assets.length > 0
+                ? `${assets.assets.length}개 · ${manWon(assets.total)}`
+                : '직접 적은 금액으로 관리해요'
+            }
+            onPress={() => router.push('/assets')}
+          />
+          <MenuRow
             icon={<IconDocument size={22} color={c.red} />}
             tone="redSoft"
             title={captureCopy(notificationCapture.supported).title}
             subtitle={captureCount > 0 ? `확인 ${captureCount}건` : autoLinked ? '자동 기록 연결됨' : '자동 기록 설정 · 문자 붙여넣기'}
             onPress={() => router.push('/capture')}
+          />
+        </Stack>
+
+        <Band thin />
+
+        <Stack style={styles.group}>
+          <SectionHeader size="xsmall" title="공유" first />
+          <MenuRow
+            icon={<IconPersons size={22} color={c.brand} />}
+            tone="brandSoft"
+            title="공유 그룹"
+            subtitle={groups.length > 0 ? `${groups.length}개 · ${groups.map((g) => g.name).join(' · ')}` : '만들고 초대해요'}
+            onPress={() => router.push('/together')}
           />
         </Stack>
 

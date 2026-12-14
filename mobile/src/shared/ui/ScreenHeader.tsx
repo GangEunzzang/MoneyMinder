@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { space, useColors } from '../theme';
 import { IconButton } from './Button';
 import { Row } from './layout';
-import { IconChevronLeft } from './solar-icons';
+import { IconCaretDown, IconChevronLeft } from './solar-icons';
 import { Text } from './Text';
 
 /**
@@ -19,6 +19,7 @@ export function ScreenHeader({
   right,
   onBack,
   variant = 'normal',
+  onPressTitle,
 }: {
   title: string;
   /** 제목 글자 자리에 놓을 것. 화면 이름을 읽어 주는 일은 넣는 쪽이 맡는다. */
@@ -27,6 +28,7 @@ export function ScreenHeader({
   onBack?: () => void;
   /** display 는 탭 최상위 화면. 왼쪽 제목, 뒤로 가기 없음. */
   variant?: 'normal' | 'display';
+  onPressTitle?: () => void;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -34,9 +36,26 @@ export function ScreenHeader({
   if (variant === 'display') {
     return (
       <Row between gap="4xl" style={[styles.bar, styles.compact, { paddingTop: insets.top + space.lg }]}>
-        <Text variant="headline1" weight="bold" color="inkStrong" numberOfLines={1} style={styles.display}>
-          {title}
-        </Text>
+        {onPressTitle ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${title}, 바꾸기`}
+            hitSlop={8}
+            onPress={onPressTitle}
+            style={styles.display}
+          >
+            <Row gap="xs">
+              <Text variant="headline1" weight="bold" color="inkStrong" numberOfLines={1} style={styles.shrink}>
+                {title}
+              </Text>
+              <IconCaretDown size={20} color={c.ink} />
+            </Row>
+          </Pressable>
+        ) : (
+          <Text variant="headline1" weight="bold" color="inkStrong" numberOfLines={1} style={styles.display}>
+            {title}
+          </Text>
+        )}
         <Row gap="3xl">{right}</Row>
       </Row>
     );
@@ -73,6 +92,7 @@ const styles = StyleSheet.create({
   compact: { paddingBottom: space.lg },
   normal: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   display: { flex: 1, paddingHorizontal: space.xs },
+  shrink: { flexShrink: 1 },
   title: { width: '64%', textAlign: 'center' },
   center: { marginVertical: -space.sm },
   side: { position: 'absolute', height: 36, alignItems: 'center', justifyContent: 'center' },

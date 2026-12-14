@@ -3,12 +3,14 @@ import { useEffect } from 'react';
 
 import { useSession } from '@/entities/session/store';
 import { useAutoRecord } from '@/features/recurring';
+import { useShareGroupsSync } from '@/features/together';
 import { FAB, TabBar, Toast } from '@/shared/ui';
 
 const FLASH_MS = 2500;
 
 export default function TabsLayout() {
   useAutoRecord();
+  useShareGroupsSync();
 
   const flash = useSession((s) => s.flash);
 

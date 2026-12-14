@@ -11,7 +11,7 @@ import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { useRecurring } from '@/entities/recurring/store';
 import { useSession } from '@/entities/session/store';
 import { mergeServerTransactions, serverMethodId } from '@/entities/transaction/serverAdapter';
-import { TOTAL_BUDGET_KEY, useLedger } from '@/entities/transaction/store';
+import { settlePendingShares, TOTAL_BUDGET_KEY, useLedger } from '@/entities/transaction/store';
 import {
   pushRows,
   replaceWithServer,
@@ -130,11 +130,12 @@ export function useServerSync(
           local,
           withPushed(transactions, pushed.saved),
           pushed.keyById,
-        );
+        ).map((t) => (pushed.shareById.has(t.id) ? { ...t, pendingShareGroupId: pushed.shareById.get(t.id)! } : t));
 
         useLedger.setState((s) => ({
           transactions: replaceWithServer(s.transactions, local, pushed.kept, server),
         }));
+        void settlePendingShares();
 
         if (paymentMethods.length > 0) {
           usePaymentMethods.setState({ methods: paymentMethods.map(toAppPaymentMethod) });

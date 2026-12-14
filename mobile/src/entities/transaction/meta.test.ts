@@ -14,6 +14,7 @@ const base: Transaction = {
   captureKey: null,
   occurredAt: null,
   needsReview: false,
+  pendingShareGroupId: null,
 };
 
 describe('txnTitle / txnMeta', () => {

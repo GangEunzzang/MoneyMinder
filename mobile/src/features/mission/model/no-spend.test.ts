@@ -28,6 +28,7 @@ function txn(date: string, over: Partial<Transaction> = {}): Transaction {
     captureKey: null,
     occurredAt: null,
     needsReview: false,
+    pendingShareGroupId: null,
     ...over,
   };
 }
@@ -152,6 +153,7 @@ describe('noSpendSavings', () => {
     captureKey: null,
     occurredAt: null,
     needsReview: false,
+    pendingShareGroupId: null,
   });
 
   it('쓴 날이 5일 미만이면 아낀 돈을 계산하지 않는다', () => {

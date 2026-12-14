@@ -90,7 +90,7 @@ export default function ProfileEdit() {
             </FormField>
           </Stack>
 
-          <Note>프로필은 이 기기에만 저장돼요. 계정에는 올라가지 않아요.</Note>
+          <Note>닉네임은 공유 그룹 멤버에게 보여요. 이메일 · 소개는 이 기기에만 저장돼요.</Note>
         </ScrollView>
 
         <ActionArea>

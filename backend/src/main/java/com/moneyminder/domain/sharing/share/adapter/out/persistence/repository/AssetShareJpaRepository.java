@@ -17,6 +17,8 @@ public interface AssetShareJpaRepository extends JpaRepository<AssetShareEntity,
 
     List<AssetShareEntity> findByUserId(Long userId);
 
+    int countByGroupIdAndUserId(Long groupId, Long userId);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from AssetShareEntity s where s.assetId = :assetId and s.groupId = :groupId")
     void deleteByAssetIdAndGroupId(@Param("assetId") Long assetId, @Param("groupId") Long groupId);

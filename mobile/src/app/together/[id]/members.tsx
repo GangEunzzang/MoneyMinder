@@ -17,6 +17,7 @@ import {
   toMember,
   toRole,
   useCategoryResolver,
+  useLeavePreview,
   useRemote,
   useShareGroups,
   useSpace,
@@ -102,6 +103,8 @@ function RosterView({
   const [failed, setFailed] = useState<string | null>(null);
 
   const { members, home } = roster;
+  const kickPreview = useLeavePreview(Number(id), target ? { userId: Number(target.id), who: target.name } : null);
+  const leavePreview = useLeavePreview(Number(id), leaving ? { userId: 'me' } : null);
   const sorted = [...members].sort((a, b) =>
     a.id === ME ? -1 : b.id === ME ? 1 : a.role === b.role ? 0 : a.role === 'admin' ? -1 : 1,
   );
@@ -163,25 +166,29 @@ function RosterView({
       </ScrollView>
 
       <ConfirmDialog
-        visible={target != null}
+        visible={target != null && kickPreview.ready}
         title={`${target?.name ?? ''}님을 내보낼까요?`}
-        message={leaveLines({
-          who: target?.name,
-          assets: home.assets.filter((a) => a.by === target?.id).length,
-        })}
+        message={leaveLines(
+          kickPreview.impact ?? {
+            who: target?.name,
+            assets: home.assets.filter((a) => a.by === target?.id).length,
+          },
+        )}
         confirmLabel="내보내기"
         onCancel={() => setTarget(null)}
         onConfirm={() => target && kick(target)}
       />
 
       <LeaveDialog
-        visible={leaving}
+        visible={leaving && leavePreview.ready}
         groupName={roster.name}
-        impact={{
-          cards: home.cards.length,
-          assets: home.assets.filter((a) => a.by === ME).length,
-          ...handover(members, ME),
-        }}
+        impact={
+          leavePreview.impact ?? {
+            cards: home.cards.length,
+            assets: home.assets.filter((a) => a.by === ME).length,
+            ...handover(members, ME),
+          }
+        }
         onCancel={() => setLeaving(false)}
         onConfirm={leave}
       />

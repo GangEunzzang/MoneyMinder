@@ -14,8 +14,11 @@ import com.moneyminder.domain.sharing.budget.application.port.in.dto.request.Gro
 import com.moneyminder.domain.sharing.budget.application.port.in.dto.request.GroupBudgetServiceSetReq;
 import com.moneyminder.domain.sharing.budget.application.port.in.dto.response.GroupBudgetUsageRes;
 import com.moneyminder.domain.sharing.home.application.port.in.GroupHomeQuery;
+import com.moneyminder.domain.sharing.home.application.port.in.LeavePreviewQuery;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.request.GroupHomeServiceMonthReq;
+import com.moneyminder.domain.sharing.home.application.port.in.dto.request.LeavePreviewServiceReq;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.response.GroupHomeRes;
+import com.moneyminder.domain.sharing.home.application.port.in.dto.response.LeavePreviewRes;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.response.MyShareGroupRes;
 import com.moneyminder.domain.sharing.share.ShareFixture;
 import com.moneyminder.domain.sharing.share.application.port.in.AutoShareRuleUseCase;
@@ -54,6 +57,9 @@ class GroupHomeQueryCountTest {
 
     @Autowired
     private GroupHomeQuery groupHomeQuery;
+
+    @Autowired
+    private LeavePreviewQuery leavePreviewQuery;
 
     @Autowired
     private GroupBudgetUseCase groupBudgetUseCase;
@@ -130,8 +136,8 @@ class GroupHomeQueryCountTest {
                 .toList());
     }
 
-    @DisplayName("멤버 10명 · 600건 · 공유 자산 20개인 그룹의 예산 화면 · 홈 · 내 그룹 목록도 건수와 상관없이 정해진 몇 번의 쿼리로 읽는다."
-            + " 홈은 공유 자산(자산 공유 · 자산) 두 번이 더해진다.")
+    @DisplayName("멤버 10명 · 600건 · 공유 자산 20개인 그룹의 예산 화면 · 홈 · 내 그룹 목록 · 나가기 미리보기도 건수와 상관없이"
+            + " 정해진 몇 번의 쿼리로 읽는다. 홈은 공유 자산(자산 공유 · 자산) 두 번이 더해진다.")
     @Test
     void whenReadScreens_thenConstantQueries() {
         GroupBudgetServiceMonthReq request = GroupBudgetServiceMonthReq.builder()
@@ -144,6 +150,9 @@ class GroupHomeQueryCountTest {
         long homeStatements = lastStatements;
         List<MyShareGroupRes> groups = measure("list", () -> groupHomeQuery.getMyGroups(admin));
         long listStatements = lastStatements;
+        LeavePreviewRes preview = measure("leave-preview", () -> leavePreviewQuery.getPreview(
+                LeavePreviewServiceReq.builder().groupId(groupId).requesterId(admin).targetUserId(admin).build()));
+        long previewStatements = lastStatements;
 
         assertThat(usage.expenseCount()).isEqualTo(MEMBERS * RECORDS_PER_MEMBER);
         assertThat(usage.categories()).hasSize(2);
@@ -153,9 +162,14 @@ class GroupHomeQueryCountTest {
         assertThat(groups).hasSize(1 + OTHER_GROUPS);
         assertThat(groups.get(0).remainingBudget()).isEqualTo(BigInteger.valueOf(50_000_000)
                 .subtract(usage.budget().spent()));
+        assertThat(preview.sharedExpenseCount()).isEqualTo(RECORDS_PER_MEMBER);
+        assertThat(preview.sharedAssetCount()).isEqualTo(ASSETS_PER_MEMBER);
+        assertThat(preview.autoShareCardCount()).isEqualTo(1);
+        assertThat(preview.nextAdminName()).isNotNull();
         assertThat(usageStatements).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(homeStatements).isLessThanOrEqualTo(HOME_MAX_STATEMENTS);
         assertThat(listStatements).isLessThanOrEqualTo(MAX_STATEMENTS);
+        assertThat(previewStatements).isLessThanOrEqualTo(MAX_STATEMENTS);
     }
 
     private long lastStatements;

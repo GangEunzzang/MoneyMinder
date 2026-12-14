@@ -37,6 +37,8 @@ public interface RecordShareJpaRepository extends JpaRepository<RecordShareEntit
             @Param("state") RecordShareState state, @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
 
+    List<RecordShareEntity> findByGroupIdAndUserIdAndState(Long groupId, Long userId, RecordShareState state);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from RecordShareEntity s where s.accountBookId = :accountBookId")
     void deleteByAccountBookId(@Param("accountBookId") Long accountBookId);

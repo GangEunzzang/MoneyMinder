@@ -4,6 +4,7 @@ import type {
   ServerGroupBudgetUsage,
   ServerGroupHome,
   ServerGroupRecord,
+  ServerLeavePreview,
   ServerMyShareGroup,
   ServerShareMember,
   ServerShareRole,
@@ -21,7 +22,7 @@ import {
   type Member,
   type Role,
 } from '../model/types';
-import { OTHER_ID } from '../model/view';
+import { type LeaveImpact, OTHER_ID } from '../model/view';
 
 export function personId(userId: number, myId: number | null): string {
   return userId === myId ? ME : String(userId);
@@ -50,6 +51,18 @@ export function toMember(
     name: m.nickname,
     role: toRole(m.role),
     ...(m.joinedAt ? { joinedAt: m.joinedAt } : {}),
+  };
+}
+
+export function toLeaveImpact(p: ServerLeavePreview, who?: string): LeaveImpact {
+  return {
+    ...(who ? { who } : {}),
+    count: p.sharedExpenseCount,
+    amount: p.sharedExpenseTotal,
+    cards: p.autoShareCardCount,
+    assets: p.sharedAssetCount,
+    ...(p.nextAdminName ? { nextAdmin: p.nextAdminName } : {}),
+    last: p.groupWillBeDeleted,
   };
 }
 

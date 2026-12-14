@@ -39,6 +39,11 @@ public class AssetShareRepositoryImpl implements AssetShareRepository {
     }
 
     @Override
+    public int countByGroupIdAndUserId(Long groupId, Long userId) {
+        return jpaRepository.countByGroupIdAndUserId(groupId, userId);
+    }
+
+    @Override
     public void deleteByAssetIdAndGroupId(Long assetId, Long groupId) {
         jpaRepository.deleteByAssetIdAndGroupId(assetId, groupId);
     }

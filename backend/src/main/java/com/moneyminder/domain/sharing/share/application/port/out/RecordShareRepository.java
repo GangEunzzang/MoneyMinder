@@ -21,6 +21,8 @@ public interface RecordShareRepository {
 
     List<RecordShare> findSharedInMonth(Long groupId, YearMonth month);
 
+    List<RecordShare> findSharedInMonth(Collection<Long> groupIds, YearMonth month);
+
     void deleteByAccountBookId(Long accountBookId);
 
     void deleteByGroupIdAndUserId(Long groupId, Long userId);

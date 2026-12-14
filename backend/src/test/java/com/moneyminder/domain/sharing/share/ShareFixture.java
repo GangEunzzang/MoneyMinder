@@ -6,7 +6,10 @@ import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBook
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
 import com.moneyminder.domain.ledger.category.application.port.in.CategoryUseCase;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceCreateReq;
+import com.moneyminder.domain.ledger.category.application.port.out.CategoryRepository;
+import com.moneyminder.domain.ledger.category.domain.Category;
 import com.moneyminder.domain.ledger.category.domain.type.CategoryType;
+import com.moneyminder.domain.ledger.category.domain.type.DefaultCategory;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceCreateReq;
 import com.moneyminder.domain.ledger.paymentmethod.domain.type.PaymentKind;
@@ -29,16 +32,19 @@ public class ShareFixture {
     private final ShareGroupUseCase shareGroupUseCase;
     private final ShareInviteUseCase shareInviteUseCase;
     private final CategoryUseCase categoryUseCase;
+    private final CategoryRepository categoryRepository;
     private final PaymentMethodUseCase paymentMethodUseCase;
     private final AccountBookUseCase accountBookUseCase;
     private final JdbcTemplate jdbcTemplate;
 
     public ShareFixture(ShareGroupUseCase shareGroupUseCase, ShareInviteUseCase shareInviteUseCase,
-            CategoryUseCase categoryUseCase, PaymentMethodUseCase paymentMethodUseCase,
-            AccountBookUseCase accountBookUseCase, JdbcTemplate jdbcTemplate) {
+            CategoryUseCase categoryUseCase, CategoryRepository categoryRepository,
+            PaymentMethodUseCase paymentMethodUseCase, AccountBookUseCase accountBookUseCase,
+            JdbcTemplate jdbcTemplate) {
         this.shareGroupUseCase = shareGroupUseCase;
         this.shareInviteUseCase = shareInviteUseCase;
         this.categoryUseCase = categoryUseCase;
+        this.categoryRepository = categoryRepository;
         this.paymentMethodUseCase = paymentMethodUseCase;
         this.accountBookUseCase = accountBookUseCase;
         this.jdbcTemplate = jdbcTemplate;
@@ -68,6 +74,21 @@ public class ShareFixture {
                 .icon("cafe")
                 .color("peach")
                 .build()).categoryCode();
+    }
+
+    public String defaultCategory(DefaultCategory category) {
+        if (!categoryRepository.existsByCategoryCode(category.getCategoryCode())) {
+            categoryRepository.save(Category.builder()
+                    .categoryName(category.getCategoryName())
+                    .categoryCode(category.getCategoryCode())
+                    .categoryType(category.getCategoryType())
+                    .description(category.getCategoryName())
+                    .isCustom(false)
+                    .userId(Category.DEFAULT_USER_ID)
+                    .build());
+        }
+
+        return category.getCategoryCode();
     }
 
     public Long card(Long userId) {

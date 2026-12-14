@@ -107,6 +107,7 @@ public enum ResultCode {
     SHARE_INVITE_EXPIRED(410, HttpStatus.GONE, "기간이 지난 초대 링크입니다."),
     SHARE_INVITE_REVOKED(410, HttpStatus.GONE, "관리자가 끊은 초대 링크입니다."),
     RECORD_SHARE_NEEDS_REVIEW(409, HttpStatus.CONFLICT, "확인이 필요한 기록은 확인한 뒤에 공유할 수 있습니다."),
+    GROUP_BUDGET_INVALID_AMOUNT(400, HttpStatus.BAD_REQUEST, "그룹 예산은 1원 이상이어야 합니다."),
 
     // investProduct
     INVEST_PRODUCT_NOT_FOUND(404, HttpStatus.NOT_FOUND, "투자 상품을 찾을 수 없습니다."),

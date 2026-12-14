@@ -4,24 +4,29 @@ import com.moneyminder.domain.sharing.share.application.port.in.AutoShareRuleQue
 import com.moneyminder.domain.sharing.share.application.port.in.AutoShareRuleUseCase;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServiceCardReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServiceDeletedReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServiceGroupReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServicePreviewReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServiceTurnOnReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberLeftReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceWithdrawReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.response.AutoShareCardRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.AutoSharePreviewRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.AutoShareRuleRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.AutoShareRuleStateRes;
 import com.moneyminder.domain.sharing.share.application.port.out.AutoShareRuleRepository;
 import com.moneyminder.domain.sharing.share.application.port.out.LedgerRecordReader;
 import com.moneyminder.domain.sharing.share.application.port.out.RecordShareRepository;
+import com.moneyminder.domain.sharing.share.application.port.out.ShareCard;
 import com.moneyminder.domain.sharing.share.application.port.out.SharingGroupReader;
 import com.moneyminder.domain.sharing.share.domain.AutoShareRule;
 import com.moneyminder.domain.sharing.share.domain.RecordShare;
 import com.moneyminder.domain.sharing.share.domain.ShareableRecord;
 import java.time.Clock;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -103,6 +108,23 @@ public class AutoShareRuleService implements AutoShareRuleUseCase, AutoShareRule
         groupReader.getAsMember(request.groupId(), request.userId());
 
         return AutoSharePreviewRes.of(thisMonthUnshared(request.toDomain()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AutoShareCardRes> getMyCards(AutoShareRuleServiceGroupReq request) {
+        Set<Long> ruled = ruleRepository.findByGroupIdAndUserId(request.groupId(), request.userId()).stream()
+                .map(AutoShareRule::getPaymentMethodId)
+                .collect(Collectors.toSet());
+        if (ruled.isEmpty()) {
+            return List.of();
+        }
+
+        return ledgerReader.findCards(request.userId()).stream()
+                .filter(card -> ruled.contains(card.paymentMethodId()))
+                .sorted(Comparator.comparingInt(ShareCard::sortOrder))
+                .map(AutoShareCardRes::from)
+                .toList();
     }
 
     private List<ShareableRecord> thisMonthUnshared(AutoShareRule rule) {

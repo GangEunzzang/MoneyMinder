@@ -3,6 +3,7 @@ package com.moneyminder.domain.sharing.share.adapter.out.persistence.repository;
 import com.moneyminder.domain.sharing.share.adapter.out.persistence.entity.AutoShareRuleEntity;
 import com.moneyminder.domain.sharing.share.application.port.out.AutoShareRuleRepository;
 import com.moneyminder.domain.sharing.share.domain.AutoShareRule;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -28,6 +29,13 @@ public class AutoShareRuleRepositoryImpl implements AutoShareRuleRepository {
     @Override
     public Optional<AutoShareRule> findByPaymentMethodId(Long paymentMethodId) {
         return jpaRepository.findByPaymentMethodId(paymentMethodId).map(AutoShareRuleEntity::toDomain);
+    }
+
+    @Override
+    public List<AutoShareRule> findByGroupIdAndUserId(Long groupId, Long userId) {
+        return jpaRepository.findByGroupIdAndUserId(groupId, userId).stream()
+                .map(AutoShareRuleEntity::toDomain)
+                .toList();
     }
 
     @Override

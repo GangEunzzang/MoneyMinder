@@ -32,6 +32,6 @@ public class AccountBookCategoryReaderAdapter implements CategoryReader {
 
     private AccountBookCategory toAccountBookCategory(CategoryRes category) {
         return new AccountBookCategory(category.categoryCode(), category.categoryName(),
-                TransactionType.fromValue(category.categoryType()));
+                TransactionType.fromValue(category.categoryType()), !Boolean.TRUE.equals(category.isCustom()));
     }
 }

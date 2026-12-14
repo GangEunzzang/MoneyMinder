@@ -18,4 +18,6 @@ public interface LedgerRecordReader {
     List<SharedRecordView> findViews(Collection<Long> accountIds);
 
     void requirePaymentMethodOwner(Long paymentMethodId, Long userId);
+
+    List<ShareCard> findCards(Long userId);
 }

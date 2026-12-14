@@ -501,7 +501,7 @@ public class AccountBookServiceTest {
             기록("식비코드", 3000);
             기록("없는코드", 500);
             기록("식비코드", 7000);
-            willReturn(Map.of("식비코드", new AccountBookCategory("식비코드", "식비", TransactionType.EXPENSE)))
+            willReturn(Map.of("식비코드", new AccountBookCategory("식비코드", "식비", TransactionType.EXPENSE, true)))
                     .given(categoryReader).findByCodes(any());
 
             List<AccountBookCategorySummaryRes> summaries = accountBookService.getTotalAmountByCategory(

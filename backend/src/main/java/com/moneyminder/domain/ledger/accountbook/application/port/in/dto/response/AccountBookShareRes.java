@@ -16,6 +16,7 @@ public record AccountBookShareRes(
         String categoryCode,
         String categoryName,
         String categoryType,
+        boolean defaultCategory,
         boolean needsReview
 ) {
 
@@ -29,6 +30,7 @@ public record AccountBookShareRes(
                 .categoryCode(category.categoryCode())
                 .categoryName(category.categoryName())
                 .categoryType(accountBook.getTransactionType().name())
+                .defaultCategory(category.defaultCategory())
                 .needsReview(accountBook.isNeedsReview())
                 .build();
     }

@@ -28,6 +28,15 @@ public interface RecordShareJpaRepository extends JpaRepository<RecordShareEntit
     List<RecordShareEntity> findInPeriod(@Param("groupId") Long groupId, @Param("state") RecordShareState state,
             @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
+    @Query("""
+            select s from RecordShareEntity s
+            where s.groupId in :groupIds and s.state = :state
+              and s.transactionDate between :startDate and :endDate
+            """)
+    List<RecordShareEntity> findInPeriod(@Param("groupIds") Collection<Long> groupIds,
+            @Param("state") RecordShareState state, @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from RecordShareEntity s where s.accountBookId = :accountBookId")
     void deleteByAccountBookId(@Param("accountBookId") Long accountBookId);

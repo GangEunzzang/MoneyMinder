@@ -146,7 +146,7 @@ class RecordShareControllerTest extends ControllerTest {
         assertThat(response.jsonPath().getList("data.categoryType")).containsExactly("INCOME", "EXPENSE");
         Map<String, Object> first = response.jsonPath().getMap("data[0]");
         assertThat(first).containsOnlyKeys("accountId", "amount", "transactionDate", "categoryCode", "categoryName",
-                "categoryType", "merchant", "sharerUserId", "sharerName");
+                "categoryType", "defaultCategory", "merchant", "sharerUserId", "sharerName");
         assertThat(response.asString()).doesNotContain("memo", "paymentMethod", "비밀 메모");
         assertThat(first.get("sharerName")).isEqualTo("사용자 %04d".formatted(jimin));
     }

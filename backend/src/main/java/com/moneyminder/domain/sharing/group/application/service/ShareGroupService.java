@@ -7,6 +7,7 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.request.Shar
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceLeaveReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceReadReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceWithdrawReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberIdsRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;
@@ -79,6 +80,20 @@ public class ShareGroupService implements ShareGroupUseCase, ShareGroupQuery {
         return groupRepository.find(request.groupId())
                 .flatMap(group -> group.findMember(request.userId()))
                 .isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void requireAdmin(ShareGroupServiceReadReq request) {
+        groupRepository.get(request.groupId()).requireAdmin(request.userId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ShareGroupMemberIdsRes> getMyGroupMemberIds(Long userId) {
+        return groupRepository.findMemberIdsOfGroupsOf(userId).entrySet().stream()
+                .map(ShareGroupMemberIdsRes::from)
+                .toList();
     }
 
     @Override

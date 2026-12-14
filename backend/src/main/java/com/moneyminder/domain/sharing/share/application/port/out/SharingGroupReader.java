@@ -1,6 +1,8 @@
 package com.moneyminder.domain.sharing.share.application.port.out;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public interface SharingGroupReader {
 
@@ -9,4 +11,6 @@ public interface SharingGroupReader {
     Optional<SharingGroup> findAsMember(Long groupId, Long userId);
 
     boolean isMember(Long groupId, Long userId);
+
+    Map<Long, Set<Long>> findMemberIdsOfMyGroups(Long userId);
 }

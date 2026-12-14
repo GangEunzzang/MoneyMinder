@@ -86,6 +86,13 @@ class LayerDependencyTest {
                     .because("탈퇴는 UserEvent.Withdrawn 을 내고 공유가 듣는다. 회원이 공유를 부르면 의존이 거꾸로 돈다");
 
     @ArchTest
+    static final ArchRule 공유_하위_도메인은_그룹_홈을_모른다 =
+            noClasses().that().resideInAnyPackage("com.moneyminder.domain.sharing.group..",
+                            "com.moneyminder.domain.sharing.share..", "com.moneyminder.domain.sharing.budget..")
+                    .should().dependOnClassesThat().resideInAPackage("com.moneyminder.domain.sharing.home..")
+                    .because("홈은 다른 하위 도메인을 모아 읽기만 한다. 거꾸로 부르면 빈 순환이 생긴다");
+
+    @ArchTest
     static final ArchRule 맥락_패키지에는_하위_도메인만_있다 =
             classes().that().resideInAPackage("com.moneyminder.domain..")
                     .should(sitInsideASubDomain())

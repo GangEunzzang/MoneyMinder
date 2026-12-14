@@ -208,6 +208,7 @@ export default function AddScreen() {
           />
         </ScrollView>
 
+        <View style={[styles.keypad, { borderTopColor: c.line }]}>
         <Keypad
           value={amount}
           onChange={(next) => {
@@ -215,6 +216,7 @@ export default function AddScreen() {
             if (error) setError(null);
           }}
         />
+        </View>
 
         <View style={styles.footer}>
           <Button label={editing ? '수정하기' : '저장하기'} muted={!canSave} onPress={onSave} />
@@ -272,7 +274,8 @@ const styles = StyleSheet.create({
   topbar: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', left: space.lg },
   amount: { paddingTop: space.md, paddingBottom: space['4xl'] },
-  form: { paddingHorizontal: screenPadding, paddingBottom: space.xl, gap: space['3xl'] },
+  form: { paddingHorizontal: screenPadding, paddingBottom: space['4xl'], gap: space['3xl'] },
+  keypad: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md },
   wrap: { flexWrap: 'wrap' },
   footer: { height: FOOTER, paddingHorizontal: screenPadding, justifyContent: 'center' },
   sheet: { paddingTop: space.md },

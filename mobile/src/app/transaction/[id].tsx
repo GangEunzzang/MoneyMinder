@@ -8,7 +8,7 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { isCaptured, type TransactionSource } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { confirmReview } from '@/features/capture';
-import { dateFull, signedWon } from '@/shared/lib/format';
+import { dateFull, signedWon, won } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
@@ -19,8 +19,10 @@ import {
   DetailRow,
   EmptyState,
   IconReceipt,
+  ListRow,
   Note,
   ScreenHeader,
+  SectionHeader,
   Stack,
   Summary,
 } from '@/shared/ui';
@@ -34,7 +36,8 @@ const SOURCE_LABEL: Partial<Record<TransactionSource, string>> = {
 export default function TransactionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useColors();
-  const txn = useLedger((s) => s.transactions.find((t) => t.id === id));
+  const all = useLedger((s) => s.transactions);
+  const txn = all.find((t) => t.id === id);
   const remove = useLedger((s) => s.remove);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
@@ -68,6 +71,19 @@ export default function TransactionDetail() {
     ...(txn.memo ? [['메모', txn.memo] as [string, string]] : []),
   ];
 
+  const monthKey = txn.date.slice(0, 7);
+  const sameCategory = all.filter(
+    (t) => t.type === txn.type && t.categoryId === txn.categoryId && t.date.startsWith(monthKey),
+  );
+  const categoryTotal = sameCategory.reduce((sum, t) => sum + t.amount, 0);
+  const sameMerchant = txn.merchant
+    ? all
+        .filter((t) => t.id !== txn.id && t.merchant === txn.merchant)
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 3)
+    : [];
+  const month = `${Number(monthKey.slice(5))}월`;
+
   const onDelete = () => {
     remove(txn.id);
     setConfirming(false);
@@ -92,6 +108,37 @@ export default function TransactionDetail() {
             <DetailRow key={key} label={key} value={value} divider={index > 0} />
           ))}
         </Stack>
+
+        <Band />
+
+        <Stack style={styles.rows}>
+          <SectionHeader size="xsmall" title={`${month} ${cat.label}`} first />
+          <DetailRow label={income ? '수입 합계' : '지출 합계'} value={won(categoryTotal)} />
+          <DetailRow label="기록" value={`${sameCategory.length}건`} divider />
+          <DetailRow
+            label="이 기록의 비중"
+            value={`${categoryTotal > 0 ? Math.round((txn.amount / categoryTotal) * 100) : 0}%`}
+            divider
+          />
+        </Stack>
+
+        {sameMerchant.length > 0 ? (
+          <>
+            <Band />
+            <Stack style={styles.rows}>
+              <SectionHeader size="xsmall" title={`${txn.merchant} 다른 기록`} first />
+              {sameMerchant.map((t) => (
+                <ListRow
+                  key={t.id}
+                  title={dateFull(t.date)}
+                  value={signedWon(t.type === 'expense' ? -t.amount : t.amount)}
+                  valueColor={t.type === 'income' ? 'positive' : 'ink'}
+                  onPress={() => router.push(`/transaction/${t.id}`)}
+                />
+              ))}
+            </Stack>
+          </>
+        ) : null}
 
         {txn.needsReview ? (
           <Stack gap="md" style={styles.review}>

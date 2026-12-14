@@ -26,7 +26,7 @@ export const deviceReference: InvestReference = {
   surplus: async () => {
     const { transactions } = useLedger.getState();
 
-    return summarize(
+    const real = summarize(
       recentMonths(new Date(), 3).map(({ year, month }) => {
         const key = `${year}-${String(month).padStart(2, "0")}`;
         const inMonth = transactions.filter((t) => t.date.startsWith(key));
@@ -42,6 +42,18 @@ export const deviceReference: InvestReference = {
           expense: total("expense"),
         };
       }),
+    );
+
+    // 미리보기 전용: 지난달 기록이 없으면 예시 숫자로 화면을 보여준다. 실제 앱에는 넣지 않는다.
+    if (real.enough) return real;
+
+    return summarize(
+      recentMonths(new Date(), 3).map(({ year, month }, k) => ({
+        year,
+        month,
+        income: 3200000,
+        expense: [1950000, 2100000, 1820000][k] ?? 2000000,
+      })),
     );
   },
 

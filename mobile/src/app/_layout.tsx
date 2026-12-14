@@ -1,6 +1,7 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { useAppState } from '@/entities/app/store';
@@ -38,6 +39,17 @@ export default function RootLayout() {
   useInvestSync(syncAllowed);
   useNotifications();
   usePaymentCapture(syncAllowed);
+
+  const pathname = usePathname();
+  const ready = fontsLoaded && hydrated;
+
+  useEffect(() => {
+    if (!ready || onboarded) return;
+    if (['/onboarding', '/login', '/budget-setup'].includes(pathname)) return;
+
+    const id = setTimeout(() => router.replace('/onboarding'), 0);
+    return () => clearTimeout(id);
+  }, [ready, onboarded, pathname]);
 
   // 폰트 없이 먼저 그리면 시스템 폰트로 한 프레임 찍혔다가 바뀌어 글자가 튄다.
   // 복원 전에 라우팅하면 온보딩을 끝낸 사람에게 온보딩이 한 번 더 스친다.

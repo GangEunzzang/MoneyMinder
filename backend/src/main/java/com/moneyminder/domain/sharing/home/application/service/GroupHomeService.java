@@ -4,6 +4,7 @@ import com.moneyminder.domain.sharing.home.application.port.in.GroupHomeQuery;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.request.GroupHomeServiceMonthReq;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.response.GroupHomeRes;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.response.MyShareGroupRes;
+import com.moneyminder.domain.sharing.home.application.port.out.HomeAsset;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeBudgetReader;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeGroup;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeGroupReader;
@@ -49,7 +50,8 @@ public class GroupHomeService implements GroupHomeQuery {
         return GroupHomeRes.of(group, request.month(),
                 budgetReader.getStatus(request.groupId(), request.month(), spent),
                 expenses.stream().sorted(LATEST_FIRST).limit(RECENT_EXPENSES).toList(),
-                shareReader.findMyAutoShareCards(request.groupId(), request.userId()));
+                shareReader.findMyAutoShareCards(request.groupId(), request.userId()),
+                sharedAssetsOf(group));
     }
 
     @Override
@@ -66,6 +68,13 @@ public class GroupHomeService implements GroupHomeQuery {
 
         return groups.stream()
                 .map(group -> MyShareGroupRes.of(group, remainings.get(group.groupId())))
+                .toList();
+    }
+
+    private List<HomeAsset> sharedAssetsOf(HomeGroup group) {
+        return shareReader.findSharedAssets(group.groupId(), group.memberIds()).stream()
+                .sorted(Comparator.comparingInt((HomeAsset asset) -> group.seniorityOf(asset.ownerUserId()))
+                        .thenComparing(HomeAsset::assetId))
                 .toList();
     }
 }

@@ -110,6 +110,36 @@ class GroupHomeControllerTest extends ControllerTest {
         assertThat(response.jsonPath().getString("data[1].remainingBudget")).isNull();
     }
 
+    @DisplayName("멤버는 그룹 홈에서 공유한 자산의 이름 · 금액 · 기준일 · 종류 · 주인만 보고, 공유 안 한 자산과 지운 자산은 안 보인다.")
+    @Test
+    void whenAssetsShared_thenMembersSeeOnlySharedFields() {
+        long parking = 자산_만들기(jimin, "내 파킹통장", 1_240_000, "BANK");
+        long hidden = 자산_만들기(jimin, "비상금", 500_000, "CASH");
+        long minsuAsset = 자산_만들기(minsu, "민수 청약통장", 3_000_000, "SAVINGS");
+        요청(jimin).when().put("/api/v1/assets/" + parking + "/shares/" + groupId).then().extract();
+        요청(minsu).when().put("/api/v1/assets/" + minsuAsset + "/shares/" + groupId).then().extract();
+
+        ExtractableResponse<Response> home = 그룹_홈(minsu);
+        Map<String, Object> first = home.jsonPath().getMap("data.sharedAssets[0]");
+        요청(jimin).when().delete("/api/v1/assets/" + parking).then().extract();
+        fixture.awaitEvents();
+        ExtractableResponse<Response> afterDelete = 그룹_홈(minsu);
+
+        assertThat(home.jsonPath().getList("data.sharedAssets.assetId", Long.class))
+                .containsExactly(parking, minsuAsset)
+                .doesNotContain(hidden);
+        assertThat(first).containsOnlyKeys("assetId", "name", "amount", "asOf", "kind", "ownerUserId", "ownerName");
+        assertThat(first).containsEntry("name", "내 파킹통장").containsEntry("kind", "BANK")
+                .containsEntry("asOf", "2026-12-01");
+        assertThat(home.jsonPath().getLong("data.sharedAssets[0].amount")).isEqualTo(1_240_000L);
+        assertThat(home.jsonPath().getLong("data.sharedAssets[0].ownerUserId")).isEqualTo(jimin);
+        assertThat(home.jsonPath().getString("data.sharedAssets[0].ownerName")).isNotNull();
+        assertThat(home.jsonPath().getMap("data")).doesNotContainKeys("assetTotal", "sharedAssetTotal");
+        assertThat(afterDelete.jsonPath().getList("data.sharedAssets.assetId", Long.class))
+                .containsExactly(minsuAsset);
+        assertThat(그룹_홈(stranger).statusCode()).isEqualTo(HttpStatus.NOT_FOUND.value());
+    }
+
     @DisplayName("멤버가 아니면 그룹 홈은 없는 그룹으로 답하고, 달을 빼먹으면 잘못된 요청이다.")
     @Test
     void whenNotMemberOrNoYear_thenRejected() {
@@ -137,6 +167,11 @@ class GroupHomeControllerTest extends ControllerTest {
                 .getLong("data.accountId");
         fixture.awaitEvents();
         요청(userId).body(Map.of("groupId", groupId)).when().put(RECORDS + "/" + accountId + "/share").then().extract();
+    }
+
+    private long 자산_만들기(Long userId, String name, long amount, String kind) {
+        return 요청(userId).body(Map.of("name", name, "amount", amount, "asOf", "2026-12-01", "kind", kind))
+                .when().post("/api/v1/assets").then().extract().jsonPath().getLong("data.assetId");
     }
 
     private ExtractableResponse<Response> 예산_정하기(Long userId, Map<String, Object> body) {

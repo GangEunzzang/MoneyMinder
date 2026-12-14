@@ -1,5 +1,6 @@
 package com.moneyminder.domain.sharing.home.application.port.in.dto.response;
 
+import com.moneyminder.domain.sharing.home.application.port.out.HomeAsset;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeBudget;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeCard;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeGroup;
@@ -20,11 +21,11 @@ public record GroupHomeRes(
         HomeBudgetRes budget,
         List<GroupRecordRes> recentExpenses,
         List<GroupCardRes> autoShareCards,
-        List<Object> sharedAssets
+        List<GroupAssetRes> sharedAssets
 ) {
 
     public static GroupHomeRes of(HomeGroup group, YearMonth month, HomeBudget budget, List<HomeRecord> recentExpenses,
-            List<HomeCard> cards) {
+            List<HomeCard> cards, List<HomeAsset> assets) {
         return GroupHomeRes.builder()
                 .groupId(group.groupId())
                 .name(group.name())
@@ -36,7 +37,7 @@ public record GroupHomeRes(
                 .budget(HomeBudgetRes.from(budget))
                 .recentExpenses(recentExpenses.stream().map(GroupRecordRes::from).toList())
                 .autoShareCards(cards.stream().map(GroupCardRes::from).toList())
-                .sharedAssets(List.of())
+                .sharedAssets(assets.stream().map(asset -> GroupAssetRes.of(asset, group)).toList())
                 .build();
     }
 }

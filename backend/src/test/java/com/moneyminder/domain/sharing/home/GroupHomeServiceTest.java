@@ -15,6 +15,7 @@ import com.moneyminder.domain.sharing.budget.application.service.GroupBudgetServ
 import com.moneyminder.domain.sharing.home.adapter.out.budget.HomeBudgetReaderAdapter;
 import com.moneyminder.domain.sharing.home.application.port.in.GroupHomeQuery;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.request.GroupHomeServiceMonthReq;
+import com.moneyminder.domain.sharing.home.application.port.in.dto.response.GroupAssetRes;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.response.GroupCardRes;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.response.GroupHomeRes;
 import com.moneyminder.domain.sharing.home.application.port.in.dto.response.GroupMemberRes;
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @SpringBootTest
 class GroupHomeServiceTest {
@@ -80,6 +82,9 @@ class GroupHomeServiceTest {
 
     @Autowired
     private DatabaseCleanup databaseCleanup;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private GroupHomeQuery onDecember11;
     private Long groupId;
@@ -129,6 +134,31 @@ class GroupHomeServiceTest {
         assertThat(mine.sharedAssets()).isEmpty();
         assertThat(theirs.myRole()).isEqualTo("MEMBER");
         assertThat(theirs.autoShareCards()).isEmpty();
+    }
+
+    @DisplayName("공유한 자산은 지금 멤버의 것만 먼저 들어온 멤버 순 · 자산 순으로 주인 이름과 함께 나오고, 합계는 없다.")
+    @Test
+    void whenAssetsShared_thenOrderedByOwnerSeniority() {
+        Long minsuFirst = fixture.asset(MINSU, "민수 청약통장", 3_000_000);
+        Long jiminSecond = fixture.asset(JIMIN, "지민 파킹통장", 1_240_000);
+        Long jiminThird = fixture.asset(JIMIN, "지민 적금", 8_400_000);
+        Long notShared = fixture.asset(JIMIN, "비상금", 500_000);
+        fixture.shareAsset(MINSU, minsuFirst, groupId);
+        fixture.shareAsset(JIMIN, jiminThird, groupId);
+        fixture.shareAsset(JIMIN, jiminSecond, groupId);
+        Long leftBehind = fixture.asset(STRANGER, "나간 사람 통장", 100);
+        jdbcTemplate.update("insert into asset_share (asset_id, group_id, user_id, create_time)"
+                + " values (?, ?, ?, current_timestamp)", leftBehind, groupId, STRANGER);
+
+        GroupHomeRes home = onDecember11.getHome(monthRequest(MINSU));
+
+        assertThat(home.sharedAssets()).extracting(GroupAssetRes::assetId)
+                .containsExactly(jiminSecond, jiminThird, minsuFirst)
+                .doesNotContain(notShared, leftBehind);
+        assertThat(home.sharedAssets()).extracting(GroupAssetRes::ownerUserId).containsExactly(JIMIN, JIMIN, MINSU);
+        assertThat(home.sharedAssets()).extracting(GroupAssetRes::ownerName).doesNotContainNull();
+        assertThat(home.sharedAssets().get(0).amount()).isEqualTo(BigInteger.valueOf(1_240_000));
+        assertThat(home.sharedAssets().get(0).kind()).isEqualTo("BANK");
     }
 
     @DisplayName("예산이 없는 그룹 홈은 쓴 돈만 보이고 최근 지출은 비어 있으며, 멤버가 아니면 없는 그룹이다.")

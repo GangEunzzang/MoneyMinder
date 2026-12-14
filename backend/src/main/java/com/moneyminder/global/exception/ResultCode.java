@@ -66,6 +66,11 @@ public enum ResultCode {
     PAYMENT_METHOD_BILLING_DAY_NOT_ALLOWED(400, HttpStatus.BAD_REQUEST, "카드가 아니면 결제일을 둘 수 없습니다."),
     PAYMENT_METHOD_INVALID_BILLING_DAY(400, HttpStatus.BAD_REQUEST, "결제일은 1일에서 31일 사이여야 합니다."),
 
+    // asset
+    ASSET_NOT_FOUND(404, HttpStatus.NOT_FOUND, "자산을 찾을 수 없습니다."),
+    ASSET_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
+    ASSET_INVALID_AMOUNT(400, HttpStatus.BAD_REQUEST, "자산 금액은 0원 이상이어야 합니다."),
+
     // recurring
     RECURRING_NOT_FOUND(404, HttpStatus.NOT_FOUND, "고정지출을 찾을 수 없습니다."),
     RECURRING_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),

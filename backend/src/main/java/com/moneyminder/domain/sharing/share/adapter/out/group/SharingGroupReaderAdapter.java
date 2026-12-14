@@ -5,8 +5,10 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.request.Shar
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberIdsRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;
+import com.moneyminder.domain.sharing.share.application.port.out.MyGroup;
 import com.moneyminder.domain.sharing.share.application.port.out.SharingGroup;
 import com.moneyminder.domain.sharing.share.application.port.out.SharingGroupReader;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -39,6 +41,13 @@ public class SharingGroupReaderAdapter implements SharingGroupReader {
     public Map<Long, Set<Long>> findMemberIdsOfMyGroups(Long userId) {
         return shareGroupQuery.getMyGroupMemberIds(userId).stream()
                 .collect(Collectors.toMap(ShareGroupMemberIdsRes::groupId, group -> Set.copyOf(group.userIds())));
+    }
+
+    @Override
+    public List<MyGroup> findMyGroups(Long userId) {
+        return shareGroupQuery.getMyGroups(userId).stream()
+                .map(group -> new MyGroup(group.groupId(), group.name()))
+                .toList();
     }
 
     private ShareGroupServiceReadReq readRequest(Long groupId, Long userId) {

@@ -4,6 +4,9 @@ import static org.awaitility.Awaitility.await;
 
 import com.moneyminder.domain.ledger.accountbook.application.port.in.AccountBookUseCase;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
+import com.moneyminder.domain.ledger.asset.application.port.in.AssetUseCase;
+import com.moneyminder.domain.ledger.asset.application.port.in.dto.request.AssetServiceCreateReq;
+import com.moneyminder.domain.ledger.asset.domain.type.AssetKind;
 import com.moneyminder.domain.ledger.category.application.port.in.CategoryUseCase;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceCreateReq;
 import com.moneyminder.domain.ledger.category.application.port.out.CategoryRepository;
@@ -18,6 +21,8 @@ import com.moneyminder.domain.sharing.group.application.port.in.ShareInviteUseCa
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceCreateReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceCreateReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareInviteServiceTokenReq;
+import com.moneyminder.domain.sharing.share.application.port.in.AssetShareUseCase;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AssetShareServiceGroupReq;
 import java.math.BigInteger;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -35,18 +40,22 @@ public class ShareFixture {
     private final CategoryRepository categoryRepository;
     private final PaymentMethodUseCase paymentMethodUseCase;
     private final AccountBookUseCase accountBookUseCase;
+    private final AssetUseCase assetUseCase;
+    private final AssetShareUseCase assetShareUseCase;
     private final JdbcTemplate jdbcTemplate;
 
     public ShareFixture(ShareGroupUseCase shareGroupUseCase, ShareInviteUseCase shareInviteUseCase,
             CategoryUseCase categoryUseCase, CategoryRepository categoryRepository,
             PaymentMethodUseCase paymentMethodUseCase, AccountBookUseCase accountBookUseCase,
-            JdbcTemplate jdbcTemplate) {
+            AssetUseCase assetUseCase, AssetShareUseCase assetShareUseCase, JdbcTemplate jdbcTemplate) {
         this.shareGroupUseCase = shareGroupUseCase;
         this.shareInviteUseCase = shareInviteUseCase;
         this.categoryUseCase = categoryUseCase;
         this.categoryRepository = categoryRepository;
         this.paymentMethodUseCase = paymentMethodUseCase;
         this.accountBookUseCase = accountBookUseCase;
+        this.assetUseCase = assetUseCase;
+        this.assetShareUseCase = assetShareUseCase;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -111,6 +120,26 @@ public class ShareFixture {
         awaitEvents();
 
         return accountId;
+    }
+
+    public Long asset(Long userId, String name, long amount) {
+        return assetUseCase.create(AssetServiceCreateReq.builder()
+                .userId(userId)
+                .name(name)
+                .amount(BigInteger.valueOf(amount))
+                .asOf(LocalDate.of(2026, 12, 1))
+                .kind(AssetKind.BANK)
+                .build()).assetId();
+    }
+
+    public void shareAsset(Long userId, Long assetId, Long groupId) {
+        assetShareUseCase.share(AssetShareServiceGroupReq.builder()
+                .assetId(assetId).userId(userId).groupId(groupId).build());
+    }
+
+    public List<Map<String, Object>> assetShares() {
+        return jdbcTemplate.queryForList(
+                "select asset_id, group_id, user_id from asset_share order by asset_id, group_id");
     }
 
     public void awaitEvents() {

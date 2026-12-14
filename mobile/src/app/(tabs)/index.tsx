@@ -32,6 +32,7 @@ import { useUnread } from '@/features/notification';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
 import { dailyAllowance, daysLeftInMonth, monthPace } from '@/features/report';
 import { ServerBanner } from '@/features/sync';
+import { SpaceHeader, useSpaceGroup } from '@/features/together';
 import {
   dateHeading,
   monthLabel,
@@ -57,12 +58,13 @@ import {
   PressOverlay,
   ProgressBar,
   Row,
-  ScreenHeader,
   Snackbar,
   Stack,
   Text,
   TextButton,
 } from '@/shared/ui';
+
+import GroupHome from '../together/[id]';
 
 const MONTHLY_BANNER_DAYS = 7;
 
@@ -134,10 +136,10 @@ export default function HomeScreen() {
   const methods = usePaymentMethods((s) => s.methods);
   const recurring = useRecurring((s) => s.items);
   const budget = useLedger((s) => s.budget);
-  const nickname = useAppState((s) => s.nickname);
   const alerted = useAppState((s) => s.budgetAlerted);
   const alertBudget = useAppState((s) => s.alertBudget);
   const confirmDay = useMissions((s) => s.confirmDay);
+  const spaceGroup = useSpaceGroup();
 
   const view = useMemo(() => {
     const today = new Date();
@@ -183,18 +185,30 @@ export default function HomeScreen() {
     return [...recurring].sort((a, b) => daysUntilBilling(a, today) - daysUntilBilling(b, today)).slice(0, 3);
   }, [recurring]);
 
+  const header = (
+    <SpaceHeader
+      meLabel="내 가계부"
+      right={
+        <IconButton label={unread ? '알림, 새 알림 있음' : '알림'} onPress={() => router.push('/inbox')}>
+          <IconBell size={22} color={c.ink} />
+          {unread ? <View style={[styles.unread, { backgroundColor: c.negative, borderColor: c.bg }]} /> : null}
+        </IconButton>
+      }
+    />
+  );
+
+  if (spaceGroup) {
+    return (
+      <View style={styles.fill}>
+        {header}
+        <GroupHome key={spaceGroup.id} groupId={spaceGroup.id} header={null} tab />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.fill}>
-      <ScreenHeader
-        variant="display"
-        title={`${nickname}님`}
-        right={
-          <IconButton label={unread ? '알림, 새 알림 있음' : '알림'} onPress={() => router.push('/inbox')}>
-            <IconBell size={22} color={c.ink} />
-            {unread ? <View style={[styles.unread, { backgroundColor: c.negative, borderColor: c.bg }]} /> : null}
-          </IconButton>
-        }
-      />
+      {header}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ServerBanner />
 

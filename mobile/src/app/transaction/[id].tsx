@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
-import { isCaptured, type Transaction, type TransactionSource } from '@/entities/transaction/model';
+import { isCaptured, SHARE_OFF, type Transaction, type TransactionSource } from '@/entities/transaction/model';
 import {
   categoryMonth,
   shopHistory,
@@ -15,7 +15,10 @@ import { useLedger } from '@/entities/transaction/store';
 import { useRecurring } from '@/entities/recurring/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { confirmReview } from '@/features/capture';
+import { GroupGlyph, GroupPickerSheet, useRemote, useShareGroups } from '@/features/together';
+import { api, ApiError } from '@/shared/lib/api';
 import { dateFull, signedWon, won } from '@/shared/lib/format';
+import { toServerId } from '@/shared/lib/serverId';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -36,8 +39,10 @@ import {
   ScreenHeader,
   SectionHeader,
   SectionMessage,
+  Snackbar,
   Stack,
   Text,
+  TextButton,
 } from '@/shared/ui';
 
 const SOURCE_LABEL: Partial<Record<TransactionSource, string>> = {
@@ -48,6 +53,8 @@ const SOURCE_LABEL: Partial<Record<TransactionSource, string>> = {
 
 /** 구역 제목 한 줄에 들어가는 이름 길이. 넘으면 이름 대신 「이 가게」로 부른다. */
 const TITLE_NAME_MAX = 12;
+
+const CONFLICT = 409;
 
 function relatedShopTitle(name: string, income: boolean): string {
   const who = name.length > TITLE_NAME_MAX ? (income ? '여기' : '이 가게') : name;
@@ -93,6 +100,14 @@ export default function TransactionDetail() {
   const methods = usePaymentMethods((s) => s.methods);
   const [confirming, setConfirming] = useState(false);
   const recurrings = useRecurring((s) => s.items);
+  const update = useLedger((s) => s.update);
+  const groups = useShareGroups((s) => s.groups) ?? [];
+  const [pickingGroup, setPickingGroup] = useState(false);
+  const [undo, setUndo] = useState<{ groupId: string; name: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const serverId = toServerId(id);
+  const share = useRemote(serverId ? `record-share:${serverId}` : null, () => api.sharing.recordShare(serverId!));
+  const [override, setOverride] = useState<{ groupId: string | null } | undefined>(undefined);
 
   const txn = useMemo(() => transactions.find((t) => t.id === id), [transactions, id]);
   const shop = useMemo(() => (txn ? shopHistory(transactions, txn) : null), [transactions, txn]);
@@ -154,6 +169,60 @@ export default function TransactionDetail() {
   ];
 
   const history = shop ?? month;
+  const pending = txn.pendingShareGroupId;
+  const sharedGroupId =
+    override !== undefined
+      ? override.groupId
+      : pending
+        ? pending === SHARE_OFF
+          ? null
+          : pending
+        : share.data?.shared && share.data.groupId != null
+          ? String(share.data.groupId)
+          : null;
+  const linkedGroup = sharedGroupId
+    ? { id: sharedGroupId, name: groups.find((g) => g.id === sharedGroupId)?.name ?? share.data?.groupName ?? '' }
+    : null;
+
+  const shareTo = (groupId: string) => {
+    if (!serverId) {
+      update(txn.id, { pendingShareGroupId: groupId });
+
+      return;
+    }
+    const before = override;
+    setOverride({ groupId });
+    api.sharing
+      .shareRecord(serverId, Number(groupId))
+      .then(() => share.reload())
+      .catch((error: unknown) => {
+        setOverride(before);
+        setNotice(
+          error instanceof ApiError && error.status === CONFLICT
+            ? '확인한 뒤에 공유할 수 있어요'
+            : '공유하지 못했어요 · 연결되면 다시 시도해 주세요',
+        );
+      });
+  };
+
+  const unregister = () => {
+    if (!linkedGroup) return;
+    setUndo({ groupId: linkedGroup.id, name: linkedGroup.name });
+    if (!serverId) {
+      update(txn.id, { pendingShareGroupId: SHARE_OFF });
+
+      return;
+    }
+    setOverride({ groupId: null });
+    api.sharing
+      .unshareRecord(serverId)
+      .then(() => share.reload())
+      .catch(() => {
+        setOverride(undefined);
+        setUndo(null);
+        setNotice('공유를 끄지 못했어요 · 연결되면 다시 시도해 주세요');
+      });
+  };
 
 
   const onDelete = () => {
@@ -222,6 +291,30 @@ export default function TransactionDetail() {
           ))}
         </Stack>
 
+        {groups.length > 0 ? (
+          <>
+            <Band thin />
+            <Stack style={styles.rows}>
+              {linkedGroup ? (
+                <ListRow
+                  leading={<GroupGlyph />}
+                  title={`${linkedGroup.name}에 공유 중`}
+                  subtitle="메모 · 결제수단은 나만 봐요"
+                  trailing={<TextButton label="공유 끄기" size="small" color="inkMuted" onPress={unregister} />}
+                />
+              ) : (
+                <ListRow
+                  leading={<GroupGlyph />}
+                  title="공유하기"
+                  subtitle="공유하면 금액 · 날짜 · 카테고리 · 가맹점만 보여요"
+                  trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+                  onPress={() => setPickingGroup(true)}
+                />
+              )}
+            </Stack>
+          </>
+        ) : null}
+
         <Band thin />
 
         <SectionHeader title="관련 기록" />
@@ -261,10 +354,35 @@ export default function TransactionDetail() {
         ) : null}
       </ScrollView>
 
+      <GroupPickerSheet
+        visible={pickingGroup}
+        groups={groups}
+        value={sharedGroupId}
+        onPick={(next) => {
+          setPickingGroup(false);
+          if (next) shareTo(next);
+        }}
+        onClose={() => setPickingGroup(false)}
+      />
+
+      <Snackbar
+        visible={undo != null}
+        heading={undo ? `${undo.name} 공유를 껐어요` : ''}
+        description="내 가계부 기록은 그대로 있어요"
+        actionLabel="되돌리기"
+        onAction={() => {
+          if (undo) shareTo(undo.groupId);
+          setUndo(null);
+        }}
+        onDismiss={() => setUndo(null)}
+      />
+
+      <Snackbar visible={notice != null} heading={notice ?? ''} onDismiss={() => setNotice(null)} />
+
       <ConfirmDialog
         visible={confirming}
         title="거래를 삭제할까요?"
-        message={`${txn.merchant || cat.label} · ${won(txn.amount)}원\n되돌릴 수 없어요`}
+        message={`${txn.merchant || cat.label} · ${won(txn.amount)}원\n${linkedGroup ? `${linkedGroup.name}에 공유한 기록도 사라지고 되돌릴 수 없어요` : '되돌릴 수 없어요'}`}
         confirmLabel="삭제"
         onCancel={() => setConfirming(false)}
         onConfirm={onDelete}

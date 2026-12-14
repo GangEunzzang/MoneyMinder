@@ -12,7 +12,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('react-native-safe-area-context', () =>
   jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
+jest.mock('expo-router', () => ({
+  router: { push: (to: unknown) => mockPush(to) },
+  useFocusEffect: () => undefined,
+}));
 
 describe('홈 블록을 누르면 해당 메뉴로 간다', () => {
   beforeEach(() => {

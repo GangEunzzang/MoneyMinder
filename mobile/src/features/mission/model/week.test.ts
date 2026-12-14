@@ -17,6 +17,7 @@ function txn(date: string, amount = 1000, type: Transaction['type'] = 'expense')
     captureKey: null,
     occurredAt: null,
     needsReview: false,
+    pendingShareGroupId: null,
   };
 }
 

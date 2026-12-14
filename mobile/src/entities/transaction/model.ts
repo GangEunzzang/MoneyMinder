@@ -31,7 +31,11 @@ export const transactionSchema = z.object({
   occurredAt: z.string().nullable().default(null),
   /** 읽어 넣었지만 사용자가 한 번 봐야 하는 기록. 합계에는 이미 들어가 있다. */
   needsReview: z.boolean().default(false),
+  /** 서버 id 를 받으면 걸 공유. SHARE_OFF 면 카드 자동 공유를 이 기록만 끈다. */
+  pendingShareGroupId: z.string().nullable().default(null),
 });
+
+export const SHARE_OFF = 'off';
 
 export type Transaction = z.infer<typeof transactionSchema>;
 

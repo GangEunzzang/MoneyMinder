@@ -26,6 +26,7 @@ export function toAppTransaction(server: ServerTransaction): Transaction {
     captureKey: null,
     occurredAt: server.occurredAt ?? null,
     needsReview: server.needsReview ?? false,
+    pendingShareGroupId: null,
   };
 }
 
@@ -38,15 +39,17 @@ export function mergeServerTransactions(
   keyById: ReadonlyMap<string, string> = new Map(),
 ): Transaction[] {
   const known = new Map(keyById);
+  const pending = new Map<string, string>();
 
   for (const t of local) {
     if (t.captureKey) known.set(t.id, t.captureKey);
+    if (t.pendingShareGroupId) pending.set(t.id, t.pendingShareGroupId);
   }
 
   return server.map((row) => {
     const next = toAppTransaction(row);
 
-    return { ...next, captureKey: known.get(next.id) ?? null };
+    return { ...next, captureKey: known.get(next.id) ?? null, pendingShareGroupId: pending.get(next.id) ?? null };
   });
 }
 

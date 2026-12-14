@@ -1,7 +1,7 @@
 import { api, ApiError, type ServerTransaction } from '@/shared/lib/api';
 
-import type { NewTransaction } from './model';
-import { migrateLedger, TOTAL_BUDGET_KEY, useLedger } from './store';
+import { type NewTransaction, SHARE_OFF } from './model';
+import { migrateLedger, settlePendingShares, TOTAL_BUDGET_KEY, useLedger } from './store';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -17,11 +17,13 @@ jest.mock('@/shared/lib/api', () => ({
       markReviewed: jest.fn(),
     },
     budgets: { create: jest.fn(), update: jest.fn() },
+    sharing: { shareRecord: jest.fn(), unshareRecord: jest.fn() },
   },
 }));
 
 const transactions = jest.mocked(api.transactions);
 const budgets = jest.mocked(api.budgets);
+const sharing = jest.mocked(api.sharing);
 
 const lunch: NewTransaction = {
   type: 'expense',
@@ -57,6 +59,21 @@ function pendingCreate() {
   return async (row: ServerTransaction) => {
     respond(row);
     await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+}
+
+function withId(id: string) {
+  return {
+    ...lunch,
+    id,
+    memo: '',
+    merchant: lunch.merchant ?? '',
+    autoRecorded: false,
+    source: 'manual' as const,
+    captureKey: null,
+    occurredAt: null,
+    needsReview: false,
+    pendingShareGroupId: null,
   };
 }
 
@@ -130,6 +147,57 @@ describe('서버 id 를 기다리는 사이', () => {
 
     expect(transactions.update).toHaveBeenCalledTimes(1);
     expect(transactions.update).toHaveBeenCalledWith(41, expect.objectContaining({ amount: 10_000 }));
+  });
+});
+
+describe('서버 id 를 받기 전에 켠 공유', () => {
+  it('서버 id 를 받으면 그 그룹에 공유하고 비운다', async () => {
+    sharing.shareRecord.mockResolvedValueOnce({} as never);
+    const respond = pendingCreate();
+
+    useLedger.getState().add({ ...lunch, pendingShareGroupId: '7' });
+    await respond(saved());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(sharing.shareRecord).toHaveBeenCalledWith(41, 7);
+    expect(useLedger.getState().transactions[0]).toMatchObject({ id: '41', pendingShareGroupId: null });
+  });
+
+  it('카드 자동 공유를 이 기록만 끄면 올라간 뒤 공유를 끈다', async () => {
+    sharing.unshareRecord.mockResolvedValueOnce(undefined);
+    const respond = pendingCreate();
+
+    useLedger.getState().add({ ...lunch, pendingShareGroupId: SHARE_OFF });
+    await respond(saved());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(sharing.unshareRecord).toHaveBeenCalledWith(41);
+  });
+
+  it('서버에 닿지 못하면 남겨 두고, 다음에 마저 건다', async () => {
+    sharing.shareRecord.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({} as never);
+    useLedger.setState({
+      transactions: [
+        { ...withId('41'), pendingShareGroupId: '7' },
+        { ...withId('local-1'), pendingShareGroupId: '7' },
+      ],
+    });
+
+    await settlePendingShares();
+    expect(useLedger.getState().transactions[0].pendingShareGroupId).toBe('7');
+
+    await settlePendingShares();
+    expect(useLedger.getState().transactions.map((t) => t.pendingShareGroupId)).toEqual([null, '7']);
+    expect(sharing.shareRecord).toHaveBeenCalledTimes(2);
+  });
+
+  it('서버가 거절하면(확인 필요) 그만둔다', async () => {
+    sharing.shareRecord.mockRejectedValueOnce(new ApiError(409, 'needs review'));
+    useLedger.setState({ transactions: [{ ...withId('41'), pendingShareGroupId: '7' }] });
+
+    await settlePendingShares();
+
+    expect(useLedger.getState().transactions[0].pendingShareGroupId).toBeNull();
   });
 });
 

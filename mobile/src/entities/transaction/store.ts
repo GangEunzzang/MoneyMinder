@@ -7,7 +7,7 @@ import { monthKey } from '@/shared/lib/format';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
-import { type NewTransaction, type Transaction, transactionSchema, withDefaults } from './model';
+import { type NewTransaction, SHARE_OFF, type Transaction, transactionSchema, withDefaults } from './model';
 import { serverMethodId, toAppTransaction, toTransactionInput } from './serverAdapter';
 
 type State = {
@@ -101,6 +101,14 @@ export const useLedger = create<State & Actions>()(
 
             if (edited) api.transactions.update(saved.accountId, toServerInput(next)).catch(() => undefined);
             if (reviewedMeanwhile) api.transactions.markReviewed(saved.accountId).catch(() => undefined);
+            if (current.pendingShareGroupId) {
+              set((s) => ({
+                transactions: s.transactions.map((t) =>
+                  t.id === id ? { ...t, pendingShareGroupId: current.pendingShareGroupId } : t,
+                ),
+              }));
+              void settleShare(id);
+            }
           })
           .catch((error: unknown) => {
             if (error instanceof ApiError && error.status === GONE) {
@@ -203,6 +211,34 @@ function saveBudget(
       set({ budgetIds: { [ym]: { ...get().budgetIds[ym], [key]: saved.budgetId } } }),
     )
     .catch(() => undefined);
+}
+
+/** 서버에 닿지 못했으면 다음에 다시 한다. 서버가 거절했으면(확인 필요 · 나간 그룹) 그만둔다. */
+async function settleShare(id: string): Promise<void> {
+  const row = useLedger.getState().transactions.find((t) => t.id === id);
+  const serverId = toServerId(id);
+  const pending = row?.pendingShareGroupId;
+  if (!serverId || !pending) return;
+
+  try {
+    if (pending === SHARE_OFF) await api.sharing.unshareRecord(serverId);
+    else await api.sharing.shareRecord(serverId, Number(pending));
+  } catch (error) {
+    if (!(error instanceof ApiError)) return;
+  }
+
+  useLedger.setState((s) => ({
+    transactions: s.transactions.map((t) => (t.id === id ? { ...t, pendingShareGroupId: null } : t)),
+  }));
+}
+
+export async function settlePendingShares(): Promise<void> {
+  const waiting = useLedger
+    .getState()
+    .transactions.filter((t) => t.pendingShareGroupId && toServerId(t.id) != null)
+    .map((t) => t.id);
+
+  for (const id of waiting) await settleShare(id);
 }
 
 /**

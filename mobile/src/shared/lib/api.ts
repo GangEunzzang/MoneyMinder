@@ -329,6 +329,142 @@ export type ServerMarket = {
   quotesAvailable: boolean;
 };
 
+/* 공유 그룹 · 자산. 화면이 서버에서 바로 읽는다(기기에 저장하지 않음). */
+
+export type ServerShareRole = 'ADMIN' | 'MEMBER';
+
+export type ServerMyShareGroup = {
+  groupId: number;
+  name: string;
+  memberCount: number;
+  myRole: ServerShareRole;
+  /** 이번 달 예산이 없으면 null. 넘었으면 음수. */
+  remainingBudget: number | null;
+};
+
+export type ServerShareMember = {
+  userId: number;
+  nickname: string;
+  role: ServerShareRole;
+  joinedAt: string;
+};
+
+export type ServerShareGroupSummary = {
+  groupId: number;
+  name: string;
+  memberCount: number;
+  myRole: ServerShareRole;
+  members: ServerShareMember[];
+};
+
+export type ServerShareInvite = { inviteId: number; token: string; expiresAt: string };
+
+export type ServerShareInvitePreview = {
+  groupId: number;
+  groupName: string;
+  memberCount: number;
+  alreadyMember: boolean;
+  full: boolean;
+  expiresAt: string;
+};
+
+export type ServerCategoryType = 'INCOME' | 'EXPENSE' | 'ETC';
+
+export type ServerGroupRecord = {
+  accountId: number;
+  amount: number;
+  transactionDate: string;
+  categoryCode: string;
+  categoryName: string;
+  categoryType: ServerCategoryType;
+  /** 공유한 내역에만 온다. */
+  defaultCategory?: boolean;
+  merchant: string | null;
+  sharerUserId: number;
+  sharerName: string;
+};
+
+export type ServerBudgetStatus = {
+  /** 예산이 없으면 amount · remaining · percentUsed 가 null. */
+  amount: number | null;
+  spent: number;
+  remaining: number | null;
+  percentUsed: number | null;
+  daysLeft: number;
+};
+
+export type ServerGroupHome = {
+  groupId: number;
+  name: string;
+  myRole: ServerShareRole;
+  memberCount: number;
+  members: { userId: number; nickname: string; role: ServerShareRole }[];
+  year: number;
+  month: number;
+  budget: ServerBudgetStatus;
+  recentExpenses: ServerGroupRecord[];
+  autoShareCards: { paymentMethodId: number; name: string; kind: string; color: string | null }[];
+  sharedAssets: {
+    assetId: number;
+    name: string;
+    amount: number;
+    asOf: string;
+    kind: ServerAssetKind;
+    ownerUserId: number;
+    ownerName: string;
+  }[];
+};
+
+export type ServerGroupBudgetUsage = {
+  groupId: number;
+  year: number;
+  month: number;
+  myRole: ServerShareRole;
+  budget: ServerBudgetStatus;
+  expenseCount: number;
+  sharedIncome: number;
+  categories: { categoryCode: string; categoryName: string; amount: number; count: number; percent: number }[];
+};
+
+export type ServerRecordShare = {
+  accountId: number;
+  shared: boolean;
+  groupId: number | null;
+  groupName: string | null;
+  state: 'SHARED' | 'OPTED_OUT' | null;
+  via: 'RULE' | 'MANUAL' | null;
+};
+
+export type ServerAutoShareState = {
+  paymentMethodId: number;
+  enabled: boolean;
+  groupId: number | null;
+  groupName: string | null;
+};
+
+export type ServerAssetKind = 'BANK' | 'SAVINGS' | 'CASH';
+
+export type ServerAsset = { assetId: number; name: string; amount: number; asOf: string; kind: ServerAssetKind };
+
+export type AssetInput = { name: string; amount: number; asOf: string; kind: ServerAssetKind };
+
+export type ServerAssetShareState = { groupId: number; groupName: string; shared: boolean };
+
+/** 액세스 토큰의 sub 가 서버 사용자 id 다. 그룹 멤버 중 누가 나인지 여기로 안다. */
+export function tokenUserId(token: string | null = accessToken): number | null {
+  const payload = token?.split('.')[1];
+  if (!payload) return null;
+
+  try {
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const sub = Number((JSON.parse(json) as { sub?: unknown }).sub);
+
+    return Number.isInteger(sub) && sub > 0 ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
 const PAGE_SIZE = 20;
 
 export async function collectPages(
@@ -545,6 +681,93 @@ export const api = {
     request<{ monthTotalIncome: number; monthTotalExpense: number }>(
       `/api/v1/account-books/summaries/monthly?year=${year}&month=${month}`,
     ),
+
+  users: {
+    changeNickname: (nickname: string) =>
+      request<unknown>('/api/v1/users/me/nickname', {
+        method: 'PUT',
+        body: JSON.stringify({ nickname }),
+      }),
+  },
+
+  sharing: {
+    groups: () => request<ServerMyShareGroup[]>('/api/v1/share-groups'),
+    create: (name: string) =>
+      request<ServerShareGroupSummary>('/api/v1/share-groups', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      }),
+    summary: (groupId: number) => request<ServerShareGroupSummary>(`/api/v1/share-groups/${groupId}`),
+    members: (groupId: number) => request<ServerShareMember[]>(`/api/v1/share-groups/${groupId}/members`),
+    leave: (groupId: number) =>
+      request<void>(`/api/v1/share-groups/${groupId}/members/me`, { method: 'DELETE' }),
+    kick: (groupId: number, userId: number) =>
+      request<void>(`/api/v1/share-groups/${groupId}/members/${userId}`, { method: 'DELETE' }),
+    home: (groupId: number, year: number, month: number) =>
+      request<ServerGroupHome>(`/api/v1/share-groups/${groupId}/home?year=${year}&month=${month}`),
+    records: (groupId: number, year: number, month: number) =>
+      request<ServerGroupRecord[]>(`/api/v1/share-groups/${groupId}/records?year=${year}&month=${month}`),
+    budget: (groupId: number, ym: string) =>
+      request<ServerGroupBudgetUsage>(`/api/v1/share-groups/${groupId}/budgets/${ym}`),
+    setBudget: (groupId: number, ym: string, amount: number) =>
+      request<unknown>(`/api/v1/share-groups/${groupId}/budgets/${ym}`, {
+        method: 'PUT',
+        body: JSON.stringify({ amount }),
+      }),
+    clearBudget: (groupId: number, ym: string) =>
+      request<void>(`/api/v1/share-groups/${groupId}/budgets/${ym}`, { method: 'DELETE' }),
+    invite: (groupId: number) =>
+      request<ServerShareInvite>(`/api/v1/share-groups/${groupId}/invites`, { method: 'POST' }),
+    revokeInvite: (groupId: number, inviteId: number) =>
+      request<void>(`/api/v1/share-groups/${groupId}/invites/${inviteId}`, { method: 'DELETE' }),
+    previewInvite: (token: string) =>
+      request<ServerShareInvitePreview>('/api/v1/share-invites/previews', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      }),
+    acceptInvite: (token: string) =>
+      request<ServerShareGroupSummary>('/api/v1/share-invites/acceptances', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      }),
+    recordShare: (accountId: number) => request<ServerRecordShare>(`/api/v1/account-books/${accountId}/share`),
+    shareRecord: (accountId: number, groupId: number) =>
+      request<ServerRecordShare>(`/api/v1/account-books/${accountId}/share`, {
+        method: 'PUT',
+        body: JSON.stringify({ groupId }),
+      }),
+    unshareRecord: (accountId: number) =>
+      request<void>(`/api/v1/account-books/${accountId}/share`, { method: 'DELETE' }),
+    autoShare: (paymentMethodId: number) =>
+      request<ServerAutoShareState>(`/api/v1/payment-methods/${paymentMethodId}/auto-share`),
+    autoSharePreview: (paymentMethodId: number, groupId: number) =>
+      request<{ count: number; totalAmount: number }>(
+        `/api/v1/payment-methods/${paymentMethodId}/auto-share/previews?groupId=${groupId}`,
+      ),
+    setAutoShare: (paymentMethodId: number, groupId: number, includeThisMonth: boolean) =>
+      request<{ paymentMethodId: number; groupId: number; sharedThisMonth: number }>(
+        `/api/v1/payment-methods/${paymentMethodId}/auto-share`,
+        { method: 'PUT', body: JSON.stringify({ groupId, includeThisMonth }) },
+      ),
+    clearAutoShare: (paymentMethodId: number) =>
+      request<void>(`/api/v1/payment-methods/${paymentMethodId}/auto-share`, { method: 'DELETE' }),
+  },
+
+  assets: {
+    list: () => request<{ total: number; assets: ServerAsset[] }>('/api/v1/assets'),
+    get: (assetId: number) => request<ServerAsset>(`/api/v1/assets/${assetId}`),
+    create: (input: AssetInput) =>
+      request<ServerAsset>('/api/v1/assets', { method: 'POST', body: JSON.stringify(input) }),
+    update: (assetId: number, input: AssetInput) =>
+      request<ServerAsset>(`/api/v1/assets/${assetId}`, { method: 'PUT', body: JSON.stringify(input) }),
+    remove: (assetId: number) => request<void>(`/api/v1/assets/${assetId}`, { method: 'DELETE' }),
+    shares: (assetId: number) => request<ServerAssetShareState[]>(`/api/v1/assets/${assetId}/shares`),
+    share: (assetId: number, groupId: number) =>
+      request<ServerAssetShareState>(`/api/v1/assets/${assetId}/shares/${groupId}`, { method: 'PUT' }),
+    unshare: (assetId: number, groupId: number) =>
+      request<void>(`/api/v1/assets/${assetId}/shares/${groupId}`, { method: 'DELETE' }),
+    sharedIds: () => request<{ assetId: number; groupIds: number[] }[]>('/api/v1/asset-shares'),
+  },
 
   invest: {
     surplus: (months = 3) => request<ServerSurplus>(`/api/v1/surpluses?months=${months}`),

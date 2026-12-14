@@ -17,6 +17,7 @@ function spend(date: string, amount: number, categoryId = 'cafe'): Transaction {
     captureKey: null,
     occurredAt: null,
     needsReview: false,
+    pendingShareGroupId: null,
   };
 }
 

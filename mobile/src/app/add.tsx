@@ -7,10 +7,13 @@ import { expenseCategories, incomeCategories } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { CardThumb } from '@/entities/payment-method/CardFace';
 import { usePaymentMethods } from '@/entities/payment-method/store';
-import { toDateKey, type TransactionType } from '@/entities/transaction/model';
+import { SHARE_OFF, toDateKey, type TransactionType } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { notifyAfterRecord } from '@/features/notification';
+import { GroupGlyph, GroupPickerSheet, useRemote, useShareGroups, useSpaceGroup } from '@/features/together';
+import { api } from '@/shared/lib/api';
 import { relativeDay, won } from '@/shared/lib/format';
+import { toServerId } from '@/shared/lib/serverId';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   AmountText,
@@ -97,6 +100,14 @@ export default function AddScreen() {
   );
   const [pickingMethod, setPickingMethod] = useState(false);
   const selectedMethod = methods.find((m) => m.id === paymentMethodId);
+  const groups = useShareGroups((s) => s.groups) ?? [];
+  const spaceGroup = useSpaceGroup();
+  const [groupChoice, setGroupChoice] = useState<string | null | undefined>(editing ? undefined : spaceGroup?.id);
+  const ruleMethodId = !editing && type === 'expense' && paymentMethodId ? toServerId(paymentMethodId) : null;
+  const rule = useRemote(ruleMethodId ? `auto-share:${ruleMethodId}` : null, () =>
+    api.sharing.autoShare(ruleMethodId!),
+  ).data;
+  const [pickingGroup, setPickingGroup] = useState(false);
   const [merchant, setMerchant] = useState(editing?.merchant ?? '');
   const [date, setDate] = useState(editing?.date ?? dateAt(0));
   const [memo, setMemo] = useState(editing?.memo ?? '');
@@ -140,10 +151,13 @@ export default function AddScreen() {
       date,
       autoRecorded: editing?.autoRecorded ?? false,
     };
+    // 카드 자동 공유는 서버가 업로드 때 건다. 그와 다른 선택만 따로 건다.
+    const pendingShareGroupId =
+      groupId && groupId !== ruleGroupId ? groupId : !groupId && ruleGroupId ? SHARE_OFF : null;
 
     try {
       if (editing) update(editing.id, input);
-      else add(input);
+      else add({ ...input, pendingShareGroupId });
     } catch {
       // 저장이 실패하면 화면을 닫지 않는다. 닫아버리면 쓴 내용이 통째로 사라진다.
       setError('저장하지 못했어요. 다시 시도해 주세요');
@@ -161,6 +175,11 @@ export default function AddScreen() {
     );
     setTimeout(close, TOAST_MS);
   };
+
+  const ruleGroupId = rule?.enabled && rule.groupId != null ? String(rule.groupId) : undefined;
+  const groupId = groupChoice !== undefined ? groupChoice : (ruleGroupId ?? null);
+  const viaRule = !!ruleGroupId && groupId === ruleGroupId;
+  const chosenGroup = groups.find((g) => g.id === groupId);
 
   const otherDay = !DAY_OFFSETS.some((o) => dateAt(o) === date);
 
@@ -297,6 +316,25 @@ export default function AddScreen() {
               </View>
             </FormField>
           ) : null}
+          {!editing && groups.length > 0 ? (
+            <FormField label="공유">
+              <View>
+                <ListRow
+                  leading={<GroupGlyph />}
+                  title={chosenGroup ? `${chosenGroup.name}에 공유` : '공유 안 함'}
+                  subtitle={
+                    chosenGroup
+                      ? viaRule
+                        ? `${selectedMethod?.name ?? '카드'} 기록은 자동 공유돼요`
+                        : '내 가계부에 남고 메모 · 결제수단은 안 보여요'
+                      : '내 가계부에만 남아요'
+                  }
+                  trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+                  onPress={() => setPickingGroup(true)}
+                />
+              </View>
+            </FormField>
+          ) : null}
           <View style={styles.memo}>
           <FieldButton
             leading={<IconPencil size={20} color={c.inkMuted} />}
@@ -347,6 +385,17 @@ export default function AddScreen() {
           />
         </View>
       </BottomSheet>
+
+      <GroupPickerSheet
+        visible={pickingGroup}
+        groups={groups}
+        value={groupId}
+        onPick={(next) => {
+          setGroupChoice(next != null && next === ruleGroupId ? undefined : next);
+          setPickingGroup(false);
+        }}
+        onClose={() => setPickingGroup(false)}
+      />
 
       <BottomSheet visible={detail} title="추가 정보" onClose={() => setDetail(false)}>
         <Stack gap="3xl" style={styles.sheet}>

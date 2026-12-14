@@ -29,6 +29,7 @@ public class UserService implements UserUseCase {
     private final PasswordHasher passwordHasher;
     private final ApplicationEventPublisher eventPublisher;
 
+    @Transactional
     @Override
     public void signup(UserServiceSignupReq request) {
         if (userRepository.findByEmail(request.email()).isPresent()) {

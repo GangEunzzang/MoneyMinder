@@ -11,14 +11,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.ObjectError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -64,6 +68,26 @@ public class GlobalRestExceptionHandler {
         return ResponseEntity
                 .badRequest()
                 .body(ErrorResponse.of(ResultCode.INVALID_INPUT_VALUE));
+    }
+
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    protected ResponseEntity<ErrorResponse> handleNotFound(Exception e) {
+        return ResponseEntity
+                .status(ResultCode.NOT_FOUND.getHttpStatus())
+                .body(ErrorResponse.of(ResultCode.NOT_FOUND));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    protected ResponseEntity<ErrorResponse> handleMethodNotAllowed(HttpRequestMethodNotSupportedException e) {
+        HttpHeaders headers = new HttpHeaders();
+        if (e.getSupportedHttpMethods() != null) {
+            headers.setAllow(e.getSupportedHttpMethods());
+        }
+
+        return ResponseEntity
+                .status(ResultCode.METHOD_NOT_ALLOWED.getHttpStatus())
+                .headers(headers)
+                .body(ErrorResponse.of(ResultCode.METHOD_NOT_ALLOWED));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

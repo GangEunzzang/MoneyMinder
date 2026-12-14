@@ -2,6 +2,7 @@ package com.moneyminder.domain.mission.application.port.in;
 
 import com.moneyminder.domain.mission.application.port.in.dto.request.MissionServiceStartReq;
 import com.moneyminder.domain.mission.application.port.in.dto.request.MissionServiceUpdateReq;
+import com.moneyminder.domain.mission.application.port.in.dto.request.MissionServiceWithdrawReq;
 import com.moneyminder.domain.mission.application.port.in.dto.response.MissionRes;
 
 public interface MissionUseCase {
@@ -12,5 +13,5 @@ public interface MissionUseCase {
 
     void stop(Long missionId, Long userId);
 
-    void deleteAllByUser(Long userId);
+    void deleteAllByUser(MissionServiceWithdrawReq request);
 }

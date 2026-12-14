@@ -4,6 +4,7 @@ import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMe
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceCreateReq;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceUpdateReq;
+import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceWithdrawReq;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodRes;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.out.PaymentMethodRepository;
 import com.moneyminder.domain.ledger.paymentmethod.domain.PaymentMethod;
@@ -115,7 +116,7 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
 
     @Transactional
     @Override
-    public void deleteAllByUser(Long userId) {
-        paymentMethodRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(PaymentMethodServiceWithdrawReq request) {
+        paymentMethodRepository.deleteAllByUserId(request.userId());
     }
 }

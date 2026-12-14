@@ -5,6 +5,7 @@ import com.moneyminder.domain.ledger.asset.application.port.in.AssetUseCase;
 import com.moneyminder.domain.ledger.asset.application.port.in.dto.request.AssetServiceCreateReq;
 import com.moneyminder.domain.ledger.asset.application.port.in.dto.request.AssetServiceOwnerReq;
 import com.moneyminder.domain.ledger.asset.application.port.in.dto.request.AssetServiceUpdateReq;
+import com.moneyminder.domain.ledger.asset.application.port.in.dto.request.AssetServiceWithdrawReq;
 import com.moneyminder.domain.ledger.asset.application.port.in.dto.response.AssetRes;
 import com.moneyminder.domain.ledger.asset.application.port.in.dto.response.AssetShareRes;
 import com.moneyminder.domain.ledger.asset.application.port.in.dto.response.MyAssetsRes;
@@ -55,8 +56,8 @@ public class AssetService implements AssetUseCase, AssetQuery {
 
     @Override
     @Transactional
-    public void deleteAllByUser(Long userId) {
-        assetRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(AssetServiceWithdrawReq request) {
+        assetRepository.deleteAllByUserId(request.userId());
     }
 
     @Override

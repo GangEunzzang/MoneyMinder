@@ -4,6 +4,7 @@ import com.moneyminder.domain.ledger.category.application.port.in.CategoryQuery;
 import com.moneyminder.domain.ledger.category.application.port.in.CategoryUseCase;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceCreateReq;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceUpdateReq;
+import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceWithdrawReq;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 import com.moneyminder.domain.ledger.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.ledger.category.domain.Category;
@@ -117,7 +118,7 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
 
     @Transactional
     @Override
-    public void deleteAllByUser(Long userId) {
-        categoryRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(CategoryServiceWithdrawReq request) {
+        categoryRepository.deleteAllByUserId(request.userId());
     }
 }

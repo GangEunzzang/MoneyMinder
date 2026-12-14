@@ -4,6 +4,7 @@ import com.moneyminder.domain.mission.application.port.in.MissionQuery;
 import com.moneyminder.domain.mission.application.port.in.MissionUseCase;
 import com.moneyminder.domain.mission.application.port.in.dto.request.MissionServiceStartReq;
 import com.moneyminder.domain.mission.application.port.in.dto.request.MissionServiceUpdateReq;
+import com.moneyminder.domain.mission.application.port.in.dto.request.MissionServiceWithdrawReq;
 import com.moneyminder.domain.mission.application.port.in.dto.response.MissionRes;
 import com.moneyminder.domain.mission.application.port.out.MissionRepository;
 import com.moneyminder.domain.mission.domain.Mission;
@@ -101,7 +102,7 @@ public class MissionService implements MissionUseCase, MissionQuery {
 
     @Transactional
     @Override
-    public void deleteAllByUser(Long userId) {
-        missionRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(MissionServiceWithdrawReq request) {
+        missionRepository.deleteAllByUserId(request.userId());
     }
 }

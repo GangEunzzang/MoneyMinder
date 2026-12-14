@@ -1,5 +1,6 @@
 package com.moneyminder.domain.platform.notification.application.port.in;
 
+import com.moneyminder.domain.platform.notification.application.port.in.dto.request.DeviceTokenServiceWithdrawReq;
 import com.moneyminder.domain.platform.notification.domain.type.DevicePlatform;
 
 public interface DeviceTokenUseCase {
@@ -8,5 +9,5 @@ public interface DeviceTokenUseCase {
 
     void unregister(Long userId, String token);
 
-    void deleteAllByUser(Long userId);
+    void deleteAllByUser(DeviceTokenServiceWithdrawReq request);
 }

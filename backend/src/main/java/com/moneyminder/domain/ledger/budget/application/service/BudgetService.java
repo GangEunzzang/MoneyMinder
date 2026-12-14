@@ -5,6 +5,7 @@ import com.moneyminder.domain.ledger.budget.application.port.in.BudgetUseCase;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceCreateReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceSearchReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceUpdateReq;
+import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceWithdrawReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.response.BudgetRes;
 import com.moneyminder.domain.ledger.budget.application.port.out.BudgetRepository;
 import com.moneyminder.domain.ledger.budget.application.port.out.CategoryReader;
@@ -136,7 +137,7 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
 
     @Transactional
     @Override
-    public void deleteAllByUser(Long userId) {
-        budgetRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(BudgetServiceWithdrawReq request) {
+        budgetRepository.deleteAllByUserId(request.userId());
     }
 }

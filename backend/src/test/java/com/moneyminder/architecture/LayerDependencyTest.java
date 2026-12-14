@@ -4,6 +4,8 @@ import static com.moneyminder.architecture.ArchConditions.beInLowerCasePackage;
 import static com.moneyminder.architecture.ArchConditions.beReadOnlyTransactional;
 import static com.moneyminder.architecture.ArchConditions.meetOtherDomainsOnlyThroughPorts;
 import static com.moneyminder.architecture.ArchConditions.sitInsideASubDomain;
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -80,10 +82,11 @@ class LayerDependencyTest {
                     .because("공유는 가계부 이벤트를 듣고 따라간다. 가계부가 공유를 부르면 의존이 거꾸로 돈다");
 
     @ArchTest
-    static final ArchRule 회원은_다른_맥락을_모른다_공유 =
+    static final ArchRule 회원은_다른_맥락을_모른다 =
             noClasses().that().resideInAPackage("com.moneyminder.domain.account..")
-                    .should().dependOnClassesThat().resideInAPackage("com.moneyminder.domain.sharing..")
-                    .because("탈퇴는 UserEvent.Withdrawn 을 내고 공유가 듣는다. 회원이 공유를 부르면 의존이 거꾸로 돈다");
+                    .should().dependOnClassesThat(resideInAPackage("com.moneyminder.domain..")
+                            .and(not(resideInAPackage("com.moneyminder.domain.account.."))))
+                    .because("탈퇴는 UserEvent.Withdrawn 을 내고 각 맥락이 듣는다. 회원이 다른 맥락을 부르면 의존이 거꾸로 돈다");
 
     @ArchTest
     static final ArchRule 공유_하위_도메인은_그룹_홈을_모른다 =

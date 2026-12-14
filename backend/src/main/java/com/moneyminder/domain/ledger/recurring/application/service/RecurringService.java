@@ -4,6 +4,7 @@ import com.moneyminder.domain.ledger.recurring.application.port.in.RecurringQuer
 import com.moneyminder.domain.ledger.recurring.application.port.in.RecurringUseCase;
 import com.moneyminder.domain.ledger.recurring.application.port.in.dto.request.RecurringServiceCreateReq;
 import com.moneyminder.domain.ledger.recurring.application.port.in.dto.request.RecurringServiceUpdateReq;
+import com.moneyminder.domain.ledger.recurring.application.port.in.dto.request.RecurringServiceWithdrawReq;
 import com.moneyminder.domain.ledger.recurring.application.port.in.dto.response.RecurringRes;
 import com.moneyminder.domain.ledger.recurring.application.port.out.CategoryReader;
 import com.moneyminder.domain.ledger.recurring.application.port.out.ExpenseRecorder;
@@ -130,7 +131,7 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
 
     @Transactional
     @Override
-    public void deleteAllByUser(Long userId) {
-        recurringRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(RecurringServiceWithdrawReq request) {
+        recurringRepository.deleteAllByUserId(request.userId());
     }
 }

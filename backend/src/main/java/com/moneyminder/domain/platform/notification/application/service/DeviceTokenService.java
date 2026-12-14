@@ -1,6 +1,7 @@
 package com.moneyminder.domain.platform.notification.application.service;
 
 import com.moneyminder.domain.platform.notification.application.port.in.DeviceTokenUseCase;
+import com.moneyminder.domain.platform.notification.application.port.in.dto.request.DeviceTokenServiceWithdrawReq;
 import com.moneyminder.domain.platform.notification.application.port.out.DeviceTokenRepository;
 import com.moneyminder.domain.platform.notification.domain.DeviceToken;
 import com.moneyminder.domain.platform.notification.domain.type.DevicePlatform;
@@ -47,7 +48,7 @@ public class DeviceTokenService implements DeviceTokenUseCase {
 
     @Transactional
     @Override
-    public void deleteAllByUser(Long userId) {
-        deviceTokenRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(DeviceTokenServiceWithdrawReq request) {
+        deviceTokenRepository.deleteAllByUserId(request.userId());
     }
 }

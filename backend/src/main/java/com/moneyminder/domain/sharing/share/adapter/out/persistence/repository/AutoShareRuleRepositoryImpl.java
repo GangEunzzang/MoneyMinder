@@ -39,6 +39,11 @@ public class AutoShareRuleRepositoryImpl implements AutoShareRuleRepository {
     }
 
     @Override
+    public int countByGroupIdAndUserId(Long groupId, Long userId) {
+        return jpaRepository.countByGroupIdAndUserId(groupId, userId);
+    }
+
+    @Override
     public void deleteByPaymentMethodId(Long paymentMethodId) {
         jpaRepository.deleteByPaymentMethodId(paymentMethodId);
     }

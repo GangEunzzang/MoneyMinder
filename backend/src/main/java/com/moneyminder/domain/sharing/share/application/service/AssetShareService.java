@@ -7,6 +7,7 @@ import com.moneyminder.domain.sharing.share.application.port.in.dto.request.Asse
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AssetShareServiceGroupAssetsReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AssetShareServiceGroupReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberLeftReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceWithdrawReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.AssetShareStateRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.MyAssetShareRes;
@@ -118,5 +119,11 @@ public class AssetShareService implements AssetShareUseCase, AssetShareQuery {
         return assetReader.findViews(assetIds).stream()
                 .map(SharedAssetRes::from)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int countMemberAssets(ShareServiceMemberReq request) {
+        return assetShareRepository.countByGroupIdAndUserId(request.groupId(), request.userId());
     }
 }

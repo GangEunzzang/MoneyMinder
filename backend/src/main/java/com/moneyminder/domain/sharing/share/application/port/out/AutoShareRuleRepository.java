@@ -12,6 +12,8 @@ public interface AutoShareRuleRepository {
 
     List<AutoShareRule> findByGroupIdAndUserId(Long groupId, Long userId);
 
+    int countByGroupIdAndUserId(Long groupId, Long userId);
+
     void deleteByPaymentMethodId(Long paymentMethodId);
 
     void deleteByGroupIdAndUserId(Long groupId, Long userId);

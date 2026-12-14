@@ -15,6 +15,8 @@ public interface AssetShareRepository {
 
     List<AssetShare> findByUserId(Long userId);
 
+    int countByGroupIdAndUserId(Long groupId, Long userId);
+
     void deleteByAssetIdAndGroupId(Long assetId, Long groupId);
 
     void deleteByAssetId(Long assetId);

@@ -76,6 +76,13 @@ public class RecordShareRepositoryImpl implements RecordShareRepository {
     }
 
     @Override
+    public List<RecordShare> findSharedBy(Long groupId, Long userId) {
+        return jpaRepository.findByGroupIdAndUserIdAndState(groupId, userId, RecordShareState.SHARED).stream()
+                .map(RecordShareEntity::toDomain)
+                .toList();
+    }
+
+    @Override
     public void deleteByAccountBookId(Long accountBookId) {
         jpaRepository.deleteByAccountBookId(accountBookId);
     }

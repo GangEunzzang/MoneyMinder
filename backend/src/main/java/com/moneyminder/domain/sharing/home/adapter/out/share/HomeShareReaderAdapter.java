@@ -2,6 +2,7 @@ package com.moneyminder.domain.sharing.home.adapter.out.share;
 
 import com.moneyminder.domain.sharing.home.application.port.out.HomeAsset;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeCard;
+import com.moneyminder.domain.sharing.home.application.port.out.HomeExpenses;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeRecord;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeShareReader;
 import com.moneyminder.domain.sharing.share.application.port.in.AssetShareQuery;
@@ -11,7 +12,9 @@ import com.moneyminder.domain.sharing.share.application.port.in.dto.request.Asse
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServiceGroupReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceGroupMonthReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceMyMonthReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.GroupSpentRes;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.response.MemberExpenseRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.SharedAssetRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.SharedRecordRes;
 import java.math.BigInteger;
@@ -69,6 +72,30 @@ public class HomeShareReaderAdapter implements HomeShareReader {
                         .build()).stream()
                 .map(HomeShareReaderAdapter::toHomeAsset)
                 .toList();
+    }
+
+    @Override
+    public HomeExpenses getMemberExpenses(Long groupId, Long userId) {
+        MemberExpenseRes expenses = recordShareQuery.getMemberExpenses(memberRequest(groupId, userId));
+
+        return new HomeExpenses(expenses.count(), expenses.total());
+    }
+
+    @Override
+    public int countSharedAssets(Long groupId, Long userId) {
+        return assetShareQuery.countMemberAssets(memberRequest(groupId, userId));
+    }
+
+    @Override
+    public int countAutoShareCards(Long groupId, Long userId) {
+        return autoShareRuleQuery.countMemberRules(memberRequest(groupId, userId));
+    }
+
+    private static ShareServiceMemberReq memberRequest(Long groupId, Long userId) {
+        return ShareServiceMemberReq.builder()
+                .groupId(groupId)
+                .userId(userId)
+                .build();
     }
 
     private static HomeAsset toHomeAsset(SharedAssetRes asset) {

@@ -1,7 +1,7 @@
 import { ApiError, type ServerGroupRecord } from '@/shared/lib/api';
 
 import { failureStatus } from '../model/remote';
-import { inviteToken, OTHER_ID } from '../model/view';
+import { inviteToken, leaveLines, OTHER_ID } from '../model/view';
 import {
   personId,
   resolveCategory,
@@ -11,6 +11,7 @@ import {
   toEntry,
   toGroupBudget,
   toGroupSummary,
+  toLeaveImpact,
   toMember,
 } from './server';
 
@@ -109,5 +110,28 @@ describe('공유 화면 읽기', () => {
   it('초대 링크를 통째로 붙여도 토큰만 꺼낸다', () => {
     expect(inviteToken(' moneyminder://together/join?token=abc%2B1&x=1 ')).toBe('abc+1');
     expect(inviteToken('abc')).toBe('abc');
+  });
+
+  it('나가기 미리보기를 승인 시안 문구로 옮기고, 0인 줄과 맞지 않는 관리자 줄은 뺀다', () => {
+    const preview = {
+      sharedExpenseCount: 10,
+      sharedExpenseTotal: 782_400,
+      sharedAssetCount: 1,
+      autoShareCardCount: 1,
+      nextAdminName: '지민',
+      groupWillBeDeleted: false,
+    };
+    const kicked = { ...preview, sharedExpenseCount: 7, sharedExpenseTotal: 843_400, autoShareCardCount: 0 };
+    const last = { ...preview, sharedAssetCount: 0, autoShareCardCount: 0, nextAdminName: null, groupWillBeDeleted: true };
+
+    expect(leaveLines(toLeaveImpact(preview))).toBe(
+      '지금까지 공유한 지출 10건 · 782,400원,\n공유한 자산 1개가 그룹에서 빠져요\n자동 공유 카드 1장도 꺼져요\n관리자는 지민님이 맡아요\n내 가계부 기록은 그대로 남아요',
+    );
+    expect(leaveLines(toLeaveImpact({ ...kicked, nextAdminName: null }, '지민'))).toBe(
+      '지금까지 지민님이 공유한 지출 7건 · 843,400원,\n공유한 자산 1개가 그룹에서 빠져요\n지민님 가계부 기록은 그대로 남아요',
+    );
+    expect(leaveLines(toLeaveImpact(last))).toBe(
+      '지금까지 공유한 지출 10건 · 782,400원이\n그룹에서 빠져요\n남은 멤버가 없어 그룹이 사라져요\n내 가계부 기록은 그대로 남아요',
+    );
   });
 });

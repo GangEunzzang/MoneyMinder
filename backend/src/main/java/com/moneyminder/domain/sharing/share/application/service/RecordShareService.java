@@ -10,8 +10,10 @@ import com.moneyminder.domain.sharing.share.application.port.in.dto.request.Reco
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceRuleReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceShareReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberLeftReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceWithdrawReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.GroupSpentRes;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.response.MemberExpenseRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.RecordShareRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.SharedRecordRes;
 import com.moneyminder.domain.sharing.share.application.port.out.AutoShareRuleRepository;
@@ -184,6 +186,19 @@ public class RecordShareService implements RecordShareUseCase, RecordShareQuery 
         return members.keySet().stream()
                 .map(groupId -> new GroupSpentRes(groupId, spent.getOrDefault(groupId, BigInteger.ZERO)))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MemberExpenseRes getMemberExpenses(ShareServiceMemberReq request) {
+        List<SharedRecordView> expenses = viewsOf(recordShareRepository.findSharedBy(request.groupId(),
+                request.userId())).values().stream()
+                .filter(SharedRecordView::isExpense)
+                .toList();
+
+        return new MemberExpenseRes(expenses.size(), expenses.stream()
+                .map(SharedRecordView::amount)
+                .reduce(BigInteger.ZERO, BigInteger::add));
     }
 
     private Map<Long, SharedRecordView> viewsOf(Collection<RecordShare> shares) {

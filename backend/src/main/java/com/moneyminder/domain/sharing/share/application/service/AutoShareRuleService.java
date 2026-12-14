@@ -8,6 +8,7 @@ import com.moneyminder.domain.sharing.share.application.port.in.dto.request.Auto
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServicePreviewReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServiceTurnOnReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberLeftReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceWithdrawReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.AutoShareCardRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.AutoSharePreviewRes;
@@ -125,6 +126,12 @@ public class AutoShareRuleService implements AutoShareRuleUseCase, AutoShareRule
                 .sorted(Comparator.comparingInt(ShareCard::sortOrder))
                 .map(AutoShareCardRes::from)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int countMemberRules(ShareServiceMemberReq request) {
+        return ruleRepository.countByGroupIdAndUserId(request.groupId(), request.userId());
     }
 
     private List<ShareableRecord> thisMonthUnshared(AutoShareRule rule) {

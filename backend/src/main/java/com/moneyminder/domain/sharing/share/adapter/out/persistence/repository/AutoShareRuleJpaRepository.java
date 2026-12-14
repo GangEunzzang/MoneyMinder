@@ -14,6 +14,8 @@ public interface AutoShareRuleJpaRepository extends JpaRepository<AutoShareRuleE
 
     List<AutoShareRuleEntity> findByGroupIdAndUserId(Long groupId, Long userId);
 
+    int countByGroupIdAndUserId(Long groupId, Long userId);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from AutoShareRuleEntity r where r.paymentMethodId = :paymentMethodId")
     void deleteByPaymentMethodId(@Param("paymentMethodId") Long paymentMethodId);

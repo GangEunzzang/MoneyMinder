@@ -349,6 +349,16 @@ export type ServerShareMember = {
   joinedAt: string;
 };
 
+export type ServerLeavePreview = {
+  sharedExpenseCount: number;
+  sharedExpenseTotal: number;
+  sharedAssetCount: number;
+  autoShareCardCount: number;
+  /** 빠지는 사람이 관리자이고 남는 멤버가 있을 때만 온다. */
+  nextAdminName: string | null;
+  groupWillBeDeleted: boolean;
+};
+
 export type ServerShareGroupSummary = {
   groupId: number;
   name: string;
@@ -703,6 +713,8 @@ export const api = {
       request<void>(`/api/v1/share-groups/${groupId}/members/me`, { method: 'DELETE' }),
     kick: (groupId: number, userId: number) =>
       request<void>(`/api/v1/share-groups/${groupId}/members/${userId}`, { method: 'DELETE' }),
+    leavePreview: (groupId: number, userId: number | 'me') =>
+      request<ServerLeavePreview>(`/api/v1/share-groups/${groupId}/members/${userId}/leave-previews`),
     home: (groupId: number, year: number, month: number) =>
       request<ServerGroupHome>(`/api/v1/share-groups/${groupId}/home?year=${year}&month=${month}`),
     records: (groupId: number, year: number, month: number) =>

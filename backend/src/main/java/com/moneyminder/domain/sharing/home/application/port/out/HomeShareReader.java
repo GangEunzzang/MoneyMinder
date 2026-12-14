@@ -15,4 +15,10 @@ public interface HomeShareReader {
     List<HomeCard> findMyAutoShareCards(Long groupId, Long userId);
 
     List<HomeAsset> findSharedAssets(Long groupId, Set<Long> memberIds);
+
+    HomeExpenses getMemberExpenses(Long groupId, Long userId);
+
+    int countSharedAssets(Long groupId, Long userId);
+
+    int countAutoShareCards(Long groupId, Long userId);
 }

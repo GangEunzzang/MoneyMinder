@@ -100,6 +100,14 @@ class RecordShareListenerTest {
         assertThat(fixture.shareCount(cash)).isZero();
     }
 
+    @DisplayName("규칙이 걸린 카드라도 수입은 규칙으로 공유하지 않는다.")
+    @Test
+    void whenIncomeRecordedWithRule_thenNotShared() {
+        Long refund = fixture.record(JIMIN, fixture.category(JIMIN, CategoryType.INCOME), card, DATE, 12_000, false);
+
+        assertThat(fixture.shareCount(refund)).isZero();
+    }
+
     @DisplayName("확인이 필요한 기록은 확인한 뒤에 규칙으로 공유된다.")
     @Test
     void whenNeedsReview_thenSharedAfterReview() {

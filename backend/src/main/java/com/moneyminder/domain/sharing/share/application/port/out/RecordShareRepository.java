@@ -11,8 +11,6 @@ public interface RecordShareRepository {
 
     RecordShare save(RecordShare share);
 
-    boolean saveIfAbsent(RecordShare share);
-
     void saveAll(Collection<RecordShare> shares);
 
     Optional<RecordShare> findByAccountBookId(Long accountBookId);

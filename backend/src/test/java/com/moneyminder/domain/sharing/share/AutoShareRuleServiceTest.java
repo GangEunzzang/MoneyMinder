@@ -63,7 +63,7 @@ class AutoShareRuleServiceTest {
         card = fixture.card(JIMIN);
     }
 
-    @DisplayName("이번 달도 함께 공유하면 확인 대기 · 끈 기록 · 이미 공유한 기록 · 지난달 · 다른 카드는 빼고 공유한다.")
+    @DisplayName("이번 달도 함께 공유하면 수입 · 확인 대기 · 끈 기록 · 이미 공유한 기록 · 지난달 · 다른 카드는 빼고 공유한다.")
     @Test
     void whenIncludeThisMonth_thenOnlyUnsharedReviewedThisMonth() {
         Long target = fixture.record(JIMIN, expense, card, today, 10_000, false);
@@ -72,6 +72,7 @@ class AutoShareRuleServiceTest {
         Long sharedElsewhere = fixture.record(JIMIN, expense, card, today, 40_000, false);
         Long lastMonth = fixture.record(JIMIN, expense, card, today.minusMonths(1), 50_000, false);
         Long otherCard = fixture.record(JIMIN, expense, fixture.card(JIMIN), today, 60_000, false);
+        Long refund = fixture.record(JIMIN, fixture.category(JIMIN, CategoryType.INCOME), card, today, 70_000, false);
         recordShareUseCase.share(공유(optedOut, otherGroupId));
         recordShareUseCase.optOut(RecordShareServiceRecordReq.builder().accountId(optedOut).userId(JIMIN).build());
         recordShareUseCase.share(공유(sharedElsewhere, otherGroupId));
@@ -88,6 +89,7 @@ class AutoShareRuleServiceTest {
         assertThat(fixture.shareOf(sharedElsewhere)).containsEntry("group_id", otherGroupId);
         assertThat(fixture.shareCount(lastMonth)).isZero();
         assertThat(fixture.shareCount(otherCard)).isZero();
+        assertThat(fixture.shareCount(refund)).isZero();
         assertThat(autoShareRuleQuery.getPreview(미리보기(JIMIN, groupId)).count()).isZero();
     }
 

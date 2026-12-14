@@ -13,6 +13,7 @@ public record ShareableRecord(
         Long userId,
         BigInteger amount,
         LocalDate transactionDate,
+        boolean expense,
         boolean needsReview
 ) {
 
@@ -20,6 +21,10 @@ public record ShareableRecord(
         Assert.notNull(accountId, "accountId must not be null");
         Assert.notNull(userId, "userId must not be null");
         Assert.notNull(transactionDate, "transactionDate must not be null");
+    }
+
+    public boolean isRuleShareable() {
+        return expense && !needsReview;
     }
 
     public void requireReviewed() {

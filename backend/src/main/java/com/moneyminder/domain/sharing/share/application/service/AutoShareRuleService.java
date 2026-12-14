@@ -107,7 +107,7 @@ public class AutoShareRuleService implements AutoShareRuleUseCase, AutoShareRule
 
     private List<ShareableRecord> thisMonthUnshared(AutoShareRule rule) {
         List<ShareableRecord> records = ledgerReader.findOfRuleInMonth(rule, YearMonth.now(clock)).stream()
-                .filter(record -> !record.needsReview())
+                .filter(ShareableRecord::isRuleShareable)
                 .toList();
         Set<Long> taken = recordShareRepository.findAccountBookIdsIn(records.stream()
                 .map(ShareableRecord::accountId)

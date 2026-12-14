@@ -10,24 +10,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import org.springframework.dao.DataIntegrityViolationException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 
+@RequiredArgsConstructor
 @Repository
 public class RecordShareRepositoryImpl implements RecordShareRepository {
 
     private final RecordShareJpaRepository jpaRepository;
-    private final TransactionTemplate separateTransaction;
-
-    public RecordShareRepositoryImpl(RecordShareJpaRepository jpaRepository,
-            PlatformTransactionManager transactionManager) {
-        this.jpaRepository = jpaRepository;
-        this.separateTransaction = new TransactionTemplate(transactionManager);
-        this.separateTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-    }
 
     @Override
     public RecordShare save(RecordShare share) {
@@ -39,17 +29,6 @@ public class RecordShareRepositoryImpl implements RecordShareRepository {
         entity.update(share);
 
         return entity.toDomain();
-    }
-
-    // 제약 위반은 그 트랜잭션을 되돌림 전용으로 만든다. 따로 열어야 부른 쪽 트랜잭션이 그대로 커밋된다
-    @Override
-    public boolean saveIfAbsent(RecordShare share) {
-        try {
-            separateTransaction.executeWithoutResult(status -> jpaRepository.saveAndFlush(RecordShareEntity.from(share)));
-            return true;
-        } catch (DataIntegrityViolationException alreadyShared) {
-            return false;
-        }
     }
 
     @Override

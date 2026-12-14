@@ -95,8 +95,8 @@ public class RecordShareService implements RecordShareUseCase, RecordShareQuery 
         }
 
         ledgerReader.find(request.accountId())
-                .filter(record -> !record.needsReview())
-                .ifPresent(record -> recordShareRepository.saveIfAbsent(RecordShare.byRule(record, groupId)));
+                .filter(ShareableRecord::isRuleShareable)
+                .ifPresent(record -> recordShareRepository.save(RecordShare.byRule(record, groupId)));
     }
 
     @Override

@@ -172,6 +172,7 @@ class RecordShareControllerTest extends ControllerTest {
         Long card = fixture.card(jimin);
         long spent = 기록(jimin, expense, card, false);
         기록(jimin, expense, card, true);
+        기록(jimin, income, card, false);
 
         ExtractableResponse<Response> beforeOn = 요청(jimin).when().get(autoShareUrl(card)).then().extract();
         ExtractableResponse<Response> preview = 요청(jimin).queryParam("groupId", groupId)

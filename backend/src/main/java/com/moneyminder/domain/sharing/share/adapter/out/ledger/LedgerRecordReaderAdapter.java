@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class LedgerRecordReaderAdapter implements LedgerRecordReader {
 
+    private static final String EXPENSE = "EXPENSE";
+
     private final AccountBookQuery accountBookQuery;
     private final PaymentMethodQuery paymentMethodQuery;
 
@@ -32,6 +34,7 @@ public class LedgerRecordReaderAdapter implements LedgerRecordReader {
                 .userId(userId)
                 .amount(record.amount())
                 .transactionDate(record.transactionDate())
+                .expense(EXPENSE.equals(String.valueOf(record.categoryType())))
                 .needsReview(record.needsReview())
                 .build();
     }
@@ -80,6 +83,7 @@ public class LedgerRecordReaderAdapter implements LedgerRecordReader {
                 .userId(record.userId())
                 .amount(record.amount())
                 .transactionDate(record.transactionDate())
+                .expense(EXPENSE.equals(record.categoryType()))
                 .needsReview(record.needsReview())
                 .build();
     }

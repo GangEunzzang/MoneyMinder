@@ -97,12 +97,24 @@ class RecordShareTest {
                 .isEqualTo(ResultCode.RECORD_SHARE_NEEDS_REVIEW);
     }
 
+    @DisplayName("카드 규칙은 확인을 마친 지출만 공유한다.")
+    @Test
+    void whenRuleShareable_thenReviewedExpenseOnly() {
+        ShareableRecord income = ShareableRecord.builder()
+                .accountId(10L).userId(20L).amount(BigInteger.ONE).transactionDate(DATE).expense(false).build();
+
+        assertThat(기록(false).isRuleShareable()).isTrue();
+        assertThat(기록(true).isRuleShareable()).isFalse();
+        assertThat(income.isRuleShareable()).isFalse();
+    }
+
     private ShareableRecord 기록(boolean needsReview) {
         return ShareableRecord.builder()
                 .accountId(10L)
                 .userId(20L)
                 .amount(BigInteger.valueOf(1_000))
                 .transactionDate(DATE)
+                .expense(true)
                 .needsReview(needsReview)
                 .build();
     }

@@ -91,8 +91,9 @@ dependencies {
     runtimeOnly 'org.springframework.modulith:spring-modulith-events-jpa'
     runtimeOnly 'org.springframework.modulith:spring-modulith-events-jackson'
 
-    // embedded-redis
+    // embedded-redis — bootRun 에만 실리고 bootJar 에는 빠진다
     compileOnly group: 'it.ozimov', name: 'embedded-redis', version: '0.7.2'
+    developmentOnly group: 'it.ozimov', name: 'embedded-redis', version: '0.7.2'
     testImplementation group: 'it.ozimov', name: 'embedded-redis', version: '0.7.2'
 
     // slack

@@ -3,6 +3,7 @@ export {
   type AssetIcon,
   type AutoShareCard,
   type BudgetStatus,
+  type CategoryUse,
   type Entry,
   type GroupAsset,
   type GroupBudget,
@@ -30,8 +31,6 @@ export { failureStatus, type Remote, type RemoteStatus, useRemote } from './mode
 export { useGroupSummary, useShareGroups, useShareGroupsSync } from './model/groups';
 export {
   byMember,
-  categoryUse,
-  type CategoryUse,
   dayGroups,
   expiryLine,
   groupSubtitle,

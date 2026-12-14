@@ -1,3 +1,5 @@
+import { SEED_CATEGORIES } from '@/entities/category/model';
+import { useCategoryStore } from '@/entities/category/store';
 import { useMissions } from '@/entities/mission/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useRecurring } from '@/entities/recurring/store';
@@ -114,5 +116,24 @@ describe('첫 올리기가 중간에 끊겨도 기기의 것을 잃지 않는다
     await uploadLocalData();
 
     expect(await uploadPending()).toBe(false);
+  });
+});
+
+describe('카테고리는 직접 만든 것만 올린다', () => {
+  it('기본 카테고리는 서버 기본 코드를 쓰고, 직접 만든 카테고리만 만들어 잇는다', async () => {
+    useCategoryStore.setState({
+      categories: [
+        ...SEED_CATEGORIES,
+        { id: 'pet', label: '반려동물', icon: 'health', tint: 'red', tintSoft: 'redSoft' },
+      ],
+      server: {},
+    });
+    methods.create.mockImplementation(async (input) => serverMethod(input.name, input.kind));
+
+    await uploadLocalData();
+
+    expect(api.categories.create).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(api.categories.create).mock.calls[0][0]).toMatchObject({ categoryName: '반려동물' });
+    expect(Object.keys(useCategoryStore.getState().server)).toEqual(['pet']);
   });
 });

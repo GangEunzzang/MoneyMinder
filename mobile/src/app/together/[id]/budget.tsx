@@ -2,21 +2,17 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { SEED_CATEGORIES } from '@/entities/category/model';
+import { findAppCategoryId } from '@/entities/category/serverCode';
 import {
-  categoryUse,
   CategoryUseRows,
-  type Entry,
   type GroupBudget,
   manWon,
   RemoteGate,
-  toEntry,
   toGroupBudget,
-  useCategoryResolver,
   useRemote,
   useShareGroups,
 } from '@/features/together';
-import { api, tokenUserId } from '@/shared/lib/api';
+import { api } from '@/shared/lib/api';
 import { monthKey, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
@@ -34,10 +30,6 @@ import {
   TextButton,
 } from '@/shared/ui';
 
-const DEFAULT_IDS = new Set(SEED_CATEGORIES.map((c) => c.id).filter((id) => id !== 'etc'));
-
-type Month = GroupBudget & { entries: Entry[] };
-
 function headline(budget: number, spent: number, past: boolean, monthNum: number): string {
   if (budget <= 0 || past) return `${monthNum}월 ${won(spent)}원 썼어요`;
   const left = budget - spent;
@@ -48,24 +40,15 @@ function headline(budget: number, spent: number, past: boolean, monthNum: number
 export default function GroupBudgetScreen() {
   const params = useLocalSearchParams<{ id: string; edit?: string }>();
   const id = params.id;
-  const category = useCategoryResolver();
   const thisMonth = monthKey(new Date());
   const [ym, setYm] = useState(thisMonth);
   const [editing, setEditing] = useState(params.edit === '1');
   const [failed, setFailed] = useState(false);
-  const year = Number(ym.slice(0, 4));
   const monthNum = Number(ym.slice(5));
 
-  // 카테고리는 각자 올린 코드라 서버 집계로는 모두 「그 외」가 된다. 이름으로 내 카테고리에 맞춰 여기서 나눈다.
-  const remote = useRemote(id ? `budget:${id}:${ym}` : null, async (): Promise<Month> => {
-    const [usage, records] = await Promise.all([
-      api.sharing.budget(Number(id), ym),
-      api.sharing.records(Number(id), year, monthNum),
-    ]);
-    const myId = tokenUserId();
-
-    return { ...toGroupBudget(usage), entries: records.map((r) => toEntry(r, myId, category)) };
-  });
+  const remote = useRemote(id ? `budget:${id}:${ym}` : null, async (): Promise<GroupBudget> =>
+    toGroupBudget(await api.sharing.budget(Number(id), ym), findAppCategoryId),
+  );
 
   const data = remote.data;
   const admin = data?.role === 'admin';
@@ -116,10 +99,10 @@ export default function GroupBudgetScreen() {
   );
 }
 
-function Body({ month, past, monthNum }: { month: Month; past: boolean; monthNum: number }) {
+function Body({ month, past, monthNum }: { month: GroupBudget; past: boolean; monthNum: number }) {
   const view = month.budget;
   const admin = month.role === 'admin';
-  const rows = categoryUse(month.entries, DEFAULT_IDS);
+  const rows = month.categories;
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>

@@ -23,6 +23,8 @@ type Actions = {
   linkServer: (map: Record<string, ServerRef>) => void;
 };
 
+const SEED_IDS = new Set(SEED_CATEGORIES.map((c) => c.id));
+
 let seq = 0;
 
 function nextId(): string {
@@ -61,7 +63,8 @@ export const useCategoryStore = create<State & Actions>()(
         const next = { ...current, ...patch };
         set((s) => ({ categories: s.categories.map((c) => (c.id === id ? next : c)) }));
 
-        const ref = get().server[id];
+        // 기본 카테고리는 모두가 함께 쓰는 서버 행이라 이름 · 색을 바꿔도 이 기기에만 남는다.
+        const ref = SEED_IDS.has(id) ? undefined : get().server[id];
         if (ref) api.categories.update(ref.id, toCategoryInput(next)).catch(() => undefined);
       },
 

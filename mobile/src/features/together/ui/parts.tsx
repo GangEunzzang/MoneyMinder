@@ -22,8 +22,8 @@ import {
   Text,
 } from '@/shared/ui';
 
-import { type AssetIcon, type Entry, type GroupSummary, ME, type Member } from '../model/types';
-import { type CategoryUse, type LeaveImpact, leaveLines, memberTint, OTHER_ID } from '../model/view';
+import { type AssetIcon, type CategoryUse, type Entry, type GroupSummary, ME, type Member } from '../model/types';
+import { type LeaveImpact, leaveLines, memberTint, OTHER_ID } from '../model/view';
 
 function shortDate(key: string): string {
   return `${Number(key.slice(5, 7))}월 ${Number(key.slice(8, 10))}일`;
@@ -248,7 +248,7 @@ export function CategoryUseRows({ rows }: { rows: readonly CategoryUse[] }) {
 
         return (
           <ListRow
-            key={row.id}
+            key={row.key}
             leading={
               <CategoryIcon
                 icon={cat.icon}
@@ -256,7 +256,7 @@ export function CategoryUseRows({ rows }: { rows: readonly CategoryUse[] }) {
                 tintSoft={other ? 'surface2' : cat.tintSoft}
               />
             }
-            title={other ? '그 외' : cat.label}
+            title={other ? '그 외' : row.label}
             subtitle={`${row.count}건 · ${row.share}%`}
             value={wonUnit(row.amount)}
             valueOnTitle

@@ -287,6 +287,55 @@ class FlywayBaselineTest {
         }
     }
 
+    @DisplayName("앱 기본 카테고리를 사용자 카테고리로 올린 것은 기본 카테고리로 합쳐지고, 기록 · 예산 · 고정지출이 따라온다.")
+    @Test
+    void appDefaultCopiesMergeIntoDefaults() throws Exception {
+        String url = "jdbc:h2:mem:flyway_app_default;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").target("24").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.execute("insert into category (category_code, category_name, category_type, description, "
+                    + "user_id, is_custom) values "
+                    + "('DC001', '급여', '001', '급여', 0, false), ('DC006', '식비', '002', '식비', 0, false), "
+                    + "('DC007', '교통비', '002', '교통비', 0, false), "
+                    + "('CC1', '식비', '002', '식비', 11, true), ('CC2', '카페·간식', '002', '카페·간식', 11, true), "
+                    + "('CC3', '밥값', '002', '밥값', 11, true), ('CC4', '수입', '001', '수입', 11, true), "
+                    + "('CC5', '반려동물', '002', '반려동물', 11, true), ('CC6', '식비', '002', '식비', 22, true)");
+            statement.execute("insert into account_book (user_id, category_code, memo, create_time, update_time) values "
+                    + "(11, 'CC1', 'food', now(), now()), (11, 'CC2', 'cafe', now(), now()), "
+                    + "(11, 'CC3', 'renamed', now(), now()), (11, 'CC4', 'income', now(), now()), "
+                    + "(11, 'CC5', 'pet', now(), now()), (22, 'CC6', 'other', now(), now())");
+            statement.execute("insert into recurring (user_id, name, cycle_day, category_code, create_time, update_time) "
+                    + "values (11, 'coffee', 1, 'CC2', now(), now())");
+            statement.execute("insert into budget (id, user_id, budget_year, budget_month, amount, category_code, "
+                    + "create_time, update_time) values "
+                    + "(1, 11, 2026, 12, 100, 'DC006', now(), now()), (2, 11, 2026, 12, 200, 'CC1', now(), now()), "
+                    + "(3, 11, 2026, 12, 300, null, now(), now()), (4, 11, 2026, 12, 400, 'CC2', now(), now())");
+        }
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            assertThat(rows(statement, "select memo, category_code from account_book order by memo"))
+                    .containsExactly("cafe=DC018", "food=DC006", "income=DC001", "other=DC006", "pet=CC5",
+                            "renamed=CC3");
+            assertThat(rows(statement, "select name, category_code from recurring")).containsExactly("coffee=DC018");
+            assertThat(rows(statement, "select amount, category_code from budget order by id"))
+                    .containsExactly("200=DC006", "300=null", "400=DC018");
+            assertThat(rows(statement, "select category_code, is_deleted from category where is_custom = true "
+                    + "order by category_code"))
+                    .containsExactly("CC1=TRUE", "CC2=TRUE", "CC3=FALSE", "CC4=TRUE", "CC5=FALSE", "CC6=TRUE");
+            assertThat(rows(statement, "select category_code, category_name from category where is_custom = false "
+                    + "order by category_code"))
+                    .containsExactly("DC001=수입", "DC006=식비", "DC007=교통");
+            assertThat(rows(statement, "select table_name, table_schema from information_schema.tables "
+                    + "where lower(table_name) in ('category_merge', 'category_app_default')")).isEmpty();
+        }
+    }
+
     private List<String> rows(Statement statement, String sql) throws Exception {
         List<String> rows = new ArrayList<>();
 

@@ -1,7 +1,6 @@
 import type { Entry, Member } from './types';
 import {
   byMember,
-  categoryUse,
   dayGroups,
   groupSubtitle,
   hoursLeft,
@@ -14,7 +13,6 @@ import {
   memberTint,
   latestFirst,
   nextAdmin,
-  OTHER_ID,
 } from './view';
 
 const entry = (over: Partial<Entry>): Entry => ({
@@ -56,22 +54,6 @@ describe('together view', () => {
     expect(groupSubtitle({ ...group, remainingBudget: 750_000 })).toBe('2명 · 남은 예산 750,000원');
     expect(groupSubtitle({ ...group, remainingBudget: -100_000 })).toBe('2명 · 예산 100,000원 넘음');
     expect(groupSubtitle({ ...group, remainingBudget: null })).toBe('2명 · 예산 안 정함');
-  });
-
-  it('folds custom categories into 그 외 and keeps it last', () => {
-    const rows = categoryUse(
-      [
-        entry({ categoryId: 'food', amount: 100 }),
-        entry({ categoryId: 'etc', custom: { label: '반려동물', icon: 'health' }, amount: 900 }),
-        entry({ categoryId: 'mine-1', amount: 100 }),
-        entry({ categoryId: 'living', amount: 300 }),
-        entry({ type: 'income', amount: 5000 }),
-      ],
-      new Set(['food', 'living']),
-    );
-    expect(rows.map((r) => r.id)).toEqual(['living', 'food', OTHER_ID]);
-    expect(rows[2]).toMatchObject({ count: 2, amount: 1000 });
-    expect(categoryUse([], new Set())).toEqual([]);
   });
 
   it('counts what leaves with a member', () => {

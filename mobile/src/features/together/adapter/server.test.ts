@@ -1,8 +1,7 @@
-import type { Category } from '@/entities/category/model';
 import { ApiError, type ServerGroupRecord } from '@/shared/lib/api';
 
 import { failureStatus } from '../model/remote';
-import { inviteToken } from '../model/view';
+import { inviteToken, OTHER_ID } from '../model/view';
 import {
   personId,
   resolveCategory,
@@ -10,15 +9,12 @@ import {
   toAssetKind,
   toBudgetStatus,
   toEntry,
+  toGroupBudget,
   toGroupSummary,
   toMember,
 } from './server';
 
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
-
-const categories = [
-  { id: 'food', label: '식비', icon: 'utensils', tint: 'violet', tintSoft: 'violetSoft' },
-] as Category[];
 
 const record = (over: Partial<ServerGroupRecord> = {}): ServerGroupRecord => ({
   accountId: 11,
@@ -33,8 +29,9 @@ const record = (over: Partial<ServerGroupRecord> = {}): ServerGroupRecord => ({
   ...over,
 });
 
-const noOwnCode = () => null;
-const resolve = (code: string, name: string) => resolveCategory(code, name, noOwnCode, categories);
+const known: Record<string, string> = { DC006: 'food', UC1: 'mine-1' };
+const idOfCode = (code: string) => known[code] ?? null;
+const resolve = (code: string, name: string) => resolveCategory(code, name, idOfCode);
 
 describe('공유 서버 응답 → 화면 모델', () => {
   it('내 서버 사용자 id 는 ME 로 바꾼다', () => {
@@ -43,10 +40,36 @@ describe('공유 서버 응답 → 화면 모델', () => {
     expect(toMember({ userId: 5, nickname: '머니', role: 'ADMIN' }, 5)).toEqual({ id: 'me', name: '머니', role: 'admin' });
   });
 
-  it('카테고리는 내 코드 → 같은 이름 → 그 사람 이름 순으로 찾는다', () => {
-    expect(resolveCategory('UC1', '아무거나', () => 'cafe', categories)).toEqual({ categoryId: 'cafe' });
-    expect(resolve('UC9', '식비')).toEqual({ categoryId: 'food' });
-    expect(resolve('UC9', '반려동물')).toEqual({ categoryId: 'etc', custom: { label: '반려동물' } });
+  it('카테고리는 코드로만 찾는다 — 기본 · 내 카테고리는 내 것으로, 남이 만든 것은 그 사람 이름으로', () => {
+    expect(resolve('DC006', '식비')).toEqual({ categoryId: 'food' });
+    expect(resolve('UC1', '아무거나')).toEqual({ categoryId: 'mine-1' });
+    expect(resolve('UC9', '식비')).toEqual({ categoryId: 'etc', custom: { label: '식비' } });
+  });
+
+  it('그룹 예산의 카테고리별 사용은 서버 집계 그대로, 「그 외」는 따로 표시한다', () => {
+    const usage = toGroupBudget(
+      {
+        groupId: 1,
+        year: 2026,
+        month: 12,
+        myRole: 'ADMIN',
+        budget: { amount: 100_000, spent: 30_000, remaining: 70_000, percentUsed: 30, daysLeft: 18 },
+        expenseCount: 3,
+        sharedIncome: 0,
+        categories: [
+          { categoryCode: 'DC006', categoryName: '식비', amount: 20_000, count: 1, percent: 67 },
+          { categoryCode: 'DC015', categoryName: '여가/유흥', amount: 5_000, count: 1, percent: 17 },
+          { categoryCode: 'OTHERS', categoryName: '그 외', amount: 5_000, count: 1, percent: 17 },
+        ],
+      },
+      idOfCode,
+    );
+
+    expect(usage.categories).toEqual([
+      { key: 'DC006', id: 'food', label: '식비', count: 1, amount: 20_000, share: 67 },
+      { key: 'DC015', id: 'etc', label: '여가/유흥', count: 1, amount: 5_000, share: 17 },
+      { key: 'OTHERS', id: OTHER_ID, label: '그 외', count: 1, amount: 5_000, share: 17 },
+    ]);
   });
 
   it('내 기록이면 내 가계부 거래로 이어 주고, 수입은 수입으로 둔다', () => {

@@ -63,9 +63,13 @@ export type GroupHome = {
   assets: GroupAsset[];
 };
 
+/** 그룹 예산의 카테고리별 사용 한 줄. id 는 아이콘을 빌려 올 내 카테고리, 직접 만든 카테고리 묶음은 OTHER_ID. */
+export type CategoryUse = { key: string; id: string; label: string; count: number; amount: number; share: number };
+
 export type GroupBudget = {
   role: Role;
   budget: BudgetStatus;
   income: number;
   expenseCount: number;
+  categories: CategoryUse[];
 };

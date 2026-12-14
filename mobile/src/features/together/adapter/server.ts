@@ -1,4 +1,3 @@
-import type { Category } from '@/entities/category/model';
 import type {
   ServerAssetKind,
   ServerBudgetStatus,
@@ -22,6 +21,7 @@ import {
   type Member,
   type Role,
 } from '../model/types';
+import { OTHER_ID } from '../model/view';
 
 export function personId(userId: number, myId: number | null): string {
   return userId === myId ? ME : String(userId);
@@ -78,15 +78,10 @@ export function resolveCategory(
   code: string,
   name: string,
   idOfCode: (code: string) => string | null,
-  categories: readonly Category[],
 ): Pick<Entry, 'categoryId' | 'custom'> {
-  const own = idOfCode(code);
-  if (own) return { categoryId: own };
+  const id = idOfCode(code);
 
-  const same = categories.find((c) => c.label === name);
-  if (same) return { categoryId: same.id };
-
-  return { categoryId: 'etc', custom: { label: name } };
+  return id ? { categoryId: id } : { categoryId: 'etc', custom: { label: name } };
 }
 
 export type CategoryResolver = (code: string, name: string) => Pick<Entry, 'categoryId' | 'custom'>;
@@ -144,11 +139,24 @@ export function toGroupHome(h: ServerGroupHome, myId: number | null, category: C
   };
 }
 
-export function toGroupBudget(u: ServerGroupBudgetUsage): GroupBudget {
+const OTHERS_CODE = 'OTHERS';
+
+export function toGroupBudget(
+  u: ServerGroupBudgetUsage,
+  idOfCode: (code: string) => string | null,
+): GroupBudget {
   return {
     role: toRole(u.myRole),
     budget: toBudgetStatus(u.budget),
     income: u.sharedIncome,
     expenseCount: u.expenseCount,
+    categories: u.categories.map((c) => ({
+      key: c.categoryCode,
+      id: c.categoryCode === OTHERS_CODE ? OTHER_ID : (idOfCode(c.categoryCode) ?? 'etc'),
+      label: c.categoryName,
+      count: c.count,
+      amount: c.amount,
+      share: c.percent,
+    })),
   };
 }

@@ -1,11 +1,9 @@
 package com.moneyminder.domain.account.user.application.service;
 
 import com.moneyminder.domain.account.user.application.port.in.UserWithdrawUseCase;
-import com.moneyminder.domain.account.user.application.port.out.OwnedDataEraser;
 import com.moneyminder.domain.account.user.application.port.out.SessionRevoker;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.domain.event.UserEvent;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -16,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserWithdrawService implements UserWithdrawUseCase {
 
     private final UserRepository userRepository;
-    private final List<OwnedDataEraser> ownedDataErasers;
     private final SessionRevoker sessionRevoker;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -24,7 +21,6 @@ public class UserWithdrawService implements UserWithdrawUseCase {
     @Transactional
     @Override
     public void withdraw(Long userId) {
-        ownedDataErasers.forEach(eraser -> eraser.eraseAllOf(userId));
         eventPublisher.publishEvent(new UserEvent.Withdrawn(userId));
         userRepository.findById(userId).ifPresent(userRepository::delete);
         sessionRevoker.revokeAllOf(userId);

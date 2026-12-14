@@ -2,6 +2,7 @@ package com.moneyminder.domain.account.auth.application.service;
 
 import com.moneyminder.domain.account.auth.application.port.in.AppleAuthUseCase;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
+import com.moneyminder.domain.account.auth.application.port.in.dto.request.AppleAuthServiceWithdrawReq;
 import com.moneyminder.domain.account.auth.application.port.out.AppleCredentialRepository;
 import com.moneyminder.domain.account.auth.application.port.out.AppleIdentityVerifier;
 import com.moneyminder.domain.account.auth.application.port.out.AppleTokenClient;
@@ -49,10 +50,10 @@ public class AppleAuthService implements AppleAuthUseCase {
      */
     @Transactional
     @Override
-    public void forget(Long userId) {
-        Optional<String> refreshToken = credentialRepository.findRefreshToken(userId);
+    public void forget(AppleAuthServiceWithdrawReq request) {
+        Optional<String> refreshToken = credentialRepository.findRefreshToken(request.userId());
 
-        credentialRepository.deleteByUserId(userId);
+        credentialRepository.deleteByUserId(request.userId());
         refreshToken.ifPresent(this::revokeAfterCommit);
     }
 

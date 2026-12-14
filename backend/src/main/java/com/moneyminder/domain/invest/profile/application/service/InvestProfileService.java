@@ -3,6 +3,7 @@ package com.moneyminder.domain.invest.profile.application.service;
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileQuery;
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileUseCase;
 import com.moneyminder.domain.invest.profile.application.port.in.dto.request.InvestProfileServiceSaveReq;
+import com.moneyminder.domain.invest.profile.application.port.in.dto.request.InvestProfileServiceWithdrawReq;
 import com.moneyminder.domain.invest.profile.application.port.in.dto.response.InvestProfileRes;
 import com.moneyminder.domain.invest.profile.application.port.out.InvestProfileRepository;
 import com.moneyminder.domain.invest.profile.domain.InvestProfile;
@@ -52,7 +53,7 @@ public class InvestProfileService implements InvestProfileUseCase, InvestProfile
 
     @Transactional
     @Override
-    public void deleteAllByUser(Long userId) {
-        investProfileRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(InvestProfileServiceWithdrawReq request) {
+        investProfileRepository.deleteAllByUserId(request.userId());
     }
 }

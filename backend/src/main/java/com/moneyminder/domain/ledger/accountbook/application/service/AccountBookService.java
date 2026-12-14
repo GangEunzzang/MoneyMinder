@@ -8,6 +8,7 @@ import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServicePaymentMethodMonthReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceSearchReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceUpdateReq;
+import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceWithdrawReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookCategorySummaryRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookMonthSummaryRes;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookRes;
@@ -286,7 +287,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
     @Transactional
     @Override
-    public void deleteAllByUser(Long userId) {
-        accountBookRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(AccountBookServiceWithdrawReq request) {
+        accountBookRepository.deleteAllByUserId(request.userId());
     }
 }

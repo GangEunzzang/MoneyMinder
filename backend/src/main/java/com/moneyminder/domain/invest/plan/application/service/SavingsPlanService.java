@@ -3,6 +3,7 @@ package com.moneyminder.domain.invest.plan.application.service;
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanQuery;
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanUseCase;
 import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServiceSaveReq;
+import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServiceWithdrawReq;
 import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanRes;
 import com.moneyminder.domain.invest.plan.application.port.out.ProductCatalog;
 import com.moneyminder.domain.invest.plan.application.port.out.SavingsPlanRepository;
@@ -74,7 +75,7 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
 
     @Transactional
     @Override
-    public void deleteAllByUser(Long userId) {
-        savingsPlanRepository.deleteAllByUserId(userId);
+    public void deleteAllByUser(SavingsPlanServiceWithdrawReq request) {
+        savingsPlanRepository.deleteAllByUserId(request.userId());
     }
 }

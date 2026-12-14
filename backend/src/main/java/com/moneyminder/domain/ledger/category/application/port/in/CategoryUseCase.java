@@ -2,6 +2,7 @@ package com.moneyminder.domain.ledger.category.application.port.in;
 
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceCreateReq;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceUpdateReq;
+import com.moneyminder.domain.ledger.category.application.port.in.dto.request.CategoryServiceWithdrawReq;
 import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 
 public interface CategoryUseCase {
@@ -12,5 +13,5 @@ public interface CategoryUseCase {
 
     void delete(Long categoryId, Long userId);
 
-    void deleteAllByUser(Long userId);
+    void deleteAllByUser(CategoryServiceWithdrawReq request);
 }

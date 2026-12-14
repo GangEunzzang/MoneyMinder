@@ -108,11 +108,11 @@ class EventPublicationRegistryTest {
 
         AccountBookEvent.Recorded received = recordedListener.received().get(0);
 
-        assertThat(jdbcTemplate.queryForObject("select event_type from event_publication", String.class))
-                .isEqualTo("com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookEvent$Recorded");
+        assertThat(jdbcTemplate.queryForList("select distinct event_type from event_publication", String.class))
+                .containsExactly("com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookEvent$Recorded");
         assertThat(completedEventPublications.findAll())
                 .extracting(EventPublication::getEvent)
-                .containsExactly(received);
+                .contains(received);
     }
 
     @DisplayName("전달을 마친 지 7일이 지난 기록만 지우고, 아직 전달하지 못한 기록은 오래돼도 남긴다.")

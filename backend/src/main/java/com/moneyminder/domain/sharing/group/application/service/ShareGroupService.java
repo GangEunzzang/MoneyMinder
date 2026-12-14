@@ -17,6 +17,7 @@ import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -63,6 +64,21 @@ public class ShareGroupService implements ShareGroupUseCase, ShareGroupQuery {
         group.requireMember(request.userId());
 
         return ShareGroupMemberRes.listOf(group, nicknameReader.findNicknames(group.memberUserIds()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ShareGroupSummaryRes> findSummary(ShareGroupServiceReadReq request) {
+        return groupRepository.find(request.groupId())
+                .flatMap(group -> group.findMember(request.userId()).map(me -> summaryOf(group, me)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isMember(ShareGroupServiceReadReq request) {
+        return groupRepository.find(request.groupId())
+                .flatMap(group -> group.findMember(request.userId()))
+                .isPresent();
     }
 
     @Override

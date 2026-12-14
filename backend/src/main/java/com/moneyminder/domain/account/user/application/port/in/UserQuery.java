@@ -1,6 +1,6 @@
 package com.moneyminder.domain.account.user.application.port.in;
 
-import com.moneyminder.domain.account.user.application.port.in.dto.response.UserNicknameResult;
+import com.moneyminder.domain.account.user.application.port.in.dto.response.UserProfileResult;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
 import java.util.Collection;
 import java.util.List;
@@ -14,5 +14,5 @@ public interface UserQuery {
 
     Optional<UserResult> findByEmail(String email);
 
-    List<UserNicknameResult> findNicknames(Collection<Long> userIds);
+    List<UserProfileResult> findProfiles(Collection<Long> userIds);
 }

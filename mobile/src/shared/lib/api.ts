@@ -347,6 +347,8 @@ export type ServerShareMember = {
   nickname: string;
   role: ServerShareRole;
   joinedAt: string;
+  /** 로그인 없이 쓰는 기기 계정이다. */
+  guest: boolean;
 };
 
 export type ServerLeavePreview = {
@@ -376,6 +378,8 @@ export type ServerShareInvitePreview = {
   alreadyMember: boolean;
   full: boolean;
   expiresAt: string;
+  /** 링크를 만든 사람이 그룹을 떠났으면 null. */
+  inviterName: string | null;
 };
 
 export type ServerCategoryType = 'INCOME' | 'EXPENSE' | 'ETC';
@@ -408,7 +412,7 @@ export type ServerGroupHome = {
   name: string;
   myRole: ServerShareRole;
   memberCount: number;
-  members: { userId: number; nickname: string; role: ServerShareRole }[];
+  members: { userId: number; nickname: string; role: ServerShareRole; guest: boolean }[];
   year: number;
   month: number;
   budget: ServerBudgetStatus;

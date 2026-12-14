@@ -1,7 +1,7 @@
 import { withParticle, won, wonShort, wonUnit } from '@/shared/lib/format';
 import { type ColorName, type Hue, hueName } from '@/shared/theme';
 
-import { type Entry, type GroupSummary, ME, type Member } from './types';
+import { type Entry, type GroupSummary, MAX_MEMBERS, ME, type Member } from './types';
 
 export const OTHER_ID = 'other';
 
@@ -121,6 +121,23 @@ export function leftLine(iso: string, now = new Date()): string {
   const m = Math.max(1, Math.floor((new Date(iso).getTime() - now.getTime()) / 60_000));
 
   return `${m}분 남음`;
+}
+
+export function inviteLine(
+  preview: { inviterName: string | null; memberCount: number; expiresAt: string },
+  now = new Date(),
+): string {
+  const rest = `멤버 ${preview.memberCount} / ${MAX_MEMBERS}명 · ${leftLine(preview.expiresAt, now)}`;
+
+  return preview.inviterName ? `${preview.inviterName}님이 초대 · ${rest}` : rest;
+}
+
+export function memberLine(m: Member): string {
+  const role = m.role === 'admin' ? '관리자' : '멤버';
+  const [, mm, dd] = (m.joinedAt ?? '').slice(0, 10).split('-').map(Number);
+  const joined = m.joinedAt ? `${role} · ${mm}월 ${dd}일 참여` : role;
+
+  return m.guest ? `${joined} · 게스트` : joined;
 }
 
 export function expiryLine(iso: string): string {

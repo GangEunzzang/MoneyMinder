@@ -11,7 +11,7 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.response.Sha
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;
-import com.moneyminder.domain.sharing.group.application.port.out.MemberNicknameReader;
+import com.moneyminder.domain.sharing.group.application.port.out.MemberProfileReader;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupRepository;
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ShareGroupService implements ShareGroupUseCase, ShareGroupQuery {
 
     private final ShareGroupRepository groupRepository;
-    private final MemberNicknameReader nicknameReader;
+    private final MemberProfileReader profileReader;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
@@ -64,7 +64,7 @@ public class ShareGroupService implements ShareGroupUseCase, ShareGroupQuery {
         ShareGroup group = groupRepository.get(request.groupId());
         group.requireMember(request.userId());
 
-        return ShareGroupMemberRes.listOf(group, nicknameReader.findNicknames(group.memberUserIds()));
+        return ShareGroupMemberRes.listOf(group, profileReader.findProfiles(group.memberUserIds()));
     }
 
     @Override
@@ -133,6 +133,6 @@ public class ShareGroupService implements ShareGroupUseCase, ShareGroupQuery {
     }
 
     private ShareGroupSummaryRes summaryOf(ShareGroup group, ShareGroupMember me) {
-        return ShareGroupSummaryRes.of(group, me, nicknameReader.findNicknames(group.memberUserIds()));
+        return ShareGroupSummaryRes.of(group, me, profileReader.findProfiles(group.memberUserIds()));
     }
 }

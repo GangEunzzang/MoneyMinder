@@ -6,7 +6,7 @@ export const INVITE_HOURS = 72;
 
 export type Role = 'admin' | 'member';
 
-export type Member = { id: string; name: string; role: Role; joinedAt?: string };
+export type Member = { id: string; name: string; role: Role; joinedAt?: string; guest?: boolean };
 
 export type GroupSummary = {
   id: string;

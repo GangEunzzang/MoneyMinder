@@ -80,6 +80,7 @@ class GroupHomeControllerTest extends ControllerTest {
         assertThat(home.jsonPath().getInt("data.memberCount")).isEqualTo(2);
         assertThat(home.jsonPath().getList("data.members.role")).containsExactly("ADMIN", "MEMBER");
         assertThat(home.jsonPath().getList("data.members.nickname")).doesNotContainNull();
+        assertThat(home.jsonPath().getList("data.members.guest")).containsExactly(false, false);
         assertThat(home.jsonPath().getLong("data.budget.amount")).isEqualTo(1_500_000L);
         assertThat(home.jsonPath().getLong("data.budget.spent")).isEqualTo(186_400L);
         assertThat(home.jsonPath().getLong("data.budget.remaining")).isEqualTo(1_313_600L);
@@ -138,6 +139,18 @@ class GroupHomeControllerTest extends ControllerTest {
         assertThat(afterDelete.jsonPath().getList("data.sharedAssets.assetId", Long.class))
                 .containsExactly(minsuAsset);
         assertThat(그룹_홈(stranger).statusCode()).isEqualTo(HttpStatus.NOT_FOUND.value());
+    }
+
+    @DisplayName("그룹 홈 멤버는 기기 계정(게스트)인지 알려준다.")
+    @Test
+    void whenGuestMember_thenMarkedGuest() {
+        Long guest = 가입("device-5678@moneyminder.local");
+        groupId = fixture.group(jimin, minsu, guest);
+
+        ExtractableResponse<Response> home = 그룹_홈(guest);
+
+        assertThat(home.jsonPath().getList("data.members.guest")).containsExactly(false, false, true);
+        assertThat(home.jsonPath().getMap("data.members[2]")).containsOnlyKeys("userId", "nickname", "role", "guest");
     }
 
     @DisplayName("멤버가 아니면 그룹 홈은 없는 그룹으로 답하고, 달을 빼먹으면 잘못된 요청이다.")

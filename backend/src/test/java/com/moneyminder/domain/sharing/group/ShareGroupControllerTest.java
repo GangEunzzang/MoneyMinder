@@ -198,7 +198,40 @@ class ShareGroupControllerTest extends ControllerTest {
         assertThat(outsider.jsonPath().getInt("data.memberCount")).isEqualTo(2);
         assertThat(outsider.jsonPath().getBoolean("data.alreadyMember")).isFalse();
         assertThat(outsider.jsonPath().getBoolean("data.full")).isFalse();
+        assertThat(outsider.jsonPath().getString("data.inviterName")).isEqualTo("사용자 %04d".formatted(admin));
         assertThat(insider.jsonPath().getBoolean("data.alreadyMember")).isTrue();
+    }
+
+    @DisplayName("미리보기는 링크를 만든 사람의 닉네임을 주고, 그 사람이 그룹을 떠났으면 비운다.")
+    @Test
+    void whenPreview_thenInviterWhileStillMember() {
+        요청(admin).body(Map.of("nickname", "지민")).when().put("/api/v1/users/me/nickname").then().extract();
+        String token = 초대_링크(admin, groupId).jsonPath().getString("data.token");
+
+        String named = 미리보기(stranger, token).jsonPath().getString("data.inviterName");
+        요청(admin).when().delete(GROUPS + "/" + groupId + "/members/me").then().extract();
+        ExtractableResponse<Response> afterLeave = 미리보기(stranger, token);
+
+        assertThat(named).isEqualTo("지민");
+        assertThat(afterLeave.statusCode()).isEqualTo(HttpStatus.OK.value());
+        assertThat(afterLeave.jsonPath().getMap("data")).containsKey("inviterName");
+        assertThat(afterLeave.jsonPath().getString("data.inviterName")).isNull();
+    }
+
+    @DisplayName("멤버 목록은 기기 계정(게스트)인지만 알려주고 계정의 다른 정보는 주지 않는다.")
+    @Test
+    void whenGuestJoins_thenMarkedGuest() {
+        Long guest = 가입("device-1234@moneyminder.local");
+        참여(guest, 초대_링크(admin, groupId).jsonPath().getString("data.token"));
+
+        ExtractableResponse<Response> summary = 요청(admin).when().get(GROUPS + "/" + groupId).then().extract();
+        ExtractableResponse<Response> members = 요청(admin).when().get(GROUPS + "/" + groupId + "/members")
+                .then().extract();
+
+        assertThat(summary.jsonPath().getList("data.members.guest")).containsExactly(false, false, true);
+        assertThat(members.jsonPath().getList("data.guest")).containsExactly(false, false, true);
+        assertThat(members.jsonPath().getMap("data[2]").keySet())
+                .containsExactlyInAnyOrder("userId", "nickname", "role", "joinedAt", "guest");
     }
 
     @DisplayName("없는 토큰이나 빈 토큰으로는 미리 볼 수 없다.")

@@ -39,6 +39,12 @@ describe('공유 서버 응답 → 화면 모델', () => {
     expect(personId(5, 5)).toBe('me');
     expect(personId(2, 5)).toBe('2');
     expect(toMember({ userId: 5, nickname: '머니', role: 'ADMIN' }, 5)).toEqual({ id: 'me', name: '머니', role: 'admin' });
+    expect(toMember({ userId: 6, nickname: '사용자 0006', role: 'MEMBER', guest: true }, 5)).toEqual({
+      id: '6',
+      name: '사용자 0006',
+      role: 'member',
+      guest: true,
+    });
   });
 
   it('카테고리는 코드로만 찾는다 — 기본 · 내 카테고리는 내 것으로, 남이 만든 것은 그 사람 이름으로', () => {

@@ -43,7 +43,7 @@ export function toGroupSummary(g: ServerMyShareGroup): GroupSummary {
 }
 
 export function toMember(
-  m: Pick<ServerShareMember, 'userId' | 'nickname' | 'role'> & { joinedAt?: string },
+  m: Pick<ServerShareMember, 'userId' | 'nickname' | 'role'> & { joinedAt?: string; guest?: boolean },
   myId: number | null,
 ): Member {
   return {
@@ -51,6 +51,7 @@ export function toMember(
     name: m.nickname,
     role: toRole(m.role),
     ...(m.joinedAt ? { joinedAt: m.joinedAt } : {}),
+    ...(m.guest ? { guest: true } : {}),
   };
 }
 

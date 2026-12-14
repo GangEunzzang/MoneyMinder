@@ -34,10 +34,6 @@ spring:
     default-async-termination: false
     # 테스트 컨텍스트끼리 같은 H2 를 써서, 켜면 앞 테스트가 남긴 미완료 이벤트가 다음 컨텍스트에서 다시 돈다
     republish-outstanding-events-on-restart: false
-  data:
-    redis:
-      host: localhost
-      port: 6379
 
 slack:
   webhook-url: testtesttest

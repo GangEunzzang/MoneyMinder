@@ -68,7 +68,7 @@
 ```bash
 cd backend && ./gradlew bootRun
 ```
-- 6379 를 이미 다른 Redis 가 쓰면 `./gradlew bootRun --args='--spring.data.redis.port=16379'`
+- 6379 를 다른 Redis 가 써도 그대로 뜬다. 내장 Redis 는 빈 포트에 뜨고 앱도 그 포트로 붙는다
 - H2 메모리라 끄면 데이터가 사라진다
 
 - - -

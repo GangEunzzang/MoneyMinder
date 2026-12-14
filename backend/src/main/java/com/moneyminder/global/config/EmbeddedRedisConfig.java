@@ -1,29 +1,27 @@
 package com.moneyminder.global.config;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import java.io.File;
 import java.io.IOException;
 import java.net.ServerSocket;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import redis.embedded.RedisServer;
 
 @Profile("!dev")
 @Configuration
 public class EmbeddedRedisConfig {
 
-    @Value("${spring.data.redis.port}")
-    private int redisPort;
+    @Bean(destroyMethod = "stop")
+    public RedisServer embeddedRedisServer(@Value("${spring.data.redis.port:0}") int configuredPort) throws IOException {
+        int port = configuredPort > 0 ? configuredPort : findAvailablePort();
 
-    private RedisServer redisServer;
-
-    @PostConstruct
-    public void redisServer() throws IOException {
-        int port = isRedisRunning() ? findAvailablePort() : redisPort;
-
+        RedisServer redisServer;
         if (isArmArchitecture()) {
             redisServer = new RedisServer(getRedisServerExecutable(), port);
         } else {
@@ -34,38 +32,23 @@ public class EmbeddedRedisConfig {
         }
 
         redisServer.start();
+        return redisServer;
     }
 
+    @Bean
+    public RedisConnectionFactory redisConnectionFactory(RedisServer embeddedRedisServer) {
+        int port = embeddedRedisServer.ports().get(0);
+        return new LettuceConnectionFactory(new RedisStandaloneConfiguration("localhost", port));
+    }
 
     // Arm 아키텍처가 맞는지 확인하는 메서드
     private boolean isArmArchitecture() {
         return System.getProperty("os.arch").contains("aarch64");
     }
 
-    @PreDestroy
-    public void stopRedis() {
-        redisServer.stop();
-    }
-
-    public int findAvailablePort() {
-        for (int port = 10000; port <= 65535; port++) {
-            if (!isPortInUse(port)) {
-                return port;
-            }
-        }
-
-        throw new IllegalStateException("사용 가능한 포트가 없다");
-    }
-
-    private boolean isRedisRunning() {
-        return isPortInUse(redisPort);
-    }
-
-    private boolean isPortInUse(int port) {
-        try (ServerSocket ignored = new ServerSocket(port)) {
-            return false;
-        } catch (IOException e) {
-            return true;
+    private int findAvailablePort() throws IOException {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
         }
     }
 

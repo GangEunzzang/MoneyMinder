@@ -31,33 +31,6 @@ export function groupSubtitle(group: GroupSummary): string {
   return `${group.memberCount}명 · ${money}`;
 }
 
-export type CategoryUse = { id: string; count: number; amount: number; share: number };
-
-export function categoryUse(entries: readonly Entry[], defaults: ReadonlySet<string>): CategoryUse[] {
-  const map = new Map<string, { count: number; amount: number }>();
-  const expenses = entries.filter((e) => e.type === 'expense');
-  const total = expenses.reduce((s, e) => s + e.amount, 0);
-
-  for (const e of expenses) {
-    const id = e.custom || !defaults.has(e.categoryId) ? OTHER_ID : e.categoryId;
-    const cur = map.get(id) ?? { count: 0, amount: 0 };
-    map.set(id, { count: cur.count + 1, amount: cur.amount + e.amount });
-  }
-
-  const rows = [...map.entries()].map(([id, v]) => ({
-    id,
-    ...v,
-    share: total > 0 ? Math.round((v.amount / total) * 100) : 0,
-  }));
-
-  return rows.sort((a, b) => {
-    if (a.id === OTHER_ID) return 1;
-    if (b.id === OTHER_ID) return -1;
-
-    return b.amount - a.amount;
-  });
-}
-
 export function byMember(entries: readonly Entry[], memberId: string) {
   const mine = entries.filter((e) => e.by === memberId && e.type === 'expense');
 

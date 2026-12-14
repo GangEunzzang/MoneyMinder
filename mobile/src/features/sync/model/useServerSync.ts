@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 
 import { toAppCategory } from '@/entities/category/serverAdapter';
 import { useCategoryStore } from '@/entities/category/store';
-import type { Category } from '@/entities/category/model';
+import { type Category, SEED_CATEGORIES } from '@/entities/category/model';
+import { isDefaultCategory } from '@/entities/category/serverCode';
 import { toAppMission } from '@/entities/mission/serverAdapter';
 import { useMissions } from '@/entities/mission/store';
 import { toAppPaymentMethod } from '@/entities/payment-method/serverAdapter';
@@ -180,20 +181,23 @@ export function useServerSync(
 }
 
 /**
- * 서버에 올라간 내 카테고리로 목록을 맞춘다. 기본 카테고리(DC001~DC017)는 건너뛴다 —
- * 아이콘·색이 없고 앱이 쓰는 것도 아니다.
+ * 서버에 올라간 내 카테고리로 목록을 맞춘다. 기본 카테고리는 서버 기본 코드와 1:1 이라 기기의 것을 그대로 둔다.
+ * 아직 못 올린 내 카테고리도 남긴다 — 지우면 그 카테고리의 기록이 기타로 보인다.
  */
-function applyCategories(server: ServerCategory[]): void {
-  const mine = server.filter((c) => c.isCustom);
-  if (mine.length === 0) return;
+export function applyCategories(server: ServerCategory[]): void {
+  const { categories: local, server: linked } = useCategoryStore.getState();
+  const idByCode = new Map(
+    Object.entries(linked)
+      .filter(([id]) => !isDefaultCategory(id))
+      .map(([id, ref]) => [ref.code, id]),
+  );
 
-  const linked = useCategoryStore.getState().server;
-  const idByCode = new Map(Object.entries(linked).map(([id, ref]) => [ref.code, id]));
-
-  const categories: Category[] = [];
+  const defaults = local.filter((c) => isDefaultCategory(c.id));
+  // 기본 카테고리까지 서버에서 받아 온 기기는 기본 카테고리가 하나도 없다. 서버가 그 사본을 기본 카테고리로 합쳤다.
+  const categories: Category[] = defaults.length > 0 ? defaults : [...SEED_CATEGORIES];
   const next: Record<string, { id: number; code: string }> = {};
 
-  for (const category of mine) {
+  for (const category of server.filter((c) => c.isCustom)) {
     // 이 기기에서 올린 것은 로컬 id 를 지킨다. 거래가 그 id 를 참조하고 있다.
     const id = idByCode.get(category.categoryCode) ?? `s${category.categoryId}`;
 
@@ -201,7 +205,9 @@ function applyCategories(server: ServerCategory[]): void {
     next[id] = { id: category.categoryId, code: category.categoryCode };
   }
 
-  useCategoryStore.setState({ categories, server: next });
+  const unsent = local.filter((c) => !isDefaultCategory(c.id) && linked[c.id] == null);
+
+  useCategoryStore.setState({ categories: [...categories, ...unsent], server: next });
 }
 
 /** 카테고리 없는 행이 그 달 총액이고, 나머지가 카테고리별 한도다. */

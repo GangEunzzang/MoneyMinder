@@ -1,14 +1,9 @@
-import { useCallback } from 'react';
-
-import { categoryIdOfCode, useCategories } from '@/entities/category/store';
+import { findAppCategoryId } from '@/entities/category/serverCode';
 
 import { type CategoryResolver, resolveCategory } from '../adapter/server';
 
-export function useCategoryResolver(): CategoryResolver {
-  const categories = useCategories();
+const resolver: CategoryResolver = (code, name) => resolveCategory(code, name, findAppCategoryId);
 
-  return useCallback(
-    (code: string, name: string) => resolveCategory(code, name, categoryIdOfCode, categories),
-    [categories],
-  );
+export function useCategoryResolver(): CategoryResolver {
+  return resolver;
 }

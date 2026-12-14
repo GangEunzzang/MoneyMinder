@@ -1,4 +1,4 @@
-import { toServerTransactionCode } from '@/entities/category/serverCode';
+import { findAppCategoryId, toAppCategoryId, toServerTransactionCode } from '@/entities/category/serverCode';
 import { useCategoryStore } from '@/entities/category/store';
 import { SEED_CATEGORIES } from '@/entities/category/model';
 import { toAppRecurring } from '@/entities/recurring/serverAdapter';
@@ -107,30 +107,54 @@ describe('거래 목록은 끝까지 받는다', () => {
   });
 });
 
-describe('수입은 수입 카테고리 코드로 올라간다', () => {
+describe('카테고리 코드', () => {
+  const mine = [
+    { id: 'pet', label: '반려동물', icon: 'health', tint: 'red', tintSoft: 'redSoft' },
+    { id: 'side', label: '부업', icon: 'wallet', tint: 'mint', tintSoft: 'mintSoft', income: true },
+  ] as const;
+
   beforeEach(() => {
     useCategoryStore.setState({
-      categories: [...SEED_CATEGORIES],
-      server: { etc: { id: 1, code: 'C-ETC' }, salary: { id: 2, code: 'C-SALARY' } },
+      categories: [...SEED_CATEGORIES, ...mine],
+      // 고치기 전 기기는 기본 카테고리도 올린 코드로 이어 두었다.
+      server: {
+        food: { id: 1, code: 'C-FOOD' },
+        pet: { id: 2, code: 'C-PET' },
+        side: { id: 3, code: 'C-SIDE' },
+      },
     });
   });
 
-  it('「기타」에 적은 수입은 서버의 수입 기타로 간다', () => {
+  it('기본 카테고리는 이어 둔 코드가 있어도 서버 기본 코드로 간다', () => {
+    expect(toServerTransactionCode('food', 'expense')).toBe('DC006');
+    expect(toServerTransactionCode('cafe', 'expense')).toBe('DC018');
+    expect(toServerTransactionCode('etc', 'expense')).toBe('DC017');
+  });
+
+  it('직접 만든 카테고리는 올린 코드 그대로다', () => {
+    expect(toServerTransactionCode('pet', 'expense')).toBe('C-PET');
+    expect(toServerTransactionCode('side', 'income')).toBe('C-SIDE');
+  });
+
+  it('「기타」에 적은 수입은 서버의 수입 기타로, 수입에 적은 수입은 수입 코드로 간다', () => {
     expect(toServerTransactionCode('etc', 'income')).toBe('DC005');
+    expect(toServerTransactionCode('salary', 'income')).toBe('DC001');
+    expect(toServerTransactionCode('pet', 'income')).toBe('DC005');
   });
 
-  it('「기타」에 적은 지출은 올린 카테고리 코드 그대로다', () => {
-    expect(toServerTransactionCode('etc', 'expense')).toBe('C-ETC');
-  });
-
-  it('목록에 없는 옛 수입 id 는 기본 수입 코드로 간다 — 기타로 바꾸지 않는다', () => {
+  it('목록에 없는 옛 id 는 기타로 간다', () => {
     useCategoryStore.setState({ categories: [], server: {} });
 
+    expect(toServerTransactionCode('gone', 'expense')).toBe('DC017');
     expect(toServerTransactionCode('salary', 'income')).toBe('DC001');
-    expect(toServerTransactionCode('food', 'income')).toBe('DC005');
   });
 
-  it('수입 카테고리에 적은 수입은 그 카테고리 코드 그대로다', () => {
-    expect(toServerTransactionCode('salary', 'income')).toBe('C-SALARY');
+  it('서버 코드는 기본 카테고리 · 내 카테고리로 되돌아오고, 남의 것은 찾지 않는다', () => {
+    expect(toAppCategoryId('DC006')).toBe('food');
+    expect(toAppCategoryId('DC022')).toBe('subscription');
+    expect(toAppCategoryId('DC015')).toBe('culture');
+    expect(toAppCategoryId('C-PET')).toBe('pet');
+    expect(findAppCategoryId('C-SOMEONE')).toBeNull();
+    expect(toAppCategoryId('C-SOMEONE')).toBe('etc');
   });
 });

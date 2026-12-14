@@ -84,7 +84,7 @@ class GroupBudgetServiceTest {
         onDecember11 = new GroupBudgetService(budgetRepository, groupReader, recordReader, DECEMBER_11);
         groupId = fixture.group(JIMIN, MINSU);
         food = fixture.defaultCategory(DefaultCategory.FOOD);
-        living = fixture.defaultCategory(DefaultCategory.LIVING_SUPPLIES);
+        living = fixture.defaultCategory(DefaultCategory.LIVING);
     }
 
     @DisplayName("관리자가 예산을 정하고 다시 정하면 같은 달 한 행의 금액만 바뀐다.")

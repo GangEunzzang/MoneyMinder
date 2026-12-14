@@ -1,4 +1,4 @@
-import { toServerCategoryCode } from '@/entities/category/serverCode';
+import { isDefaultCategory, toServerCategoryCode } from '@/entities/category/serverCode';
 import { toCategoryInput } from '@/entities/category/serverAdapter';
 import { useCategoryStore } from '@/entities/category/store';
 import { toServerPeriod } from '@/entities/mission/serverAdapter';
@@ -82,12 +82,12 @@ const serverMethod = (methodIdMap: Map<string, number>, id: string | null | unde
   id == null ? null : (methodIdMap.get(id) ?? toServerId(id));
 
 /**
- * 앱 카테고리를 서버에 그대로 올린다. 올리지 않으면 거래의 categoryCode 가
- * 기본 카테고리 표를 타고, 표에 없는 것은 전부 기타로 접힌다.
+ * 직접 만든 카테고리를 서버에 그대로 올린다. 올리지 않으면 거래의 categoryCode 가 기타로 접힌다.
+ * 기본 카테고리는 올리지 않는다 — 서버 기본 코드를 그대로 쓴다.
  */
 async function uploadCategories(): Promise<boolean> {
   const { categories, server } = useCategoryStore.getState();
-  const waiting = categories.filter((category) => server[category.id] == null);
+  const waiting = categories.filter((category) => !isDefaultCategory(category.id) && server[category.id] == null);
   if (waiting.length === 0) return true;
 
   // 응답만 못 받고 서버에는 들어간 것이 있을 수 있다. 같은 이름을 다시 만들지 않는다.

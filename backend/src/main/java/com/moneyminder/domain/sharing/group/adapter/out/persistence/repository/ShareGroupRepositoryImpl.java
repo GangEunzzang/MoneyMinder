@@ -74,6 +74,13 @@ public class ShareGroupRepositoryImpl implements ShareGroupRepository {
         return memberJpaRepository.findGroupIdsByUserId(userId);
     }
 
+    @Override
+    public Map<Long, List<Long>> findMemberIdsOfGroupsOf(Long userId) {
+        return memberJpaRepository.findAllInGroupsOf(userId).stream()
+                .collect(Collectors.groupingBy(ShareGroupMemberEntity::getGroupId,
+                        Collectors.mapping(ShareGroupMemberEntity::getUserId, Collectors.toList())));
+    }
+
     private List<ShareGroupMember> toDomain(List<ShareGroupMemberEntity> entities) {
         return entities.stream()
                 .map(ShareGroupMemberEntity::toDomain)

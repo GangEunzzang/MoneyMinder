@@ -5,11 +5,13 @@ import com.moneyminder.domain.sharing.share.application.port.in.RecordShareUseCa
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceDateReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceDeletedReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceGroupMonthReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceMyMonthReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceRecordReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceRuleReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceShareReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberLeftReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceWithdrawReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.response.GroupSpentRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.RecordShareRes;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.SharedRecordRes;
 import com.moneyminder.domain.sharing.share.application.port.out.AutoShareRuleRepository;
@@ -21,11 +23,14 @@ import com.moneyminder.domain.sharing.share.application.port.out.SharingGroupRea
 import com.moneyminder.domain.sharing.share.domain.AutoShareRule;
 import com.moneyminder.domain.sharing.share.domain.RecordShare;
 import com.moneyminder.domain.sharing.share.domain.ShareableRecord;
-import java.time.YearMonth;
+import java.math.BigInteger;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -149,16 +154,46 @@ public class RecordShareService implements RecordShareUseCase, RecordShareQuery 
         List<RecordShare> shares = recordShareRepository.findSharedInMonth(group.groupId(), request.month()).stream()
                 .filter(share -> group.hasMember(share.getUserId()))
                 .toList();
-        Map<Long, SharedRecordView> records = ledgerReader.findViews(shares.stream()
-                        .map(RecordShare::getAccountBookId)
-                        .toList()).stream()
-                .collect(Collectors.toMap(SharedRecordView::accountId, Function.identity()));
+        Map<Long, SharedRecordView> records = viewsOf(shares);
 
         return shares.stream()
                 .filter(share -> records.containsKey(share.getAccountBookId()))
+                .filter(share -> records.get(share.getAccountBookId()).isIn(request.month()))
                 .map(share -> SharedRecordRes.of(share, records.get(share.getAccountBookId()), group))
-                .filter(record -> YearMonth.from(record.transactionDate()).equals(request.month()))
                 .sorted(LATEST_FIRST)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GroupSpentRes> getMyGroupsSpent(RecordShareServiceMyMonthReq request) {
+        Map<Long, Set<Long>> members = groupReader.findMemberIdsOfMyGroups(request.userId());
+        List<RecordShare> shares = recordShareRepository.findSharedInMonth(members.keySet(), request.month()).stream()
+                .filter(share -> members.get(share.getGroupId()).contains(share.getUserId()))
+                .toList();
+        Map<Long, SharedRecordView> records = viewsOf(shares);
+
+        Map<Long, BigInteger> spent = new HashMap<>();
+        for (RecordShare share : shares) {
+            SharedRecordView record = records.get(share.getAccountBookId());
+            if (record != null && record.isExpense() && record.isIn(request.month())) {
+                spent.merge(share.getGroupId(), record.amount(), BigInteger::add);
+            }
+        }
+
+        return members.keySet().stream()
+                .map(groupId -> new GroupSpentRes(groupId, spent.getOrDefault(groupId, BigInteger.ZERO)))
+                .toList();
+    }
+
+    private Map<Long, SharedRecordView> viewsOf(Collection<RecordShare> shares) {
+        if (shares.isEmpty()) {
+            return Map.of();
+        }
+
+        return ledgerReader.findViews(shares.stream()
+                        .map(RecordShare::getAccountBookId)
+                        .toList()).stream()
+                .collect(Collectors.toMap(SharedRecordView::accountId, Function.identity()));
     }
 }

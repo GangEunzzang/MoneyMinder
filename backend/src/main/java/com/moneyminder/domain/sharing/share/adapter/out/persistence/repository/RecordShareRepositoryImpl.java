@@ -64,6 +64,18 @@ public class RecordShareRepositoryImpl implements RecordShareRepository {
     }
 
     @Override
+    public List<RecordShare> findSharedInMonth(Collection<Long> groupIds, YearMonth month) {
+        if (groupIds.isEmpty()) {
+            return List.of();
+        }
+
+        return jpaRepository.findInPeriod(groupIds, RecordShareState.SHARED, month.atDay(1), month.atEndOfMonth())
+                .stream()
+                .map(RecordShareEntity::toDomain)
+                .toList();
+    }
+
+    @Override
     public void deleteByAccountBookId(Long accountBookId) {
         jpaRepository.deleteByAccountBookId(accountBookId);
     }

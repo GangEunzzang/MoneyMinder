@@ -2,11 +2,14 @@ package com.moneyminder.domain.sharing.share.adapter.out.group;
 
 import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupQuery;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceReadReq;
+import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberIdsRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;
 import com.moneyminder.domain.sharing.share.application.port.out.SharingGroup;
 import com.moneyminder.domain.sharing.share.application.port.out.SharingGroupReader;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -30,6 +33,12 @@ public class SharingGroupReaderAdapter implements SharingGroupReader {
     @Override
     public boolean isMember(Long groupId, Long userId) {
         return shareGroupQuery.isMember(readRequest(groupId, userId));
+    }
+
+    @Override
+    public Map<Long, Set<Long>> findMemberIdsOfMyGroups(Long userId) {
+        return shareGroupQuery.getMyGroupMemberIds(userId).stream()
+                .collect(Collectors.toMap(ShareGroupMemberIdsRes::groupId, group -> Set.copyOf(group.userIds())));
     }
 
     private ShareGroupServiceReadReq readRequest(Long groupId, Long userId) {

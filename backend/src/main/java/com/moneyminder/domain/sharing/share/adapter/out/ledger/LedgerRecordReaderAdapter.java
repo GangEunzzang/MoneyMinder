@@ -6,6 +6,7 @@ import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.respons
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookShareRes;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodQuery;
 import com.moneyminder.domain.sharing.share.application.port.out.LedgerRecordReader;
+import com.moneyminder.domain.sharing.share.application.port.out.ShareCard;
 import com.moneyminder.domain.sharing.share.application.port.out.SharedRecordView;
 import com.moneyminder.domain.sharing.share.domain.AutoShareRule;
 import com.moneyminder.domain.sharing.share.domain.ShareableRecord;
@@ -68,6 +69,7 @@ public class LedgerRecordReaderAdapter implements LedgerRecordReader {
                         .categoryCode(record.categoryCode())
                         .categoryName(record.categoryName())
                         .categoryType(record.categoryType())
+                        .defaultCategory(record.defaultCategory())
                         .build())
                 .toList();
     }
@@ -75,6 +77,19 @@ public class LedgerRecordReaderAdapter implements LedgerRecordReader {
     @Override
     public void requirePaymentMethodOwner(Long paymentMethodId, Long userId) {
         paymentMethodQuery.getById(paymentMethodId, userId);
+    }
+
+    @Override
+    public List<ShareCard> findCards(Long userId) {
+        return paymentMethodQuery.getByUserId(userId).stream()
+                .map(card -> ShareCard.builder()
+                        .paymentMethodId(card.paymentMethodId())
+                        .name(card.name())
+                        .kind(String.valueOf(card.kind()))
+                        .color(card.color())
+                        .sortOrder(card.sortOrder())
+                        .build())
+                .toList();
     }
 
     private ShareableRecord toShareable(AccountBookShareRes record) {

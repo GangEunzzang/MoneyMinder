@@ -15,6 +15,7 @@ public record SharedRecordRes(
         String categoryCode,
         String categoryName,
         String categoryType,
+        boolean defaultCategory,
         String merchant,
         Long sharerUserId,
         String sharerName
@@ -28,6 +29,7 @@ public record SharedRecordRes(
                 .categoryCode(record.categoryCode())
                 .categoryName(record.categoryName())
                 .categoryType(record.categoryType())
+                .defaultCategory(record.defaultCategory())
                 .merchant(record.merchant())
                 .sharerUserId(share.getUserId())
                 .sharerName(group.nameOf(share.getUserId()))

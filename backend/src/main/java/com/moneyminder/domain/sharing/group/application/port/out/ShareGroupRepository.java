@@ -4,6 +4,7 @@ import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface ShareGroupRepository {
@@ -17,6 +18,8 @@ public interface ShareGroupRepository {
     List<MyShareGroupRow> findMyGroups(Long userId);
 
     List<Long> findGroupIdsOf(Long userId);
+
+    Map<Long, List<Long>> findMemberIdsOfGroupsOf(Long userId);
 
     default ShareGroup get(Long groupId) {
         return find(groupId).orElseThrow(() -> new BaseException(ResultCode.SHARE_GROUP_NOT_FOUND));

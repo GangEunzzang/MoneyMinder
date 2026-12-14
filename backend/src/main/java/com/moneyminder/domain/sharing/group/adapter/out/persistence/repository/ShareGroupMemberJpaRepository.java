@@ -22,6 +22,12 @@ public interface ShareGroupMemberJpaRepository extends JpaRepository<ShareGroupM
     List<Long> findGroupIdsByUserId(@Param("userId") Long userId);
 
     @Query("""
+            select m from ShareGroupMemberEntity m
+            where m.groupId in (select mine.groupId from ShareGroupMemberEntity mine where mine.userId = :userId)
+            """)
+    List<ShareGroupMemberEntity> findAllInGroupsOf(@Param("userId") Long userId);
+
+    @Query("""
             select new com.moneyminder.domain.sharing.group.application.port.out.MyShareGroupRow(
                 g.id, g.name,
                 (select count(c) from ShareGroupMemberEntity c where c.groupId = g.id),

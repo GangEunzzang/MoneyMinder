@@ -7,7 +7,6 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.request.Shar
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceLeaveReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceReadReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberRes;
-import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
@@ -34,11 +33,6 @@ public class ShareGroupController {
     public DataResponse<ShareGroupSummaryRes> create(@CurrentUserId Long userId,
             @Valid @RequestBody ShareGroupCreateReq request) {
         return DataResponse.of(shareGroupUseCase.create(request.toService(userId)));
-    }
-
-    @GetMapping
-    public DataResponse<List<ShareGroupRes>> getMine(@CurrentUserId Long userId) {
-        return DataResponse.of(shareGroupQuery.getMyGroups(userId));
     }
 
     @GetMapping("/{groupId}")

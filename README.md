@@ -62,6 +62,16 @@
 * DB 매일 서버 밖 백업
 
 - - -
+## 로컬 실행
+
+백엔드 (local 프로필 기본, H2 메모리 · 내장 Redis, 외부 서비스 없음)
+```bash
+cd backend && ./gradlew bootRun
+```
+- 6379 를 이미 다른 Redis 가 쓰면 `./gradlew bootRun --args='--spring.data.redis.port=16379'`
+- H2 메모리라 끄면 데이터가 사라진다
+
+- - -
 <details>
 <summary>이전 버전 (웹, 2024)</summary>
 

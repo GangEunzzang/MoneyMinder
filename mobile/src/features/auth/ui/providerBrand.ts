@@ -28,5 +28,5 @@ export const PROVIDER_BUTTON: Record<LoginOption, { label: string; fill: ColorNa
     apple: { label: 'Apple로 로그인', fill: 'apple', ink: 'appleInk' },
   };
 
-/** 격자는 두 칸씩 두 줄, 세로는 한 줄에 하나다. */
-export type ProviderLayout = 'grid' | 'stacked';
+/** 격자는 두 칸씩 두 줄, 세로는 한 줄에 하나, 아이콘은 글자 없는 원 한 줄이다. */
+export type ProviderLayout = 'grid' | 'stacked' | 'icons';

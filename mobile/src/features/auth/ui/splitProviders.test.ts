@@ -28,4 +28,8 @@ describe('layoutFor', () => {
     expect(layoutFor('grid', 1.35)).toBe('stacked');
     expect(layoutFor('stacked', 1)).toBe('stacked');
   });
+
+  it('아이콘 줄은 글자가 없어 글씨를 키워도 그대로다', () => {
+    expect(layoutFor('icons', 2)).toBe('icons');
+  });
 });

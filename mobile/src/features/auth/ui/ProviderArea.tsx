@@ -65,12 +65,71 @@ function Tile({
   );
 }
 
+/** 네이버 N 은 가이드 최소 18 — ProviderMark 가 네이버를 2 작게 그린다. */
+const ICON_MARK: Record<LoginOption, number> = { kakao: 24, naver: 20, google: 22, apple: 24 };
+
+/** 글자 없이 브랜드 마크만 든 원. 이름은 화면 읽기에 그대로 준다. */
+function Circle({
+  provider,
+  busy,
+  disabled,
+  onPress,
+}: {
+  provider: LoginOption;
+  busy: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const c = useColors();
+  const brand = PROVIDER_BUTTON[provider];
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={brand.label}
+      accessibilityState={{ busy, disabled: busy || disabled }}
+      disabled={busy || disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.circle,
+        { backgroundColor: c[brand.fill] },
+        brand.line ? { borderWidth: 1, borderColor: c[brand.line] } : null,
+        pressed ? styles.pressed : null,
+        disabled ? styles.disabled : null,
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator size="small" color={c[brand.ink]} />
+      ) : (
+        <ProviderMark provider={provider} size={ICON_MARK[provider]} />
+      )}
+    </Pressable>
+  );
+}
+
 /** 로그인 방법이 늘어도 화면이 버튼 더미가 되지 않게 배치를 한 곳에서 고른다. */
 export function ProviderArea({ providers, layout = 'grid', busy, onPress }: Props) {
   const { fontScale } = useWindowDimensions();
   const blocked = (provider: LoginOption) => busy != null && busy !== provider;
+  const shape = layoutFor(layout, fontScale);
 
-  if (layoutFor(layout, fontScale) === 'stacked') {
+  if (shape === 'icons') {
+    return (
+      <View style={styles.icons}>
+        {providers.map((provider) => (
+          <Circle
+            key={provider}
+            provider={provider}
+            busy={busy === provider}
+            disabled={blocked(provider)}
+            onPress={() => onPress(provider)}
+          />
+        ))}
+      </View>
+    );
+  }
+
+  if (shape === 'stacked') {
     return (
       <Stack gap="md">
         {providers.map((provider) => (
@@ -107,6 +166,8 @@ export function ProviderArea({ providers, layout = 'grid', busy, onPress }: Prop
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.sm },
+  icons: { flexDirection: 'row', justifyContent: 'center', gap: space['3xl'] },
+  circle: { width: 56, height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   // 칸 너비는 내용과 무관하게 줄을 똑같이 나눈다. 문구가 긴 칸이 옆 칸을 밀지 않게 한다
   cell: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, height: 48 },
   tile: { borderRadius: radius.lg },

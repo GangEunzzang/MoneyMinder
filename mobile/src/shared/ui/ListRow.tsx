@@ -7,14 +7,17 @@ import { Row, Stack } from './layout';
 import { IconCheck, IconChevronRight } from './solar-icons';
 import { NumText, Text } from './Text';
 
-function Cell({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
-  if (!onPress) return <>{children}</>;
+function Cell({ children, onPress, boxed }: { children: ReactNode; onPress?: () => void; boxed?: boolean }) {
+  const c = useColors();
+  const box = boxed ? [styles.box, { backgroundColor: c.fill }] : undefined;
+
+  if (!onPress) return boxed ? <View style={box}>{children}</View> : <>{children}</>;
 
   return (
-    <Pressable onPress={onPress}>
+    <Pressable onPress={onPress} accessibilityRole={boxed ? 'button' : undefined} style={box}>
       {({ pressed }) => (
         <>
-          <PressOverlay pressed={pressed} strength="light" radius={radius.card} bleed={space.xl} />
+          <PressOverlay pressed={pressed} strength="light" radius={radius.card} bleed={boxed ? 0 : space.xl} />
           {children}
         </>
       )}
@@ -36,6 +39,8 @@ type Props = {
   /** 누를 수 있는 행에는 선을 긋지 않는다. onPress 가 있으면 무시된다. */
   divider?: boolean;
   dimmed?: boolean;
+  /** 화면 끝의 따로 선 선택지. 면 위 상자로 그리고 단추로 읽힌다. */
+  boxed?: boolean;
   onPress?: () => void;
 };
 
@@ -51,6 +56,7 @@ export function ListRow({
   trailing,
   divider,
   dimmed,
+  boxed,
   onPress,
 }: Props) {
   const valueText = value ? (
@@ -71,8 +77,8 @@ export function ListRow({
   );
 
   return (
-    <Cell onPress={onPress}>
-      <Row gap="md" py="xl" divider={divider && !onPress}>
+    <Cell onPress={onPress} boxed={boxed}>
+      <Row gap="md" py="xl" divider={divider && !onPress && !boxed}>
         {leading ? <View style={styles.leading}>{leading}</View> : null}
         <Stack style={styles.mid}>
           {valueOnTitle ? (
@@ -230,6 +236,7 @@ export function ColorSwatch({ color }: { color: ColorName }) {
 
 const styles = StyleSheet.create({
   leading: { paddingRight: space.md },
+  box: { borderRadius: radius.card, paddingHorizontal: space['3xl'] },
   setting: { minHeight: 48 },
   option: { minHeight: 60 },
   mid: { flex: 1, minWidth: 0 },

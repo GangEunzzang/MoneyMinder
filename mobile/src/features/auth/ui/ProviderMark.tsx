@@ -7,12 +7,12 @@ import type { LoginOption } from './providerBrand';
 
 const SIZE = 18;
 
-export function ProviderMark({ provider }: { provider: LoginOption }) {
+export function ProviderMark({ provider, size = SIZE }: { provider: LoginOption; size?: number }) {
   const c = useColors();
 
   if (provider === 'kakao') {
     return (
-      <Svg width={SIZE} height={SIZE} viewBox="0 0 18 18">
+      <Svg width={size} height={size} viewBox="0 0 18 18">
         <Path
           fill={c.kakaoSymbol}
           d="M9 1.2C4.36 1.2.6 4.13.6 7.74c0 2.3 1.53 4.33 3.84 5.49l-.94 3.45c-.08.31.27.55.54.37l4.12-2.72c.28.03.56.04.84.04 4.64 0 8.4-2.93 8.4-6.63S13.64 1.2 9 1.2Z"
@@ -23,19 +23,19 @@ export function ProviderMark({ provider }: { provider: LoginOption }) {
 
   // 애플 로고는 직접 그리지 않는다(HIG). 시스템 심볼을 쓴다
   if (provider === 'apple') {
-    return <SymbolView name="apple.logo" size={SIZE} tintColor={c.appleInk} />;
+    return <SymbolView name="apple.logo" size={size} tintColor={c.appleInk} />;
   }
 
   if (provider === 'naver') {
     return (
-      <Svg width={SIZE - 2} height={SIZE - 2} viewBox="0 0 20 20">
+      <Svg width={size - 2} height={size - 2} viewBox="0 0 20 20">
         <Path fill={c.onColor} d="M13.56 10.7 6.17 0H0v20h6.44V9.3L13.83 20H20V0h-6.44v10.7Z" />
       </Svg>
     );
   }
 
   return (
-    <Svg width={SIZE} height={SIZE} viewBox="0 0 48 48">
+    <Svg width={size} height={size} viewBox="0 0 48 48">
       <Path
         fill={c.googleRed}
         d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"

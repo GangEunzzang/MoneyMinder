@@ -156,7 +156,7 @@ function BudgetOnboarding() {
       return;
     }
     complete();
-    router.replace(notificationCapture.supported ? '/capture/android?first=1' : '/capture/shortcut?first=1');
+    router.replace(notificationCapture.supported ? '/capture/android?first=1' : '/');
   };
 
   return (

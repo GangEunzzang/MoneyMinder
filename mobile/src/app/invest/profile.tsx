@@ -39,7 +39,7 @@ export default function ProfileScreen() {
       <ScreenHeader title="내 조건" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Stack style={styles.lead}>
-          <SectionMessage title="조건을 확인할 때만 써요" description="상품 가입 조건과 돌려받는 세금을 계산하는 데만 쓰고, 어디에도 보내지 않아요" />
+          <SectionMessage title="내 계정에 저장해요" description="상품 가입 조건과 돌려받는 세금 계산에만 써요 · 공유 그룹 멤버에게도 보이지 않아요" />
         </Stack>
 
         <ListRow title="나이" subtitle="청년 상품 나이 조건" value={`만 ${age}세`} trailing={chevron} onPress={() => setEditing("age")} />

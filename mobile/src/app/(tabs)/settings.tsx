@@ -158,7 +158,15 @@ export default function AllScreen() {
             icon={<IconDocument size={22} color={c.red} />}
             tone="redSoft"
             title={captureCopy(notificationCapture.supported).title}
-            subtitle={captureCount > 0 ? `확인 ${captureCount}건` : autoLinked ? '자동 기록 연결됨' : '자동 기록 설정 · 문자 붙여넣기'}
+            subtitle={
+              captureCount > 0
+                ? `확인 ${captureCount}건`
+                : autoLinked
+                  ? '자동 기록 연결됨'
+                  : notificationCapture.supported
+                    ? '자동 기록 설정 · 문자 붙여넣기'
+                    : captureCopy(false).tagline
+            }
             onPress={() => router.push('/capture')}
           />
         </Stack>
@@ -184,7 +192,7 @@ export default function AllScreen() {
             icon={<IconChartLine size={22} color={c.brand} />}
             tone="brandSoft"
             title="리포트"
-            subtitle="카테고리 · 결제수단별 지출"
+            subtitle="카테고리 · 가게별 지출"
             onPress={() => router.push('/stats')}
           />
           <MenuRow

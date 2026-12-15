@@ -1,0 +1,71 @@
+name: App Store Release
+
+on:
+  push:
+    branches:
+      - app-release
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/app-store-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-store-release
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_BUILD_NO_EXPO_GO_WARNING: 'true'
+    steps:
+      - name: 비밀 값 확인
+        if: env.EXPO_TOKEN == ''
+        working-directory: .
+        run: |
+          echo '::error::EXPO_TOKEN 이 없다. 개인 Expo 계정(leegangeun) 토큰을 저장소 비밀 값으로 넣는다.'
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - run: npm ci
+
+      - name: iOS 빌드 · TestFlight 제출
+        id: build
+        run: |
+          npx eas-cli build --platform ios --profile production \
+            --auto-submit --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          version=$(jq -r '.[0].appVersion' "$RUNNER_TEMP/build.json")
+          build=$(jq -r '.[0].appBuildVersion' "$RUNNER_TEMP/build.json")
+          url="https://expo.dev/accounts/leegangeun/projects/moneyminder/builds/$(jq -r '.[0].id' "$RUNNER_TEMP/build.json")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: 태그 · GitHub 릴리스
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: app-v${{ steps.build.outputs.version }}+${{ steps.build.outputs.build }}
+          BUILD_URL: ${{ steps.build.outputs.url }}
+        run: |
+          prev=$(git tag --list 'app-v*' --sort=-creatordate | head -1)
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" \
+            --notes "iOS 빌드: $BUILD_URL · TestFlight 에 제출했다." \
+            ${prev:+--notes-start-tag "$prev"} --generate-notes

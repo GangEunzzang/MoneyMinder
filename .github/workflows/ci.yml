@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - master
+      - app-release
 
 jobs:
   # 워크플로 단위 paths 필터를 쓰면 건너뛴 체크가 「대기」로 남는다. job 단위로 가른다.

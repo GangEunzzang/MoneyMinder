@@ -56,7 +56,7 @@ export default function ShareScreen() {
         headline(view.report),
         `무지출 ${view.noSpend}일 · 최장 스트릭 ${view.streak}일`,
         showAmount ? `총 지출 ${won(view.report.expense)}원` : null,
-        '— MoneyMinder',
+        '— 머니마인더',
       ]
         .filter(Boolean)
         .join('\n'),
@@ -102,7 +102,7 @@ export default function ShareScreen() {
           </Row>
 
           <Text variant="caption1" weight="medium" color="onColorLow">
-            MoneyMinder
+            머니마인더
           </Text>
         </HeroCard>
 

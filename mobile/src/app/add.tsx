@@ -114,7 +114,6 @@ export default function AddScreen() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [detail, setDetail] = useState(false);
-  const [calendar, setCalendar] = useState(false);
   const { width: screenWidth } = useWindowDimensions();
   const categoryScroll = useRef<ScrollView>(null);
   const revealedCategory = useRef(false);
@@ -180,8 +179,6 @@ export default function AddScreen() {
   const groupId = groupChoice !== undefined ? groupChoice : (ruleGroupId ?? null);
   const viaRule = !!ruleGroupId && groupId === ruleGroupId;
   const chosenGroup = groups.find((g) => g.id === groupId);
-
-  const otherDay = !DAY_OFFSETS.some((o) => dateAt(o) === date);
 
   const detailSummary = [merchant.trim(), memo.trim(), date === dateAt(0) ? null : date.slice(5)]
     .filter(Boolean)
@@ -397,64 +394,92 @@ export default function AddScreen() {
         onClose={() => setPickingGroup(false)}
       />
 
-      <BottomSheet visible={detail} title="추가 정보" onClose={() => setDetail(false)}>
-        <Stack gap="3xl" style={styles.sheet}>
-      <FormField label={type === 'expense' ? '결제처' : '보낸 곳'}>
-        <TextField
-          value={merchant}
-          onChangeText={setMerchant}
-          placeholder={type === 'expense' ? '스타벅스' : '급여'}
-          accessibilityLabel="결제처"
-        />
-      </FormField>
-      <FormField label="메모">
-        <TextField
-          value={memo}
-          onChangeText={setMemo}
-          placeholder="입력"
-          accessibilityLabel="메모"
-        />
-      </FormField>
-      <FormField label="날짜">
-        <Stack gap="xl">
-          <Row gap="md">
-            {DAY_OFFSETS.map((value) => (
-              <Chip
-                key={value}
-                label={relativeDay(value)}
-                selected={dateAt(value) === date && !calendar}
-                onPress={() => {
-                  setDate(dateAt(value));
-                  setCalendar(false);
-                }}
-              />
-            ))}
-            <Chip
-              label={otherDay ? `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일` : '다른 날'}
-              icon={<IconCalendar size={16} color={otherDay || calendar ? c.brand : c.inkSoft} />}
-              selected={otherDay || calendar}
-              onPress={() => setCalendar((v) => !v)}
-            />
-          </Row>
-          {calendar ? (
-            <DateGrid
-              value={date}
-              max={dateAt(0)}
-              onChange={(next) => {
-                setDate(next);
-                setCalendar(false);
-              }}
-            />
-          ) : null}
-        </Stack>
-      </FormField>
-          <Button label="확인" onPress={() => setDetail(false)} />
-        </Stack>
-      </BottomSheet>
+      <DetailSheet
+        visible={detail}
+        type={type}
+        initial={{ merchant, memo, date }}
+        onClose={(next) => {
+          setMerchant(next.merchant);
+          setMemo(next.memo);
+          setDate(next.date);
+          setDetail(false);
+        }}
+      />
     </View>
   );
 }
 
+type Detail = { merchant: string; memo: string; date: string };
+
+// 입력 중인 값은 시트 안에만 둔다. 글자마다 화면 전체를 다시 그리면 iOS 입력이 밀린다.
+function DetailSheet({
+  visible,
+  type,
+  initial,
+  onClose,
+}: {
+  visible: boolean;
+  type: TransactionType;
+  initial: Detail;
+  onClose: (next: Detail) => void;
+}) {
+  const c = useColors();
+  const [draft, setDraft] = useState(initial);
+  const [calendar, setCalendar] = useState(false);
+
+  const { merchant, memo, date } = draft;
+  const otherDay = !DAY_OFFSETS.some((o) => dateAt(o) === date);
+  const pickDate = (next: string) => {
+    setDraft((d) => ({ ...d, date: next }));
+    setCalendar(false);
+  };
+  const close = () => onClose(draft);
+
+  return (
+    <BottomSheet visible={visible} title="추가 정보" onClose={close}>
+      <Stack gap="3xl" style={styles.sheet}>
+        <FormField label={type === 'expense' ? '결제처' : '보낸 곳'}>
+          <TextField
+            value={merchant}
+            onChangeText={(next) => setDraft((d) => ({ ...d, merchant: next }))}
+            placeholder={type === 'expense' ? '스타벅스' : '급여'}
+            accessibilityLabel="결제처"
+          />
+        </FormField>
+        <FormField label="메모">
+          <TextField
+            value={memo}
+            onChangeText={(next) => setDraft((d) => ({ ...d, memo: next }))}
+            placeholder="입력"
+            accessibilityLabel="메모"
+          />
+        </FormField>
+        <FormField label="날짜">
+          <Stack gap="xl">
+            <Row gap="md">
+              {DAY_OFFSETS.map((offset) => (
+                <Chip
+                  key={offset}
+                  label={relativeDay(offset)}
+                  selected={dateAt(offset) === date && !calendar}
+                  onPress={() => pickDate(dateAt(offset))}
+                />
+              ))}
+              <Chip
+                label={otherDay ? `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일` : '다른 날'}
+                icon={<IconCalendar size={16} color={otherDay || calendar ? c.brand : c.inkSoft} />}
+                selected={otherDay || calendar}
+                onPress={() => setCalendar((v) => !v)}
+              />
+            </Row>
+            {calendar ? <DateGrid value={date} max={dateAt(0)} onChange={pickDate} /> : null}
+          </Stack>
+        </FormField>
+        <Button label="확인" onPress={close} />
+      </Stack>
+    </BottomSheet>
+  );
+}
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },

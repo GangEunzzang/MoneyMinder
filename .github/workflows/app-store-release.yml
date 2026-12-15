@@ -7,6 +7,7 @@ on:
     paths:
       - 'mobile/**'
       - '.github/workflows/app-store-release.yml'
+      - '.github/scripts/app-release-notes.sh'
   workflow_dispatch:
 
 permissions:
@@ -18,18 +19,15 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: ubuntu-latest
+    # 공개 저장소라 GitHub 맥 러너가 무료다. EAS 는 서명 정보와 TestFlight 제출에만 쓰고 클라우드 빌드 횟수는 쓰지 않는다.
+    runs-on: macos-latest
     timeout-minutes: 120
-    defaults:
-      run:
-        working-directory: mobile
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_BUILD_NO_EXPO_GO_WARNING: 'true'
     steps:
       - name: 비밀 값 확인
         if: env.EXPO_TOKEN == ''
-        working-directory: .
         run: |
           echo '::error::EXPO_TOKEN 이 없다. 개인 Expo 계정(leegangeun) 토큰을 저장소 비밀 값으로 넣는다.'
           exit 1
@@ -38,6 +36,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -45,27 +47,37 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
 
       - run: npm ci
+        working-directory: mobile
 
-      - name: iOS 빌드 · TestFlight 제출
-        id: build
+      - name: iOS 빌드 (러너에서)
+        working-directory: mobile
         run: |
           npx eas-cli build --platform ios --profile production \
-            --auto-submit --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
-          version=$(jq -r '.[0].appVersion' "$RUNNER_TEMP/build.json")
-          build=$(jq -r '.[0].appBuildVersion' "$RUNNER_TEMP/build.json")
-          url="https://expo.dev/accounts/leegangeun/projects/moneyminder/builds/$(jq -r '.[0].id' "$RUNNER_TEMP/build.json")"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "build=$build" >> "$GITHUB_OUTPUT"
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+            --local --non-interactive --output "$RUNNER_TEMP/app.ipa"
+
+      - name: 버전 · 빌드 번호 읽기
+        id: ver
+        run: |
+          plist=$(mktemp)
+          unzip -p "$RUNNER_TEMP/app.ipa" 'Payload/*.app/Info.plist' > "$plist"
+          echo "version=$(plutil -extract CFBundleShortVersionString raw "$plist")" >> "$GITHUB_OUTPUT"
+          echo "build=$(plutil -extract CFBundleVersion raw "$plist")" >> "$GITHUB_OUTPUT"
+
+      - name: TestFlight 제출
+        working-directory: mobile
+        run: |
+          npx eas-cli submit --platform ios --profile production \
+            --path "$RUNNER_TEMP/app.ipa" --non-interactive --wait
 
       - name: 태그 · GitHub 릴리스
-        working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: app-v${{ steps.build.outputs.version }}+${{ steps.build.outputs.build }}
-          BUILD_URL: ${{ steps.build.outputs.url }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          BUILD: ${{ steps.ver.outputs.build }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          tag="app-v${VERSION}+${BUILD}"
           prev=$(git tag --list 'app-v*' --sort=-creatordate | head -1)
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" \
-            --notes "iOS 빌드: $BUILD_URL · TestFlight 에 제출했다." \
-            ${prev:+--notes-start-tag "$prev"} --generate-notes
+          bash .github/scripts/app-release-notes.sh "$prev" "$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$GITHUB_SHA" \
+            --title "머니마인더 iOS ${VERSION} (${BUILD})" --notes-file "$RUNNER_TEMP/notes.md"

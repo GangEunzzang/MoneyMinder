@@ -19,8 +19,8 @@ describe('fill', () => {
 });
 
 describe('LEGAL_DOCUMENTS', () => {
-  it('세 문서가 정해진 주소로 있다', () => {
-    expect(LEGAL_DOCUMENTS.map((d) => d.slug)).toEqual(['privacy', 'terms', 'delete-account']);
+  it('네 문서가 정해진 주소로 있다', () => {
+    expect(LEGAL_DOCUMENTS.map((d) => d.slug)).toEqual(['privacy', 'terms', 'delete-account', 'support']);
   });
 
   it('채우지 않은 칸이 남지 않는다', () => {
@@ -43,6 +43,18 @@ describe('LEGAL_DOCUMENTS', () => {
     const text = JSON.stringify(findLegalDocument('privacy'));
 
     expect(['카카오', '네이버', 'Google', 'Apple'].filter((name) => !text.includes(name))).toEqual([]);
+  });
+
+  it('개인정보처리방침이 공유 그룹 멤버에게 보이는 것을 적는다', () => {
+    const headings = findLegalDocument('privacy')?.sections.map((s) => s.heading) ?? [];
+
+    expect(headings.some((h) => h.includes('공유 그룹'))).toBe(true);
+  });
+
+  it('지원 페이지에 문의 · 계정 삭제 · 자주 묻는 것이 있다', () => {
+    const headings = findLegalDocument('support')?.sections.map((s) => s.heading);
+
+    expect(headings).toEqual(['문의', '계정 삭제', '자주 묻는 것']);
   });
 
   it('없는 주소는 찾지 못한다', () => {

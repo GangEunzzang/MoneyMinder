@@ -27,13 +27,15 @@ import {
   ActionArea,
   ConfirmDialog,
   IconBadge,
+  IconChevronRight,
+  IconPerson,
   IconWallet,
+  ListRow,
   ScreenHeader,
   SectionMessage,
   Snackbar,
   Stack,
   Text,
-  Button,
 } from '@/shared/ui';
 
 type Conflict = Extract<SignInResult, { kind: 'conflict' }>;
@@ -140,24 +142,28 @@ export default function Login() {
             <SectionMessage title="로그인이 풀렸어요" description={'기록은 계정에 그대로 있어요.\n다시 로그인해 주세요.'} />
           ) : null}
 
-          <Stack gap="sm">
+          <Stack gap="md">
             {account === 'expired' ? null : (
-              <Text variant="caption1" color="inkMuted">
+              <Text variant="caption1" color="inkMuted" style={styles.center}>
                 간편 로그인
               </Text>
             )}
-            <ProviderArea providers={providers} layout="stacked" busy={busy} onPress={start} />
+            <ProviderArea providers={providers} layout="icons" busy={busy} onPress={start} />
           </Stack>
 
           {guest ? (
-            <Stack gap="md">
-              <Button label={guest.label} variant="secondary" onPress={withoutLogin} />
-              {inApp ? null : (
-                <Text variant="caption1" color="inkMuted" style={styles.terms}>
-                  로그인 없이 쓰면 앱을 지우거나 기기를 바꿀 때 기록을 되살릴 수 없어요
-                </Text>
-              )}
-            </Stack>
+            <ListRow
+              boxed
+              leading={
+                <IconBadge tone="surface">
+                  <IconPerson size={20} color={c.inkSoft} />
+                </IconBadge>
+              }
+              title={guest.label}
+              subtitle={inApp ? undefined : '앱 삭제 · 폰 교체 때 기록이 사라져요'}
+              trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+              onPress={withoutLogin}
+            />
           ) : null}
 
           <Text variant="caption1" color="inkMuted" style={styles.terms}>
@@ -218,6 +224,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     paddingVertical: space['3xl'],
   },
+  center: { textAlign: 'center' },
   terms: { textAlign: 'center', paddingTop: space.md },
   link: { textDecorationLine: 'underline' },
 });

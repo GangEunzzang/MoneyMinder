@@ -12,15 +12,12 @@ describe('gridRows', () => {
 });
 
 describe('loginOptionsFor', () => {
-  it('Apple 로그인을 쓸 수 있는 iOS 는 넷을 두 줄로 그린다', () => {
-    expect(gridRows(loginOptionsFor(true))).toEqual([
-      ['kakao', 'naver'],
-      ['google', 'apple'],
-    ]);
+  it('누구나 로그인되는 제공자만 그린다 — Apple 을 쓸 수 있으면 카카오 옆에 Apple', () => {
+    expect(gridRows(loginOptionsFor(true))).toEqual([['kakao', 'apple']]);
   });
 
-  it('안드로이드는 Apple 을 빼고, Google 이 둘째 줄을 혼자 채운다', () => {
-    expect(gridRows(loginOptionsFor(false))).toEqual([['kakao', 'naver'], ['google']]);
+  it('Apple 을 쓸 수 없으면 카카오만 남는다', () => {
+    expect(loginOptionsFor(false)).toEqual(['kakao']);
   });
 });
 
@@ -30,5 +27,9 @@ describe('layoutFor', () => {
     expect(layoutFor('grid', 1.2)).toBe('grid');
     expect(layoutFor('grid', 1.35)).toBe('stacked');
     expect(layoutFor('stacked', 1)).toBe('stacked');
+  });
+
+  it('아이콘 줄은 글자가 없어 글씨를 키워도 그대로다', () => {
+    expect(layoutFor('icons', 2)).toBe('icons');
   });
 });

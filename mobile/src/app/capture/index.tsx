@@ -14,7 +14,6 @@ import {
   IconInfoFill,
   IconReceiptLine,
   IconChevronRight,
-  IconPhone,
   ListRow,
   SectionMessage,
   Text,
@@ -41,8 +40,7 @@ export default function CaptureSettings() {
   const setEnabled = useCapture((s) => s.setEnabled);
   const agree = useCapture((s) => s.agree);
   const hiddenCount = useCapture((s) => s.hiddenCount);
-  const shortcutReady = useCapture((s) => s.shortcutReadyAt != null);
-  const shortcutLinked = useCapture((s) => s.autoLastAt != null);
+  const linked = useCapture((s) => s.autoLastAt != null);
   const count = useReviewCount();
   const [asking, setAsking] = useState(false);
   const [granted, setGranted] = useState(notificationCapture.isAccessGranted());
@@ -85,46 +83,35 @@ export default function CaptureSettings() {
           onPress={() => router.push('/capture/inbox')}
         />
 
-        <Band thin />
+        {notificationCapture.supported ? (
+          <>
+            <Band thin />
 
-        <Stack style={styles.group}>
-          <SectionHeader title="기기에서 자동으로 읽기" first />
-          <ListRow
-            leading={<Glyph><IconBell size={20} color={notificationCapture.supported ? c.brand : c.inkMuted} /></Glyph>}
-            title="결제 알림 읽기"
-            subtitle={notificationCapture.supported ? '고른 카드 · 은행 앱 알림만 읽어요' : 'Android 에서만 돼요'}
-            dimmed={!notificationCapture.supported}
-            trailing={
-              notificationCapture.supported ? <Toggle on={enabled && granted} onChange={onToggle} /> : undefined
-            }
-          />
-          {notificationCapture.supported ? (
-            <ListRow
-              leading={<Glyph><IconInfoFill size={20} color={c.brand} /></Glyph>}
-              title="설정 · 연결 상태"
-              subtitle="읽는 범위 · 알림 접근 · 첫 결제 확인"
-              value={!granted ? '허용 필요' : shortcutLinked ? '연결됨' : '확인 중'}
-              valueColor={!granted ? 'caution' : shortcutLinked ? 'positive' : 'caution'}
-              trailing={<IconChevronRight size={16} color={c.inkFaint} />}
-              onPress={() => router.push('/capture/android')}
-            />
-          ) : (
-            <ListRow
-              leading={<Glyph><IconPhone size={20} color={c.brand} /></Glyph>}
-              title="iPhone 단축어"
-              subtitle="카드 문자를 넘겨받아 기록 · 설정 방법"
-              value={shortcutLinked ? '연결됨' : shortcutReady ? '확인 중' : '설정 전'}
-              valueColor={shortcutLinked ? 'positive' : shortcutReady ? 'caution' : 'inkMuted'}
-              trailing={<IconChevronRight size={16} color={c.inkFaint} />}
-              onPress={() => router.push('/capture/shortcut')}
-            />
-          )}
-          {hiddenCount > 0 ? (
-            <Note>
-              {`알림 ${hiddenCount}건을 읽지 못했어요. Android 15 부터 카드 번호처럼 보이는 숫자가 든 알림은 내용이 가려져요. 빠진 결제는 「결제 문자 붙여넣기」로 넣어 주세요.`}
-            </Note>
-          ) : null}
-        </Stack>
+            <Stack style={styles.group}>
+              <SectionHeader title="기기에서 자동으로 읽기" first />
+              <ListRow
+                leading={<Glyph><IconBell size={20} color={c.brand} /></Glyph>}
+                title="결제 알림 읽기"
+                subtitle="고른 카드 · 은행 앱 알림만 읽어요"
+                trailing={<Toggle on={enabled && granted} onChange={onToggle} />}
+              />
+              <ListRow
+                leading={<Glyph><IconInfoFill size={20} color={c.brand} /></Glyph>}
+                title="설정 · 연결 상태"
+                subtitle="읽는 범위 · 알림 접근 · 첫 결제 확인"
+                value={!granted ? '허용 필요' : linked ? '연결됨' : '확인 중'}
+                valueColor={!granted ? 'caution' : linked ? 'positive' : 'caution'}
+                trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+                onPress={() => router.push('/capture/android')}
+              />
+              {hiddenCount > 0 ? (
+                <Note>
+                  {`알림 ${hiddenCount}건을 읽지 못했어요. Android 15 부터 카드 번호처럼 보이는 숫자가 든 알림은 내용이 가려져요. 빠진 결제는 「결제 문자 붙여넣기」로 넣어 주세요.`}
+                </Note>
+              ) : null}
+            </Stack>
+          </>
+        ) : null}
 
         <Band thin />
 

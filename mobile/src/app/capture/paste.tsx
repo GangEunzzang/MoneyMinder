@@ -30,7 +30,7 @@ const SAMPLE = '신한카드(1234)승인 홍*동 12,000원(일시불)12/06 14:30
 
 function statusOf(reading: Reading): string {
   if (!reading.ok) {
-    return reading.reason === 'rejected' ? '결제 알림이 아니에요' : '결제 내용을 읽지 못했어요';
+    return reading.reason === 'rejected' ? '결제 문자가 아니에요' : '결제 내용을 읽지 못했어요';
   }
 
   const { plan } = reading;

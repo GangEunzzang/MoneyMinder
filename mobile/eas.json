@@ -40,6 +40,10 @@
       "android": {
         "track": "internal",
         "releaseStatus": "draft"
+      },
+      "ios": {
+        "ascAppId": "6847425780",
+        "appleTeamId": "BLWWYZ3ZCB"
       }
     }
   }

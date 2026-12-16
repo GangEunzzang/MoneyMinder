@@ -102,23 +102,32 @@ function chargeLabel(u: Upcoming): string {
 function BudgetLine({
   icon,
   label,
+  caption,
   value,
   color = 'ink',
   to,
 }: {
   icon: ReactNode;
   label: string;
+  caption?: string;
   value: string;
   color?: ColorName;
   to: Parameters<typeof router.push>[0];
 }) {
   return (
-    <Tap label={`${label} ${value}`} to={to}>
+    <Tap label={`${label} ${value}${caption ? `, ${caption}` : ''}`} to={to}>
       <Row gap="xl" py="lg">
         {icon}
-        <Text variant="body2" color="inkSoft" style={styles.fill}>
-          {label}
-        </Text>
+        <Stack gap="xxs" style={styles.fill}>
+          <Text variant="body2" color="inkSoft">
+            {label}
+          </Text>
+          {caption ? (
+            <Text variant="label2" color="inkMuted">
+              {caption}
+            </Text>
+          ) : null}
+        </Stack>
         <NumText variant="body2" weight="bold" color={color}>
           {value}
         </NumText>
@@ -173,6 +182,7 @@ export default function HomeScreen() {
   const over = view.left < 0;
   const warnBudget = over && hasBudget && !alerted.includes(view.ym);
   const keeping = view.spentToday === 0;
+  const overToday = view.allowance != null && view.spentToday > view.allowance;
   const todayKey = toDateKey(new Date());
   const confirmed = pending == null;
   const unread = useUnread();
@@ -325,9 +335,14 @@ export default function HomeScreen() {
             {view.allowance != null ? (
               <BudgetLine
                 icon={<IconClock size={20} color={c.inkSoft} />}
-                label="오늘 쓸 수 있는 돈"
-                value={wonUnit(view.allowance)}
-                color="brand"
+                label={overToday ? '오늘 더 쓴 돈' : '오늘 남은 돈'}
+                caption={
+                  view.spentToday > 0
+                    ? `하루 ${wonUnit(view.allowance)} 중 ${wonUnit(view.spentToday)} 썼어요`
+                    : `하루 ${wonUnit(view.allowance)}까지 쓸 수 있어요`
+                }
+                value={wonUnit(view.allowance - view.spentToday)}
+                color={overToday ? 'negative' : 'brand'}
                 to="/budget"
               />
             ) : null}

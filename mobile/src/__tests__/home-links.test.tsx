@@ -28,6 +28,7 @@ describe('홈 블록을 누르면 해당 메뉴로 간다', () => {
     [/예산 보기$/, '/budget'],
     [/^쓴 돈 /, '/history'],
     [/^남은 예산 /, '/budget'],
+    [/^오늘 남은 돈 /, '/budget'],
   ])('%s → %s', async (label, to) => {
     await render(<HomeScreen />);
 

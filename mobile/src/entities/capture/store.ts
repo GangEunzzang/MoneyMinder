@@ -3,9 +3,10 @@ import { persist } from 'zustand/middleware';
 
 import { persistStorage } from '@/shared/lib/storage';
 
-import type { PendingCapture, ReviewReason } from './model';
+import type { PendingCapture, ReviewReason, ShortcutLogEntry } from './model';
 
 const SEEN_LIMIT = 500;
+const SHORTCUT_LOG_LIMIT = 10;
 
 type State = {
   /** Android 알림 읽기. 사용자가 켜기 전에는 아무것도 읽지 않는다. */
@@ -28,6 +29,8 @@ type State = {
   /** 자동으로 받은 결제(iPhone 단축어 · Android 알림)가 마지막으로 들어온 시각. 이것으로 연결을 판단한다. */
   autoLastAt: number | null;
   autoCount: number;
+  /** 단축어로 받은 글과 결과. 기기에만 둔다. */
+  shortcutLog: ShortcutLogEntry[];
 };
 
 type Actions = {
@@ -45,6 +48,7 @@ type Actions = {
   markShortcutReady: () => void;
   noteAutoArrival: (at?: number) => void;
   resetShortcut: () => void;
+  noteShortcut: (entry: ShortcutLogEntry) => void;
   wipe: () => void;
 };
 
@@ -60,6 +64,7 @@ const initial: State = {
   shortcutReadyAt: null,
   autoLastAt: null,
   autoCount: 0,
+  shortcutLog: [],
 };
 
 export const useCapture = create<State & Actions>()(
@@ -113,6 +118,8 @@ export const useCapture = create<State & Actions>()(
       noteAutoArrival: (at = Date.now()) =>
         set((s) => ({ autoLastAt: Math.max(s.autoLastAt ?? 0, at), autoCount: s.autoCount + 1 })),
       resetShortcut: () => set({ shortcutReadyAt: null, autoLastAt: null, autoCount: 0 }),
+      noteShortcut: (entry) =>
+        set((s) => ({ shortcutLog: [entry, ...s.shortcutLog].slice(0, SHORTCUT_LOG_LIMIT) })),
 
       wipe: () => set(initial),
     }),

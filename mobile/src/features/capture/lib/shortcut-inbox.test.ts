@@ -81,4 +81,32 @@ describe('ingestShortcuts', () => {
 
     expect(useLedger.getState().transactions).toHaveLength(0);
   });
+
+  it('본문에 카드사가 없는 앱 알림은 동작에서 고른 카드 앱으로 읽는다', () => {
+    const push = '한빛커피에서 4,800원 결제했어요';
+
+    expect(ingestShortcuts([{ text: push, at }])[0]).toMatchObject({ ok: false, reason: 'no-issuer' });
+    ingestShortcuts([{ text: push, at, app: 'toss' }]);
+
+    expect(useLedger.getState().transactions[0]).toMatchObject({ amount: 4_800, merchant: '한빛커피' });
+  });
+
+  it('카드 앱 알림의 제목 + 본문을 한 글로 받아 읽는다', () => {
+    ingestShortcuts([{ text: '17,000원 결제\nKB국민카드 ⎸ 한빛스트리밍서비스(일시불)', at }]);
+
+    expect(useLedger.getState().transactions[0]).toMatchObject({ amount: 17_000, merchant: '한빛스트리밍서비스' });
+  });
+
+  it('받은 글마다 결과를 최근 순으로 남긴다', () => {
+    ingestShortcuts([{ text: SMS, at }]);
+    ingestShortcuts([{ text: SMS, at: at + 1_000 }]);
+    ingestShortcuts([{ text: '한빛커피에서 4,800원 결제했어요', at: at + 2_000 }]);
+
+    expect(useCapture.getState().shortcutLog.map((e) => [e.outcome, e.reason])).toEqual([
+      ['unread', 'no-issuer'],
+      ['duplicate', undefined],
+      ['recorded', undefined],
+    ]);
+    expect(useCapture.getState().shortcutLog[2].text).toBe(SMS);
+  });
 });

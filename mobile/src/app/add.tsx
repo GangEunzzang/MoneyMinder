@@ -11,7 +11,7 @@ import { useSession } from '@/entities/session/store';
 import { SHARE_OFF, toDateKey, type TransactionType } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { notifyAfterRecord } from '@/features/notification';
-import { GroupGlyph, GroupPickerSheet, useRemote, useShareGroups, useSpaceGroup } from '@/features/together';
+import { GroupPickerSheet, useRemote, useShareGroups, useSpaceGroup } from '@/features/together';
 import { api } from '@/shared/lib/api';
 import { relativeDay, won } from '@/shared/lib/format';
 import { toServerId } from '@/shared/lib/serverId';
@@ -28,10 +28,12 @@ import {
   FormField,
   IconButton,
   IconCalendar,
+  IconCaretDown,
   IconCheck,
   IconChevronRight,
   IconClose,
   IconPencil,
+  IconPersons,
   Keypad,
   ListRow,
   Row,
@@ -60,8 +62,6 @@ const TWO_LINES_FROM = 6;
 
 /** 저장 버튼 영역 높이. */
 const FOOTER = 68;
-
-/** 토스트를 읽을 시간. 더 짧으면 글자를 못 읽고, 더 길면 화면이 멈춘 것처럼 보인다. */
 
 function dateAt(offset: number): string {
   const d = new Date();
@@ -112,6 +112,9 @@ export default function AddScreen() {
   const [memo, setMemo] = useState(editing?.memo ?? '');
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [formHeight, setFormHeight] = useState(0);
+  const [formBox, setFormBox] = useState(0);
   const { width: screenWidth } = useWindowDimensions();
   const categoryScroll = useRef<ScrollView>(null);
   const revealedCategory = useRef(false);
@@ -176,6 +179,18 @@ export default function AddScreen() {
   const groupId = groupChoice !== undefined ? groupChoice : (ruleGroupId ?? null);
   const viaRule = !!ruleGroupId && groupId === ruleGroupId;
   const chosenGroup = groups.find((g) => g.id === groupId);
+  const sharing = !editing && groups.length > 0;
+  const shareChip = (
+    <Chip
+      label={chosenGroup ? `${chosenGroup.name}${viaRule ? ' 자동 공유' : ' 공유'}` : '공유 안 함'}
+      accessibilityLabel={chosenGroup ? `${chosenGroup.name}에 공유, 바꾸기` : '공유 안 함, 바꾸기'}
+      selected={!!chosenGroup}
+      icon={<IconPersons size={16} color={chosenGroup ? c.brand : c.inkSoft} />}
+      trailing={<IconCaretDown size={14} color={chosenGroup ? c.brand : c.inkSoft} />}
+      onPress={() => setPickingGroup(true)}
+    />
+  );
+  const overflow = formHeight > formBox + 1;
 
   const detailSummary = [merchant.trim(), memo.trim(), date === dateAt(0) ? null : date.slice(5)]
     .filter(Boolean)
@@ -220,9 +235,13 @@ export default function AddScreen() {
         </Stack>
 
         <ScrollView
-          style={styles.fill}
+          style={[styles.fill, styles.edge, scrolled && { borderTopColor: c.line }]}
           contentContainerStyle={styles.form}
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 0)}
+          onContentSizeChange={(_, h) => setFormHeight(h)}
+          onLayout={(e) => setFormBox(e.nativeEvent.layout.height)}
         >
           <FormField
             label="카테고리"
@@ -302,43 +321,28 @@ export default function AddScreen() {
                 <ListRow
                   leading={selectedMethod ? <CardThumb kind={selectedMethod.kind} color={selectedMethod.color} /> : undefined}
                   title={selectedMethod?.name ?? '선택 안 함'}
-                  value={selectedMethod && selectedMethod.id === recentMethodId ? '최근 사용' : undefined}
+                  value={!sharing && selectedMethod && selectedMethod.id === recentMethodId ? '최근 사용' : undefined}
                   valueColor="inkMuted"
-                  trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+                  trailing={sharing ? shareChip : <IconChevronRight size={16} color={c.inkFaint} />}
                   onPress={() => setPickingMethod(true)}
                 />
               </View>
             </FormField>
-          ) : null}
-          {!editing && groups.length > 0 ? (
+          ) : sharing ? (
             <FormField label="공유">
-              <View>
-                <ListRow
-                  leading={<GroupGlyph />}
-                  title={chosenGroup ? `${chosenGroup.name}에 공유` : '공유 안 함'}
-                  subtitle={
-                    chosenGroup
-                      ? viaRule
-                        ? `${selectedMethod?.name ?? '카드'} 기록은 자동 공유돼요`
-                        : '내 가계부에 남고 메모 · 결제수단은 안 보여요'
-                      : '내 가계부에만 남아요'
-                  }
-                  trailing={<IconChevronRight size={16} color={c.inkFaint} />}
-                  onPress={() => setPickingGroup(true)}
-                />
-              </View>
+              <Row>{shareChip}</Row>
             </FormField>
           ) : null}
-          <View style={styles.memo}>
+        </ScrollView>
+
+        <View style={[styles.memo, styles.edge, overflow && { borderTopColor: c.line }]}>
           <FieldButton
             leading={<IconPencil size={20} color={c.inkMuted} />}
             value={detailSummary}
             placeholder="결제처 · 메모 · 날짜"
             onPress={() => setDetail(true)}
           />
-          </View>
-        </ScrollView>
-
+        </View>
         <Divider />
         <Keypad
           value={amount}
@@ -485,7 +489,8 @@ const styles = StyleSheet.create({
   form: { paddingHorizontal: screenPadding, paddingBottom: FORM_END, gap: space['3xl'] },
   footer: { height: FOOTER, paddingHorizontal: screenPadding, justifyContent: 'center' },
   sheet: { paddingTop: space.md },
-  memo: { paddingTop: space['3xl'] },
+  memo: { paddingHorizontal: screenPadding, paddingVertical: space.md },
+  edge: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent' },
   addMethod: { alignItems: 'center', paddingTop: space.xl },
   bleed: { marginHorizontal: -screenPadding },
   hscrollTwo: { paddingHorizontal: screenPadding, gap: space.md, flexDirection: 'column' },

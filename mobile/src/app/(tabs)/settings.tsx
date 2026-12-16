@@ -15,7 +15,7 @@ import { useLedger } from '@/entities/transaction/store';
 import { AccountRow } from '@/features/auth';
 import { captureCopy, notificationCapture, useReviewCount } from '@/features/capture';
 import { currentStreak, usePendingDay } from '@/features/mission';
-import { manWon, useRemote, useShareGroups } from '@/features/together';
+import { useRemote, useShareGroups } from '@/features/together';
 import { api } from '@/shared/lib/api';
 import { wonUnit } from '@/shared/lib/format';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
@@ -148,7 +148,7 @@ export default function AllScreen() {
             title="자산"
             subtitle={
               assets && assets.assets.length > 0
-                ? `${assets.assets.length}개 · ${manWon(assets.total)}`
+                ? `${assets.assets.length}개 · ${wonUnit(assets.total)}`
                 : '직접 적은 금액으로 관리해요'
             }
             onPress={() => router.push('/assets')}

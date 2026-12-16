@@ -141,7 +141,7 @@ describe('shares', () => {
 
 describe('copy', () => {
   it('writes the spend sentence for each state', () => {
-    expect(spentSentence('2026-12', 742_000, false, TODAY)).toBe('12월에 74.2만 썼어요');
+    expect(spentSentence('2026-12', 742_000, false, TODAY)).toBe('12월에 742,000원 썼어요');
     expect(spentSentence('2026-12', 0, false, TODAY)).toBe('12월에는 아직 쓴 돈이 없어요');
     expect(spentSentence('2026-08', 0, true, TODAY)).toBe('8월에는 기록이 없어요');
     expect(spentSentence('2025-12', 0, false, TODAY)).toBe('2025년 12월에는 쓴 돈이 없어요');
@@ -151,13 +151,13 @@ describe('copy', () => {
     expect(
       averageLine({ amount: 765_000, from: '2026-07', to: '2026-11', months: 5 }, '2026-12', TODAY),
     ).toEqual({
-      lead: '월 평균 76.5만',
+      lead: '월 평균 765,000원',
       rest: '7–11월 · 12월 8일까지',
     });
     expect(
       averageLine({ amount: 50_000, from: '2026-11', to: '2026-11', months: 1 }, '2026-11', TODAY),
     ).toEqual({
-      lead: '월 평균 5만',
+      lead: '월 평균 50,000원',
       rest: '11월',
     });
     expect(averageLine(null, '2026-12', TODAY).lead).toBeNull();
@@ -165,13 +165,13 @@ describe('copy', () => {
 
   it('writes the change pill with the right particle', () => {
     expect(changeSentence({ categoryId: 'cafe', diff: 24_000, running: true }, '카페·간식')).toBe(
-      '카페·간식이 지난달 이맘때보다 2.4만 늘었어요',
+      '카페·간식이 지난달 이맘때보다 24,000원 늘었어요',
     );
     expect(changeSentence({ categoryId: 'x', diff: -100_000, running: false }, '쇼핑')).toBe(
-      '쇼핑이 지난달보다 10만 줄었어요',
+      '쇼핑이 지난달보다 100,000원 줄었어요',
     );
     expect(changeSentence({ categoryId: 'x', diff: 30_000, running: false }, '교통')).toBe(
-      '교통이 지난달보다 3만 늘었어요',
+      '교통이 지난달보다 30,000원 늘었어요',
     );
   });
 

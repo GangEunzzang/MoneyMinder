@@ -191,9 +191,9 @@ describe('카테고리 줄', () => {
 
 describe('문구', () => {
   it('맨 위 한 줄', () => {
-    expect(headlineText(1_200_000, 742_000)).toBe('45.8만 남았어요');
-    expect(headlineText(1_200_000, 1_300_000)).toBe('예산보다 10만 더 썼어요');
-    expect(headlineText(1_200_000, 639_000, 11)).toBe('11월에 63.9만 썼어요');
+    expect(headlineText(1_200_000, 742_000)).toBe('458,000원 남았어요');
+    expect(headlineText(1_200_000, 1_300_000)).toBe('예산보다 100,000원 더 썼어요');
+    expect(headlineText(1_200_000, 639_000, 11)).toBe('11월에 639,000원 썼어요');
   });
 
   it('판정 칩', () => {
@@ -206,10 +206,10 @@ describe('문구', () => {
 
   it('계획 대비 줄 — 결과 먼저, 1만 원 아래 차이는 같다고 말한다', () => {
     expect(paceLine(pace(1_200_000, 742_000, 8, 31), 8, false)).toBe(
-      '8일까지 계획보다 43.2만 더 썼어요',
+      '8일까지 계획보다 432,323원 더 썼어요',
     );
     expect(paceLine(pace(1_000_000, 200_000, 10, 30), 10, false)).toBe(
-      '10일까지 계획보다 13.3만 덜 썼어요',
+      '10일까지 계획보다 133,333원 덜 썼어요',
     );
     expect(paceLine(pace(3_000_000, 1_005_000, 10, 30), 10, false)).toBe(
       '10일까지 계획만큼 썼어요',
@@ -217,27 +217,27 @@ describe('문구', () => {
   });
 
   it('지난 달 한 줄', () => {
-    expect(pastMonthLine(1_200_000, 1_000_000)).toBe('예산을 20만 남겼어요');
-    expect(pastMonthLine(1_200_000, 1_300_000)).toBe('예산을 10만 넘겼어요');
+    expect(pastMonthLine(1_200_000, 1_000_000)).toBe('예산을 200,000원 남겼어요');
+    expect(pastMonthLine(1_200_000, 1_300_000)).toBe('예산을 100,000원 넘겼어요');
   });
 
   it('하루 · 주 줄', () => {
-    expect(allowanceLine(19_000, 24)).toBe('하루 1.9만까지 · 24일 남음');
+    expect(allowanceLine(19_000, 24)).toBe('하루 19,000원까지 · 24일 남음');
     expect(allowanceLine(0, 24)).toBe('남은 예산이 없어요 · 24일 남음');
-    expect(weekLine(80_000, 270_968)).toBe('이번 주 8만 썼어요 · 한 주 예산 27.1만 중');
+    expect(weekLine(80_000, 270_968)).toBe('이번 주 80,000원 썼어요 · 한 주 예산 270,968원 중');
   });
 
   it('카테고리 줄 오른쪽 · 아래', () => {
     const over = { id: 'cafe', limit: 80_000, used: 98_000, count: 17, left: -18_000, over: true };
     const ok = { id: 'food', limit: 450_000, used: 412_000, count: 23, left: 38_000, over: false };
-    expect(rowRight(over)).toEqual({ main: '1.8만 넘김', sub: '8만 중' });
-    expect(rowRight(ok)).toEqual({ main: '3.8만 남음', sub: '45만 중' });
+    expect(rowRight(over)).toEqual({ main: '18,000원 넘김', sub: '80,000원 중' });
+    expect(rowRight(ok)).toEqual({ main: '38,000원 남음', sub: '450,000원 중' });
     expect(rowSub(over, 1_000)).toBe('이번 달 17건');
     expect(rowSub(ok, 1_500)).toBe('하루 1,500원까지');
     expect(rowSub(ok, null)).toBe('이번 달 23건');
     expect(rowSub(ok, 0)).toBe('이번 달 23건');
     expect(rowSub(ok, null, 11)).toBe('11월 23건');
-    expect(urgentText('카페·간식', over)).toBe('카페·간식 1.8만 넘김');
+    expect(urgentText('카페·간식', over)).toBe('카페·간식 18,000원 넘김');
     expect(unbudgetedLine(3)).toBe('예산 없는 카테고리 3개');
   });
 });

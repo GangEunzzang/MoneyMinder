@@ -29,7 +29,7 @@ import {
 } from '@/features/mission';
 import { monthPace } from '@/features/report';
 import { SpaceHeader, useSpaceGroup } from '@/features/together';
-import { dateFull, monthHeading, shiftMonth, signedWon, won, wonUnit } from '@/shared/lib/format';
+import { dateFull, monthHeading, shiftMonth, signedWon, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -135,7 +135,7 @@ export default function HistoryScreen() {
         title={dateFull(entry.date)}
         trailing={
           <NumText variant="label1" color="inkMuted">
-            {sumExpense(entry.rows) > 0 ? `-${won(sumExpense(entry.rows))}` : ''}
+            {sumExpense(entry.rows) > 0 ? signedWon(-sumExpense(entry.rows)) : ''}
           </NumText>
         }
       />

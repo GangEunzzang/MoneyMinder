@@ -1,17 +1,9 @@
-import { withParticle, won, wonShort, wonUnit } from '@/shared/lib/format';
+import { withParticle, won, wonUnit } from '@/shared/lib/format';
 import { type ColorName, type Hue, hueName } from '@/shared/theme';
 
 import { type Entry, type GroupSummary, MAX_MEMBERS, ME, type Member } from './types';
 
 export const OTHER_ID = 'other';
-
-export function manWon(n: number): string {
-  const v = Math.abs(Math.round(n));
-  if (v >= 10_000_000 && v < 100_000_000) return `${won(Math.round(v / 10_000))}만 원`;
-  const s = wonShort(v);
-
-  return s.endsWith('원') ? s : `${s} 원`;
-}
 
 export function latestFirst(entries: readonly Entry[]): Entry[] {
   return [...entries].sort((a, b) =>

@@ -35,6 +35,7 @@ export function BottomSheet({
   const { height } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
   const [progress] = useState(() => new Animated.Value(0));
+  const [sheetHeight, setSheetHeight] = useState(0);
 
   // 닫히는 동안에는 열려 있던 내용을 그대로 그린다. 부모가 닫자마자 고른 값을 비우면 제목 · 금액이 미끄러지며 바뀌어 보인다.
   const [shown, setShown] = useState({ title, children });
@@ -46,7 +47,7 @@ export function BottomSheet({
   const content = visible ? { title, children } : shown;
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || (visible && !sheetHeight)) return;
 
     Animated.timing(progress, {
       toValue: visible ? 1 : 0,
@@ -56,9 +57,13 @@ export function BottomSheet({
     }).start(({ finished }) => {
       if (finished && !visible) setMounted(false);
     });
-  }, [visible, mounted, progress]);
+  }, [visible, mounted, progress, sheetHeight]);
 
-  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] });
+  // 창 높이만큼 내리면 ease-out 의 빠른 앞부분이 화면 밖에서 지나가 시트가 늦게 뜬다. 열 때는 시트 높이만큼만 올린다.
+  const translateY = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [visible && sheetHeight ? sheetHeight : height, 0],
+  });
 
   return (
     // 모달 자체는 움직이지 않는다. 통째로 미끄러뜨리면 어두운 바탕까지 같이 내려가 뒤 화면이 줄줄이 드러나 보인다.
@@ -77,6 +82,7 @@ export function BottomSheet({
           <Animated.View
             accessibilityViewIsModal
             onAccessibilityEscape={onClose}
+            onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
             style={[
               styles.sheet,
               {

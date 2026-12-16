@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { radius, space, useColors } from '../theme';
@@ -27,8 +28,20 @@ export function Splash() {
   );
 }
 
+/** 이보다 빨리 끝나는 기다림에는 표시를 띄우지 않는다. 번쩍였다 사라지면 더 느려 보인다. */
+const LOADING_DELAY_MS = 300;
+
 export function Loading({ label = '불러오는 중...' }: { label?: string }) {
   const c = useColors();
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), LOADING_DELAY_MS);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!shown) return <View style={styles.fill} />;
 
   return (
     <Stack gap="3xl" center style={styles.fill}>

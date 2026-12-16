@@ -105,7 +105,7 @@ export default function AllScreen() {
             </View>
           }
           title={nickname}
-          subtitle={`연속 무지출 ${streak}일째 · 프로필 관리`}
+          subtitle={streak > 0 ? `연속 무지출 ${streak}일째 · 프로필 관리` : '프로필 관리'}
           trailing={<IconChevronRight size={16} color={c.inkFaint} />}
           onPress={() => router.push('/profile')}
         />

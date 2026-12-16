@@ -18,6 +18,7 @@ import {
   noSpendSavings,
   spentOn,
   startOfWeek,
+  StreakTitle,
   weekProgress,
   WeekDots,
   usePendingDay,
@@ -33,7 +34,6 @@ import {
   ProgressBar,
   SectionHeader,
   IconButton,
-  IconFlame,
   IconTune,
   Row,
   ScreenHeader,
@@ -57,11 +57,12 @@ export default function MissionScreen() {
   const view = useMemo(() => {
     const today = new Date();
     const ym = monthKey(today);
-    const { done, achieved } = weekProgress(transactions, startOfWeek(today), today, pending);
+    const { done, spent, achieved } = weekProgress(transactions, startOfWeek(today), today, pending);
     const noSpend = noSpendDaysInMonth(transactions, ym, today, pending);
 
     return {
       week: done,
+      spentDays: spent,
       achieved,
       noSpend,
       savings: noSpendSavings(filterMonth(transactions, ym), noSpend),
@@ -109,26 +110,15 @@ export default function MissionScreen() {
           onPress={() => router.push('/missions/calendar')}
         >
         <Stack gap="3xl" style={styles.hero}>
-          <Row gap="md">
-            <IconFlame size={24} color={c.brand} />
-            <Text variant="headline2" weight="bold" color="inkStrong" style={styles.fill}>
-              무지출{' '}
-              <Text variant="headline2" weight="bold" color="brand">
-                {view.streak}일째
-              </Text>
-            </Text>
-            <Text variant="label1" color="inkMuted">
-              최장 {view.longest}일
-            </Text>
-          </Row>
-          <WeekDots week={view.week} todayIndex={view.todayIndex} pending={awaiting} />
+          <StreakTitle streak={view.streak} longest={view.longest} spentToday={view.spentToday} />
+          <WeekDots week={view.week} spent={view.spentDays} todayIndex={view.todayIndex} pending={awaiting} />
           <Row between gap="xl">
             <Text variant="label2" color="inkMuted" style={styles.fill}>
               {reached
                 ? `이번 주 목표 ${weeklyGoal}일을 채웠어요`
-                : view.spentToday
-                  ? `오늘은 지출이 있어요 · 목표까지 ${weeklyGoal - view.achieved}일 남았어요`
-                  : `이번 주 ${view.achieved}일 · 목표까지 ${weeklyGoal - view.achieved}일 남았어요`}
+                : view.achieved > 0
+                  ? `이번 주 ${view.achieved}일 · 목표까지 ${weeklyGoal - view.achieved}일 남았어요`
+                  : `이번 주 목표까지 무지출 ${weeklyGoal}일 남았어요`}
             </Text>
             {reached ? <ContentBadge label="달성" /> : null}
             <IconChevronRight size={16} color={c.inkFaint} />

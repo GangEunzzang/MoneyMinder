@@ -24,6 +24,8 @@ import {
   currentStreak,
   longestStreak,
   startOfWeek,
+  StreakTitle,
+  streakLabel,
   WeekDots,
   weekProgress,
   usePendingDay,
@@ -50,7 +52,6 @@ import {
   IconButton,
   IconChevronRight,
   IconClock,
-  IconFlame,
   IconReceipt,
   IconWallet,
   ListRow,
@@ -156,7 +157,7 @@ export default function HomeScreen() {
     const todayKey = toDateKey(today);
     const spent = sumExpense(filterMonth(transactions, ym));
     const spentToday = sumExpense(transactions.filter((t) => t.date === todayKey));
-    const { done } = weekProgress(transactions, startOfWeek(today), today, pending);
+    const { done, spent: spentDays } = weekProgress(transactions, startOfWeek(today), today, pending);
 
     return {
       spent,
@@ -169,6 +170,7 @@ export default function HomeScreen() {
       streak: currentStreak(transactions, today, pending),
       longest: longestStreak(transactions, today, pending),
       week: done,
+      spentDays,
       todayIndex: weekdayIndex(today),
       recent: transactions.slice(0, 4),
       charge: nextAutoCharge(recurring, today),
@@ -244,21 +246,15 @@ export default function HomeScreen() {
 
         <View style={styles.first}>
           <Stack gap="3xl">
-            <Tap label={`무지출 ${view.streak}일째, 최장 ${view.longest}일`} to="/mission">
+            <Tap label={streakLabel(view.streak, view.longest, !keeping)} to="/mission">
               <Stack gap="3xl">
-                <Row gap="md">
-                  <IconFlame size={24} color={c.brand} />
-                  <Text variant="headline2" weight="bold" color="inkStrong" style={styles.fill}>
-                    무지출{' '}
-                    <Text variant="headline2" weight="bold" color="brand">
-                      {view.streak}일째
-                    </Text>
-                  </Text>
-                  <Text variant="label1" color="inkMuted">
-                    최장 {view.longest}일
-                  </Text>
-                </Row>
-                <WeekDots week={view.week} todayIndex={view.todayIndex} pending={keeping && !confirmed} />
+                <StreakTitle streak={view.streak} longest={view.longest} spentToday={!keeping} />
+                <WeekDots
+                  week={view.week}
+                  spent={view.spentDays}
+                  todayIndex={view.todayIndex}
+                  pending={keeping && !confirmed}
+                />
               </Stack>
             </Tap>
             <Row

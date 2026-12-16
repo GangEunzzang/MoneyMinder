@@ -39,6 +39,7 @@ export {
 export { missionProgress, type Progress, remainingLabel } from './model/progress';
 export { defaultWeek, monthWeeks, type WeekCell, type WeekView, weekView } from './model/week';
 export { Badge } from './ui/Badge';
+export { StreakTitle, streakLabel } from './ui/StreakTitle';
 export { WeekDots } from './ui/WeekDots';
 export { WeekStrip } from './ui/WeekStrip';
 export { MissionIcon } from './ui/MissionIcon';

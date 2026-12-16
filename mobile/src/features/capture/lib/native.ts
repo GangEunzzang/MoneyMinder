@@ -34,3 +34,20 @@ export const notificationCapture = {
   drain: () => native?.drainQueue() ?? [],
   onCaptured: (listener: () => void) => native?.addListener('onCaptured', listener) ?? { remove: () => undefined },
 };
+
+export type QueuedShortcut = { text: string; at: number };
+
+type NativeInbox = {
+  /** 단축어 동작이 쌓아 둔 글을 꺼내고 비운다. */
+  drainQueue(): QueuedShortcut[];
+  addListener(event: 'onQueued', listener: () => void): { remove(): void };
+};
+
+/** iOS 빌드에만 있다. 단축어 앱의 「머니마인더에 결제 기록」 동작이 넘긴 글을 받는다. */
+const inbox = Platform.OS === 'ios' ? requireOptionalNativeModule<NativeInbox>('ShortcutInbox') : null;
+
+export const shortcutInbox = {
+  supported: inbox != null,
+  drain: () => inbox?.drainQueue() ?? [],
+  onQueued: (listener: () => void) => inbox?.addListener('onQueued', listener) ?? { remove: () => undefined },
+};

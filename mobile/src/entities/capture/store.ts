@@ -43,7 +43,7 @@ type Actions = {
   noteHidden: () => void;
   setLinkAutoSave: (on: boolean) => void;
   markShortcutReady: () => void;
-  noteAutoArrival: () => void;
+  noteAutoArrival: (at?: number) => void;
   resetShortcut: () => void;
   wipe: () => void;
 };
@@ -110,8 +110,8 @@ export const useCapture = create<State & Actions>()(
       setLinkAutoSave: (linkAutoSave) => set({ linkAutoSave }),
 
       markShortcutReady: () => set((s) => ({ shortcutReadyAt: s.shortcutReadyAt ?? Date.now() })),
-      noteAutoArrival: () =>
-        set((s) => ({ autoLastAt: Date.now(), autoCount: s.autoCount + 1 })),
+      noteAutoArrival: (at = Date.now()) =>
+        set((s) => ({ autoLastAt: Math.max(s.autoLastAt ?? 0, at), autoCount: s.autoCount + 1 })),
       resetShortcut: () => set({ shortcutReadyAt: null, autoLastAt: null, autoCount: 0 }),
 
       wipe: () => set(initial),

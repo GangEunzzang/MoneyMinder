@@ -5,7 +5,8 @@ import { useCapture } from '@/entities/capture/store';
 
 import { ALLOWED_PACKAGES } from '../model/patterns';
 import { ingestNotification } from './ingest';
-import { notificationCapture } from './native';
+import { notificationCapture, shortcutInbox } from './native';
+import { ingestShortcuts, onStoresHydrated, storesHydrated } from './shortcut-inbox';
 
 function drain(): void {
   for (const n of notificationCapture.drain()) {
@@ -40,4 +41,32 @@ export function usePaymentCapture(allowed = true): void {
       resumed.remove();
     };
   }, [enabled, allowed]);
+}
+
+function drainShortcuts(): void {
+  if (storesHydrated()) ingestShortcuts(shortcutInbox.drain());
+}
+
+/**
+ * iPhone 단축어 동작이 쌓아 둔 결제 문자를 내역으로 옮긴다. 동작은 앱을 띄우지 않고
+ * 네이티브 쪽에 쌓아 두기만 한다. 앱을 열거나 앱이 떠 있는 동안 들어오면 넣는다.
+ */
+export function useShortcutInbox(allowed = true): void {
+  useEffect(() => {
+    if (!shortcutInbox.supported || !allowed) return undefined;
+
+    drainShortcuts();
+
+    const hydrated = onStoresHydrated(drainShortcuts);
+    const queued = shortcutInbox.onQueued(drainShortcuts);
+    const resumed = AppState.addEventListener('change', (state) => {
+      if (state === 'active') drainShortcuts();
+    });
+
+    return () => {
+      hydrated();
+      queued.remove();
+      resumed.remove();
+    };
+  }, [allowed]);
 }

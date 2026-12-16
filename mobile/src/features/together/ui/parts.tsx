@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { dateHeading, signedWon, wonUnit } from '@/shared/lib/format';
-import { type ColorName, radius, space, useColors } from '@/shared/theme';
+import { radius, space, useColors } from '@/shared/theme';
 import {
   BottomSheet,
   CategoryIcon,
@@ -84,14 +84,13 @@ export function MemberMark({
 
 const STACK_MAX = 4;
 
-export function AvatarStack({ members, tint }: { members: readonly Member[]; tint?: ColorName }) {
+export function AvatarStack({ members }: { members: readonly Member[] }) {
   const c = useColors();
   const ordered = [...members.filter((m) => m.id === ME), ...members.filter((m) => m.id !== ME)];
   const shown = ordered.slice(0, STACK_MAX);
   const rest = members.length - shown.length;
   const ring = (i: number, child: ReactNode, key?: string) => (
     <View key={key} style={[styles.ring, i > 0 && styles.overlap, { backgroundColor: c.bg }]}>
-      {tint ? <View style={[StyleSheet.absoluteFill, { backgroundColor: c[tint] }]} /> : null}
       {child}
     </View>
   );

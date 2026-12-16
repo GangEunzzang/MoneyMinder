@@ -2,13 +2,17 @@ import { type ReactNode, useEffect, useState } from "react";
 import {
   Animated,
   Easing,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
 } from "react-native";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import Reanimated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { radius, space, useColors } from "../theme";
@@ -18,6 +22,31 @@ import { Text } from "./Text";
 
 const OPEN_MS = 260;
 const CLOSE_MS = 200;
+
+// 키보드 위치를 UI 스레드에서 매 프레임 따라간다. 키보드가 덮는 아래 안전 영역만큼은 키보드 뒤로 내려 둔다.
+function KeyboardLiftIOS({ hiddenBottom, children }: { hiddenBottom: number; children: ReactNode }) {
+  const { height, progress } = useReanimatedKeyboardAnimation();
+  const lift = useAnimatedStyle(() => ({
+    transform: [{ translateY: height.value + progress.value * hiddenBottom }],
+  }));
+
+  return (
+    <Reanimated.View style={[styles.bottom, lift]} pointerEvents="box-none">
+      {children}
+    </Reanimated.View>
+  );
+}
+
+// 안드로이드 모달 창은 키보드에 맞춰 줄지 않아 padding 으로 올린다.
+function KeyboardLiftAndroid({ children }: { hiddenBottom: number; children: ReactNode }) {
+  return (
+    <KeyboardAvoidingView style={styles.bottom} behavior="padding" pointerEvents="box-none">
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
+
+const KeyboardLift = Platform.OS === "ios" ? KeyboardLiftIOS : KeyboardLiftAndroid;
 
 export function BottomSheet({
   visible,
@@ -48,6 +77,8 @@ export function BottomSheet({
 
   useEffect(() => {
     if (!mounted || (visible && !sheetHeight)) return;
+    // 모달이 사라질 때까지 키보드가 남아 있다가 한 번에 꺼진다. 시트와 함께 내려가도록 먼저 내린다.
+    if (!visible) Keyboard.dismiss();
 
     Animated.timing(progress, {
       toValue: visible ? 1 : 0,
@@ -68,8 +99,7 @@ export function BottomSheet({
   return (
     // 모달 자체는 움직이지 않는다. 통째로 미끄러뜨리면 어두운 바탕까지 같이 내려가 뒤 화면이 줄줄이 드러나 보인다.
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
-      {/* 안드로이드도 padding 으로 올린다. 모달 창은 키보드에 맞춰 줄지 않아, 비워 두면 시트가 키보드 밑에 깔린다. */}
-      <KeyboardAvoidingView style={styles.fill} behavior="padding">
+      <View style={styles.fill}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.dimmer, opacity: progress }]}>
           <Pressable
             style={styles.fill}
@@ -78,7 +108,7 @@ export function BottomSheet({
             onPress={visible ? onClose : undefined}
           />
         </Animated.View>
-        <View style={styles.bottom} pointerEvents="box-none">
+        <KeyboardLift hiddenBottom={insets.bottom}>
           <Animated.View
             accessibilityViewIsModal
             onAccessibilityEscape={onClose}
@@ -101,9 +131,10 @@ export function BottomSheet({
               </IconButton>
             </View>
             {content.children}
+            <View style={[styles.skirt, { height, backgroundColor: c.surface }]} pointerEvents="none" />
           </Animated.View>
-        </View>
-      </KeyboardAvoidingView>
+        </KeyboardLift>
+      </View>
     </Modal>
   );
 }
@@ -125,4 +156,6 @@ const styles = StyleSheet.create({
     marginRight: -space.md,
   },
   title: { flex: 1 },
+  // 키보드의 둥근 위 모서리 틈으로 어두운 바탕 대신 시트가 이어져 보이게 한다.
+  skirt: { position: "absolute", top: "100%", left: 0, right: 0 },
 });

@@ -37,3 +37,8 @@ export const PENDING_REASON_LABEL: Record<PendingReason, string> = {
   foreign: '원화 금액이 없는 해외 결제예요',
   'cancel-unmatched': '취소할 기록을 못 찾았어요',
 };
+
+/** 단축어로 받은 글을 어떻게 했는가. 왜 기록되지 않았는지 사용자가 볼 수 있게 남긴다. */
+export type ShortcutOutcome = 'recorded' | 'review' | 'duplicate' | 'cancelled' | 'unread';
+
+export type ShortcutLogEntry = { at: number; text: string; outcome: ShortcutOutcome; reason?: string };

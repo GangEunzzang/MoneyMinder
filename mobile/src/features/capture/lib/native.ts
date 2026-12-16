@@ -35,7 +35,8 @@ export const notificationCapture = {
   onCaptured: (listener: () => void) => native?.addListener('onCaptured', listener) ?? { remove: () => undefined },
 };
 
-export type QueuedShortcut = { text: string; at: number };
+/** `app` 은 사용자가 동작에서 고른 카드 앱(카드사 id). 본문에 카드사 이름이 없는 앱 알림을 읽는 데 쓴다. */
+export type QueuedShortcut = { text: string; at: number; app?: string };
 
 type NativeInbox = {
   /** 단축어 동작이 쌓아 둔 글을 꺼내고 비운다. */

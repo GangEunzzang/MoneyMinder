@@ -11,11 +11,13 @@ import type { IssuerId } from './patterns';
  *      https://github.com/boeing00/dulssencard/tree/main/app/src/test/resources/corpus
  *  I — Giheon-Jeon/card-recommend 이슈 #114 의 예시
  *      https://github.com/Giheon-Jeon/card-recommend/issues/114
+ *  P — push-log.com 의 카드 앱 푸시 예시 (2026 수집, iPhone 단축어 알림 트리거가 넘기는 제목 + 본문)
+ *      https://www.push-log.com/tags/card
  *  G — 출처 없음. 일반 규칙이 풀어내길 기대하는 추정 문구다. 실기기 수집 전에는 믿지 않는다.
  */
 export type Fixture = {
   id: string;
-  source: 'K' | 'D' | 'I' | 'G';
+  source: 'K' | 'D' | 'I' | 'P' | 'G';
   sender?: string;
   title?: string;
   body: string;
@@ -267,6 +269,30 @@ export const PAYMENTS: readonly Fixture[] = [
     body: '신한카드(1234)승인 홍*동 360,000원(3개월)12/06 15:02 한빛가전 누적1,594,567원',
     receivedAt: '2026-12-06T15:03:00',
     expect: { issuer: 'shinhan', amount: 360_000, merchant: '한빛가전', installmentMonths: 3 },
+  },
+  {
+    id: 'kb-pay-push-amount-in-title',
+    source: 'P',
+    title: '17,000원 결제',
+    body: 'KB국민카드 ⎸ 한빛스트리밍서비스(일시불)',
+    receivedAt: '2026-12-16T21:00:00',
+    expect: { issuer: 'kb', kind: 'approval', amount: 17_000, merchant: '한빛스트리밍서비스', timeEstimated: true },
+  },
+  {
+    id: 'hyundai-push-card-name-before-issuer',
+    source: 'P',
+    title: '현대카드',
+    body: '홍길동 님, 배민현대카드 승인 9,200원 일시불, 3/1 18:30 한빛생활산업 누적287,514원',
+    receivedAt: '2026-03-01T18:31:00',
+    expect: { issuer: 'hyundai', amount: 9_200, merchant: '한빛생활산업', occurredAt: '2026-03-01T18:30:00' },
+  },
+  {
+    id: 'toss-push-shortcut-app-hint',
+    source: 'G',
+    sender: 'viva.republica.toss',
+    body: '한빛커피에서 4,800원 결제했어요',
+    receivedAt: '2026-12-06T09:02:00',
+    expect: { issuer: 'toss', amount: 4_800, merchant: '한빛커피', timeEstimated: true },
   },
   {
     id: 'toss-push-guess',

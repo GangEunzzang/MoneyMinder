@@ -60,7 +60,7 @@ export type ParseResult =
 
 const GAP = '\n';
 
-const NAME_TOKEN = /(^|[\s)\]])(?:[가-힣*]{1,5}님|[가-힣]{1,2}\*[가-힣*]{0,2}|\*{2,4})(?=$|[\s.,(/])/gm;
+const NAME_TOKEN = /(^|[\s)\]])(?:[가-힣*]{1,5}님|[가-힣]{2,4} 님|[가-힣]{1,2}\*[가-힣*]{0,2}|\*{2,4})(?=$|[\s.,(/])/gm;
 const DATE_TIME = /(\d{1,2})[/.](\d{1,2})\s+(\d{1,2}):(\d{2})/;
 const DATE_TIME_KO = /(\d{1,2})월\s*(\d{1,2})일\s+(\d{1,2}):(\d{2})/;
 const TIME_ONLY = /(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])/;
@@ -79,6 +79,7 @@ function normalize(raw: RawMessage): string {
     .join('\n')
     .replace(/\r/g, '')
     .replace(/[　 ]/g, ' ')
+    .replace(/[⎸│｜]/g, '\n')
     .replace(/[\[(](?:Web|국외|국제)발신[\])]/g, '')
     .trim();
 }
@@ -208,7 +209,9 @@ export function parsePayment(raw: RawMessage): ParseResult {
     }
   }
 
+  // `배민현대카드` 처럼 카드 이름이 카드사 앞에 붙어 오면 그 이름도 카드사 표기다.
   work = work
+    .replace(new RegExp(`[가-힣A-Za-z]{1,6}(?=(?:${issuer.names.join('|')})카드)`, 'gm'), '')
     .replace(issuerRegex(issuer, 'gm'), GAP)
     .replace(new RegExp(NOT_THE_AMOUNT, 'g'), GAP)
     .replace(ACCOUNT_MASK, GAP)

@@ -26,7 +26,7 @@ import {
   storeShares,
   monthPace,
 } from '@/features/report';
-import { monthShort, wonShort, wonUnit } from '@/shared/lib/format';
+import { monthShort, wonUnit } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -59,7 +59,7 @@ function Amount({ row }: { row: ShareRow }) {
   return (
     <Stack style={styles.amount}>
       <NumText variant="body2" weight="bold" color="ink">
-        {wonShort(row.amount)}
+        {wonUnit(row.amount)}
       </NumText>
       <Text variant="caption1" color="inkMuted">
         {row.share}%
@@ -281,7 +281,7 @@ export default function ReportScreen() {
                     trailing={
                       <Stack style={styles.amount}>
                         <NumText variant="body2" weight="bold" color="ink">
-                          {wonShort(view.stores.rest.reduce((n, r) => n + r.amount, 0))}
+                          {wonUnit(view.stores.rest.reduce((n, r) => n + r.amount, 0))}
                         </NumText>
                         <Text variant="caption1" color="inkMuted">
                           펼치기

@@ -83,7 +83,7 @@ export default function MonthlyReportScreen() {
     view.jump
       ? `${findCategory(categories, view.jump.categoryId).label}이 지난달보다 ${view.jump.delta}% 늘었어요`
       : null,
-    `연속 무지출 ${view.streak}일째 · 다음 달 미션으로 이어가 보세요`,
+    view.streak > 0 ? `연속 무지출 ${view.streak}일째 · 다음 달 미션으로 이어가 보세요` : null,
   ]
     .filter(Boolean)
     .join('\n');

@@ -9,7 +9,6 @@ import {
   leftLine,
   handover,
   leaveLines,
-  manWon,
   memberLine,
   memberName,
   memberTint,
@@ -36,12 +35,6 @@ const members: Member[] = [
 ];
 
 describe('together view', () => {
-  it('formats short won amounts with a spaced unit', () => {
-    expect(manWon(750_000)).toBe('75만 원');
-    expect(manWon(9_800)).toBe('9,800원');
-    expect(manWon(10_140_000)).toBe('1,014만 원');
-  });
-
   it('puts the newest day first, then the newest record', () => {
     const rows = latestFirst([
       entry({ id: '1', date: '2026-12-01' }),

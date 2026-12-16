@@ -9,7 +9,7 @@ import { useRecurring } from '@/entities/recurring/store';
 import { usePaymentMethod } from '@/entities/payment-method/store';
 import { isExpense } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
-import { withParticle, won } from '@/shared/lib/format';
+import { signedWon, withParticle, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -112,13 +112,13 @@ export default function RecurringDetail() {
       id: 'next',
       label: `${nextLabel} · 예정`,
       state: 'active',
-      trailing: <Text variant="label2" color="brand" weight="bold">{`-${won(item.amount)}`}</Text>,
+      trailing: <Text variant="label2" color="brand" weight="bold">{signedWon(-item.amount)}</Text>,
     },
     ...history.slice(0, RECENT).map((t) => ({
       id: t.id,
       label: `${md(t.date)} · ${t.autoRecorded ? '자동기록' : '직접 기록'}`,
       state: 'done' as const,
-      trailing: <Text variant="label2" color="inkMuted">{`-${won(t.amount)}`}</Text>,
+      trailing: <Text variant="label2" color="inkMuted">{signedWon(-t.amount)}</Text>,
       onPress: () => router.push(`/transaction/${t.id}`),
     })),
   ];

@@ -1,15 +1,18 @@
 import { StyleSheet, View } from 'react-native';
 
 import { KOREAN_WEEKDAYS } from '@/shared/lib/format';
-import { radius, useColors } from '@/shared/theme';
+import { radius, space, useColors } from '@/shared/theme';
 import { IconCheck, Row, Stack, Text } from '@/shared/ui';
 
 export function WeekDots({
   week,
+  spent = [],
   todayIndex,
   pending = false,
 }: {
   week: boolean[];
+  /** 지출이 있던 날. 무지출을 못 한 지난날을 앞으로 올 날과 나눠 그린다. */
+  spent?: boolean[];
   todayIndex: number;
   pending?: boolean;
 }) {
@@ -29,7 +32,9 @@ export function WeekDots({
                 ? { backgroundColor: c.brandFill }
                 : i === todayIndex
                   ? [styles.today, { borderColor: c.brand }]
-                  : { backgroundColor: c.fillStrong },
+                  : spent[i]
+                    ? undefined
+                    : { backgroundColor: c.fillSoft },
             ]}
           >
             {week[i] ? (
@@ -38,6 +43,8 @@ export function WeekDots({
               <Text variant="caption1" weight="bold" color="brand">
                 ?
               </Text>
+            ) : spent[i] ? (
+              <View style={[styles.spent, { backgroundColor: c.inkFaint }]} />
             ) : null}
           </View>
         </Stack>
@@ -55,4 +62,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   today: { borderWidth: 1.5 },
+  spent: { width: space.md, height: space.md, borderRadius: radius.pill },
 });

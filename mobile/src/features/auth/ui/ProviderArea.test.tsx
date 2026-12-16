@@ -58,7 +58,7 @@ describe('ProviderArea', () => {
     expect(sizingOf(google.props.style)).toMatchObject({ flexBasis: 0, minWidth: 0, height: 48 });
   });
 
-  it('아이콘 줄은 같은 크기 원에 글자 없이 마크만 두고, 이름은 화면 읽기에 준다', async () => {
+  it('아이콘 줄은 같은 크기 원 아래에 짧은 이름을 두고, 단추 이름은 화면 읽기에 준다', async () => {
     await render(<ProviderArea layout="icons" providers={['kakao', 'apple']} busy={null} onPress={jest.fn()} />);
 
     const kakao = screen.getByLabelText('카카오 로그인');
@@ -67,6 +67,7 @@ describe('ProviderArea', () => {
     expect(sizingOf(kakao.props.style)).toMatchObject({ width: 56, height: 56 });
     expect(sizingOf(apple.props.style)).toEqual(sizingOf(kakao.props.style));
     expect(screen.queryByText('카카오 로그인')).toBeNull();
+    expect(screen.getByText('카카오')).toBeTruthy();
   });
 
   it('아이콘 줄에서 하나가 로그인 중이면 나머지는 누를 수 없다', async () => {

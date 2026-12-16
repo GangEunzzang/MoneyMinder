@@ -9,7 +9,7 @@ import { isExpense, monthKey, toDateKey } from '@/entities/transaction/model';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { useLedger } from '@/entities/transaction/store';
 import { type CalendarDay, noSpendCalendar, type WeekGoal, usePendingDay } from '@/features/mission';
-import { dateFull, won, wonShort } from '@/shared/lib/format';
+import { dateFull, signedWon, won, wonShort } from '@/shared/lib/format';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
@@ -146,7 +146,7 @@ export default function MissionCalendar() {
                 leading={<MerchantIcon merchant={t.merchant} category={cat} />}
                 title={t.merchant || cat.label}
                 subtitle={cat.label}
-                value={`-${won(t.amount)}`}
+                value={signedWon(-t.amount)}
                 onPress={() => router.push(`/transaction/${t.id}`)}
               />
             );

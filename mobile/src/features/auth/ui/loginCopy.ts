@@ -55,10 +55,10 @@ export type GuestChoice = { label: string; action: 'start' | 'startOver' | 'clos
  */
 export function guestChoice(onboarded: boolean, account: AccountKind): GuestChoice {
   if (account === 'expired') return null;
-  if (account === 'signedOut') return { label: '로그인 없이 쓰기', action: 'startOver' };
-  if (onboarded) return { label: '나중에 하기', action: 'close' };
+  if (account === 'signedOut') return { label: '로그인 없이 시작하기', action: 'startOver' };
+  if (onboarded) return { label: '로그인 없이 계속 쓰기', action: 'close' };
 
-  return { label: '로그인 없이 쓰기', action: 'start' };
+  return { label: '로그인 없이 시작하기', action: 'start' };
 }
 
 /** 로그인 직후 한 번 띄우는 토스트. 계정에 붙었으면 그것을, 아니면 로그인한 것을 말한다. */

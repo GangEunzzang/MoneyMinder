@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet } from 'react-native';
+import { Animated, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, space, useColors } from '../theme';
 import { IconCircleCheckFill } from './solar-icons';
 import { Text } from './Text';
 
-export function Toast({ message, offset = 0 }: { message: string; offset?: number }) {
+export function Toast({
+  message,
+  offset = 0,
+  action,
+}: {
+  message: string;
+  offset?: number;
+  action?: { label: string; onPress: () => void };
+}) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [enter] = useState(() => new Animated.Value(0));
@@ -17,7 +25,7 @@ export function Toast({ message, offset = 0 }: { message: string; offset?: numbe
 
   return (
     <Animated.View
-      pointerEvents="none"
+      pointerEvents={action ? 'box-none' : 'none'}
       accessibilityRole="alert"
       style={[
         styles.toast,
@@ -28,6 +36,13 @@ export function Toast({ message, offset = 0 }: { message: string; offset?: numbe
       <Text variant="body2" weight="bold" color="onColorHigh" style={styles.message}>
         {message}
       </Text>
+      {action ? (
+        <Pressable accessibilityRole="button" hitSlop={10} onPress={action.onPress}>
+          <Text variant="body2" weight="bold" color="onColor">
+            {action.label}
+          </Text>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }

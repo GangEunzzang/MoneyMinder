@@ -13,6 +13,7 @@ import {
 } from '@/entities/transaction/shopHistory';
 import { useLedger } from '@/entities/transaction/store';
 import { useRecurring } from '@/entities/recurring/store';
+import { useSession } from '@/entities/session/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { confirmReview } from '@/features/capture';
 import { GroupGlyph, GroupPickerSheet, useRemote, useShareGroups } from '@/features/together';
@@ -23,7 +24,6 @@ import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   Button,
-  ConfirmDialog,
   DetailRow,
   EmptyState,
   IconButton,
@@ -96,9 +96,9 @@ export default function TransactionDetail() {
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
   const remove = useLedger((s) => s.remove);
+  const add = useLedger((s) => s.add);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
-  const [confirming, setConfirming] = useState(false);
   const recurrings = useRecurring((s) => s.items);
   const update = useLedger((s) => s.update);
   const groups = useShareGroups((s) => s.groups) ?? [];
@@ -109,7 +109,10 @@ export default function TransactionDetail() {
   const share = useRemote(serverId ? `record-share:${serverId}` : null, () => api.sharing.recordShare(serverId!));
   const [override, setOverride] = useState<{ groupId: string | null } | undefined>(undefined);
 
-  const txn = useMemo(() => transactions.find((t) => t.id === id), [transactions, id]);
+  const [leaving, setLeaving] = useState<Transaction | null>(null);
+  const found = useMemo(() => transactions.find((t) => t.id === id), [transactions, id]);
+  // 내려가는 동안 「삭제된 거래예요」가 비치지 않게 지운 기록을 그대로 그린다.
+  const txn = found ?? leaving ?? undefined;
   const shop = useMemo(() => (txn ? shopHistory(transactions, txn) : null), [transactions, txn]);
   const month = useMemo(
     () => (txn && !shop ? categoryMonth(transactions, txn) : null),
@@ -226,8 +229,22 @@ export default function TransactionDetail() {
 
 
   const onDelete = () => {
+    const { id: _removed, ...kept } = txn;
+    const groupId = linkedGroup?.id ?? null;
+
+    setLeaving(txn);
     remove(txn.id);
-    setConfirming(false);
+    useSession.getState().setFlash({
+      message: '기록을 지웠어요',
+      action: {
+        label: '되돌리기',
+        onPress: () => {
+          // 결제 알림 키를 남기면 서버가 지운 자동기록으로 보고 다시 받지 않는다.
+          add({ ...kept, captureKey: null, needsReview: false, pendingShareGroupId: groupId });
+          useSession.getState().setFlash(null);
+        },
+      },
+    });
     router.back();
   };
 
@@ -240,7 +257,7 @@ export default function TransactionDetail() {
             <IconButton label="수정" onPress={edit}>
               <IconPencil size={22} color={c.ink} />
             </IconButton>
-            <IconButton label="삭제" onPress={() => setConfirming(true)}>
+            <IconButton label="삭제" onPress={onDelete}>
               <IconTrash size={22} color={c.ink} />
             </IconButton>
           </>
@@ -379,14 +396,6 @@ export default function TransactionDetail() {
 
       <Snackbar visible={notice != null} heading={notice ?? ''} onDismiss={() => setNotice(null)} />
 
-      <ConfirmDialog
-        visible={confirming}
-        title="거래를 삭제할까요?"
-        message={`${txn.merchant || cat.label} · ${won(txn.amount)}원\n${linkedGroup ? `${linkedGroup.name}에 공유한 기록도 사라지고 되돌릴 수 없어요` : '되돌릴 수 없어요'}`}
-        confirmLabel="삭제"
-        onCancel={() => setConfirming(false)}
-        onConfirm={onDelete}
-      />
     </>
   );
 }

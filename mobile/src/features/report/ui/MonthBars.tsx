@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { wonShort } from '@/shared/lib/format';
+import { wonUnit } from '@/shared/lib/format';
 import { radius, space, useColors } from '@/shared/theme';
 import { Row, Text } from '@/shared/ui';
 
@@ -54,7 +54,7 @@ export function MonthBars({
                   disabled: b.beforeStart,
                 }}
                 accessibilityLabel={
-                  b.beforeStart ? `${month} 기록 없음` : `${month} ${wonShort(b.expense)} 썼어요`
+                  b.beforeStart ? `${month} 기록 없음` : `${month} ${wonUnit(b.expense)} 썼어요`
                 }
                 onPress={() => onPick(b.ym)}
               >

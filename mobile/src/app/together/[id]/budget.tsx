@@ -6,7 +6,6 @@ import { findAppCategoryId } from '@/entities/category/serverCode';
 import {
   CategoryUseRows,
   type GroupBudget,
-  manWon,
   RemoteGate,
   toGroupBudget,
   useRemote,
@@ -112,7 +111,7 @@ function Body({ month, past, monthNum }: { month: GroupBudget; past: boolean; mo
         </Text>
         <Text variant="label1" color="inkMuted">
           {view.budget > 0
-            ? `${manWon(view.budget)} 중 ${view.percent}% 썼어요`
+            ? `${wonUnit(view.budget)} 중 ${view.percent}% 썼어요`
             : admin
               ? '예산을 정하면 남은 돈을 멤버와 같이 봐요'
               : '예산은 관리자가 정해요'}

@@ -1,8 +1,9 @@
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { useAppState } from '@/entities/app/store';
 import { useSession } from '@/entities/session/store';
@@ -14,7 +15,14 @@ import { connectAccount } from '@/features/auth';
 import { useServerSync } from '@/features/sync';
 import { fontAssets, type Palette, useAccent, usePalette } from '@/shared/theme';
 import { DEMO } from '@/shared/lib/api';
-import { Splash } from '@/shared/ui';
+import { space } from '@/shared/theme';
+import { Splash, TAB_BAR_REACH, Toast } from '@/shared/ui';
+
+const FLASH_MS = 2500;
+const FLASH_ACTION_MS = 5000;
+
+// 안드로이드는 창 크기 조절 방식을 바꾸지 않도록 iOS 에서만 켠다.
+const KeyboardRoot = Platform.OS === 'ios' ? KeyboardProvider : Fragment;
 
 /** 네비게이션 크롬도 앱과 같은 팔레트를 쓴다. 헤더만 회색이면 화면이 두 겹으로 보인다. */
 function navTheme(dark: boolean, c: Palette) {
@@ -57,6 +65,20 @@ export default function RootLayout() {
   const account = useSession((s) => s.account.kind);
   const onLogin = useSegments()[0] === 'login';
   const ready = fontsLoaded && hydrated;
+  const flash = useSession((s) => s.flash);
+
+  useEffect(() => {
+    if (!flash) return undefined;
+
+    const timer = setTimeout(
+      () => {
+        if (useSession.getState().flash?.id === flash.id) useSession.getState().setFlash(null);
+      },
+      flash.action ? FLASH_ACTION_MS : FLASH_MS,
+    );
+
+    return () => clearTimeout(timer);
+  }, [flash]);
 
   // 로그인이 풀린 기기는 게스트로 내려가지 않는다. 다시 로그인할 때까지 기록 화면을 열지 않는다.
   useEffect(() => {
@@ -70,30 +92,36 @@ export default function RootLayout() {
   if (!fontsLoaded || !hydrated) return <Splash />;
 
   return (
-    <ThemeProvider value={navTheme(dark, c)}>
-      {/* 강제 업데이트면 내비게이터를 그리지 않는다. 뒤로 가기로 빠져나갈 화면이 없다. */}
-      <AppUpdateGate>
-        {/* 헤더는 화면마다 ScreenHeader 로 그린다. 시안에 네이티브 내비 바가 없다. */}
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
-          {/*
-           * 온보딩 전후를 guard 로 가른다. 예전처럼 내비게이터 대신 <Redirect> 를 반환하면
-           * 온보딩 화면이 마운트될 자리가 없어 라우터가 무한히 다시 그린다.
-           */}
-          <Stack.Protected guard={!onboarded || DEMO}>
-            <Stack.Screen name="onboarding" />
-          </Stack.Protected>
-          <Stack.Protected guard={onboarded}>
-            <Stack.Screen name="(tabs)" />
-            {/* 모달이 아니라 화면이다. 안에서 바텀시트를 띄우므로 모달이면 두 겹이 된다. */}
-            <Stack.Screen name="add" options={{ animation: 'slide_from_bottom' }} />
-          </Stack.Protected>
-          {/* 예산 설정은 온보딩의 마지막 단계이자 설정의 "월 예산"이다. 어느 쪽에서도 닿아야 한다. */}
-          <Stack.Screen name="budget-setup" />
-          {/* 처음 쓸 때도, 메뉴에서 로그인할 때도, 로그인이 풀렸을 때도 여기로 온다. */}
-          <Stack.Screen name="login" />
-        </Stack>
-      </AppUpdateGate>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <KeyboardRoot>
+      <ThemeProvider value={navTheme(dark, c)}>
+        {/* 강제 업데이트면 내비게이터를 그리지 않는다. 뒤로 가기로 빠져나갈 화면이 없다. */}
+        <AppUpdateGate>
+          {/* 헤더는 화면마다 ScreenHeader 로 그린다. 시안에 네이티브 내비 바가 없다. */}
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+            {/*
+             * 온보딩 전후를 guard 로 가른다. 예전처럼 내비게이터 대신 <Redirect> 를 반환하면
+             * 온보딩 화면이 마운트될 자리가 없어 라우터가 무한히 다시 그린다.
+             */}
+            <Stack.Protected guard={!onboarded || DEMO}>
+              <Stack.Screen name="onboarding" />
+            </Stack.Protected>
+            <Stack.Protected guard={onboarded}>
+              <Stack.Screen name="(tabs)" />
+              {/* 모달이 아니라 화면이다. 안에서 바텀시트를 띄우므로 모달이면 두 겹이 된다. */}
+              <Stack.Screen name="add" options={{ animation: 'slide_from_bottom' }} />
+            </Stack.Protected>
+            {/* 예산 설정은 온보딩의 마지막 단계이자 설정의 "월 예산"이다. 어느 쪽에서도 닿아야 한다. */}
+            <Stack.Screen name="budget-setup" />
+            {/* 처음 쓸 때도, 메뉴에서 로그인할 때도, 로그인이 풀렸을 때도 여기로 온다. */}
+            <Stack.Screen name="login" />
+          </Stack>
+        </AppUpdateGate>
+        {/* 모든 화면 위에 띄운다. 화면이 닫히며 내려가는 동안에도 보여야 한다 */}
+        {flash ? (
+          <Toast key={flash.id} message={flash.message} action={flash.action} offset={TAB_BAR_REACH - space.md} />
+        ) : null}
+        <StatusBar style="auto" />
+      </ThemeProvider>
+    </KeyboardRoot>
   );
 }

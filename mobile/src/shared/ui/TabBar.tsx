@@ -39,11 +39,20 @@ const TABS: { name: string; label: string; Icon: IconCmp; ActiveIcon: IconCmp }[
 /** 하단 내비 위에 떠 있는 기록 버튼의 지름. 탭 화면은 이만큼 아래를 비운다. */
 export const FAB = 48;
 
+const BAR = 56;
+
+/** 기록 버튼은 기록을 보는 탭에만 둔다. 다른 탭에서는 금액 · 메뉴를 가린다. */
+const FAB_TABS = new Set(['index', 'history']);
+
+/** 안전 영역 위로 탭 바와 기록 버튼이 차지하는 높이. 화면 아래에 뜨는 알림은 이보다 위에 둔다. */
+export const TAB_BAR_REACH = BAR + FAB + space['3xl'];
+
 export function TabBar({ state, navigation }: Props) {
   const c = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const activeName = state.routes[state.index]?.name;
+  const withFab = activeName != null && FAB_TABS.has(activeName);
 
   const renderTab = ({ name, label, Icon, ActiveIcon }: (typeof TABS)[number]) => {
     const active = activeName === name;
@@ -73,19 +82,23 @@ export function TabBar({ state, navigation }: Props) {
   return (
     // 버튼이 부모 영역 밖에 있으면 iOS 가 터치를 주지 않는다. 뿌리를 위로 늘리고 빈 곳의 터치는 흘려보낸다.
     <View pointerEvents="box-none" style={styles.root}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="기록하기"
-        onPress={() => router.push('/add')}
-        style={[styles.fab, shadow.raised, { backgroundColor: c.brandFill }]}
-      >
-        {({ pressed }) => (
-          <>
-            <PressOverlay pressed={pressed} strength="strong" radius={radius.pill} />
-            <IconPlus size={22} color={c.onColor} />
-          </>
-        )}
-      </Pressable>
+      {withFab ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="기록하기"
+          onPress={() => router.push('/add')}
+          style={[styles.fab, shadow.raised, { backgroundColor: c.brandFill }]}
+        >
+          {({ pressed }) => (
+            <>
+              <PressOverlay pressed={pressed} strength="strong" radius={radius.pill} />
+              <IconPlus size={22} color={c.onColor} />
+            </>
+          )}
+        </Pressable>
+      ) : (
+        <View pointerEvents="none" style={styles.fab} />
+      )}
       <View
         style={[
           styles.wrap,
@@ -111,10 +124,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bar: { flexDirection: 'row', alignItems: 'center', height: 56 },
+  bar: { flexDirection: 'row', alignItems: 'center', height: BAR },
   tab: {
     flex: 1,
-    height: 56,
+    height: BAR,
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.xxs,

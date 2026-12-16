@@ -10,6 +10,7 @@ export {
 } from './application/live';
 export type { Connection, PendingSession, SignInResult } from './application/session';
 export type { Provider } from './port/AuthGateway';
+export { LoginHero } from './ui/LoginHero';
 export { ProviderArea } from './ui/ProviderArea';
 export {
   type LoginOption,

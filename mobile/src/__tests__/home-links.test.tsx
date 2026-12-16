@@ -24,10 +24,11 @@ describe('홈 블록을 누르면 해당 메뉴로 간다', () => {
   });
 
   it.each([
-    [/^무지출 \d+일째/, '/mission'],
+    [/^(무지출 \d+일째|오늘 무지출이면|내일 무지출이면)/, '/mission'],
     [/예산 보기$/, '/budget'],
     [/^쓴 돈 /, '/history'],
     [/^남은 예산 /, '/budget'],
+    [/^오늘 남은 돈 /, '/budget'],
   ])('%s → %s', async (label, to) => {
     await render(<HomeScreen />);
 

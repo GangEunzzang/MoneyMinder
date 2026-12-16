@@ -99,7 +99,7 @@ export default function DataScreen() {
                 description="기기를 바꿔도 로그인하면 그대로 이어져요"
               />
             ) : (
-              <SectionMessage title="로그인 없이 쓰고 있어요" description="계정을 연결하면 다른 기기에서 기록을 이어 쓸 수 있어요" />
+              <SectionMessage title="로그인 없이 쓰고 있어요" description="계정을 연결하면 다른 기기에서도 기록을 이어 써요" />
             )}
             {social ? null : (
               <ListRow

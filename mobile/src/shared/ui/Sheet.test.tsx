@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Animated, Text } from 'react-native';
 
 import { BottomSheet } from './Sheet';
@@ -36,6 +36,22 @@ describe('BottomSheet', () => {
     expect(screen.getByText('식비 한 달 예산')).toBeTruthy();
     expect(screen.getByText('450,000원')).toBeTruthy();
     expect(screen.queryByText('0원')).toBeNull();
+  });
+
+  it('시트 높이를 안 뒤에야 올리기 시작한다', async () => {
+    await render(
+      <BottomSheet visible title="예산" onClose={jest.fn()}>
+        <Text>내용</Text>
+      </BottomSheet>,
+    );
+
+    expect(Animated.timing).not.toHaveBeenCalled();
+
+    await fireEvent(screen.getByText('내용'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 320 } },
+    });
+
+    expect(Animated.timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1 }));
   });
 
   it('한 번도 열지 않았으면 모달을 그리지 않는다', async () => {

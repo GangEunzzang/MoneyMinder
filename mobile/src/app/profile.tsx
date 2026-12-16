@@ -55,9 +55,11 @@ export default function ProfileEdit() {
                 {(draftName.trim() || '?').slice(0, 1)}
               </Text>
             </IconBadge>
-            <Text variant="label2" color="inkMuted">
-              연속 무지출 {streak}일째
-            </Text>
+            {streak > 0 ? (
+              <Text variant="label2" color="inkMuted">
+                연속 무지출 {streak}일째
+              </Text>
+            ) : null}
           </Stack>
 
           <Stack gap="3xl">

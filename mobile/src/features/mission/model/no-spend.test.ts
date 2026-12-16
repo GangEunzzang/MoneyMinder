@@ -126,6 +126,13 @@ describe('weekProgress', () => {
     expect(achieved).toBe(2); // 수·목 (화요일이 첫 기록, 월요일은 앱을 쓰기 전)
     expect(done.slice(4)).toEqual([false, false, false]); // 금·토·일은 미래
   });
+
+  it('지출한 지난날과 앞으로 올 날을 나눈다', () => {
+    const today = new Date(2026, 6, 9);
+    const { spent } = weekProgress([txn('2026-07-07'), txn('2026-07-09')], startOfWeek(today), today, '2026-07-09');
+
+    expect(spent).toEqual([false, true, false, true, false, false, false]);
+  });
 });
 
 describe('savedAmount', () => {

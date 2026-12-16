@@ -45,7 +45,6 @@ export {
   type LeaveImpact,
   leaveLines,
   leftLine,
-  manWon,
   memberLine,
   memberName,
   memberTint,

@@ -133,19 +133,22 @@ export function weekProgress(
   weekStart: Date,
   today: Date,
   pending: string | null = null,
-): { done: boolean[]; achieved: number } {
+): { done: boolean[]; spent: boolean[]; achieved: number } {
   const todayKey = toDateKey(today);
   const first = firstRecordDate(txns);
   const done: boolean[] = [];
+  const spent: boolean[] = [];
 
   for (let i = 0; i < 7; i += 1) {
     const d = new Date(weekStart);
     d.setDate(weekStart.getDate() + i);
     const key = toDateKey(d);
-    done.push(first != null && key >= first && key <= todayKey && isNoSpendDay(txns, key, pending));
+    const counted = first != null && key >= first && key <= todayKey;
+    done.push(counted && isNoSpendDay(txns, key, pending));
+    spent.push(counted && !isNoSpendDay(txns, key));
   }
 
-  return { done, achieved: done.filter(Boolean).length };
+  return { done, spent, achieved: done.filter(Boolean).length };
 }
 
 export function startOfWeek(d: Date): Date {

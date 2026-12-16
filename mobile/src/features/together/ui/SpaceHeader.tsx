@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { useColors, space as spacing } from '@/shared/theme';
 import {
@@ -34,7 +34,6 @@ export function SpaceHeader({
   groupRight?: ReactNode;
 }) {
   const c = useColors();
-  const tint = useColorScheme() === 'dark' ? 'brandFocus' : 'brandSoft';
   const groups = useShareGroups((s) => s.groups) ?? [];
   const setSpace = useSpace((s) => s.setSpace);
   const spaceGroup = useSpaceGroup();
@@ -58,35 +57,31 @@ export function SpaceHeader({
 
   return (
     <>
-      <View
-        style={spaceGroup ? [styles.tint, { backgroundColor: c[tint], borderBottomColor: c.line }] : null}
-      >
-        <ScreenHeader
-          variant="display"
-          title={spaceGroup?.name ?? meLabel}
-          onPressTitle={() => {
-            setOpen(true);
-            void useShareGroups.getState().load();
-          }}
-          right={
-            spaceGroup ? (
-              <Row gap="md" center>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`멤버 ${spaceGroup.memberCount}명 보기`}
-                  hitSlop={spacing.md}
-                  onPress={() => router.push(`/together/${spaceGroup.id}/members`)}
-                >
-                  {members ? <AvatarStack members={members} tint={tint} /> : null}
-                </Pressable>
-                {groupRight ?? right}
-              </Row>
-            ) : (
-              right
-            )
-          }
-        />
-      </View>
+      <ScreenHeader
+        variant="display"
+        title={spaceGroup?.name ?? meLabel}
+        onPressTitle={() => {
+          setOpen(true);
+          void useShareGroups.getState().load();
+        }}
+        right={
+          spaceGroup ? (
+            <Row gap="md" center>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`멤버 ${spaceGroup.memberCount}명 보기`}
+                hitSlop={spacing.md}
+                onPress={() => router.push(`/together/${spaceGroup.id}/members`)}
+              >
+                {members ? <AvatarStack members={members} /> : null}
+              </Pressable>
+              {groupRight ?? right}
+            </Row>
+          ) : (
+            right
+          )
+        }
+      />
       <BottomSheet visible={open} title="볼 곳 고르기" onClose={() => setOpen(false)}>
         <SheetOption
           label={meLabel}
@@ -133,5 +128,4 @@ export function SpaceHeader({
 
 const styles = StyleSheet.create({
   action: { paddingTop: spacing.xl },
-  tint: { borderBottomWidth: StyleSheet.hairlineWidth },
 });

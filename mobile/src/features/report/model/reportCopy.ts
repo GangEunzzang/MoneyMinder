@@ -1,5 +1,5 @@
 import { monthKey } from '@/entities/transaction/model';
-import { monthShort, withParticle, wonShort } from '@/shared/lib/format';
+import { monthShort, withParticle, wonUnit } from '@/shared/lib/format';
 
 import type { Average, Change } from './report';
 
@@ -20,7 +20,7 @@ export function spentSentence(
       ? `${month}에는 아직 쓴 돈이 없어요`
       : `${month}에는 쓴 돈이 없어요`;
 
-  return `${month}에 ${wonShort(expense)} 썼어요`;
+  return `${month}에 ${wonUnit(expense)} 썼어요`;
 }
 
 /** 평균 줄은 「강조 · 나머지」 두 조각. 평균이 없으면 강조 없이 한 문장. */
@@ -38,7 +38,7 @@ export function averageLine(
     avg.from === avg.to ? `${monthNum(avg.from)}월` : `${monthNum(avg.from)}–${monthNum(avg.to)}월`;
 
   return {
-    lead: `월 평균 ${wonShort(avg.amount)}`,
+    lead: `월 평균 ${wonUnit(avg.amount)}`,
     rest: [span, asOf].filter(Boolean).join(' · '),
   };
 }
@@ -46,5 +46,5 @@ export function averageLine(
 export function changeSentence(change: Change, categoryLabel: string): string {
   const scope = change.running ? '지난달 이맘때보다' : '지난달보다';
 
-  return `${withParticle(categoryLabel, '이', '가')} ${scope} ${wonShort(change.diff)} ${change.diff > 0 ? '늘었어요' : '줄었어요'}`;
+  return `${withParticle(categoryLabel, '이', '가')} ${scope} ${wonUnit(change.diff)} ${change.diff > 0 ? '늘었어요' : '줄었어요'}`;
 }

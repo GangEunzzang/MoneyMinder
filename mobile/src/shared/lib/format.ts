@@ -4,12 +4,12 @@ export function won(n: number): string {
   return WON.format(Math.round(n));
 }
 
-/** 금액 + 단위. 부호는 붙이지 않는다 — 색과 맥락이 의미를 전한다. */
+/** 머리 숫자 · 목록 줄 · 문장의 금액. 부호는 붙이지 않는다 — 색과 맥락이 의미를 전한다. */
 export function wonUnit(n: number): string {
   return `${won(Math.abs(n))}원`;
 }
 
-/** 문장 안의 짧은 금액. 「74.2만」 · 「1.2억」, 만 원 아래는 「9,800원」. 부호는 붙이지 않는다. */
+/** 폭이 좁은 칸 · 칩 · 그래프 이름표 전용. 「74.2만」 · 「1.2억」, 만 원 아래는 「9,800원」. 문장 · 목록에는 쓰지 않는다. */
 export function wonShort(n: number): string {
   const v = Math.abs(Math.round(n));
   const trim = (x: number) => (Math.round(x * 10) / 10).toString();
@@ -20,9 +20,9 @@ export function wonShort(n: number): string {
   return `${won(v)}원`;
 }
 
-/** 내역 행처럼 부호가 필요한 자리. */
+/** 내역 행처럼 부호가 필요한 자리. 지출 「-4,500원」 · 수입 「+3,000원」. */
 export function signedWon(n: number): string {
-  return `${n < 0 ? '-' : '+'}${won(Math.abs(n))}`;
+  return `${n < 0 ? '-' : '+'}${won(Math.abs(n))}원`;
 }
 
 export function percent(part: number, whole: number): number {

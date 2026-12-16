@@ -15,13 +15,12 @@ import { useLedger } from '@/entities/transaction/store';
 import { AccountRow } from '@/features/auth';
 import { captureCopy, notificationCapture, useReviewCount } from '@/features/capture';
 import { currentStreak, usePendingDay } from '@/features/mission';
-import { manWon, useRemote, useShareGroups } from '@/features/together';
+import { useRemote, useShareGroups } from '@/features/together';
 import { api } from '@/shared/lib/api';
 import { wonUnit } from '@/shared/lib/format';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
-  FAB,
   IconBank,
   IconButton,
   IconCard,
@@ -106,7 +105,7 @@ export default function AllScreen() {
             </View>
           }
           title={nickname}
-          subtitle={`연속 무지출 ${streak}일째 · 프로필 관리`}
+          subtitle={streak > 0 ? `연속 무지출 ${streak}일째 · 프로필 관리` : '프로필 관리'}
           trailing={<IconChevronRight size={16} color={c.inkFaint} />}
           onPress={() => router.push('/profile')}
         />
@@ -149,7 +148,7 @@ export default function AllScreen() {
             title="자산"
             subtitle={
               assets && assets.assets.length > 0
-                ? `${assets.assets.length}개 · ${manWon(assets.total)}`
+                ? `${assets.assets.length}개 · ${wonUnit(assets.total)}`
                 : '직접 적은 금액으로 관리해요'
             }
             onPress={() => router.push('/assets')}
@@ -209,7 +208,7 @@ export default function AllScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['6xl'] },
   group: { paddingTop: space.md, paddingBottom: space.md },
   glyph: {
     width: 40,

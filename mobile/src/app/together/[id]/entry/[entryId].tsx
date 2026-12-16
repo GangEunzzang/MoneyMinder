@@ -86,7 +86,7 @@ function Detail({ groupId, entry }: { groupId: string; entry: Entry }) {
             numberOfLines={1}
             style={styles.centered}
           >
-            {signedWon(income ? entry.amount : -entry.amount)}원
+            {signedWon(income ? entry.amount : -entry.amount)}
           </NumText>
         </Stack>
         <Text variant="label2" color="inkMuted">

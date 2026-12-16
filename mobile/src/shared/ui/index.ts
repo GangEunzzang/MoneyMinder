@@ -44,7 +44,7 @@ export { Segmented, type SegmentItem } from './Segmented';
 export { BottomSheet } from './Sheet';
 export { Slider } from './Slider';
 export { Snackbar } from './Snackbar';
-export { FAB, TabBar } from './TabBar';
+export { FAB, TAB_BAR_REACH, TabBar } from './TabBar';
 export { Table } from './Table';
 export { type TabItem, Tabs } from './Tabs';
 export { AmountText, NumText, Text } from './Text';

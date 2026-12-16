@@ -7,6 +7,7 @@ import { expenseCategories, incomeCategories } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { CardThumb } from '@/entities/payment-method/CardFace';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { useSession } from '@/entities/session/store';
 import { SHARE_OFF, toDateKey, type TransactionType } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { notifyAfterRecord } from '@/features/notification';
@@ -166,6 +167,8 @@ export default function AddScreen() {
     // 큰 지출·예산 초과는 지금 판정된다. 미래에 다시 계산할 이유가 없다.
     notifyAfterRecord(input).catch(() => undefined);
 
+    const kind = type === 'expense' ? '지출' : '수입';
+    useSession.getState().setFlash(`${won(parsed)}원 ${kind}을 ${editing ? '수정' : '기록'}했어요`);
     close();
   };
 

@@ -15,7 +15,9 @@ import { connectAccount } from '@/features/auth';
 import { useServerSync } from '@/features/sync';
 import { fontAssets, type Palette, useAccent, usePalette } from '@/shared/theme';
 import { DEMO } from '@/shared/lib/api';
-import { Splash } from '@/shared/ui';
+import { FAB, Splash, Toast } from '@/shared/ui';
+
+const FLASH_MS = 2500;
 
 // 안드로이드는 창 크기 조절 방식을 바꾸지 않도록 iOS 에서만 켠다.
 const KeyboardRoot = Platform.OS === 'ios' ? KeyboardProvider : Fragment;
@@ -61,6 +63,15 @@ export default function RootLayout() {
   const account = useSession((s) => s.account.kind);
   const onLogin = useSegments()[0] === 'login';
   const ready = fontsLoaded && hydrated;
+  const flash = useSession((s) => s.flash);
+
+  useEffect(() => {
+    if (!flash) return undefined;
+
+    const timer = setTimeout(() => useSession.getState().setFlash(null), FLASH_MS);
+
+    return () => clearTimeout(timer);
+  }, [flash]);
 
   // 로그인이 풀린 기기는 게스트로 내려가지 않는다. 다시 로그인할 때까지 기록 화면을 열지 않는다.
   useEffect(() => {
@@ -98,6 +109,8 @@ export default function RootLayout() {
             <Stack.Screen name="login" />
           </Stack>
         </AppUpdateGate>
+        {/* 모든 화면 위에 띄운다. 화면이 닫히며 내려가는 동안에도 보여야 한다 */}
+        {flash ? <Toast key={flash} message={flash} offset={FAB * 2} /> : null}
         <StatusBar style="auto" />
       </ThemeProvider>
     </KeyboardRoot>

@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } f
 import { radius, space, useColors } from '@/shared/theme';
 import { Stack, Text } from '@/shared/ui';
 
-import { type LoginOption, PROVIDER_BUTTON, type ProviderLayout } from './providerBrand';
+import { type LoginOption, PROVIDER_BUTTON, PROVIDER_SHORT, type ProviderLayout } from './providerBrand';
 import { ProviderButton } from './ProviderButton';
 import { ProviderMark } from './ProviderMark';
 import { GRID_FONT_LIMIT, gridRows, layoutFor } from './splitProviders';
@@ -68,7 +68,6 @@ function Tile({
 /** 네이버 N 은 가이드 최소 18 — ProviderMark 가 네이버를 2 작게 그린다. */
 const ICON_MARK: Record<LoginOption, number> = { kakao: 24, naver: 20, google: 22, apple: 24 };
 
-/** 글자 없이 브랜드 마크만 든 원. 이름은 화면 읽기에 그대로 준다. */
 function Circle({
   provider,
   busy,
@@ -117,13 +116,17 @@ export function ProviderArea({ providers, layout = 'grid', busy, onPress }: Prop
     return (
       <View style={styles.icons}>
         {providers.map((provider) => (
-          <Circle
-            key={provider}
-            provider={provider}
-            busy={busy === provider}
-            disabled={blocked(provider)}
-            onPress={() => onPress(provider)}
-          />
+          <Stack key={provider} gap="sm" center>
+            <Circle
+              provider={provider}
+              busy={busy === provider}
+              disabled={blocked(provider)}
+              onPress={() => onPress(provider)}
+            />
+            <Text variant="caption1" color="inkSoft" maxFontSizeMultiplier={1.5} accessible={false}>
+              {PROVIDER_SHORT[provider]}
+            </Text>
+          </Stack>
         ))}
       </View>
     );

@@ -10,6 +10,7 @@ import {
   conflictCopy,
   continueWithoutLogin,
   guestChoice,
+  LoginHero,
   type LoginOption,
   noticeFor,
   PROVIDER_NAME,
@@ -22,26 +23,20 @@ import {
 } from '@/features/auth';
 import { clearLocalRecords } from '@/features/sync';
 import { openLegal } from '@/shared/lib/legal';
-import { screenPadding, space, useColors } from '@/shared/theme';
+import { space } from '@/shared/theme';
 import {
   ActionArea,
+  Button,
   ConfirmDialog,
-  IconBadge,
-  IconChevronRight,
-  IconPerson,
-  IconWallet,
-  ListRow,
   ScreenHeader,
   SectionMessage,
   Snackbar,
-  Stack,
   Text,
 } from '@/shared/ui';
 
 type Conflict = Extract<SignInResult, { kind: 'conflict' }>;
 
 export default function Login() {
-  const c = useColors();
   const insets = useSafeAreaInsets();
   const onboarded = useAppState((s) => s.onboarded);
   const account = useSession((s) => s.account.kind);
@@ -123,48 +118,18 @@ export default function Login() {
         accessibilityElementsHidden={conflict != null}
         importantForAccessibility={conflict ? 'no-hide-descendants' : 'auto'}
       >
-        <Stack gap="3xl" style={styles.brand}>
-          <IconBadge tone="brandFill" size={56} round="2xl">
-            <IconWallet size={28} color={c.onColor} />
-          </IconBadge>
-          <Stack gap="md">
-            <Text variant="title3" weight="bold" color="inkStrong">
-              오늘 쓴 돈,{'\n'}한 번에 정리해요
-            </Text>
-            <Text variant="body2" color="inkMuted">
-              {'계정을 연결하면 기기를 바꿔도\n기록을 다시 불러올 수 있어요'}
-            </Text>
-          </Stack>
-        </Stack>
+        <View style={styles.brand}>
+          <LoginHero inApp={inApp} />
+        </View>
 
         <ActionArea>
           {account === 'expired' ? (
             <SectionMessage title="로그인이 풀렸어요" description={'기록은 계정에 그대로 있어요.\n다시 로그인해 주세요.'} />
           ) : null}
 
-          <Stack gap="md">
-            {account === 'expired' ? null : (
-              <Text variant="caption1" color="inkMuted" style={styles.center}>
-                간편 로그인
-              </Text>
-            )}
-            <ProviderArea providers={providers} layout="icons" busy={busy} onPress={start} />
-          </Stack>
+          <ProviderArea providers={providers} layout="icons" busy={busy} onPress={start} />
 
-          {guest ? (
-            <ListRow
-              boxed
-              leading={
-                <IconBadge tone="surface">
-                  <IconPerson size={20} color={c.inkSoft} />
-                </IconBadge>
-              }
-              title={guest.label}
-              subtitle={inApp ? undefined : '앱 삭제 · 폰 교체 때 기록이 사라져요'}
-              trailing={<IconChevronRight size={16} color={c.inkFaint} />}
-              onPress={withoutLogin}
-            />
-          ) : null}
+          {guest ? <Button label={guest.label} variant="secondary" onPress={withoutLogin} /> : null}
 
           <Text variant="caption1" color="inkMuted" style={styles.terms}>
             <Text
@@ -188,7 +153,6 @@ export default function Login() {
             </Text>
             에 동의하고 시작해요
           </Text>
-
         </ActionArea>
       </ScrollView>
 
@@ -217,14 +181,7 @@ export default function Login() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flexGrow: 1 },
-  brand: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-    paddingHorizontal: screenPadding,
-    paddingVertical: space['3xl'],
-  },
-  center: { textAlign: 'center' },
+  brand: { flexGrow: 1, justifyContent: 'center', paddingVertical: space['3xl'] },
   terms: { textAlign: 'center', paddingTop: space.md },
   link: { textDecorationLine: 'underline' },
 });

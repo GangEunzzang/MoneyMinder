@@ -4,13 +4,19 @@ import type { Provider } from '../port/AuthGateway';
 
 export type LoginOption = Provider;
 
-// Google 동의 화면은 테스트, 네이버 앱은 개발 중이라 등록한 계정만 로그인된다. 게시 · 검수가 끝나면 다시 넣는다.
-const OPEN_PROVIDERS: LoginOption[] = ['kakao'];
+const OPEN_PROVIDERS: LoginOption[] = ['kakao', 'naver', 'google'];
 
 /** Apple 은 iOS 에서만 그린다. */
 export function loginOptionsFor(appleAvailable: boolean): LoginOption[] {
   return appleAvailable ? [...OPEN_PROVIDERS, 'apple'] : OPEN_PROVIDERS;
 }
+
+export const PROVIDER_SHORT: Record<LoginOption, string> = {
+  kakao: '카카오',
+  naver: '네이버',
+  google: '구글',
+  apple: '애플',
+};
 
 export const PROVIDER_NAME: Record<LoginOption, string> = {
   kakao: '카카오',
@@ -28,5 +34,4 @@ export const PROVIDER_BUTTON: Record<LoginOption, { label: string; fill: ColorNa
     apple: { label: 'Apple로 로그인', fill: 'apple', ink: 'appleInk' },
   };
 
-/** 격자는 두 칸씩 두 줄, 세로는 한 줄에 하나, 아이콘은 글자 없는 원 한 줄이다. */
 export type ProviderLayout = 'grid' | 'stacked' | 'icons';

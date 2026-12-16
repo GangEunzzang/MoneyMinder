@@ -48,16 +48,16 @@ describe('signedInFlash', () => {
 
 describe('guestChoice', () => {
   it('처음 쓰는 사람은 로그인 없이 시작할 수 있다', () => {
-    expect(guestChoice(false, 'unknown')).toEqual({ label: '로그인 없이 쓰기', action: 'start' });
-    expect(guestChoice(false, 'guest')).toEqual({ label: '로그인 없이 쓰기', action: 'start' });
+    expect(guestChoice(false, 'unknown')).toEqual({ label: '로그인 없이 시작하기', action: 'start' });
+    expect(guestChoice(false, 'guest')).toEqual({ label: '로그인 없이 시작하기', action: 'start' });
   });
 
   it('메뉴에서 온 게스트는 닫고 돌아간다', () => {
-    expect(guestChoice(true, 'guest')).toEqual({ label: '나중에 하기', action: 'close' });
+    expect(guestChoice(true, 'guest')).toEqual({ label: '로그인 없이 계속 쓰기', action: 'close' });
   });
 
   it('로그아웃한 사람이 고르면 그때 게스트로 새로 시작한다', () => {
-    expect(guestChoice(true, 'signedOut')).toEqual({ label: '로그인 없이 쓰기', action: 'startOver' });
+    expect(guestChoice(true, 'signedOut')).toEqual({ label: '로그인 없이 시작하기', action: 'startOver' });
   });
 
   it('세션이 끝난 기기에는 게스트 문이 없다', () => {

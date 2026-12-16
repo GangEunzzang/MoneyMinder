@@ -6,6 +6,7 @@ import { ScrollView, Share, StyleSheet } from 'react-native';
 
 import {
   expiryLine,
+  GroupGlyph,
   INVITE_HOURS,
   isLive,
   leftLine,
@@ -24,8 +25,8 @@ import {
   Button,
   ConfirmDialog,
   DetailRow,
-  FieldButton,
   IconShare,
+  ListRow,
   ScreenHeader,
   SettingRow,
   Stack,
@@ -115,11 +116,13 @@ function InviteBody({ id, created, first }: { id: string; created: boolean; firs
           </Text>
         </Stack>
 
-        {live ? (
-          <FieldButton
-            leading={<IconShare size={20} color={c.inkMuted} />}
-            value={link}
-            placeholder="초대 링크"
+        {live && invite ? (
+          <ListRow
+            boxed
+            leading={<GroupGlyph />}
+            title={`${name} 초대 링크`}
+            subtitle={`${leftLine(invite.expiresAt)} · 여러 명 참여 가능`}
+            trailing={<IconShare size={20} color={c.inkMuted} />}
             onPress={send}
           />
         ) : null}
@@ -133,7 +136,6 @@ function InviteBody({ id, created, first }: { id: string; created: boolean; firs
             }
             divider
           />
-          <DetailRow label="링크 하나로" value="여러 명 참여 가능" divider />
         </Stack>
 
         <Band thin />
@@ -149,17 +151,17 @@ function InviteBody({ id, created, first }: { id: string; created: boolean; firs
 
       <ActionArea row>
         <Button
-          label="링크 보내기"
+          label="링크 복사"
           variant="secondary"
           disabled={!live || full}
           style={styles.half}
-          onPress={send}
+          onPress={copy}
         />
         <Button
-          label={full ? '자리가 없어요' : '링크 복사'}
+          label={full ? '자리가 없어요' : '링크 보내기'}
           disabled={!live || full}
           style={styles.half}
-          onPress={copy}
+          onPress={send}
         />
       </ActionArea>
 

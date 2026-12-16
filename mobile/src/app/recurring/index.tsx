@@ -14,13 +14,13 @@ import {
 } from '@/entities/recurring/model';
 import { useRecurring } from '@/entities/recurring/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { relativeDay, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
   Band,
   Button,
-  CategoryIcon,
   EmptyState,
   IconChevronRight,
   IconRepeat,
@@ -73,9 +73,7 @@ export default function RecurringScreen() {
     return (
       <ListRow
         key={r.id}
-        leading={
-          <CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} dimmed={settled} />
-        }
+        leading={<MerchantIcon merchant={r.name} category={cat} dimmed={settled} />}
         title={r.name}
         subtitle={method ? `${when} · ${method}` : when}
         value={wonUnit(r.amount)}

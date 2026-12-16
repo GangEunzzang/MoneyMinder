@@ -8,6 +8,7 @@ import {
   manwon,
   ReadyAction,
   textOf,
+  useInvest,
   useInvestView,
   useReadiness,
 } from "@/features/invest";
@@ -17,7 +18,6 @@ import {
   Band,
   BottomSheet,
   Button,
-  EmptyState,
   IconBook,
   IconChart,
   IconChartFill,
@@ -26,7 +26,6 @@ import {
   IconColumn,
   IconDocument,
   IconPerson,
-  IconPiggy,
   IconReceipt,
   IconWallet,
   ListRow,
@@ -74,12 +73,49 @@ function ToolRow({
   );
 }
 
+/** 기록 없이도 볼 수 있는 투자 정보 · 계산기. 남는 돈이 있어야 하는 줄만 기록이 쌓인 뒤 보인다. */
+function Tools({ unassigned }: { unassigned: number | null }) {
+  const c = useColors();
+  const { profile, products, content } = useInvest();
+
+  return (
+    <Stack style={styles.list}>
+      <SectionHeader first title="여유자금 계획" />
+      {unassigned == null ? null : (
+        <ToolRow icon={<IconWallet size={20} color={c.brand} />} title="내 배분" subtitle={`아직 나누지 않은 돈 ${manwon(unassigned)}`} to="/invest/allocation" />
+      )}
+      <ToolRow icon={<IconDocument size={20} color={c.brand} />} title="정부 지원 상품" subtitle="내 조건과 모집 기간 확인" to="/invest/policy" />
+      <ToolRow icon={<IconColumn size={20} color={c.brand} />} title="절세 계좌 비교" subtitle="계좌마다 다른 조건과 제약" to="/invest/compare" />
+      <ToolRow
+        icon={<IconChart size={20} color={c.brand} />}
+        title="투자 종류"
+        subtitle="목적 · 위험 · 기간으로 알아보기"
+        value={`${products.filter((p) => content.groups.some((g) => g.id === p.group)).length}가지`}
+        to="/invest/types"
+      />
+      <ToolRow icon={<IconChartLine size={20} color={c.brand} />} title="적립 시뮬레이션" subtitle="가정에 따른 예상 결과" to="/invest/portfolio" />
+      <ToolRow icon={<IconReceipt size={20} color={c.brand} />} title="연말정산 환급 계산" subtitle="실제 환급액과 구별한 예상 공제" to="/invest/refund" />
+      <ToolRow icon={<IconChartFill size={20} color={c.brand} />} title="시장 지표" subtitle="기준 시각과 함께 보기" to="/invest/market" />
+      <ToolRow
+        icon={<IconPerson size={20} color={c.brand} />}
+        title="내 조건"
+        subtitle={profile ? `만 ${profile.age}세 · 연 ${manwon(profile.salary)}` : "상품 조건을 확인할 때만 사용"}
+        to="/invest/profile"
+      />
+      <ToolRow icon={<IconBook size={20} color={c.brand} />} title="용어 풀이" subtitle="모르는 말부터 찾아보기" to="/invest/glossary" />
+      {unassigned == null ? null : (
+        <SettingRow label="돈 굴리는 순서 전체 보기" onPress={() => router.push("/invest/order")} />
+      )}
+    </Stack>
+  );
+}
+
 export default function InvestScreen() {
   const c = useColors();
   const [debtOpen, setDebtOpen] = useState(false);
   const { checkExpense, setDebt } = useReadiness();
   const { invest, ready } = useInvestView();
-  const { plan, profile, surplus, products, source, content } = invest;
+  const { plan, surplus, source, content } = invest;
 
   if (!surplus) {
     return (
@@ -94,13 +130,16 @@ export default function InvestScreen() {
     return (
       <>
         <ScreenHeader variant="display" title="투자" />
-        <EmptyState
-          icon={<IconPiggy size={28} color={c.inkMuted} />}
-          title="한 달 치 기록이 필요해요"
-          body={"매달 남는 돈은\n수입 · 지출 한 달 치로 계산해요"}
-          actionLabel="기록하러 가기"
-          onAction={() => router.push("/add")}
-        />
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <Stack style={styles.wait}>
+            <SectionMessage
+              title={`매달 남는 돈은 ${(new Date().getMonth() + 1) % 12 + 1}월 1일부터 계산해요`}
+              description="끝난 달의 수입 · 지출 기록으로 계산해요 · 아래 투자 정보와 계산기는 지금 볼 수 있어요"
+            />
+          </Stack>
+          <Tools unassigned={null} />
+          <Note>{textOf(content, "home.note")}</Note>
+        </ScrollView>
       </>
     );
   }
@@ -216,30 +255,7 @@ export default function InvestScreen() {
 
         <Band />
 
-        <Stack style={styles.list}>
-          <SectionHeader first title="여유자금 계획" />
-          <ToolRow icon={<IconWallet size={20} color={c.brand} />} title="내 배분" subtitle={`아직 나누지 않은 돈 ${manwon(unassigned)}`} to="/invest/allocation" />
-          <ToolRow icon={<IconDocument size={20} color={c.brand} />} title="정부 지원 상품" subtitle="내 조건과 모집 기간 확인" to="/invest/policy" />
-          <ToolRow icon={<IconColumn size={20} color={c.brand} />} title="절세 계좌 비교" subtitle="계좌마다 다른 조건과 제약" to="/invest/compare" />
-          <ToolRow
-            icon={<IconChart size={20} color={c.brand} />}
-            title="투자 종류"
-            subtitle="목적 · 위험 · 기간으로 알아보기"
-            value={`${products.filter((p) => content.groups.some((g) => g.id === p.group)).length}가지`}
-            to="/invest/types"
-          />
-          <ToolRow icon={<IconChartLine size={20} color={c.brand} />} title="적립 시뮬레이션" subtitle="가정에 따른 예상 결과" to="/invest/portfolio" />
-          <ToolRow icon={<IconReceipt size={20} color={c.brand} />} title="연말정산 환급 계산" subtitle="실제 환급액과 구별한 예상 공제" to="/invest/refund" />
-          <ToolRow icon={<IconChartFill size={20} color={c.brand} />} title="시장 지표" subtitle="기준 시각과 함께 보기" to="/invest/market" />
-          <ToolRow
-            icon={<IconPerson size={20} color={c.brand} />}
-            title="내 조건"
-            subtitle={profile ? `만 ${profile.age}세 · 연 ${manwon(profile.salary)}` : "상품 조건을 확인할 때만 사용"}
-            to="/invest/profile"
-          />
-          <ToolRow icon={<IconBook size={20} color={c.brand} />} title="용어 풀이" subtitle="모르는 말부터 찾아보기" to="/invest/glossary" />
-          <SettingRow label="돈 굴리는 순서 전체 보기" onPress={() => router.push("/invest/order")} />
-        </Stack>
+        <Tools unassigned={unassigned} />
 
         <Note>
           {`${source === "server" ? "서버에 올라간 가계부" : "이 기기의 가계부"}로 계산했어요. ${textOf(content, "home.note")}`}
@@ -277,6 +293,7 @@ const styles = StyleSheet.create({
   block: { paddingBottom: space["4xl"] },
   tracker: { paddingTop: space.md },
   list: { paddingBottom: space.md },
+  wait: { paddingTop: space.md, paddingBottom: space["4xl"] },
   setup: { marginTop: space["3xl"], padding: space["3xl"], borderRadius: radius.card },
   glyph: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
 });

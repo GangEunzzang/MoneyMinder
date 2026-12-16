@@ -20,7 +20,8 @@ concurrency:
 jobs:
   ios:
     # 공개 저장소라 GitHub 맥 러너가 무료다. EAS 는 서명 정보와 TestFlight 제출에만 쓰고 클라우드 빌드 횟수는 쓰지 않는다.
-    runs-on: macos-latest
+    # 2027-04 부터 App Store 업로드는 iOS 27 SDK 이상만 받는다(ITMS-90725).
+    runs-on: xcode-27
     timeout-minutes: 120
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -38,7 +39,7 @@ jobs:
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '27'
 
       - uses: actions/setup-node@v4
         with:

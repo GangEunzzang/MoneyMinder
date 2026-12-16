@@ -56,7 +56,9 @@ export function ScreenHeader({
             {title}
           </Text>
         )}
-        <Row gap="3xl">{right}</Row>
+        <Row gap="3xl" style={styles.actions}>
+          {right}
+        </Row>
       </Row>
     );
   }
@@ -90,6 +92,8 @@ export function ScreenHeader({
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: space['3xl'], paddingBottom: space['3xl'] },
   compact: { paddingBottom: space.lg },
+  // 단추가 없는 탭도 단추 높이만큼 잡아야 탭을 옮길 때 제목이 위아래로 튀지 않는다.
+  actions: { minHeight: 36 },
   normal: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   display: { flex: 1, paddingHorizontal: space.xs },
   shrink: { flexShrink: 1 },

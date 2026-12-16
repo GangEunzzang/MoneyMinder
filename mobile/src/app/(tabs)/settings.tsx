@@ -13,7 +13,7 @@ import { useRecurring } from '@/entities/recurring/store';
 import { useSession } from '@/entities/session/store';
 import { useLedger } from '@/entities/transaction/store';
 import { AccountRow } from '@/features/auth';
-import { captureCopy, notificationCapture, useReviewCount } from '@/features/capture';
+import { captureCopy, notificationCapture, shortcutInbox, useReviewCount } from '@/features/capture';
 import { currentStreak, usePendingDay } from '@/features/mission';
 import { useRemote, useShareGroups } from '@/features/together';
 import { api } from '@/shared/lib/api';
@@ -162,7 +162,7 @@ export default function AllScreen() {
                 ? `확인 ${captureCount}건`
                 : autoLinked
                   ? '자동 기록 연결됨'
-                  : notificationCapture.supported
+                  : notificationCapture.supported || shortcutInbox.supported
                     ? '자동 기록 설정 · 문자 붙여넣기'
                     : captureCopy(false).tagline
             }

@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useCapture } from '@/entities/capture/store';
-import { captureCopy, ISSUERS, notificationCapture, useReviewCount } from '@/features/capture';
+import { captureCopy, ISSUERS, notificationCapture, shortcutInbox, useReviewCount } from '@/features/capture';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Accordion,
@@ -14,6 +14,7 @@ import {
   IconInfoFill,
   IconReceiptLine,
   IconChevronRight,
+  IconPhone,
   ListRow,
   SectionMessage,
   Text,
@@ -41,6 +42,7 @@ export default function CaptureSettings() {
   const agree = useCapture((s) => s.agree);
   const hiddenCount = useCapture((s) => s.hiddenCount);
   const linked = useCapture((s) => s.autoLastAt != null);
+  const shortcutReady = useCapture((s) => s.shortcutReadyAt != null);
   const count = useReviewCount();
   const [asking, setAsking] = useState(false);
   const [granted, setGranted] = useState(notificationCapture.isAccessGranted());
@@ -109,6 +111,23 @@ export default function CaptureSettings() {
                   {`알림 ${hiddenCount}건을 읽지 못했어요. Android 15 부터 카드 번호처럼 보이는 숫자가 든 알림은 내용이 가려져요. 빠진 결제는 「결제 문자 붙여넣기」로 넣어 주세요.`}
                 </Note>
               ) : null}
+            </Stack>
+          </>
+        ) : shortcutInbox.supported ? (
+          <>
+            <Band thin />
+
+            <Stack style={styles.group}>
+              <SectionHeader title="기기에서 자동으로 읽기" first />
+              <ListRow
+                leading={<Glyph><IconPhone size={20} color={c.brand} /></Glyph>}
+                title="iPhone 단축어"
+                subtitle="카드 문자를 넘겨받아 기록 · 설정 방법"
+                value={linked ? '연결됨' : shortcutReady ? '확인 중' : '설정 전'}
+                valueColor={linked ? 'positive' : shortcutReady ? 'caution' : 'inkMuted'}
+                trailing={<IconChevronRight size={16} color={c.inkFaint} />}
+                onPress={() => router.push('/capture/shortcut')}
+              />
             </Stack>
           </>
         ) : null}

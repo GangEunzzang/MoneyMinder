@@ -18,7 +18,6 @@ import {
   BottomSheet,
   Button,
   EmptyState,
-  FAB,
   IconBook,
   IconChart,
   IconChartFill,
@@ -273,7 +272,7 @@ export default function InvestScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: screenPadding,
-    paddingBottom: FAB + space["6xl"],
+    paddingBottom: space["6xl"],
   },
   block: { paddingBottom: space["4xl"] },
   tracker: { paddingTop: space.md },

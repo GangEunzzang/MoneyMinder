@@ -27,7 +27,6 @@ import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
   Button,
-  FAB,
   ContentBadge,
   IconChevronRight,
   NumText,
@@ -190,7 +189,6 @@ export default function MissionScreen() {
 
       <Snackbar
         visible={newest != null}
-        offset={FAB + space['3xl']}
         heading={`${newest?.label ?? ''} 배지 획득`}
         description={newest?.hint}
         actionLabel="보러 가기"
@@ -205,7 +203,7 @@ export default function MissionScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['6xl'] },
   hero: { paddingTop: space.md, paddingBottom: space['4xl'] },
   fill: { flex: 1 },
   list: { paddingTop: space.md },

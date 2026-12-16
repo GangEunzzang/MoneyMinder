@@ -21,7 +21,6 @@ import { wonUnit } from '@/shared/lib/format';
 import { type ColorName, radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
   Band,
-  FAB,
   IconBank,
   IconButton,
   IconCard,
@@ -209,7 +208,7 @@ export default function AllScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: screenPadding, paddingBottom: FAB + space['6xl'] },
+  content: { paddingHorizontal: screenPadding, paddingBottom: space['6xl'] },
   group: { paddingTop: space.md, paddingBottom: space.md },
   glyph: {
     width: 40,

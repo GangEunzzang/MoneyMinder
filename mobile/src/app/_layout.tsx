@@ -15,7 +15,8 @@ import { connectAccount } from '@/features/auth';
 import { useServerSync } from '@/features/sync';
 import { fontAssets, type Palette, useAccent, usePalette } from '@/shared/theme';
 import { DEMO } from '@/shared/lib/api';
-import { FAB, Splash, Toast } from '@/shared/ui';
+import { space } from '@/shared/theme';
+import { Splash, TAB_BAR_REACH, Toast } from '@/shared/ui';
 
 const FLASH_MS = 2500;
 const FLASH_ACTION_MS = 5000;
@@ -117,7 +118,7 @@ export default function RootLayout() {
         </AppUpdateGate>
         {/* 모든 화면 위에 띄운다. 화면이 닫히며 내려가는 동안에도 보여야 한다 */}
         {flash ? (
-          <Toast key={flash.id} message={flash.message} action={flash.action} offset={FAB * 2} />
+          <Toast key={flash.id} message={flash.message} action={flash.action} offset={TAB_BAR_REACH - space.md} />
         ) : null}
         <StatusBar style="auto" />
       </ThemeProvider>

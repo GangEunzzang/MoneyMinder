@@ -12,7 +12,6 @@ import {
   ContentBadge,
   IconBadge,
   IconBell,
-  IconCard,
   IconCircleCheckFill,
   IconPhone,
   type IconProps,
@@ -30,9 +29,13 @@ import {
 
 const ACTION = '머니마인더에 결제 기록';
 
-type Trigger = 'sms' | 'wallet' | 'push';
+type Trigger = 'sms' | 'push';
 type Status = 'idle' | 'waiting' | 'connected';
 type Tap = { before?: string; target: string; after?: string };
+
+const NEW_AUTOMATION = '「자동화」 탭 → 「새로운 자동화」 → ';
+const RUN_NOW: Tap = { target: '즉시 실행', after: ' 켜고 다음' };
+const PICK_ACTION: Tap = { target: ACTION, after: ' 고르기 · 입력은 「단축어 입력」' };
 
 const TRIGGERS: {
   key: Trigger;
@@ -48,39 +51,14 @@ const TRIGGERS: {
     hint: '결제 문자가 오는 모든 카드',
     Icon: IconPhone,
     badge: '추천',
-    taps: [
-      { before: '아래 「자동화」 탭 → ', target: '새로운 자동화', after: ' 또는 +' },
-      { target: '메시지' },
-      { target: '메시지 포함 내용', after: '에 승인 입력' },
-      { target: '즉시 실행', after: ' → 다음' },
-      { target: ACTION, after: ' 고르기' },
-    ],
-  },
-  {
-    key: 'wallet',
-    title: 'Apple Pay',
-    hint: '애플페이 결제 · 금액이 정확하게 와요',
-    Icon: IconCard,
-    taps: [
-      { before: '아래 「자동화」 탭 → ', target: '새로운 자동화', after: ' 또는 +' },
-      { target: '지갑' },
-      { before: '쓰는 ', target: '카드', after: ' 고르기' },
-      { target: '즉시 실행', after: ' → 다음' },
-      { target: ACTION, after: ' 고르기' },
-    ],
+    taps: [{ before: NEW_AUTOMATION, target: '메시지', after: ' · 포함 내용에 승인' }, RUN_NOW, PICK_ACTION],
   },
   {
     key: 'push',
     title: '카드 앱 알림',
     hint: '앱 알림만 오는 카드 · iOS 27 부터',
     Icon: IconBell,
-    taps: [
-      { before: '아래 「자동화」 탭 → ', target: '새로운 자동화', after: ' 또는 +' },
-      { target: '알림' },
-      { before: '카드 · 은행 ', target: '앱', after: ' 고르기' },
-      { target: '즉시 실행', after: ' → 다음' },
-      { target: ACTION, after: ' 고르기' },
-    ],
+    taps: [{ before: NEW_AUTOMATION, target: '알림', after: ' · 카드 · 은행 앱 고르기' }, RUN_NOW, PICK_ACTION],
   },
 ];
 
@@ -184,7 +162,7 @@ export default function CaptureShortcut() {
     },
     {
       id: 'automate',
-      label: '단축어 앱에서 다섯 번 누르기',
+      label: '단축어 앱에서 세 번 누르기',
       state: status === 'idle' ? 'todo' : 'done',
       children: (
         <Stack gap="md">
@@ -203,7 +181,7 @@ export default function CaptureShortcut() {
         <Text variant="label2" color={status === 'connected' ? 'positive' : 'inkMuted'}>
           {status === 'connected'
             ? `${stamp(lastAt!)} 에 받았어요 · 지금까지 ${count}건`
-            : '결제하면 여기서 저절로 확인돼요 · 앱을 열 필요 없어요'}
+            : '결제 문자를 받아 두었다가 앱을 열면 여기서 확인돼요'}
         </Text>
       ),
     },
@@ -211,7 +189,7 @@ export default function CaptureShortcut() {
 
   const message =
     status === 'connected'
-      ? ({ variant: 'positive', title: '연결됐어요', description: '결제할 때마다 앱을 열지 않아도 기록돼요' } as const)
+      ? ({ variant: 'positive', title: '연결됐어요', description: '결제마다 받아 두고 앱을 열면 내역에 넣어요' } as const)
       : status === 'waiting'
         ? ({ variant: 'cautionary', title: '첫 결제를 기다리는 중', description: '들어오면 「연결됐어요」로 바뀌어요' } as const)
         : ({ variant: 'info', title: '자동화 하나면 끝나요', description: '머니마인더 동작은 이미 단축어 앱에 들어 있어요 · 1분' } as const);
@@ -234,8 +212,8 @@ export default function CaptureShortcut() {
         <Band thin />
 
         <ToggleRow
-          label="받은 결제 바로 저장"
-          hint="꺼져 있으면 확인함에서 한 번 보고 저장해요"
+          label="링크로 받은 결제 바로 저장"
+          hint="「머니마인더에 결제 기록」 동작으로 받은 결제는 늘 바로 저장해요"
           on={linkAutoSave}
           onChange={setLinkAutoSave}
         />

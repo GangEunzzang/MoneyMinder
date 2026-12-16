@@ -1238,7 +1238,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`.",
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`.",
                 "`doctor` 가 OK.",
                 "기록 없음, 처음 결제수단 4개.",
                 "쓰기 허용: `POST · PUT · DELETE /api/v1/account-books` 중 단계가 하는 것.",
@@ -1258,9 +1258,9 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
-              "pass_when": "「전체 › 결제 문자 기록」(iPhone, 부제 「붙여넣기 한 번으로 기록해요」)에 붙여넣기 · 확인함이 있고, iPhone 에는 「기기에서 자동으로 읽기」 묶음(Android 전용 「결제 알림 읽기」 흐린 줄 · 「iPhone 단축어」 줄)이 없다. Android 는 「결제 알림 자동기록」으로 그 묶음이 보인다. (#163, 2026-12-15)",
+              "pass_when": "「전체 › 결제 문자 기록」(iPhone)에 붙여넣기 · 확인함과 「기기에서 자동으로 읽기 › iPhone 단축어」 줄(설정 전 · 확인 중 · 연결됨)이 있다. Android 는 「결제 알림 자동기록」으로 「결제 알림 읽기」 · 「설정 · 연결 상태」가 보인다. (#163 에서 숨겼던 iPhone 줄을 #211 로 되살림, D115)",
               "watch_out": "",
               "command": "export FEATURE_QA_REPO=\"$PWD\" && cd \"$HOME/Desktop/personal/obsidian\" && node harness/_scripts/feature-qa/ctl.mjs \"projects/MoneyMinder/기능지도\" run capture"
             },
@@ -1269,7 +1269,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "결제 문자를 넣으면 가맹점 · 카드 · 시각 · 금액을 읽어 미리 보여 준다.",
               "watch_out": "",
@@ -1280,7 +1280,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "「1건 넣기」를 누르면 내역에 카페 지출로 들어가고 서버에 저장된다.",
               "watch_out": "",
@@ -1291,7 +1291,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "같은 문자를 다시 넣으면 「이미 기록했어요」로 나오고 두 번 들어가지 않는다.",
               "watch_out": "",
@@ -1302,7 +1302,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "인증번호 문자는 읽지 않고 넣을 수 없다.",
               "watch_out": "",
@@ -1313,7 +1313,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "카테고리를 못 정한 결제는 넣고 확인함에서 묻고, 「맞아요」를 누르면 확인함에서 빠진다.",
               "watch_out": "",
@@ -1324,7 +1324,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "손으로 적은 기록과 같은 날 · 같은 금액이면 넣지 않고 확인함에서 묻는다.",
               "watch_out": "",
@@ -1335,7 +1335,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "승인취소 문자를 넣으면 짝이 되는 기록이 내역에서 빠진다.",
               "watch_out": "",
@@ -1346,7 +1346,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "문자 두 건을 한꺼번에 넣으면 둘 다 읽고 둘 다 기록한다.",
               "watch_out": "",
@@ -1357,7 +1357,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "`/capture/android`: 「동의하고 켜기」 → 알림 접근 설정 → 돌아오면 2단계 체크 → 첫 결제 알림을 결제로 읽으면 「연결됐어요」(autoLastAt · autoCount). (D102 추가 3)",
               "watch_out": "",
@@ -1368,9 +1368,20 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
-              "pass_when": "`/capture/shortcut` 3단계: 언제 기록할지(카드 문자 · Apple Pay · 카드 앱 알림 — iOS 27 미만이면 흐림) → 트리거별 다섯 번 누르기 → 「만들었어요」 → 「첫 결제를 기다리는 중」, `auto=1` 로 결제가 들어오면 「연결됐어요」(받은 시각 · 건수). 「머니마인더에 결제 기록」 동작은 #211. (D102) ⚠️ 2026-12-15 #163: 그 동작이 아직 없어 화면이 없는 동작을 고르라고 안내했다 → 들어가는 길(전체 › 결제 문자 기록의 「iPhone 단축어」 줄, 첫 시작 예산 뒤 `?first=1`)을 막았다. 화면 · 링크 처리(`auto=1`)는 남아 있어 주소로만 열린다. #211 이 들어오고 TestFlight 실기기에서 카드 문자로 확인되면 줄을 되살린다.",
+              "pass_when": "`/capture/shortcut` 3단계: 언제 기록할지(카드 문자 · 카드 앱 알림 — iOS 27 미만이면 흐림) → 트리거별 세 번 누르기(새 자동화 → 트리거, 「즉시 실행」, 「머니마인더에 결제 기록」 고르기 · 입력 「단축어 입력」) → 「만들었어요」 → 「첫 결제를 기다리는 중」. 동작이 넘긴 글을 앱이 꺼내 넣으면 「연결됐어요」(받은 시각 · 건수). (D102 · D115)",
+              "watch_out": "",
+              "command": "export FEATURE_QA_REPO=\"$PWD\" && cd \"$HOME/Desktop/personal/obsidian\" && node harness/_scripts/feature-qa/ctl.mjs \"projects/MoneyMinder/기능지도\" run capture"
+            },
+            {
+              "name": "shortcut-action",
+              "steps": [
+                "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
+                "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
+              ],
+              "pass_when": "(단축어 앱에서 손으로 — 시뮬레이터 단축어 앱 실행은 자동화 안 함) 단축어 앱 「머니마인더에 결제 기록」 동작은 앱을 띄우지 않고 글을 기기 안에 쌓고 「결제를 받았어요」로 끝난다. 앱을 열면(또는 앱이 떠 있으면 바로) 붙여넣기와 같은 규칙으로 내역에 들어가고, 같은 문자를 두 번 보내도 한 건이다. 「링크로 받은 결제 바로 저장」 스위치와 무관하다. (#211, D115)",
               "watch_out": "",
               "command": "export FEATURE_QA_REPO=\"$PWD\" && cd \"$HOME/Desktop/personal/obsidian\" && node harness/_scripts/feature-qa/ctl.mjs \"projects/MoneyMinder/기능지도\" run capture"
             },
@@ -1379,9 +1390,9 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
-              "pass_when": "「넘겨받은 문자 바로 저장」을 켜야 단축어 문자가 바로 들어가고, 연달아 두 번 보내도(화면이 열린 채) 둘 다 기록된다.",
+              "pass_when": "(링크 길) 「링크로 받은 결제 바로 저장」을 켜야 단축어 문자가 바로 들어가고, 연달아 두 번 보내도(화면이 열린 채) 둘 다 기록된다.",
               "watch_out": "",
               "command": "export FEATURE_QA_REPO=\"$PWD\" && cd \"$HOME/Desktop/personal/obsidian\" && node harness/_scripts/feature-qa/ctl.mjs \"projects/MoneyMinder/기능지도\" run capture"
             },
@@ -1390,7 +1401,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "입력 칸에 클립보드의 문자를 직접 붙여넣어도 읽는다.",
               "watch_out": "",
@@ -1401,7 +1412,7 @@
               "steps": [
                 "「전체」 탭 › 「결제 문자 기록」(iPhone) · 「결제 알림 자동기록」(Android) → `/capture`.",
                 "「붙여넣기」 → `/capture/paste`. 「확인함」 → `/capture/inbox`.",
-                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「넘겨받은 문자 바로 저장」 스위치는 `/capture/shortcut` — 2026-12-15 부터 앱 안에 들어가는 길이 없다(위 ⚠️). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈, Android 는 `/capture/android?first=1`."
+                "단축어는 `moneyminder://capture/paste?text=<문자>&auto=1&at=<시각>` 을 연다. 안내 · 연결 상태 · 「링크로 받은 결제 바로 저장」(링크용) 스위치는 `/capture/shortcut` — 「전체 › 결제 문자 기록 › iPhone 단축어」로 들어간다. 단축어 앱 동작 「머니마인더에 결제 기록」은 링크 없이 글을 넘긴다(D115). iOS · 웹 첫 시작은 예산 온보딩 뒤 바로 홈(실기기 확인 뒤 단축어 안내로 다시 보낸다), Android 는 `/capture/android?first=1`."
               ],
               "pass_when": "iPhone 단축어 · 자동화 설치 (자동화 안 함 — 단축어 앱에서 한다)",
               "watch_out": "",

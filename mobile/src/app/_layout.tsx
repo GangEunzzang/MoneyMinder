@@ -8,7 +8,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useAppState } from '@/entities/app/store';
 import { useSession } from '@/entities/session/store';
 import { AppUpdateGate, useSyncAllowed } from '@/features/app-update';
-import { useKeywordSync, usePaymentCapture } from '@/features/capture';
+import { useKeywordSync, usePaymentCapture, useShortcutInbox } from '@/features/capture';
 import { useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
 import { connectAccount } from '@/features/auth';
@@ -60,6 +60,7 @@ export default function RootLayout() {
   useInvestSync(syncAllowed);
   useNotifications();
   usePaymentCapture(syncAllowed);
+  useShortcutInbox(syncAllowed);
   useKeywordSync(syncAllowed);
 
   const account = useSession((s) => s.account.kind);

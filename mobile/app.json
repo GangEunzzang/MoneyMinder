@@ -77,7 +77,8 @@
         }
       ],
       "expo-secure-store",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "./plugins/payment-intent/withPaymentIntent"
     ],
     "experiments": {
       "typedRoutes": true,

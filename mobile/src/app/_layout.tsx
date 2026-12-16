@@ -18,6 +18,7 @@ import { DEMO } from '@/shared/lib/api';
 import { FAB, Splash, Toast } from '@/shared/ui';
 
 const FLASH_MS = 2500;
+const FLASH_ACTION_MS = 5000;
 
 // 안드로이드는 창 크기 조절 방식을 바꾸지 않도록 iOS 에서만 켠다.
 const KeyboardRoot = Platform.OS === 'ios' ? KeyboardProvider : Fragment;
@@ -68,7 +69,12 @@ export default function RootLayout() {
   useEffect(() => {
     if (!flash) return undefined;
 
-    const timer = setTimeout(() => useSession.getState().setFlash(null), FLASH_MS);
+    const timer = setTimeout(
+      () => {
+        if (useSession.getState().flash?.id === flash.id) useSession.getState().setFlash(null);
+      },
+      flash.action ? FLASH_ACTION_MS : FLASH_MS,
+    );
 
     return () => clearTimeout(timer);
   }, [flash]);
@@ -110,7 +116,9 @@ export default function RootLayout() {
           </Stack>
         </AppUpdateGate>
         {/* 모든 화면 위에 띄운다. 화면이 닫히며 내려가는 동안에도 보여야 한다 */}
-        {flash ? <Toast key={flash} message={flash} offset={FAB * 2} /> : null}
+        {flash ? (
+          <Toast key={flash.id} message={flash.message} action={flash.action} offset={FAB * 2} />
+        ) : null}
         <StatusBar style="auto" />
       </ThemeProvider>
     </KeyboardRoot>

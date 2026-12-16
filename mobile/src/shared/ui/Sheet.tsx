@@ -21,7 +21,7 @@ import { IconClose } from "./solar-icons";
 import { Text } from "./Text";
 
 const OPEN_MS = 260;
-const CLOSE_MS = 200;
+const CLOSE_MS = 160;
 
 // 키보드 위치를 UI 스레드에서 매 프레임 따라간다. 키보드가 덮는 아래 안전 영역만큼은 키보드 뒤로 내려 둔다.
 function KeyboardLiftIOS({ hiddenBottom, children }: { hiddenBottom: number; children: ReactNode }) {
@@ -64,6 +64,7 @@ export function BottomSheet({
   const { height } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
   const [progress] = useState(() => new Animated.Value(0));
+  const [distance] = useState(() => new Animated.Value(height));
   const [sheetHeight, setSheetHeight] = useState(0);
 
   // 닫히는 동안에는 열려 있던 내용을 그대로 그린다. 부모가 닫자마자 고른 값을 비우면 제목 · 금액이 미끄러지며 바뀌어 보인다.
@@ -77,24 +78,23 @@ export function BottomSheet({
 
   useEffect(() => {
     if (!mounted || (visible && !sheetHeight)) return;
+    const keyboard = Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0;
+    distance.setValue((sheetHeight || height) + (visible ? 0 : keyboard));
     // 모달이 사라질 때까지 키보드가 남아 있다가 한 번에 꺼진다. 시트와 함께 내려가도록 먼저 내린다.
     if (!visible) Keyboard.dismiss();
 
     Animated.timing(progress, {
       toValue: visible ? 1 : 0,
       duration: visible ? OPEN_MS : CLOSE_MS,
-      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start(({ finished }) => {
       if (finished && !visible) setMounted(false);
     });
-  }, [visible, mounted, progress, sheetHeight]);
+  }, [visible, mounted, progress, distance, sheetHeight, height]);
 
-  // 창 높이만큼 내리면 ease-out 의 빠른 앞부분이 화면 밖에서 지나가 시트가 늦게 뜬다. 열 때는 시트 높이만큼만 올린다.
-  const translateY = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [visible && sheetHeight ? sheetHeight : height, 0],
-  });
+  // 창 높이만큼 움직이면 빠른 구간이 화면 밖에서 지나가 열고 닫는 게 굼떠 보인다. 시트(+키보드) 높이만큼만 움직인다.
+  const translateY = Animated.multiply(Animated.subtract(1, progress), distance);
 
   return (
     // 모달 자체는 움직이지 않는다. 통째로 미끄러뜨리면 어두운 바탕까지 같이 내려가 뒤 화면이 줄줄이 드러나 보인다.

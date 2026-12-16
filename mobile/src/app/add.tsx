@@ -41,7 +41,6 @@ import {
   Text,
   TextButton,
   TextField,
-  Toast,
 } from '@/shared/ui';
 
 const TYPES: SegmentItem<TransactionType>[] = [
@@ -58,11 +57,10 @@ const FORM_END = space['3xl'];
 /** 이보다 많으면 카테고리를 두 줄로 나눈다. 두세 개를 두 줄로 쪼개면 빈 줄처럼 보인다. */
 const TWO_LINES_FROM = 6;
 
-/** 저장 버튼 영역 높이. 토스트는 이 위에 뜬다. */
+/** 저장 버튼 영역 높이. */
 const FOOTER = 68;
 
 /** 토스트를 읽을 시간. 더 짧으면 글자를 못 읽고, 더 길면 화면이 멈춘 것처럼 보인다. */
-const TOAST_MS = 1100;
 
 function dateAt(offset: number): string {
   const d = new Date();
@@ -112,7 +110,6 @@ export default function AddScreen() {
   const [date, setDate] = useState(editing?.date ?? dateAt(0));
   const [memo, setMemo] = useState(editing?.memo ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
   const [detail, setDetail] = useState(false);
   const { width: screenWidth } = useWindowDimensions();
   const categoryScroll = useRef<ScrollView>(null);
@@ -169,10 +166,7 @@ export default function AddScreen() {
     // 큰 지출·예산 초과는 지금 판정된다. 미래에 다시 계산할 이유가 없다.
     notifyAfterRecord(input).catch(() => undefined);
 
-    setSaved(
-      `${won(parsed)}원 ${type === 'expense' ? '지출' : '수입'}을 ${editing ? '수정' : '기록'}했어요`,
-    );
-    setTimeout(close, TOAST_MS);
+    close();
   };
 
   const ruleGroupId = rule?.enabled && rule.groupId != null ? String(rule.groupId) : undefined;
@@ -356,7 +350,6 @@ export default function AddScreen() {
         </View>
       </SafeAreaView>
 
-      {saved ? <Toast message={saved} offset={FOOTER} /> : null}
 
       <BottomSheet visible={pickingMethod} title="결제수단" onClose={() => setPickingMethod(false)}>
         {methods.map((m) => (

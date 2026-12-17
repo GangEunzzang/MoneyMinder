@@ -2,11 +2,12 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { useCapture } from '@/entities/capture/store';
+import { useSession } from '@/entities/session/store';
 
 import { ALLOWED_PACKAGES } from '../model/patterns';
-import { ingestNotification } from './ingest';
+import { ingestNotification, type Reading } from './ingest';
 import { notificationCapture, shortcutInbox } from './native';
-import { ingestShortcuts, onStoresHydrated, storesHydrated } from './shortcut-inbox';
+import { drainSummary, ingestShortcuts, onStoresHydrated, storesHydrated } from './shortcut-inbox';
 
 function drain(): void {
   for (const n of notificationCapture.drain()) {
@@ -43,8 +44,21 @@ export function usePaymentCapture(allowed = true): void {
   }, [enabled, allowed]);
 }
 
+/**
+ * 단축어가 앱을 뒤에서 깨워 넣었으면 그때 띄운 알림은 아무도 못 본다. 앞으로 올 때 모아서 띄운다.
+ * 막 켜질 때는 'active' 로 바뀌어도 change 이벤트가 오지 않을 수 있어 뒤(background)일 때만 미룬다.
+ */
+let unseen: Reading[] = [];
+
 function drainShortcuts(): void {
-  if (storesHydrated()) ingestShortcuts(shortcutInbox.drain());
+  if (!storesHydrated()) return;
+
+  unseen = [...unseen, ...ingestShortcuts(shortcutInbox.drain())];
+  if (AppState.currentState === 'background') return;
+
+  const summary = drainSummary(unseen);
+  unseen = [];
+  if (summary) useSession.getState().setFlash(summary);
 }
 
 /**

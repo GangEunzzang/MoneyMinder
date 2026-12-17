@@ -103,12 +103,20 @@ function sameIssuer(aliasIssuer: string, payment: Pick<ParsedPayment, 'issuer' |
 
 export type MethodMatch = { methodId: string | null; by: 'alias' | 'issuer' | 'name' | 'none' };
 
+/** 이름에 체크 · 신용이 적혀 있고 문구의 카드 종류와 다르면 같은 카드사의 다른 카드다. */
+function otherCardType(name: string, cardType: ParsedPayment['cardType']): boolean {
+  if (cardType === 'credit') return /체크/.test(name);
+  if (cardType === 'check') return /신용/.test(name);
+
+  return false;
+}
+
 /**
  * 결제 알림의 카드를 결제수단에 맞춘다. 둘 이상이 맞으면 고르지 않는다 —
  * 틀린 카드에 붙이는 것보다 비워 두는 편이 낫다.
  */
 export function matchMethod(
-  payment: Pick<ParsedPayment, 'issuer' | 'issuerLabel' | 'cardSuffix'>,
+  payment: Pick<ParsedPayment, 'issuer' | 'issuerLabel' | 'cardSuffix'> & Partial<Pick<ParsedPayment, 'cardType'>>,
   methods: readonly MethodRef[],
 ): MethodMatch {
   const aliased = methods
@@ -130,7 +138,11 @@ export function matchMethod(
 
   const label = payment.issuerLabel.toLowerCase();
   const named = methods.filter(
-    (m) => m.kind !== 'cash' && !m.captureAlias && m.name.replace(/\s+/g, '').toLowerCase().includes(label),
+    (m) =>
+      m.kind !== 'cash' &&
+      !m.captureAlias &&
+      m.name.replace(/\s+/g, '').toLowerCase().includes(label) &&
+      !otherCardType(m.name, payment.cardType ?? null),
   );
 
   return named.length === 1 ? { methodId: named[0].id, by: 'name' } : { methodId: null, by: 'none' };

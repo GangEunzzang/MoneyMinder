@@ -212,10 +212,38 @@ describe('matchMethod', () => {
   it('이름이 둘 맞으면 고르지 않는다', () => {
     const methods = [
       { id: 'a', name: '신한카드', kind: 'card', captureAlias: null },
-      { id: 'b', name: '신한 체크', kind: 'card', captureAlias: null },
+      { id: 'b', name: '신한 생활비', kind: 'card', captureAlias: null },
     ];
 
     expect(matchMethod(payment, methods).methodId).toBeNull();
+  });
+
+  it('일시불 문구면 같은 카드사 중 체크가 아닌 수단을 고른다', () => {
+    const methods = [
+      { id: 'a', name: '신한카드', kind: 'card', captureAlias: null },
+      { id: 'b', name: '신한 체크', kind: 'card', captureAlias: null },
+    ];
+
+    expect(matchMethod(payment, methods)).toEqual({ methodId: 'a', by: 'name' });
+  });
+
+  it('일시불 · 할부 문구는 신용카드다. 이름에 체크가 든 수단에 붙이지 않는다', () => {
+    const credit = read('[Web발신] 신한카드(1234)승인 이*은 12,500원 일시불 12/17 12:31 스타벅스');
+    const methods = [{ id: 'shinhan', name: '신한체크', kind: 'card', captureAlias: null }];
+
+    expect(credit.cardType).toBe('credit');
+    expect(matchMethod(credit, methods)).toEqual({ methodId: null, by: 'none' });
+  });
+
+  it('체크 문구는 체크카드 수단에 붙이고 신용 수단은 고르지 않는다', () => {
+    const check = read('[Web발신] 신한체크승인 이*은 8,000원 12/17 12:40 GS25역삼점');
+    const methods = [
+      { id: 'credit', name: '신한 신용', kind: 'card', captureAlias: null },
+      { id: 'check', name: '신한체크', kind: 'card', captureAlias: null },
+    ];
+
+    expect(check.cardType).toBe('check');
+    expect(matchMethod(check, methods)).toEqual({ methodId: 'check', by: 'name' });
   });
 
   it('KB 표기는 국민과 같은 카드사다', () => {

@@ -12,7 +12,13 @@ import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { useRecurring } from '@/entities/recurring/store';
 import { useSession } from '@/entities/session/store';
 import { mergeServerTransactions, serverMethodId } from '@/entities/transaction/serverAdapter';
-import { settlePendingShares, TOTAL_BUDGET_KEY, useLedger } from '@/entities/transaction/store';
+import {
+  flushRemovals,
+  settlePendingShares,
+  TOTAL_BUDGET_KEY,
+  useLedger,
+  withoutRemoved,
+} from '@/entities/transaction/store';
 import {
   pushRows,
   replaceWithServer,
@@ -84,6 +90,8 @@ export function useServerSync(
 
         // 밀린 고정지출은 서버가 기록한다. 목록을 받기 전에 해야 그 거래와 이번 달 도장이 함께 온다.
         await api.recurrings.runAutoRecord().catch(() => undefined);
+        // 토큰을 받기 전에 지운 행은 서버에 닿지 못했다. 목록을 받기 전에 지워야 되살아나지 않는다.
+        await flushRemovals();
         if (cancelled) return;
 
         const now = new Date();
@@ -129,7 +137,7 @@ export function useServerSync(
 
         const server = mergeServerTransactions(
           local,
-          withPushed(transactions, pushed.saved),
+          withPushed(withoutRemoved(transactions), pushed.saved),
           pushed.keyById,
         ).map((t) => (pushed.shareById.has(t.id) ? { ...t, pendingShareGroupId: pushed.shareById.get(t.id)! } : t));
 

@@ -137,7 +137,9 @@ export default function CaptureSettings() {
         <Stack style={styles.group}>
           <SectionHeader title="읽는 범위" first />
           <Text variant="label1Reading" color="inkSoft">
-            지출 결제만 기록해요. 알림 · 문자 원문은 저장하지 않아요.
+            {shortcutInbox.supported
+              ? '지출 결제만 기록해요. 원문은 서버에 보내지 않고, 단축어로 받은 글만 최근 10건을 이 폰에 남겨요.'
+              : '지출 결제만 기록해요. 알림 원문은 저장하지 않아요.'}
           </Text>
           <Accordion
             title="어떻게 읽나요?"

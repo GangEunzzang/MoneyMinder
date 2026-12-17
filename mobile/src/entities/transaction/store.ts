@@ -22,6 +22,8 @@ type State = {
   hydrated: boolean;
   /** 서버가 발급한 예산 id. 달(YYYY-MM)마다 따로다 — 두 번째 저장부터는 생성이 아니라 수정이다. */
   budgetIds: Record<string, Record<string, number>>;
+  /** 기기에서 지웠지만 서버 삭제를 아직 확인 못 한 서버 id. 맞출 때 다시 지우고, 그 전엔 서버 목록에서 뺀다. */
+  removedIds: string[];
 };
 
 type Actions = {
@@ -59,6 +61,8 @@ const LEDGER_VERSION = 2;
 const creating = new Set<string>();
 const editedMeanwhile = new Set<string>();
 const removedMeanwhile = new Set<string>();
+/** 맞추는 도중 지운 행은 지우기 전에 받은 서버 목록에 아직 있다. 이번 실행 동안은 되살리지 않는다. */
+const removedThisSession = new Set<string>();
 
 export const useLedger = create<State & Actions>()(
   persist(
@@ -67,6 +71,7 @@ export const useLedger = create<State & Actions>()(
       budget: 1_200_000,
       categoryBudgets: {},
       budgetIds: {},
+      removedIds: [],
       hydrated: false,
 
       add: (input) => {
@@ -141,8 +146,11 @@ export const useLedger = create<State & Actions>()(
         set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id) }));
 
         const serverId = toServerId(id);
-        if (serverId) api.transactions.remove(serverId).catch(() => undefined);
-        else if (creating.has(id)) removedMeanwhile.add(id);
+        if (serverId) {
+          removedThisSession.add(id);
+          set((s) => ({ removedIds: s.removedIds.includes(id) ? s.removedIds : [...s.removedIds, id] }));
+          void removeOnServer(id);
+        } else if (creating.has(id)) removedMeanwhile.add(id);
       },
 
       markReviewed: (id) => {
@@ -179,16 +187,47 @@ export const useLedger = create<State & Actions>()(
       storage: persistStorage,
       version: LEDGER_VERSION,
       migrate: (persisted, version) => migrateLedger(persisted, version),
-      partialize: ({ transactions, budget, categoryBudgets, budgetIds }) => ({
+      partialize: ({ transactions, budget, categoryBudgets, budgetIds, removedIds }) => ({
         transactions,
         budget,
         categoryBudgets,
         budgetIds,
+        removedIds,
       }),
       onRehydrateStorage: () => () => useLedger.setState({ hydrated: true }),
     },
   ),
 );
+
+const NOT_FOUND = 404;
+
+/** 토큰이 아직 없거나 서버에 닿지 못하면 남겨 두고 다음 맞추기에서 다시 지운다. */
+async function removeOnServer(id: string): Promise<boolean> {
+  const serverId = toServerId(id);
+  if (!serverId) return true;
+
+  try {
+    await api.transactions.remove(serverId);
+  } catch (error) {
+    if (!(error instanceof ApiError && (error.status === NOT_FOUND || error.status === GONE))) return false;
+  }
+
+  useLedger.setState((s) => ({ removedIds: s.removedIds.filter((r) => r !== id) }));
+
+  return true;
+}
+
+/** 서버 삭제를 못 끝낸 행을 다시 지운다. 서버 목록을 받기 전에 부른다. */
+export async function flushRemovals(): Promise<void> {
+  for (const id of useLedger.getState().removedIds) await removeOnServer(id);
+}
+
+/** 기기에서 지운 행을 서버 목록에서 뺀다. 서버 삭제가 늦었거나 목록이 먼저 왔을 때 되살아나지 않게. */
+export function withoutRemoved<T extends { accountId: number }>(rows: readonly T[]): T[] {
+  const removed = new Set([...removedThisSession, ...useLedger.getState().removedIds]);
+
+  return rows.filter((row) => !removed.has(String(row.accountId)));
+}
 
 /** 서버 예산은 달마다 한 행이라 처음은 생성, 다음부터는 수정이다. */
 function saveBudget(

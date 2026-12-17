@@ -1,7 +1,14 @@
 import { api, ApiError, type ServerTransaction } from '@/shared/lib/api';
 
 import { type NewTransaction, SHARE_OFF } from './model';
-import { migrateLedger, settlePendingShares, TOTAL_BUDGET_KEY, useLedger } from './store';
+import {
+  flushRemovals,
+  migrateLedger,
+  settlePendingShares,
+  TOTAL_BUDGET_KEY,
+  useLedger,
+  withoutRemoved,
+} from './store';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -82,7 +89,7 @@ beforeEach(() => {
   transactions.update.mockResolvedValue(saved());
   transactions.remove.mockResolvedValue(undefined);
   transactions.markReviewed.mockResolvedValue(saved());
-  useLedger.setState({ transactions: [], budgetIds: {} });
+  useLedger.setState({ transactions: [], budgetIds: {}, removedIds: [] });
 });
 
 describe('서버 id 를 기다리는 사이', () => {
@@ -235,5 +242,33 @@ describe('예산 id 는 달마다 따로 둔다', () => {
       transactions: [],
       budgetIds: {},
     });
+  });
+});
+
+describe('서버에 닿지 못한 삭제', () => {
+  it('토큰 전에 지운 행은 남겨 뒀다가 다음 맞추기에서 지우고, 그 전엔 서버 목록에서 뺀다', async () => {
+    useLedger.setState({ transactions: [withId('77')] });
+    transactions.remove.mockRejectedValueOnce(new ApiError(401, 'unauthorized'));
+
+    useLedger.getState().remove('77');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(useLedger.getState().removedIds).toEqual(['77']);
+    expect(withoutRemoved([saved({ accountId: 77 }), saved({ accountId: 78 })]).map((r) => r.accountId)).toEqual([78]);
+
+    await flushRemovals();
+
+    expect(transactions.remove).toHaveBeenLastCalledWith(77);
+    expect(useLedger.getState().removedIds).toEqual([]);
+  });
+
+  it('서버에 이미 없으면(404) 다 지운 것으로 본다', async () => {
+    useLedger.setState({ transactions: [withId('79')] });
+    transactions.remove.mockRejectedValueOnce(new ApiError(404, 'not found'));
+
+    useLedger.getState().remove('79');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(useLedger.getState().removedIds).toEqual([]);
   });
 });

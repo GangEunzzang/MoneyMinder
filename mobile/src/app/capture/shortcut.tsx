@@ -1,7 +1,16 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import {
+  Image,
+  type ImageSourcePropType,
+  Linking,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import type { ShortcutLogEntry, ShortcutOutcome } from '@/entities/capture/model';
@@ -13,65 +22,69 @@ import {
   Band,
   Button,
   ContentBadge,
-  IconBadge,
-  IconBell,
-  IconCircleCheckFill,
-  IconPhone,
-  type IconProps,
   ListRow,
-  ProgressTracker,
   Row,
   ScreenHeader,
   SectionHeader,
   SectionMessage,
+  Segmented,
   Stack,
   Text,
   TextButton,
   ToggleRow,
-  type TrackerStep,
 } from '@/shared/ui';
 
 const ACTION = '머니마인더에 결제 기록';
 
 type Trigger = 'sms' | 'push';
 type Status = 'idle' | 'waiting' | 'connected';
-type Tap = { before?: string; target: string; after?: string };
+type Step = { title: string; hint?: string; image?: ImageSourcePropType };
 
-const NEW_AUTOMATION = '「자동화」 → 「＋」 → ';
-const PICK_ACTION: Tap = { target: ACTION, after: ' 누르고 완료 · 입력은 저절로 들어가요' };
+const PICK_ACTION: Step = {
+  title: '아래 검색에 「머니」를 치고 「결제 기록」을 눌러요',
+  hint: '누르면 바로 저장돼요',
+};
+const DONE: Step = {
+  title: `「${ACTION}」이 보이면 끝이에요`,
+  hint: '이제 결제 문자가 오면 저절로 받아 둬요',
+};
 
-const TRIGGERS: {
-  key: Trigger;
-  title: string;
-  hint: string;
-  Icon: (p: IconProps) => React.ReactElement;
-  badge?: string;
-  taps: Tap[];
-}[] = [
-  {
-    key: 'sms',
-    title: '카드 문자',
-    hint: '결제 문자가 오는 모든 카드',
-    Icon: IconPhone,
-    taps: [
-      { before: NEW_AUTOMATION, target: '메시지', after: ' · 「승인」 포함' },
-      { target: '즉시 실행', after: ' 켜고 다음' },
-      PICK_ACTION,
-    ],
-  },
-  {
-    key: 'push',
-    title: '카드 앱 알림',
-    hint: '카드 · 페이 앱 푸시',
-    Icon: IconBell,
-    badge: '추천',
-    taps: [
-      { before: NEW_AUTOMATION, target: '알림', after: ' · 카드 앱 고르기' },
-      { target: '즉시 실행', after: ' 켜고 다음' },
-      PICK_ACTION,
-      { before: '토스 · 카카오페이처럼 카드사 이름이 없는 알림만 ', target: '카드 앱', after: ' 고르기' },
-    ],
-  },
+const STEPS: Record<Trigger, Step[]> = {
+  sms: [
+    { title: '아래 가운데 「자동화」를 눌러요', image: require('../../../assets/images/shortcut-guide/sms-1.webp') },
+    {
+      title: '「새로운 자동화」를 눌러요',
+      hint: '이미 자동화가 있으면 오른쪽 위 ＋를 눌러요',
+      image: require('../../../assets/images/shortcut-guide/sms-2.webp'),
+    },
+    { title: '「메시지」를 골라요', image: require('../../../assets/images/shortcut-guide/sms-3.webp') },
+    { title: '「메시지 포함 내용」을 눌러요', image: require('../../../assets/images/shortcut-guide/sms-4.webp') },
+    {
+      title: '「승인」이라고 쓰고 「완료」를 눌러요',
+      hint: '「보낸 사람」은 그대로 두세요',
+      image: require('../../../assets/images/shortcut-guide/sms-5.webp'),
+    },
+    { title: '「즉시 실행」을 골라요', image: require('../../../assets/images/shortcut-guide/sms-6.webp') },
+    { title: '오른쪽 위 「다음」을 눌러요', image: require('../../../assets/images/shortcut-guide/sms-7.webp') },
+    { ...PICK_ACTION, image: require('../../../assets/images/shortcut-guide/sms-8.webp') },
+    { ...DONE, image: require('../../../assets/images/shortcut-guide/sms-9.webp') },
+  ],
+  push: [
+    { title: '아래 가운데 「자동화」를 눌러요' },
+    { title: '「새로운 자동화」를 눌러요', hint: '이미 자동화가 있으면 오른쪽 위 ＋를 눌러요' },
+    { title: '「알림」을 고르고 카드 앱을 골라요' },
+    { title: '「즉시 실행」을 고르고 「다음」을 눌러요' },
+    PICK_ACTION,
+    DONE,
+    { title: '토스 · 카카오페이 알림이면 「카드 앱」도 골라요', hint: '알림에 카드사 이름이 없을 때만 필요해요' },
+  ],
+};
+
+const SHOT_RATIO = 591 / 720;
+
+const TRIGGERS: { value: Trigger; label: string }[] = [
+  { value: 'sms', label: '카드 문자' },
+  { value: 'push', label: '카드 앱 알림' },
 ];
 
 const OUTCOME: Record<ShortcutOutcome, { label: string; tone: 'positive' | 'brand' | 'neutral' | 'negative' }> = {
@@ -83,7 +96,7 @@ const OUTCOME: Record<ShortcutOutcome, { label: string; tone: 'positive' | 'bran
 };
 
 const UNREAD_REASON: Record<string, string> = {
-  'no-issuer': '동작에서 「카드 앱」을 골라 주세요',
+  'no-issuer': '자동화의 머니마인더 칸에서 「카드 앱」을 골라 주세요',
   'no-amount': '금액을 못 찾았어요',
   'not-payment': '결제 문구가 없어요',
   rejected: '결제가 아닌 글이에요',
@@ -121,25 +134,90 @@ function stamp(at: number) {
   return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function TapList({ taps }: { taps: Tap[] }) {
+function StepPager({ steps }: { steps: Step[] }) {
+  const c = useColors();
+  const { width } = useWindowDimensions();
+  const pageWidth = width - screenPadding * 2;
+  const pager = useRef<ScrollView>(null);
+  const [page, setPage] = useState(0);
+  const step = steps[page];
+  const go = (next: number) => {
+    pager.current?.scrollTo({ x: next * pageWidth, animated: true });
+    setPage(next);
+  };
+
+  return (
+    <Stack gap="md">
+      <Row between>
+        <Text variant="label1" weight="bold" color="brand">
+          {`${page + 1}/${steps.length}`}
+        </Text>
+        <Row gap="md">
+          {page > 0 ? <TextButton label="이전" size="small" color="inkMuted" onPress={() => go(page - 1)} /> : null}
+          {page < steps.length - 1 ? <TextButton label="다음" size="small" onPress={() => go(page + 1)} /> : null}
+        </Row>
+      </Row>
+      <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={({ nativeEvent }) => setPage(Math.round(nativeEvent.contentOffset.x / pageWidth))}
+      >
+        {steps.map((s, i) => (
+          <View
+            key={s.title}
+            style={[styles.page, { width: pageWidth }]}
+            accessibilityElementsHidden={page !== i}
+            importantForAccessibility={page !== i ? 'no-hide-descendants' : 'auto'}
+          >
+            {s.image ? (
+              <Image
+                source={s.image}
+                style={[styles.shot, { width: pageWidth, height: pageWidth * SHOT_RATIO, borderColor: c.line }]}
+                resizeMode="cover"
+                accessibilityIgnoresInvertColors
+              />
+            ) : null}
+          </View>
+        ))}
+      </ScrollView>
+      <Stack gap="xs">
+        <Text variant="headline" color="inkStrong">
+          {step.title}
+        </Text>
+        {step.hint ? (
+          <Text variant="label1" color="inkMuted">
+            {step.hint}
+          </Text>
+        ) : null}
+      </Stack>
+    </Stack>
+  );
+}
+
+function StepList({ steps }: { steps: Step[] }) {
   const c = useColors();
 
   return (
     <View style={[styles.taps, { backgroundColor: c.fillSoft }]}>
-      {taps.map((tap, i) => (
-        <Row key={`${tap.target}-${i}`} gap="md" style={styles.tap}>
+      {steps.map((step, i) => (
+        <Row key={step.title} gap="md" style={styles.tap}>
           <View style={[styles.tapNo, { backgroundColor: c.bg }]}>
             <Text variant="caption1" weight="bold" color="brand">
               {i + 1}
             </Text>
           </View>
-          <Text variant="label1" color="inkSoft" style={styles.fill}>
-            {tap.before}
+          <Stack gap="xs" style={styles.fill}>
             <Text variant="label1" weight="bold" color="inkStrong">
-              {`「${tap.target}」`}
+              {step.title}
             </Text>
-            {tap.after}
-          </Text>
+            {step.hint ? (
+              <Text variant="caption1" color="inkMuted">
+                {step.hint}
+              </Text>
+            ) : null}
+          </Stack>
         </Row>
       ))}
     </View>
@@ -147,7 +225,6 @@ function TapList({ taps }: { taps: Tap[] }) {
 }
 
 export default function CaptureShortcut() {
-  const c = useColors();
   const { first } = useLocalSearchParams<{ first?: string }>();
   const onboarding = first === '1';
   const linkAutoSave = useCapture((s) => s.linkAutoSave);
@@ -162,76 +239,11 @@ export default function CaptureShortcut() {
   const [opened, setOpened] = useState(false);
 
   const status: Status = lastAt ? 'connected' : readyAt ? 'waiting' : 'idle';
-  const picked = TRIGGERS.find((t) => t.key === trigger)!;
   const leave = () => (onboarding ? router.replace('/') : router.back());
   const openShortcuts = () => {
     setOpened(true);
     open('shortcuts://');
   };
-
-  const steps: TrackerStep[] = [
-    {
-      id: 'pick',
-      label: '언제 기록할지 고르기',
-      state: status === 'idle' ? 'active' : 'done',
-      children: (
-        <View>
-          {TRIGGERS.filter((t) => t.key !== 'push' || PUSH_TRIGGER).map((t) => {
-            const on = t.key === trigger;
-
-            return (
-              <ListRow
-                key={t.key}
-                leading={
-                  <IconBadge tone={on ? 'brandSoft' : 'fill'} round="pill">
-                    <t.Icon size={18} color={on ? c.brand : c.inkMuted} />
-                  </IconBadge>
-                }
-                title={t.title}
-                subtitle={t.hint}
-                trailing={
-                  <Row gap="sm">
-                    {t.badge ? <ContentBadge label={t.badge} tone="brand" /> : null}
-                    {on ? (
-                      <IconCircleCheckFill size={22} color={c.brand} />
-                    ) : (
-                      <View style={[styles.radio, { borderColor: c.lineStrong }]} />
-                    )}
-                  </Row>
-                }
-                onPress={() => setTrigger(t.key)}
-              />
-            );
-          })}
-        </View>
-      ),
-    },
-    {
-      id: 'automate',
-      label: '단축어 앱에서 자동화 만들기',
-      state: status === 'idle' ? 'todo' : 'done',
-      children: (
-        <Stack gap="md">
-          <TapList taps={picked.taps} />
-          <Text variant="caption1" color="inkMuted">
-            {`「${ACTION}」은 단축어 앱에 이미 들어 있어요`}
-          </Text>
-        </Stack>
-      ),
-    },
-    {
-      id: 'confirm',
-      label: '첫 결제로 자동 확인',
-      state: status === 'connected' ? 'done' : status === 'waiting' ? 'active' : 'todo',
-      children: (
-        <Text variant="label2" color={status === 'connected' ? 'positive' : 'inkMuted'}>
-          {status === 'connected'
-            ? `${stamp(lastAt!)} 에 받았어요 · 지금까지 ${count}건`
-            : '결제를 받아 두었다가 앱을 열면 여기서 확인돼요'}
-        </Text>
-      ),
-    },
-  ];
 
   const message =
     status === 'connected'
@@ -240,9 +252,11 @@ export default function CaptureShortcut() {
         ? ({ variant: 'cautionary', title: '첫 결제를 기다리는 중', description: '들어오면 「연결됐어요」로 바뀌어요' } as const)
         : ({
             variant: 'info',
-            title: '자동화 하나만 직접 만들면 돼요',
-            description: 'iPhone 은 앱이 자동화를 대신 만들 수 없어요 · 1분이면 끝나요',
+            title: '단축어 앱에서 한 번만 만들어요 · 1분',
+            description: 'iPhone 은 앱이 자동화를 대신 만들 수 없어서, 한 번만 직접 만들어요',
           } as const);
+  const connectedNote =
+    status === 'connected' ? `${stamp(lastAt!)} 에 받았어요 · 지금까지 ${count}건` : undefined;
 
   return (
     <>
@@ -257,7 +271,16 @@ export default function CaptureShortcut() {
           ) : null}
         </Stack>
 
-        <ProgressTracker steps={steps} />
+        {connectedNote ? (
+          <Text variant="label2" color="positive" style={styles.note}>
+            {connectedNote}
+          </Text>
+        ) : null}
+
+        <Stack gap="xl" style={styles.group}>
+          {PUSH_TRIGGER ? <Segmented items={TRIGGERS} value={trigger} onChange={setTrigger} /> : null}
+          {trigger === 'sms' ? <StepPager steps={STEPS.sms} /> : <StepList steps={STEPS.push} />}
+        </Stack>
 
         {log.length > 0 ? (
           <>
@@ -275,7 +298,7 @@ export default function CaptureShortcut() {
 
         <ToggleRow
           label="링크로 받은 결제 바로 저장"
-          hint="「머니마인더에 결제 기록」 동작으로 받은 결제는 늘 바로 저장해요"
+          hint="자동화로 받은 결제는 늘 바로 저장해요"
           on={linkAutoSave}
           onChange={setLinkAutoSave}
         />
@@ -284,7 +307,7 @@ export default function CaptureShortcut() {
 
         <Accordion
           title="왜 자동화는 직접 만드나요?"
-          description="iPhone 은 문자 · 결제를 읽는 자동화를 앱이 대신 만들지 못하게 막아 두었어요. 그래서 다른 가계부 앱도 모두 이 한 번은 직접 만들어요. 대신 머니마인더 동작이 단축어 앱에 이미 들어 있어서 고르기만 하면 돼요."
+          description="iPhone 은 문자 · 결제를 읽는 자동화를 앱이 대신 만들지 못하게 막아 두었어요. 그래서 다른 가계부 앱도 모두 이 한 번은 직접 만들어요. 대신 「머니마인더에 결제 기록」이 단축어 앱에 이미 들어 있어서 고르기만 하면 돼요."
         />
         <Accordion
           divider
@@ -328,8 +351,10 @@ const styles = StyleSheet.create({
   group: { paddingTop: space.md, paddingBottom: space['3xl'] },
   action: { flex: 1 },
   fill: { flex: 1 },
+  note: { paddingBottom: space.md },
+  page: { overflow: 'hidden' },
+  shot: { borderRadius: radius.lg, borderWidth: 1 },
   taps: { padding: space.xl, borderRadius: radius.lg, gap: space.md },
-  tap: { alignItems: 'center' },
+  tap: { alignItems: 'flex-start' },
   tapNo: { width: 22, height: 22, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  radio: { width: 22, height: 22, borderRadius: radius.pill, borderWidth: 1.5 },
 });

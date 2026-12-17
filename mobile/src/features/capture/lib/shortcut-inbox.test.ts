@@ -5,7 +5,7 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useLedger } from '@/entities/transaction/store';
 import { api } from '@/shared/lib/api';
 
-import { ingestShortcuts } from './shortcut-inbox';
+import { drainSummary, ingestShortcuts } from './shortcut-inbox';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -108,5 +108,28 @@ describe('ingestShortcuts', () => {
       ['recorded', undefined],
     ]);
     expect(useCapture.getState().shortcutLog[2].text).toBe(SMS);
+  });
+});
+
+describe('drainSummary', () => {
+  it('넣은 건수를 먼저 말한다', () => {
+    expect(drainSummary(ingestShortcuts([{ text: SMS, at }, { text: SMS2, at: at + 60_000 }]))).toBe(
+      '결제 2건을 기록했어요',
+    );
+  });
+
+  it('취소만 있으면 반영한 것을 말한다', () => {
+    ingestShortcuts([{ text: SMS, at }]);
+    const cancel = '신한카드(1234)승인취소 홍*동 12,000원(일시불)12/06 14:40 스타벅스';
+
+    expect(drainSummary(ingestShortcuts([{ text: cancel, at: at + 600_000 }]))).toBe('결제 취소 1건을 반영했어요');
+  });
+
+  it('이미 넣은 것 · 못 읽은 것만 있으면 알리지 않는다', () => {
+    ingestShortcuts([{ text: SMS, at }]);
+
+    expect(
+      drainSummary(ingestShortcuts([{ text: SMS, at: at + 5_000 }, { text: '[인증번호 123456] 로그인', at }])),
+    ).toBeNull();
   });
 });

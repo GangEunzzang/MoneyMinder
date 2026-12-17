@@ -8,7 +8,7 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { useRecurring } from '@/entities/recurring/store';
 import { mergeServerTransactions } from '@/entities/transaction/serverAdapter';
-import { settlePendingShares, TOTAL_BUDGET_KEY, useLedger } from '@/entities/transaction/store';
+import { settlePendingShares, TOTAL_BUDGET_KEY, useLedger, withoutRemoved } from '@/entities/transaction/store';
 import {
   pushRows,
   replaceWithServer,
@@ -172,7 +172,7 @@ async function uploadTransactions(methodIdMap: Map<string, number>): Promise<boo
 
   // 목록을 못 받아도 방금 올린 행은 응답으로 알고 있다. 빈 목록으로 덮으면 내역이 통째로 사라진다.
   const listed = await api.transactions.listAll().catch(() => []);
-  const server = mergeServerTransactions([], withPushed(listed, pushed.saved), pushed.keyById).map((t) => ({
+  const server = mergeServerTransactions([], withPushed(withoutRemoved(listed), pushed.saved), pushed.keyById).map((t) => ({
     ...t,
     pendingShareGroupId: pushed.shareById.get(t.id) ?? null,
   }));
@@ -197,7 +197,7 @@ async function settleRecurrings(): Promise<void> {
 
   if (transactions) {
     useLedger.setState((s) => ({
-      transactions: mergeServerTransactions(s.transactions, transactions),
+      transactions: mergeServerTransactions(s.transactions, withoutRemoved(transactions)),
     }));
   }
 

@@ -44,6 +44,8 @@ export type ParsedPayment = {
   cardLabel: string;
   /** 0 이면 일시불·체크. */
   installmentMonths: number;
+  /** 체크카드는 일시불 · 할부가 없다. 문구로 가를 수 없으면 null. */
+  cardType: 'check' | 'credit' | null;
   /** YYYY-MM-DDTHH:mm:00, 기기 시간대. */
   occurredAt: string;
   /** 문구에 시각이 없어 받은 시각으로 대신했다. */
@@ -51,6 +53,13 @@ export type ParsedPayment = {
   confidence: 'high' | 'low';
   captureKey: string;
 };
+
+function cardTypeOf(text: string): ParsedPayment['cardType'] {
+  if (/체크/.test(text)) return 'check';
+  if (/신용|일시불|할부|\d{1,2}\s*개월/.test(text)) return 'credit';
+
+  return null;
+}
 
 export type ParseFailure = 'empty' | 'rejected' | 'no-issuer' | 'no-amount' | 'not-payment';
 
@@ -321,6 +330,7 @@ export function parsePayment(raw: RawMessage): ParseResult {
     cardSuffix,
     cardLabel: cardSuffix ? `${issuer.label} ${cardSuffix}` : issuer.label,
     installmentMonths,
+    cardType: cardTypeOf(text),
     occurredAt: toLocalIso(when),
     timeEstimated,
     confidence: confident ? 'high' : 'low',

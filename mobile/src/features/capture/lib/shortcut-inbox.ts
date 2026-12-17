@@ -47,6 +47,25 @@ function outcomeOf(reading: Reading): { outcome: ShortcutOutcome; reason?: strin
   }
 }
 
+/** 앱을 열 때 넣은 결과를 한 줄로 알린다. 넣은 것이 없으면 알리지 않는다. */
+export function drainSummary(readings: readonly Reading[]): string | null {
+  const outcomes = readings.map((reading) => outcomeOf(reading).outcome);
+  const count = (outcome: ShortcutOutcome) => outcomes.filter((o) => o === outcome).length;
+  const review = count('review');
+  const recorded = count('recorded') + review;
+  const cancelled = count('cancelled');
+
+  if (recorded > 0) {
+    const tail = [review > 0 ? `${review}건은 확인해 주세요` : '', cancelled > 0 ? `취소 ${cancelled}건 반영` : '']
+      .filter(Boolean)
+      .join(' · ');
+
+    return tail ? `결제 ${recorded}건을 기록했어요 · ${tail}` : `결제 ${recorded}건을 기록했어요`;
+  }
+
+  return cancelled > 0 ? `결제 취소 ${cancelled}건을 반영했어요` : null;
+}
+
 const STORES = [useCapture, useLedger, usePaymentMethods, useCategoryStore] as const;
 
 /** 저장된 내역 · 본 키를 다 읽기 전에 넣으면 겹침을 못 보고, 늦게 읽힌 값이 넣은 것을 덮는다. */

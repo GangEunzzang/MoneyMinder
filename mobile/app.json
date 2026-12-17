@@ -12,7 +12,9 @@
       "bundleIdentifier": "com.gangeunzzang.moneyminder",
       "usesAppleSignIn": true,
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleDevelopmentRegion": "ko",
+        "CFBundleLocalizations": ["ko"]
       },
       "buildNumber": "1",
       "config": {
@@ -90,6 +92,9 @@
         "projectId": "38ead92d-c5be-48fe-bbce-7e0406ef7c7a"
       }
     },
-    "owner": "leegangeun"
+    "owner": "leegangeun",
+    "locales": {
+      "ko": "./locales/ko.json"
+    }
   }
 }

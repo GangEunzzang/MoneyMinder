@@ -237,6 +237,7 @@ export default function CaptureShortcut() {
   const log = useCapture((s) => s.shortcutLog);
   const [trigger, setTrigger] = useState<Trigger>(PUSH_TRIGGER ? 'push' : 'sms');
   const [opened, setOpened] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
 
   const status: Status = lastAt ? 'connected' : readyAt ? 'waiting' : 'idle';
   const leave = () => (onboarding ? router.replace('/') : router.back());
@@ -257,6 +258,21 @@ export default function CaptureShortcut() {
           } as const);
   const connectedNote =
     status === 'connected' ? `${stamp(lastAt!)} 에 받았어요 · 지금까지 ${count}건` : undefined;
+  // 연결되면 받은 결과를 보러 온다. 안내는 접어 둔다.
+  const guideOpen = status !== 'connected' || showGuide;
+
+  const recent =
+    log.length > 0 ? (
+      <>
+        <Band thin />
+        <SectionHeader title="최근 받은 결제" meta="누르면 받은 글을 복사해요" first />
+        <View>
+          {log.map((entry) => (
+            <LogRow key={`${entry.at}-${entry.text}`} entry={entry} />
+          ))}
+        </View>
+      </>
+    ) : null;
 
   return (
     <>
@@ -265,7 +281,14 @@ export default function CaptureShortcut() {
         <Stack gap="md" style={styles.group}>
           <SectionMessage {...message} />
           {status !== 'idle' ? (
-            <Row>
+            <Row gap="lg">
+              {status === 'connected' ? (
+                <TextButton
+                  label={showGuide ? '설정 방법 접기' : '설정 방법 보기'}
+                  size="small"
+                  onPress={() => setShowGuide(!showGuide)}
+                />
+              ) : null}
               <TextButton label="처음부터 다시 설정" size="small" color="inkMuted" onPress={reset} />
             </Row>
           ) : null}
@@ -277,22 +300,17 @@ export default function CaptureShortcut() {
           </Text>
         ) : null}
 
-        <Stack gap="xl" style={styles.group}>
-          {PUSH_TRIGGER ? <Segmented items={TRIGGERS} value={trigger} onChange={setTrigger} /> : null}
-          {trigger === 'sms' ? <StepPager steps={STEPS.sms} /> : <StepList steps={STEPS.push} />}
-        </Stack>
+        {status === 'connected' ? recent : null}
 
-        {log.length > 0 ? (
-          <>
-            <Band thin />
-            <SectionHeader title="최근 받은 결제" meta="누르면 받은 글을 복사해요" first />
-            <View>
-              {log.map((entry) => (
-                <LogRow key={`${entry.at}-${entry.text}`} entry={entry} />
-              ))}
-            </View>
-          </>
+        {guideOpen && status === 'connected' && log.length > 0 ? <Band thin /> : null}
+        {guideOpen ? (
+          <Stack gap="xl" style={styles.group}>
+            {PUSH_TRIGGER ? <Segmented items={TRIGGERS} value={trigger} onChange={setTrigger} /> : null}
+            {trigger === 'sms' ? <StepPager steps={STEPS.sms} /> : <StepList steps={STEPS.push} />}
+          </Stack>
         ) : null}
+
+        {status === 'connected' ? null : recent}
 
         <Band thin />
 

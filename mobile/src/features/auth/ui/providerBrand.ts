@@ -1,14 +1,25 @@
 import type { ColorName } from '@/shared/theme';
 
-import type { Provider } from '../port/AuthGateway';
+import type { BrowserProvider, Provider } from '../port/AuthGateway';
 
 export type LoginOption = Provider;
 
-const OPEN_PROVIDERS: LoginOption[] = ['kakao', 'naver', 'google'];
+/** 서버가 답하기 전이나 답하지 못할 때 보이는 것. 네이버는 검수 전이라 서버가 열었다고 할 때만 보인다. */
+export const DEFAULT_PROVIDERS: BrowserProvider[] = ['kakao', 'google'];
+
+const BROWSER_PROVIDERS: Record<BrowserProvider, true> = { kakao: true, naver: true, google: true };
+
+/** 앱이 모르는 이름은 버린다. 모양이 다르면 null. */
+export function openProvidersOf(body: unknown): BrowserProvider[] | null {
+  const names = (body as { providers?: unknown } | null)?.providers;
+  if (!Array.isArray(names)) return null;
+
+  return names.filter((name): name is BrowserProvider => typeof name === 'string' && Object.hasOwn(BROWSER_PROVIDERS, name));
+}
 
 /** Apple 은 iOS 에서만 그린다. */
-export function loginOptionsFor(appleAvailable: boolean): LoginOption[] {
-  return appleAvailable ? [...OPEN_PROVIDERS, 'apple'] : OPEN_PROVIDERS;
+export function loginOptionsFor(open: BrowserProvider[], appleAvailable: boolean): LoginOption[] {
+  return appleAvailable ? [...open, 'apple'] : open;
 }
 
 export const PROVIDER_SHORT: Record<LoginOption, string> = {

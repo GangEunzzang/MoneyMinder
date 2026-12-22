@@ -4,18 +4,22 @@ import com.moneyminder.global.application.SlackService;
 import com.moneyminder.global.response.ErrorResponse;
 import io.micrometer.core.instrument.config.validate.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
+import java.sql.DataTruncation;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.ObjectError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -92,9 +96,25 @@ public class GlobalRestExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     protected ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+        ResultCode resultCode = isTooLargeValue(e) ? ResultCode.INVALID_INPUT_VALUE : ResultCode.DUPLICATED_REQUEST;
+
+        return ResponseEntity
+                .status(resultCode.getHttpStatus())
+                .body(ErrorResponse.of(resultCode));
+    }
+
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    protected ResponseEntity<ErrorResponse> handleConcurrencyFailure(ConcurrencyFailureException e) {
         return ResponseEntity
                 .status(ResultCode.DUPLICATED_REQUEST.getHttpStatus())
                 .body(ErrorResponse.of(ResultCode.DUPLICATED_REQUEST));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    protected ResponseEntity<ErrorResponse> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException e) {
+        return ResponseEntity
+                .status(ResultCode.UNSUPPORTED_MEDIA_TYPE.getHttpStatus())
+                .body(ErrorResponse.of(ResultCode.UNSUPPORTED_MEDIA_TYPE));
     }
 
     @ExceptionHandler(Exception.class)
@@ -108,5 +128,14 @@ public class GlobalRestExceptionHandler {
         return ResponseEntity
                 .internalServerError()
                 .body(ErrorResponse.of(ResultCode.INTERNAL_ERROR, ResultCode.INTERNAL_ERROR.getMessage()));
+    }
+
+    /** SQLState 22 = 칸에 담을 수 없는 값(너무 긴 글자 · 너무 큰 수). */
+    private boolean isTooLargeValue(DataIntegrityViolationException e) {
+        Throwable cause = e.getMostSpecificCause();
+
+        return cause instanceof DataTruncation
+                || (cause instanceof SQLException sql && sql.getSQLState() != null
+                && sql.getSQLState().startsWith("22"));
     }
 }

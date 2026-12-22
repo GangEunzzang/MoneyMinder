@@ -174,33 +174,57 @@ class TransactionTypeTest {
                 .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
     }
 
-    @DisplayName("남의 결제수단으로는 거래를 기록하지 못하고, 내 결제수단으로는 기록된다.")
+    @DisplayName("남의 결제수단이 딸려 오면 결제수단만 비우고 기록하고, 내 결제수단이면 그대로 기록한다.")
     @Test
-    void whenCreateWithOthersPaymentMethod_thenRejected() {
+    void whenCreateWithOthersPaymentMethod_thenRecordedWithoutIt() {
         Long othersMethodId = paymentMethodUseCase.create(PaymentMethodServiceCreateReq.builder()
                 .userId(USER_ID + 1).name("남의카드").kind(PaymentKind.CARD).build()).paymentMethodId();
         Long myMethodId = paymentMethodUseCase.create(PaymentMethodServiceCreateReq.builder()
                 .userId(USER_ID).name("내카드").kind(PaymentKind.CARD).build()).paymentMethodId();
 
-        assertThatThrownBy(() -> accountBookUseCase.create(결제수단_거래(othersMethodId)))
-                .isInstanceOf(BaseException.class)
-                .hasMessage(ResultCode.PAYMENT_METHOD_NOT_FOUND.getMessage());
-        assertThat(accountBookUseCase.create(결제수단_거래(myMethodId)).accountId()).isNotNull();
+        assertThat(accountBookUseCase.create(결제수단_거래(othersMethodId)).paymentMethodId()).isNull();
+        assertThat(accountBookUseCase.create(결제수단_거래(myMethodId)).paymentMethodId()).isEqualTo(myMethodId);
     }
 
-    @DisplayName("고정지출도 남의 카테고리나 결제수단을 가리키지 못한다.")
+    @DisplayName("고정지출도 남의 카테고리는 거절하고, 남의 결제수단은 비우고 저장한다.")
     @Test
-    void whenRecurringWithOthersReferences_thenRejected() {
+    void whenRecurringWithOthersReferences_thenNeverLinked() {
         Long othersMethodId = paymentMethodUseCase.create(PaymentMethodServiceCreateReq.builder()
                 .userId(USER_ID + 1).name("남의카드").kind(PaymentKind.CARD).build()).paymentMethodId();
 
         assertThatThrownBy(() -> recurringUseCase.create(고정지출(USER_ID + 1, null)))
                 .isInstanceOf(BaseException.class)
                 .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
-        assertThatThrownBy(() -> recurringUseCase.create(고정지출(USER_ID, othersMethodId)))
-                .isInstanceOf(BaseException.class)
-                .hasMessage(ResultCode.PAYMENT_METHOD_NOT_FOUND.getMessage());
+        assertThat(recurringUseCase.create(고정지출(USER_ID, othersMethodId)).paymentMethodId()).isNull();
         assertThat(recurringUseCase.create(고정지출(USER_ID, null)).recurringId()).isNotNull();
+    }
+
+    @DisplayName("지운 결제수단으로 낸 기록도 고칠 수 있고, 고칠 때 남의 결제수단이 딸려 오면 결제수단만 비운다.")
+    @Test
+    void whenUpdateWithUnownedPaymentMethod_thenStillUpdated() {
+        Long deletedMethodId = paymentMethodUseCase.create(PaymentMethodServiceCreateReq.builder()
+                .userId(USER_ID).name("지울카드").kind(PaymentKind.CARD).build()).paymentMethodId();
+        Long othersMethodId = paymentMethodUseCase.create(PaymentMethodServiceCreateReq.builder()
+                .userId(USER_ID + 1).name("남의카드").kind(PaymentKind.CARD).build()).paymentMethodId();
+        Long accountId = accountBookUseCase.create(결제수단_거래(deletedMethodId)).accountId();
+        paymentMethodUseCase.delete(deletedMethodId, USER_ID);
+
+        AccountBookServiceUpdateReq change = 수정_요청(accountId, expenseCategory.categoryCode());
+
+        assertThat(accountBookUseCase.update(change.withPaymentMethodId(deletedMethodId)).paymentMethodId())
+                .isEqualTo(deletedMethodId);
+        assertThat(accountBookUseCase.update(change.withPaymentMethodId(othersMethodId)).paymentMethodId()).isNull();
+    }
+
+    @DisplayName("다른 기기에서 카테고리를 지운 줄 모르고 고쳐도 고친 값이 남고 지출은 지출로 남는다.")
+    @Test
+    void whenUpdateWithDeletedCategory_thenKeepsType() {
+        Long accountId = 거래_기록(expenseCategory.categoryCode()).accountId();
+        categoryUseCase.delete(expenseCategory.categoryId(), USER_ID);
+
+        accountBookUseCase.update(수정_요청(accountId, expenseCategory.categoryCode()));
+
+        지출_합계가_그대로다();
     }
 
     private AccountBookServiceCreateReq 결제수단_거래(Long paymentMethodId) {

@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.moneyminder.AuthHelper;
 import com.moneyminder.ControllerTest;
 import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -48,5 +50,30 @@ class UnmappedRequestControllerTest extends ControllerTest {
 
         assertThat(response.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
         assertThat(response.jsonPath().getInt("code")).isEqualTo(ResultCode.JWT_NOT_FOUND.getCode());
+    }
+
+    @DisplayName("담을 수 없게 긴 값은 겹친 요청(409)이 아니라 잘못된 값(400)이다.")
+    @Test
+    void whenValueTooLong_thenBadRequest() {
+        ExtractableResponse<Response> response = RestAssured.given()
+                .header("Authorization", "Bearer " + AuthHelper.getAccessToken())
+                .contentType(ContentType.JSON)
+                .body(Map.of("name", "가".repeat(256), "kind", "CARD"))
+                .when().post("/api/v1/payment-methods").then().extract();
+
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(response.jsonPath().getInt("code")).isEqualTo(ResultCode.INVALID_INPUT_VALUE.getCode());
+    }
+
+    @DisplayName("JSON 이 아닌 본문은 415 다.")
+    @Test
+    void whenBodyIsNotJson_thenUnsupportedMediaType() {
+        ExtractableResponse<Response> response = RestAssured.given()
+                .header("Authorization", "Bearer " + AuthHelper.getAccessToken())
+                .contentType(ContentType.TEXT)
+                .body("hello")
+                .when().post("/api/v1/payment-methods").then().extract();
+
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE.value());
     }
 }

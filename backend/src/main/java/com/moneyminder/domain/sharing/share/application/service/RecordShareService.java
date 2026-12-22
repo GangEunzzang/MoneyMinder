@@ -71,15 +71,27 @@ public class RecordShareService implements RecordShareUseCase, RecordShareQuery 
     @Override
     @Transactional
     public void optOut(RecordShareServiceRecordReq request) {
-        ledgerReader.getOwned(request.accountId(), request.userId());
+        ShareableRecord record = ledgerReader.getOwned(request.accountId(), request.userId());
 
         Optional<RecordShare> share = recordShareRepository.findByAccountBookId(request.accountId());
         if (share.isEmpty()) {
+            optOutBeforeRule(record);
             return;
         }
 
         share.get().optOut();
         recordShareRepository.save(share.get());
+    }
+
+    // 자동 공유는 기록이 저장된 뒤에 따로 온다. 먼저 끈 것을 남겨 두지 않으면 뒤늦게 공유된다
+    private void optOutBeforeRule(ShareableRecord record) {
+        if (record.paymentMethodId() == null) {
+            return;
+        }
+
+        ruleRepository.findByPaymentMethodId(record.paymentMethodId())
+                .filter(rule -> rule.isOwnedBy(record.userId()))
+                .ifPresent(rule -> recordShareRepository.save(RecordShare.optedOutOf(rule, record)));
     }
 
     // 이벤트는 커밋 뒤에 따로 오므로, 그 사이 지워졌거나 바뀐 기록은 가계부에서 다시 읽어 판단한다

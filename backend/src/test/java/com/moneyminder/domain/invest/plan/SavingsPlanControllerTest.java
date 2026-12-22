@@ -141,7 +141,7 @@ public class SavingsPlanControllerTest extends ControllerTest {
         );
     }
 
-    @DisplayName("목록에 없는 상품 코드는 400 을 주고, 비상금 칸은 받는다.")
+    @DisplayName("목록에 없는 상품 코드는 400 을 주고, 앱에 처음부터 있는 비상금 · 저축 · 투자 줄은 받는다.")
     @Test
     void whenUnknownProduct_thenBadRequest() {
         assertAll(
@@ -150,7 +150,8 @@ public class SavingsPlanControllerTest extends ControllerTest {
                         .isEqualTo(HttpStatus.BAD_REQUEST.value()),
                 () -> assertThat(rowsOf("savings_allocation")).isZero(),
                 () -> assertThat(statusOf(계획_저장_요청_빌더()
-                        .allocations(List.of(배분("emergency", "비상금", 100_000), 배분("isa", "ISA", 1_000))).build()))
+                        .allocations(List.of(배분("emergency", "비상금", 100_000), 배분("saving", "저축", 50_000),
+                                배분("invest", "투자", 30_000), 배분("isa", "ISA", 1_000))).build()))
                         .isEqualTo(HttpStatus.OK.value())
         );
     }

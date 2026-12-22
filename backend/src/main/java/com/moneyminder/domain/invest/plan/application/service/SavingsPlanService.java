@@ -62,7 +62,7 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
         Set<String> codes = productCatalog.codes();
 
         boolean hasUnknown = allocations.stream()
-                .anyMatch(allocation -> !allocation.isEmergency() && !codes.contains(allocation.productCode()));
+                .anyMatch(allocation -> !allocation.isBasic() && !codes.contains(allocation.productCode()));
 
         if (hasUnknown) {
             throw new BaseException(ResultCode.SAVINGS_PLAN_UNKNOWN_PRODUCT);

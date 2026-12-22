@@ -2,6 +2,7 @@ package com.moneyminder.domain.ledger.budget;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.willReturn;
@@ -226,28 +227,32 @@ public class BudgetServiceTest {
             assertThat(response).isEmpty();
         }
 
-    }
-
-    @Nested
-    class 예외테스트 {
-
-        @DisplayName("생성 - 사용자의 연도와 월, 카테고리가 중복되는 예산이 이미 존재할 경우 예외를 발생시킨다.")
+        @DisplayName("생성 - 같은 달 같은 카테고리의 예산이 이미 있으면 새로 만들지 않고 금액을 바꾼다.")
         @Test
-        void whenCreateBudget_thenThrowException() {
+        void whenCreateExistingBudget_thenAmountChanged() {
             // given
             BudgetServiceCreateReq request = BudgetServiceCreateReq.builder()
                     .year(setupBudget.getYear())
                     .month(setupBudget.getMonth())
                     .userId(setupBudget.getUserId())
-                    .amount(BigInteger.valueOf(100000))
+                    .amount(BigInteger.valueOf(123_456))
                     .categoryCode(setupBudget.getCategoryCode())
                     .build();
 
-            // when, then
-            assertThatThrownBy(() -> budgetService.create(request))
-                    .isInstanceOf(BaseException.class)
-                    .hasFieldOrPropertyWithValue("resultCode", ResultCode.BUDGET_ALREADY_EXISTS);
+            // when
+            BudgetRes response = budgetService.create(request);
+
+            // then
+            assertAll(
+                    () -> assertThat(response.budgetId()).isEqualTo(1L),
+                    () -> assertThat(budgetService.getById(1L, setupBudget.getUserId()).amount())
+                            .isEqualTo(BigInteger.valueOf(123_456))
+            );
         }
+    }
+
+    @Nested
+    class 예외테스트 {
 
         @DisplayName("생성 - 존재하지 않는 카테고리 코드로 예산을 생성할 경우 예외를 발생시킨다.")
         @Test

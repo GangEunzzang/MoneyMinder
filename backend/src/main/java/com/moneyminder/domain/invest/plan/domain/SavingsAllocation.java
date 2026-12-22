@@ -2,6 +2,7 @@ package com.moneyminder.domain.invest.plan.domain;
 
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 
 public record SavingsAllocation(
@@ -11,7 +12,8 @@ public record SavingsAllocation(
 ) {
 
     private static final int MAX_TEXT_LENGTH = 40;
-    private static final String EMERGENCY_CODE = "emergency";
+    // 앱의 배분 화면에 처음부터 있는 줄. 상품 목록에는 없다.
+    private static final Set<String> BASIC_CODES = Set.of("emergency", "saving", "invest");
 
     public SavingsAllocation {
         if (isInvalidText(productCode) || isInvalidText(label) || amount < 0) {
@@ -19,8 +21,8 @@ public record SavingsAllocation(
         }
     }
 
-    public boolean isEmergency() {
-        return EMERGENCY_CODE.equals(productCode);
+    public boolean isBasic() {
+        return BASIC_CODES.contains(productCode);
     }
 
     private static boolean isInvalidText(String text) {

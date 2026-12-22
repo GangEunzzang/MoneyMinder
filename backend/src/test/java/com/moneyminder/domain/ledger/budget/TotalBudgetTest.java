@@ -124,9 +124,9 @@ class TotalBudgetTest {
         }).isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    @DisplayName("카테고리가 지워진 예산은 목록에서도 단건·수정 응답에서도 똑같이 카테고리 없이 나간다.")
+    @DisplayName("카테고리가 지워진 예산은 총액 예산으로 읽히지 않게 목록에서 빠지고, 단건·수정 응답에는 카테고리 없이 나간다.")
     @Test
-    void whenCategoryDeleted_thenListAndDetailAgree() {
+    void whenCategoryDeleted_thenHiddenFromList() {
         Category doomed = categoryRepository.save(Category.builder()
                 .categoryCode("TBT-DOOMED")
                 .categoryName("지워질카테고리")
@@ -138,8 +138,8 @@ class TotalBudgetTest {
         Long budgetId = budgetService.create(예산(doomed.getCategoryCode(), 300_000)).budgetId();
         categoryRepository.delete(doomed);
 
-        BudgetRes listed = budgetService.getByUserIdAndSearch(USER_ID,
-                BudgetServiceSearchReq.builder().year(2026).month(8).build()).get(0);
+        List<BudgetRes> listed = budgetService.getByUserIdAndSearch(USER_ID,
+                BudgetServiceSearchReq.builder().year(2026).month(8).build());
         BudgetRes detail = budgetService.getById(budgetId, USER_ID);
         BudgetRes updated = budgetService.update(BudgetServiceUpdateReq.builder()
                 .budgetId(budgetId)
@@ -147,8 +147,8 @@ class TotalBudgetTest {
                 .amount(BigInteger.valueOf(500_000))
                 .build());
 
-        assertThat(listed.categoryCode()).isNull();
-        assertThat(detail).isEqualTo(listed);
+        assertThat(listed).isEmpty();
+        assertThat(detail.categoryCode()).isNull();
         assertThat(updated.categoryCode()).isNull();
         assertThat(updated.categoryName()).isNull();
         assertThat(updated.categoryType()).isNull();

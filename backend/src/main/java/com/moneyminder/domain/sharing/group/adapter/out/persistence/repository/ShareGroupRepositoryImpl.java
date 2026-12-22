@@ -32,7 +32,7 @@ public class ShareGroupRepositoryImpl implements ShareGroupRepository {
                         .orElseThrow(() -> new BaseException(ResultCode.SHARE_GROUP_NOT_FOUND));
         groupEntity.update(group);
 
-        Map<Long, ShareGroupMemberEntity> stored = memberJpaRepository.findByGroupId(groupEntity.getId()).stream()
+        Map<Long, ShareGroupMemberEntity> stored = storedMembers(group.getId()).stream()
                 .collect(Collectors.toMap(ShareGroupMemberEntity::getId, Function.identity()));
         List<ShareGroupMemberEntity> current = new ArrayList<>();
 
@@ -79,6 +79,11 @@ public class ShareGroupRepositoryImpl implements ShareGroupRepository {
         return memberJpaRepository.findAllInGroupsOf(userId).stream()
                 .collect(Collectors.groupingBy(ShareGroupMemberEntity::getGroupId,
                         Collectors.mapping(ShareGroupMemberEntity::getUserId, Collectors.toList())));
+    }
+
+    /** 새 그룹의 빈 칸까지 잠그면 동시에 그룹을 만드는 사람끼리 교착된다. */
+    private List<ShareGroupMemberEntity> storedMembers(Long groupId) {
+        return groupId == null ? List.of() : memberJpaRepository.findByGroupIdForUpdate(groupId);
     }
 
     private List<ShareGroupMember> toDomain(List<ShareGroupMemberEntity> entities) {

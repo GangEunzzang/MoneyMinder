@@ -5,6 +5,7 @@ import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import lombok.Builder;
+import lombok.With;
 
 @Builder
 public record AccountBookServiceUpdateReq(
@@ -21,7 +22,7 @@ public record AccountBookServiceUpdateReq(
 
         Long userId,
 
-        Long paymentMethodId,
+        @With Long paymentMethodId,
 
         String merchant
 ) {

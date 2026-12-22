@@ -39,7 +39,7 @@ public class RecurringEntity extends BaseTimeEntity {
     @Comment("유저 식별자")
     private Long userId;
 
-    @Column(nullable = false, length = 50)
+    @Column(nullable = false, length = 255)
     @Comment("고정지출 이름")
     private String name;
 

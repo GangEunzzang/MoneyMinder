@@ -21,6 +21,7 @@ import com.moneyminder.domain.ledger.accountbook.domain.AccountBook;
 import com.moneyminder.domain.ledger.accountbook.domain.AccountBookCategory;
 import com.moneyminder.domain.ledger.accountbook.domain.AmountByDate;
 import com.moneyminder.domain.ledger.accountbook.domain.event.AccountBookEvent;
+import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.math.BigInteger;
@@ -69,18 +70,17 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Override
     @Transactional
     public AccountBookRes update(AccountBookServiceUpdateReq updateRequest) {
-        validateReferences(updateRequest.categoryCode(), updateRequest.paymentMethodId(), updateRequest.userId());
-
         AccountBook accountBook = accountBookRepository.getById(updateRequest.accountId());
-        AccountBookCategory category = categoryOf(updateRequest.categoryCode());
 
         accountBook.validateOwner(updateRequest.userId());
-        accountBook.update(updateRequest.toChange(category.transactionType()));
+
+        TransactionType transactionType = transactionTypeAfter(updateRequest, accountBook);
+        accountBook.update(keepOwnedPaymentMethod(updateRequest, accountBook).toChange(transactionType));
 
         accountBookRepository.save(accountBook);
         eventPublisher.publishEvent(AccountBookEvent.Updated.from(accountBook));
 
-        return AccountBookRes.from(accountBook, category);
+        return AccountBookRes.from(accountBook, categoryOf(accountBook.getCategoryCode()));
     }
 
     @Override
@@ -154,6 +154,10 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Override
     @Transactional(readOnly = true)
     public AccountBookMonthSummaryRes getMonthSummary(Long userId, Integer year, Integer month) {
+        if (month < 1 || month > 12 || year < 1 || year > 9999) {
+            throw new BaseException(ResultCode.INVALID_INPUT_VALUE);
+        }
+
         LocalDate firstDayOfMonth = LocalDate.of(year, month, 1);
         LocalDate lastDayOfMonth = firstDayOfMonth.withDayOfMonth(firstDayOfMonth.lengthOfMonth());
 
@@ -246,17 +250,33 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         return request.withPaymentMethodId(null);
     }
 
+    /** 지운 결제수단으로 낸 기록도 고칠 수 있다. 원래 달려 있던 번호면 그대로 둔다. */
+    private AccountBookServiceUpdateReq keepOwnedPaymentMethod(AccountBookServiceUpdateReq request,
+            AccountBook accountBook) {
+        if (request.paymentMethodId() == null
+                || request.paymentMethodId().equals(accountBook.getPaymentMethodId())
+                || paymentMethodReader.isOwnedBy(request.paymentMethodId(), request.userId())) {
+            return request;
+        }
+
+        return request.withPaymentMethodId(null);
+    }
+
+    /** 다른 기기에서 지운 카테고리의 기록도 고칠 수 있다. 그때 수입 · 지출은 원래 것을 지킨다. */
+    private TransactionType transactionTypeAfter(AccountBookServiceUpdateReq request, AccountBook accountBook) {
+        String categoryCode = request.categoryCode();
+        if (categoryCode.equals(accountBook.getCategoryCode())
+                && !categoryReader.isUsableBy(categoryCode, request.userId())) {
+            return accountBook.getTransactionType();
+        }
+
+        validateCategory(categoryCode, request.userId());
+        return categoryOf(categoryCode).transactionType();
+    }
+
     private void validateCategory(String categoryCode, Long userId) {
         if (!categoryReader.isUsableBy(categoryCode, userId)) {
             throw new BaseException(ResultCode.CATEGORY_NOT_FOUND);
-        }
-    }
-
-    private void validateReferences(String categoryCode, Long paymentMethodId, Long userId) {
-        validateCategory(categoryCode, userId);
-
-        if (paymentMethodId != null && !paymentMethodReader.isOwnedBy(paymentMethodId, userId)) {
-            throw new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND);
         }
     }
 

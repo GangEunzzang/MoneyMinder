@@ -93,11 +93,12 @@ public class BudgetService implements BudgetUseCase, BudgetQuery {
         Map<String, BudgetCategory> categories = categoriesOf(budgets);
 
         return budgets.stream()
+                .filter(budget -> budget.isTotal() || categories.containsKey(budget.getCategoryCode()))
                 .map(budget -> mapToResponse(budget, categories.get(budget.getCategoryCode())))
                 .toList();
     }
 
-    /** 카테고리가 지워진 예산은 총액 예산처럼 카테고리 없이 나간다. 목록과 단건이 같은 답을 한다. */
+    /** 카테고리가 지워진 예산은 카테고리 없이 나간다. 목록에서는 앱이 총액 예산으로 읽으므로 뺀다. */
     private BudgetRes mapToResponse(Budget budget, BudgetCategory category) {
         if (category == null) {
             return BudgetRes.withoutCategory(budget);

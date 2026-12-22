@@ -1,7 +1,20 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { api } from '@/shared/lib/api';
+import {
+  edited,
+  forget,
+  hasEdit,
+  mark,
+  push,
+  registerSender,
+  removed,
+  renamed,
+  retryPartial,
+  type SendContext,
+  type Sent,
+} from '@/entities/unsent/store';
+import { api, type ServerPaymentMethod } from '@/shared/lib/api';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
@@ -15,6 +28,10 @@ const SEED: PaymentMethod[] = [
   { id: 'kakao', name: '카카오뱅크', kind: 'account', color: 'mint', billingDay: null },
   { id: 'cash', name: '현금', kind: 'cash', color: 'mist', billingDay: null },
 ];
+
+const SEED_IDS = new Set(SEED.map((m) => m.id));
+
+export const isSeedMethod = (id: string) => SEED_IDS.has(id);
 
 type State = { methods: PaymentMethod[] };
 type Actions = {
@@ -53,26 +70,14 @@ export const usePaymentMethods = create<State & Actions>()(
       add: (pm) => {
         set((s) => ({ methods: [...s.methods, pm] }));
 
-        api.paymentMethods
-          .create(toServerInput(pm))
-          .then((saved) =>
-            set((s) => ({
-              methods: s.methods.map((m) => (m.id === pm.id ? toAppPaymentMethod(saved) : m)),
-            })),
-          )
-          .catch(() => undefined);
+        void edited('method', pm.id);
       },
 
       update: (id, patch) => {
         const next = { ...get().methods.find((m) => m.id === id), ...patch } as PaymentMethod;
         set((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
 
-        const serverId = toServerId(id);
-        if (serverId) {
-          api.paymentMethods
-            .update(serverId, { ...toServerInput(next), captureAlias: aliasForUpdate(next) })
-            .catch(() => undefined);
-        }
+        void edited('method', id);
       },
 
       linkAlias: (id, alias) => {
@@ -90,24 +95,16 @@ export const usePaymentMethods = create<State & Actions>()(
         }));
 
         // 서버는 한 사람 안에서 표시가 겹치면 거절한다. 쥐고 있던 쪽을 먼저 풀고 나서 붙인다.
-        const send = (m: PaymentMethod, captureAlias: string) => {
-          const serverId = toServerId(m.id);
-
-          return serverId
-            ? api.paymentMethods.update(serverId, { ...toServerInput(m), captureAlias }).catch(() => undefined)
-            : Promise.resolve(undefined);
-        };
-
-        const target = get().methods.find((m) => m.id === id);
-
-        Promise.all(holders.map((h) => send(h, ''))).then(() => (target ? send(target, value ?? '') : undefined));
+        [...holders.map((h) => h.id), id].forEach((m) => mark('method', m));
+        void push('method', id);
       },
 
       remove: (id) => {
         set((s) => ({ methods: s.methods.filter((m) => m.id !== id) }));
 
         const serverId = toServerId(id);
-        if (serverId) api.paymentMethods.remove(serverId).catch(() => undefined);
+        if (serverId) void removed('method', serverId);
+        else forget('method', id);
       },
     }),
     { name: 'moneyminder.payment-methods.v1', storage: persistStorage },
@@ -116,4 +113,81 @@ export const usePaymentMethods = create<State & Actions>()(
 
 export function usePaymentMethod(id: string | null): PaymentMethod | undefined {
   return usePaymentMethods((s) => (id ? s.methods.find((m) => m.id === id) : undefined));
+}
+
+const methodOf = (id: string) => usePaymentMethods.getState().methods.find((m) => m.id === id);
+
+/** 서버에 아직 없는 결제수단인가. */
+export function methodUnsent(id: string | null): boolean {
+  return id != null && toServerId(id) == null && methodOf(id) != null;
+}
+
+/** 거래보다 먼저 올린다. 거래가 이 결제수단의 번호를 물고 간다. */
+export function sendMethod(id: string): Promise<unknown> {
+  return hasEdit('method', id) ? push('method', id) : edited('method', id);
+}
+
+async function send(id: string, context: SendContext): Promise<Sent> {
+  const others = usePaymentMethods.getState().methods.filter((m) => m.id !== id && !m.captureAlias && hasEdit('method', m.id));
+  if (methodOf(id)?.captureAlias && others.length > 0) {
+    const released = await Promise.all(others.map((m) => push('method', m.id)));
+
+    // 앞 카드를 풀지 못한 채 붙이면 서버가 겹쳤다고 거절한다.
+    if (released.includes('offline')) throw new Error('앞 카드의 표시를 아직 풀지 못했어요');
+  }
+  if (context.stale()) return;
+
+  const wanted = methodOf(id);
+  if (!wanted) return;
+
+  const serverId = toServerId(id);
+  if (serverId) {
+    await update(serverId, wanted);
+
+    return;
+  }
+
+  const saved = (context.tried ? await adopt(wanted) : null) ?? (await api.paymentMethods.create(toServerInput(wanted)));
+  if (context.stale()) return;
+
+  const current = methodOf(id);
+  if (!current) {
+    void removed('method', saved.paymentMethodId, id);
+
+    return;
+  }
+
+  const newId = String(saved.paymentMethodId);
+  const next = context.changed() ? { ...current, id: newId } : toAppPaymentMethod(saved);
+
+  usePaymentMethods.setState((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
+  renamed('method', id, newId);
+  setTimeout(retryPartial, 0);
+}
+
+function update(serverId: number, m: PaymentMethod): Promise<ServerPaymentMethod> {
+  return api.paymentMethods.update(serverId, { ...toServerInput(m), captureAlias: aliasForUpdate(m) });
+}
+
+/** 답만 못 받고 서버에는 들어간 것이 있으면 그것과 잇는다. */
+async function adopt(method: PaymentMethod): Promise<ServerPaymentMethod | null> {
+  const input = toServerInput(method);
+  const found = (await api.paymentMethods.list()).find(
+    (m) => m.kind === input.kind && m.name.trim() === input.name.trim() && !methodOf(String(m.paymentMethodId)),
+  );
+
+  return found ? update(found.paymentMethodId, method) : null;
+}
+
+registerSender('method', { send, remove: (serverId) => api.paymentMethods.remove(serverId) });
+
+/** 다른 기기에서 지운 결제수단이면 이 기기에서도 없앤다. */
+export async function dropMethodIfDeleted(id: string | null): Promise<boolean> {
+  const serverId = id == null ? null : toServerId(id);
+  if (!serverId || (await api.paymentMethods.list()).some((m) => m.paymentMethodId === serverId)) return false;
+
+  forget('method', String(serverId));
+  usePaymentMethods.setState((s) => ({ methods: s.methods.filter((m) => m.id !== id) }));
+
+  return true;
 }

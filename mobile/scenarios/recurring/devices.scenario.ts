@@ -47,7 +47,7 @@ describe('고정지출 · 여러 기기', () => {
     expect(recurringOf(second, '정수기')).toMatchObject({ amount: 29_000, remindBeforeDays: 0, categoryId: 'health' });
   });
 
-  it.failing('고정지출을 전부 지우면 다른 폰에서도 전부 사라진다 (#315)', async () => {
+  it('고정지출을 전부 지우면 다른 폰에서도 전부 사라진다 (#315)', async () => {
     const { person, first, second } = await twoPhones();
     for (const { id } of recurring(first).items) recurring(first).remove(id);
     await first.quiet();
@@ -57,7 +57,7 @@ describe('고정지출 · 여러 기기', () => {
     expect(recurring(second).items).toEqual([]);
   });
 
-  it.failing('고정지출과 결제수단을 전부 지운 계정으로 새 폰에서 로그인하면 예시가 내 것처럼 나타나지 않는다 (#315)', async () => {
+  it('고정지출과 결제수단을 전부 지운 계정으로 새 폰에서 로그인하면 예시가 내 것처럼 나타나지 않는다 (#315)', async () => {
     const person = new Person();
     const first = await signedInPhone(person);
     for (const { id } of recurring(first).items) recurring(first).remove(id);
@@ -158,7 +158,7 @@ describe('고정지출 · 여러 기기', () => {
     expect(recurringOf(first, '넷플릭스')).toMatchObject({ amount: 13_500, remindBeforeDays: 0 });
   });
 
-  it.failing('연결 없이 대신 적은 자동기록을 달이 바뀐 뒤 올려도 다른 폰에서 이미 기록된 결제와 두 건이 되지 않는다 (#325)', async () => {
+  it('연결 없이 대신 적은 자동기록을 달이 바뀐 뒤 올려도 다른 폰에서 이미 기록된 결제와 두 건이 되지 않는다 (#325)', async () => {
     const person = new Person();
     const first = phoneWithTabs();
     await first.open();

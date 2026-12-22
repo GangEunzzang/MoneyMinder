@@ -47,6 +47,7 @@ import com.moneyminder.domain.sharing.share.application.port.in.RecordShareUseCa
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AssetShareServiceGroupReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.AutoShareRuleServiceTurnOnReq;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceShareReq;
+import com.moneyminder.global.exception.ResultCode;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
@@ -197,6 +198,7 @@ class UserWithdrawControllerTest extends ControllerTest {
 
         assertThat(withOldAccess).isEqualTo(HttpStatus.UNAUTHORIZED.value());
         assertThat(reissue).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(탈퇴(accessToken).jsonPath().getInt("code")).isEqualTo(ResultCode.USER_WITHDRAWN.getCode());
     }
 
     @DisplayName("탈퇴한 이메일로 다시 가입하면 빈 계정으로 시작한다.")

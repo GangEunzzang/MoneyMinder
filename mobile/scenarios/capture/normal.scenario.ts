@@ -141,7 +141,7 @@ describe('결제 자동기록 · 기본 흐름', () => {
     expect(methodNamed(phone, '국민카드').captureAlias).toBe('삼성 5678');
   });
 
-  it.failing('모르는 카드를 새 결제수단으로 만들어 연결해도 앞 기록에 채워지고 연결이 남는다 (#316)', async () => {
+  it('모르는 카드를 새 결제수단으로 만들어 연결해도 앞 기록에 채워지고 연결이 남는다 (#316)', async () => {
     const phone = await opened();
     await paste(phone, sms({ card: '삼성카드(5678)' }));
 

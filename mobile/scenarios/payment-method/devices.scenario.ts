@@ -31,7 +31,7 @@ describe('결제수단 · 여러 기기', () => {
     expect(second.methods.filter((m) => m.captureAlias).map((m) => m.name)).toEqual(['국민카드']);
   });
 
-  it.failing('결제수단을 전부 지우면 다른 폰에서도 전부 사라진다 (#315)', async () => {
+  it('결제수단을 전부 지우면 다른 폰에서도 전부 사라진다 (#315)', async () => {
     const { person, first, second } = await twoPhones();
     for (const { id } of first.methods) methods(first).remove(id);
     await first.quiet();

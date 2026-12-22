@@ -1,0 +1,76 @@
+import { isDefaultCategory } from '@/entities/category/serverCode';
+import { useCategoryStore } from '@/entities/category/store';
+import { SEED_MISSION_ID, useMissions } from '@/entities/mission/store';
+import { isSeedMethod, usePaymentMethods } from '@/entities/payment-method/store';
+import { isSeedRecurring, useRecurring } from '@/entities/recurring/store';
+import { LEGACY_PENDING_KEY } from '@/entities/session/records';
+import { budgetEditId, leftToServer, TOTAL_BUDGET_KEY, useLedger } from '@/entities/transaction/store';
+import { hasEdit, type Kind, mark } from '@/entities/unsent/store';
+import { toServerId } from '@/shared/lib/serverId';
+import { persistStorage } from '@/shared/lib/storage';
+
+type Options = {
+  /** 처음 깔 때 들어 있던 것까지 올린다. 빈 계정에만 한다. */
+  seeds: boolean;
+  /** 서버에 이미 올라갔을 수 있다. 만들기 전에 같은 것을 찾아본다. */
+  tried: boolean;
+};
+
+/** 서버 번호가 없는데 보낼 목록에도 없는 것을 목록에 넣는다. */
+export function queueLeftovers({ seeds, tried }: Options = { seeds: false, tried: true }): void {
+  const add = (kind: Kind, id: string) => {
+    if (!hasEdit(kind, id)) mark(kind, id, tried);
+  };
+  const { categories, server } = useCategoryStore.getState();
+  const { active, serverIds } = useMissions.getState();
+  const { transactions, budget, categoryBudgets } = useLedger.getState();
+  const local = (row: { id: string }) => toServerId(row.id) == null;
+
+  categories.filter((c) => !isDefaultCategory(c.id) && !server[c.id]).forEach((c) => add('category', c.id));
+  usePaymentMethods
+    .getState()
+    .methods.filter((m) => local(m) && (seeds || !isSeedMethod(m.id)))
+    .forEach((m) => add('method', m.id));
+  [...transactions]
+    .reverse()
+    .filter((t) => local(t) && !leftToServer(t))
+    .forEach((t) => add('transaction', t.id));
+  useRecurring
+    .getState()
+    .items.filter((r) => local(r) && (seeds || !isSeedRecurring(r.id)))
+    .forEach((r) => add('recurring', r.id));
+  active
+    .filter((m) => !serverIds[m.id] && (seeds || m.id !== SEED_MISSION_ID))
+    .forEach((m) => add('mission', m.id));
+
+  if (!seeds) return;
+
+  if (budget > 0) add('budget', budgetEditId(TOTAL_BUDGET_KEY));
+  Object.keys(categoryBudgets).forEach((id) => add('budget', budgetEditId(id)));
+}
+
+/** 예전 앱이 올리다 만 폰인가. 그렇다면 옛 결제수단 id 를 서버 번호로 바꾸고 표시를 지운다. */
+export async function takeLegacyPending(): Promise<boolean> {
+  let methodIds: Record<string, number> = {};
+
+  try {
+    const stored = await persistStorage?.getItem(LEGACY_PENDING_KEY);
+    if (!stored) return false;
+
+    methodIds = (stored.state as { methodIds?: Record<string, number> } | undefined)?.methodIds ?? {};
+  } catch {
+    // 깨진 표시는 짝 없이 처음부터 찾아 잇는다.
+  }
+
+  const refOf = <T extends { paymentMethodId: string | null }>(row: T): T => {
+    const id = row.paymentMethodId == null ? undefined : methodIds[row.paymentMethodId];
+
+    return id ? { ...row, paymentMethodId: String(id) } : row;
+  };
+
+  useLedger.setState((s) => ({ transactions: s.transactions.map(refOf) }));
+  useRecurring.setState((s) => ({ items: s.items.map(refOf) }));
+  await persistStorage?.removeItem(LEGACY_PENDING_KEY);
+
+  return true;
+}

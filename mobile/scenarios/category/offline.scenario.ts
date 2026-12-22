@@ -38,28 +38,28 @@ describe('카테고리 — 끊김 · 거절', () => {
     { what: '카테고리 삭제', how: '응답 유실 · 404 · 403', change: REMOVE, faults: ['lostReply', 404, 403] },
   ])('$what: $how 뒤에 껐다 켜도 폰과 서버가 같다', ({ change, faults }) => survives(change, faults));
 
-  it.failing('연결이 끊긴 사이 추가한 카테고리는 서버에도 올라간다 (#312)', () => survives(ADD, ['drop', 500, 404, 403]));
-  it.failing('카테고리를 추가하다 응답을 잃어도 두 개가 되지 않는다 (#313)', () => survives(ADD, ['lostReply']));
-  it.failing('연결이 끊긴 사이 고친 카테고리는 껐다 켜도 고친 이름이다 (#312)', () => survives(EDIT, ['drop', 500]));
-  it.failing('연결이 끊긴 사이 지운 카테고리는 되살아나지 않는다 (#312)', () => survives(REMOVE, ['drop', 500]));
+  it('연결이 끊긴 사이 추가한 카테고리는 서버에도 올라간다 (#312)', () => survives(ADD, ['drop', 500, 404, 403]));
+  it('카테고리를 추가하다 응답을 잃어도 두 개가 되지 않는다 (#313)', () => survives(ADD, ['lostReply']));
+  it('연결이 끊긴 사이 고친 카테고리는 껐다 켜도 고친 이름이다 (#312)', () => survives(EDIT, ['drop', 500]));
+  it('연결이 끊긴 사이 지운 카테고리는 되살아나지 않는다 (#312)', () => survives(REMOVE, ['drop', 500]));
 
-  it.failing('추가한 카테고리를 답이 오기 전에 고치면 고친 이름으로 남는다 (#312)', () =>
+  it('추가한 카테고리를 답이 오기 전에 고치면 고친 이름으로 남는다 (#312)', () =>
     beforeReply(`POST ${CATEGORIES}`, (p) => add(p, '반려동물'), (p) => categories(p).update(categoryOf(p, '반려동물').id, { label: '강아지' }), {
       categories: ['강아지', '취미'],
     }));
 
-  it.failing('추가한 카테고리를 답이 오기 전에 지우면 되살아나지 않는다 (#312)', () =>
+  it('추가한 카테고리를 답이 오기 전에 지우면 되살아나지 않는다 (#312)', () =>
     beforeReply(`POST ${CATEGORIES}`, (p) => add(p, '반려동물'), (p) => categories(p).remove(categoryOf(p, '반려동물').id), {
       categories: ['취미'],
     }));
 
-  it.failing('맞추는 도중 추가한 카테고리는 화면에서 사라지지 않는다 (#312)', () =>
+  it('맞추는 도중 추가한 카테고리는 화면에서 사라지지 않는다 (#312)', () =>
     duringSync(`GET ${CATEGORIES}`, (p) => add(p, '반려동물'), { categories: ['반려동물', '취미'] }));
 
-  it.failing('맞추는 도중 고친 카테고리는 화면에서 옛 이름으로 돌아가지 않는다 (#312)', () =>
+  it('맞추는 도중 고친 카테고리는 화면에서 옛 이름으로 돌아가지 않는다 (#312)', () =>
     duringSync(`GET ${CATEGORIES}`, EDIT.act, { categories: ['배움'] }));
 
-  it.failing('맞추는 도중 지운 카테고리는 화면에 되살아나지 않는다 (#312)', () =>
+  it('맞추는 도중 지운 카테고리는 화면에 되살아나지 않는다 (#312)', () =>
     duringSync(`GET ${CATEGORIES}`, REMOVE.act, { categories: [] }));
 
   it('처음부터 연결이 없던 폰에서 만들고 고치고 지운 카테고리는 연결되면 마지막 모습으로 한 벌만 올라간다', async () => {

@@ -89,7 +89,7 @@ describe('결제 자동기록 · 계정', () => {
     expect((await savedOn(first.account!)).records.map((r) => r.merchant)).toEqual(['김밥천국']);
   });
 
-  it.failing('가게 이름을 고친 자동기록은 다시 로그인한 뒤 같은 문자를 붙여도 두 건으로 보이지 않는다 (#313)', async () => {
+  it('가게 이름을 고친 자동기록은 다시 로그인한 뒤 같은 문자를 붙여도 두 건으로 보이지 않는다 (#313)', async () => {
     const person = new Person();
     const phone = await signedIn(person);
     const body = sms();

@@ -163,7 +163,7 @@ describe('계정 · 바뀌는 계정', () => {
       expect(await merchantsOn(mine.account!)).toEqual(['나책방']);
     });
 
-    it.failing('다른 사람이 로그인하면 앞사람 닉네임이 보이지 않는다 (#310)', async () => {
+    it('다른 사람이 로그인하면 앞사람 닉네임이 보이지 않는다 (#310)', async () => {
       const phone = await newPhone();
       await phone.login(new Person());
       phone.app.app.useAppState.getState().editProfile({ nickname: '앞사람', email: 'mine@example.test' });
@@ -333,11 +333,11 @@ describe('계정 · 바뀌는 계정', () => {
       await expectSameAsServer(phone, person.account!);
     });
 
-    it.failing('풀린 폰에 새로 가입하는 다른 사람이 로그인해도 앞사람 것이 섞이지 않는다 (#310)', async () => {
+    it('풀린 폰에 새로 가입하는 다른 사람이 로그인해도 앞사람 것이 섞이지 않는다 (#310)', async () => {
       await takeOverExpired(new Person(), []);
     });
 
-    it.failing('풀린 폰에 이미 기록이 있는 다른 사람이 로그인해도 앞사람 것이 섞이지 않는다 (#310)', async () => {
+    it('풀린 폰에 이미 기록이 있는 다른 사람이 로그인해도 앞사람 것이 섞이지 않는다 (#310)', async () => {
       await takeOverExpired(await personWith('남의가게'), ['남의가게']);
     });
   });
@@ -422,7 +422,7 @@ describe('계정 · 바뀌는 계정', () => {
       expect(phone.merchants).toEqual(['예전병원', '예전카페']);
     });
 
-    it.failing('게스트 폰의 백업을 새 폰에 되살려 키체인이 비어도 기록이 화면에 남는다 (#311)', async () => {
+    it('게스트 폰의 백업을 새 폰에 되살려 키체인이 비어도 기록이 화면에 남는다 (#311)', async () => {
       const phone = diskOf(await livedIn());
       await phone.open();
 
@@ -442,7 +442,7 @@ describe('계정 · 바뀌는 계정', () => {
       expect((await savedOn(me.account!)).records).toHaveLength(2);
     });
 
-    it.failing('서버에서 회원이 사라진 게스트의 폰에 남은 기록은 다시 가입된 계정으로 올라간다 (#311)', async () => {
+    it('서버에서 회원이 사라진 게스트의 폰에 남은 기록은 다시 가입된 계정으로 올라간다 (#311)', async () => {
       const phone = await livedIn();
       const { accessToken } = (await signInTo(phone.guest()!))!;
       phone.close();
@@ -521,7 +521,7 @@ describe('계정 · 바뀌는 계정', () => {
       expect(await phone.logout()).toBe(0);
     });
 
-    it.failing('올리다 만 표시가 깨져도 서버와 이어지고 로그아웃할 수 있다 (#312)', async () => {
+    it('올리다 만 표시가 깨져도 서버와 이어지고 로그아웃할 수 있다 (#312)', async () => {
       const phone = await livedIn();
       await phone.login(new Person());
       phone.close();
@@ -532,7 +532,7 @@ describe('계정 · 바뀌는 계정', () => {
       expect(await phone.logout()).toBe(0);
     });
 
-    it.failing('옛 게스트 열쇠 저장분이 깨져 있어도 새 게스트로 시작한다 (#312)', async () => {
+    it('옛 게스트 열쇠 저장분이 깨져 있어도 새 게스트로 시작한다 (#312)', async () => {
       const phone = new Phone();
       phone.disk.set(LEGACY_GUEST, '{"state":{"ema');
       await phone.open();
@@ -540,12 +540,12 @@ describe('계정 · 바뀌는 계정', () => {
       expect(phone.connected).toBe(true);
     });
 
-    it.failing('올리다 만 표시가 남은 채 다른 계정으로 바뀌어도 그 계정의 기록과 결제수단이 바로 보인다 (#310)', async () => {
+    it('올리다 만 표시가 남은 채 다른 계정으로 바뀌어도 그 계정의 기록과 결제수단이 바로 보인다 (#310)', async () => {
       const old = new Phone();
       old.network = (method, path) => (method === 'POST' && path === '/api/v1/recurrings' ? 'drop' : null);
       await old.open();
       await old.record({ amount: 4500, merchant: '예전카페', paymentMethodId: methodId(old, '신한체크') });
-      expect(old.disk.has(PENDING)).toBe(true);
+      old.disk.set(PENDING, JSON.stringify({ state: { methodIds: {} }, version: 0 }));
 
       const phone = diskOf(old);
       const me = await Person.joined();

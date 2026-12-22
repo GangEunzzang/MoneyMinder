@@ -157,7 +157,7 @@ describe('예산 — 계정 전환 · 남은 데이터', () => {
     expect(await signInTo(person.account!)).toBeNull();
   });
 
-  it.failing('앞사람이 이번 달 예산 초과 알림을 봤어도, 로그아웃 뒤 로그인한 다음 사람은 자기 예산을 넘으면 알림을 받는다 (#326)', async () => {
+  it('앞사람이 이번 달 예산 초과 알림을 봤어도, 로그아웃 뒤 로그인한 다음 사람은 자기 예산을 넘으면 알림을 받는다 (#326)', async () => {
     const phone = new Phone();
     phone.extras.instant = () => require('@/features/notification/instant');
     await phone.open();
@@ -175,7 +175,7 @@ describe('예산 — 계정 전환 · 남은 데이터', () => {
     expect(mockNotices.get(phone)).toEqual(['이번 달 예산을 넘었어요', '이번 달 예산을 넘었어요']);
   });
 
-  it.failing('다른 계정의 번호가 남은 폰에서 고친 예산이 내 계정에 저장된다 (#310)', async () => {
+  it('다른 계정의 번호가 남은 폰에서 고친 예산이 내 계정에 저장된다 (#310)', async () => {
     const { phone, me } = await mixedUp();
     ledger(phone).setBudget(900_000);
     await phone.quiet();

@@ -62,7 +62,7 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 계정', () => {
     expect(phone.planned.join()).not.toContain('월세');
   });
 
-  it.failing('로그아웃하고 다른 사람이 로그인하면 앞사람이 받은 알림이 목록에 보이지 않는다 (#328)', async () => {
+  it('로그아웃하고 다른 사람이 로그인하면 앞사람이 받은 알림이 목록에 보이지 않는다 (#328)', async () => {
     const phone = await signedIn();
     phone.settings.setNotify('bigSpend', true);
     await phone.spend(300_000);
@@ -73,7 +73,7 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 계정', () => {
     expect(phone.inbox.items).toEqual([]);
   });
 
-  it.failing('앞사람이 이번 달 예산 초과 알림을 받았어도 다음 사람이 예산을 넘으면 알린다 (#328)', async () => {
+  it('앞사람이 이번 달 예산 초과 알림을 받았어도 다음 사람이 예산을 넘으면 알린다 (#328)', async () => {
     const phone = await signedIn();
     await leaveBudget(phone, 1000);
     await phone.spend(2000);

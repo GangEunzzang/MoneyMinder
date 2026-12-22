@@ -337,11 +337,11 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     RECOVERED.map((c) => ({ ...c, how: c.faults.map((f) => (typeof f === 'number' ? f : FAULT_NAME[f])).join(' · ') })),
   )('$what: $how 뒤에 껐다 켜도 폰과 서버가 같다', ({ what, faults }) => survives(what, faults));
 
-  it.failing('기록을 추가하다 응답을 잃어도 두 건이 되지 않는다 (#313)', () => survives('기록 추가', ['lostReply']));
-  it.failing('연결이 끊긴 사이 고친 기록은 껐다 켜도 고친 값이다 (#312)', () => survives('기록 수정', ['drop', 500]));
-  it.failing('연결이 끊긴 사이 확인을 끝낸 기록은 다시 확인 필요로 돌아가지 않는다 (#312)', () => survives('확인 완료', ['drop', 500]));
+  it('기록을 추가하다 응답을 잃어도 두 건이 되지 않는다 (#313)', () => survives('기록 추가', ['lostReply']));
+  it('연결이 끊긴 사이 고친 기록은 껐다 켜도 고친 값이다 (#312)', () => survives('기록 수정', ['drop', 500]));
+  it('연결이 끊긴 사이 확인을 끝낸 기록은 다시 확인 필요로 돌아가지 않는다 (#312)', () => survives('확인 완료', ['drop', 500]));
 
-  it.failing('연결이 끊긴 사이 만든 카테고리와 결제수단으로 적은 기록은 그 분류와 결제수단을 지킨다 (#312)', async () => {
+  it('연결이 끊긴 사이 만든 카테고리와 결제수단으로 적은 기록은 그 분류와 결제수단을 지킨다 (#312)', async () => {
     const phone = await usedPhone(new Phone());
     phone.network = 'off';
     addCategory(phone, '반려동물');
@@ -361,13 +361,13 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     await expectSame(phone, { records: ['동물병원|12000|하나카드|반려동물', TO_REVIEW, HOBBY_RECORD].sort() });
   });
 
-  it.failing('첫 올리기에서 기록 하나만 거절돼도 그 기록은 사라지지 않는다 (#312)', async () => {
+  it('첫 올리기에서 기록 하나만 거절돼도 그 기록은 사라지지 않는다 (#312)', async () => {
     const { phone, want } = await firstUploadWith(500, `POST ${RECORDS}`);
 
     await expectSame(phone, want);
   });
 
-  it.failing('첫 올리기에서 카테고리나 결제수단이 거절돼도 기록은 분류와 결제수단을 지킨다 (#312)', async () => {
+  it('첫 올리기에서 카테고리나 결제수단이 거절돼도 기록은 분류와 결제수단을 지킨다 (#312)', async () => {
     for (const path of ['/api/v1/categories', '/api/v1/payment-methods']) {
       const { phone, want } = await firstUploadWith(500, `POST ${path}`);
       await expectSame(phone, want);
@@ -416,7 +416,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     );
   });
 
-  it.failing('오프라인으로 켠 폰도 연결이 돌아오면 다시 켜지 않고 로그아웃할 수 있다 (#312)', async () => {
+  it('오프라인으로 켠 폰도 연결이 돌아오면 다시 켜지 않고 로그아웃할 수 있다 (#312)', async () => {
     const { phone, account } = await loggedIn();
     phone.network = 'off';
     await phone.open();
@@ -439,7 +439,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     expect((await onServer(account)).records).toContain('점심|8000|-|기본');
   });
 
-  it.failing('연결이 끊긴 사이 고친 기록은 로그아웃할 때 올라가거나 로그아웃이 막힌다 (#312)', async () => {
+  it('연결이 끊긴 사이 고친 기록은 로그아웃할 때 올라가거나 로그아웃이 막힌다 (#312)', async () => {
     const { phone, account } = await loggedIn();
     phone.network = on('drop', isWrite);
     ledger(phone).update(recordId(phone, '학원'), { amount: 45_000 });
@@ -450,7 +450,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     if (left === 0) expect((await onServer(account)).records).toContain('학원|45000|우리카드|취미');
   });
 
-  it.failing('연결이 끊긴 사이 지운 기록은 로그아웃했다 들어와도 되살아나지 않는다 (#312)', async () => {
+  it('연결이 끊긴 사이 지운 기록은 로그아웃했다 들어와도 되살아나지 않는다 (#312)', async () => {
     const { phone, account } = await loggedIn();
     phone.network = on('drop', isWrite);
     ledger(phone).remove(recordId(phone, '학원'));
@@ -461,7 +461,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     if (left === 0) expect((await onServer(account)).records).toEqual([TO_REVIEW]);
   });
 
-  it.failing('게스트로 오래 켜 둬 토큰이 끝난 뒤 고친 기록도 서버에 남는다 (#312)', async () => {
+  it('게스트로 오래 켜 둬 토큰이 끝난 뒤 고친 기록도 서버에 남는다 (#312)', async () => {
     const phone = await usedPhone(new Phone());
     expired(phone, LOGIN);
     ledger(phone).update(recordId(phone, '학원'), { amount: 45_000 });
@@ -471,18 +471,18 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     await expectSame(phone, { records: ['학원|45000|우리카드|취미', TO_REVIEW].sort() });
   });
 
-  it.failing('맞추는 도중 추가한 기록은 한 건으로 남는다 (#312)', () =>
+  it('맞추는 도중 추가한 기록은 한 건으로 남는다 (#312)', () =>
     duringSync(`GET ${RECORDS}`, (p) => void addRecord(p, '점심'), { records: [HOBBY_RECORD, '점심|8000|-|기본', TO_REVIEW].sort() }));
 
   it('맞추는 도중 지운 기록은 되살아나지 않는다', () =>
     duringSync(`GET ${RECORDS}`, (p) => ledger(p).remove(recordId(p, '학원')), { records: [TO_REVIEW] }));
 
-  it.failing('맞추는 도중 고친 기록은 화면에서 옛 값으로 돌아가지 않는다 (#312)', () =>
+  it('맞추는 도중 고친 기록은 화면에서 옛 값으로 돌아가지 않는다 (#312)', () =>
     duringSync(`GET ${RECORDS}`, (p) => ledger(p).update(recordId(p, '학원'), { amount: 45_000 }), {
       records: ['학원|45000|우리카드|취미', TO_REVIEW].sort(),
     }));
 
-  it.failing('맞추는 도중 적은 기록의 답이 목록보다 늦게 와도 두 건이 되지 않는다 (#313)', async () => {
+  it('맞추는 도중 적은 기록의 답이 목록보다 늦게 와도 두 건이 되지 않는다 (#313)', async () => {
     const phone = await usedPhone(new SlowPhone());
     const auto = 'POST /api/v1/recurrings/auto-record';
     phone.hold = (method, path) => [auto, `POST ${RECORDS}`].includes(`${method} ${path}`);
@@ -536,7 +536,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     return phone;
   };
 
-  it.failing('직접 적은 기록은 답이 오기 전에 앱이 꺼져도 한 건이다 (#313)', async () => {
+  it('직접 적은 기록은 답이 오기 전에 앱이 꺼져도 한 건이다 (#313)', async () => {
     const phone = await closedBeforeReply((p) => void addRecord(p, '점심'));
 
     await expectSame(phone, { records: [HOBBY_RECORD, '점심|8000|-|기본', TO_REVIEW].sort() });
@@ -586,7 +586,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     await expectRows(phone, [`점심|4500|${today()}|김밥`]);
   });
 
-  it.failing('끊긴 채 고정지출 자동기록을 지웠다가 되돌리면 연결된 뒤에도 그 기록이 남아 있다 (#324)', async () => {
+  it('끊긴 채 고정지출 자동기록을 지웠다가 되돌리면 연결된 뒤에도 그 기록이 남아 있다 (#324)', async () => {
     const phone = await emptyPhone();
     addRecurring(phone, '월세', true);
     await phone.quiet();
@@ -623,7 +623,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     for (const merchant of ['하나', '둘', '셋']) addRecord(phone, merchant);
     await phone.quiet();
     let posts = 0;
-    phone.network = (method, path) => (method === 'POST' && path === RECORDS && ++posts === 2 ? 500 : null);
+    phone.network = (method, path) => (method === 'POST' && path === RECORDS && [2, 4].includes(++posts) ? 500 : null);
     await phone.open();
     expect(phone.merchants).toEqual(['둘', '먼저', '셋', '하나']);
     expect((await savedOn(phone.guest()!)).records).toHaveLength(3);

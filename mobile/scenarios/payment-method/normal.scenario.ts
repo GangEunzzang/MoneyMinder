@@ -151,7 +151,7 @@ describe('결제수단 · 기본 흐름', () => {
     expect(methodOf(phone, '신한체크').captureAlias).toBeNull();
   });
 
-  it.failing('결제수단을 추가하면서 적은 결제 알림 이름은 껐다 켜도 이어져 있다 (#316)', async () => {
+  it('결제수단을 추가하면서 적은 결제 알림 이름은 껐다 켜도 이어져 있다 (#316)', async () => {
     const phone = await guestPhone();
     methods(phone).add({ id: 'pm-new', name: '새카드', kind: 'card', color: 'mint', billingDay: null, captureAlias: null });
     phone.app.ingest.linkCard('우리 5678', 'pm-new');

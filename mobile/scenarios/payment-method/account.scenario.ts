@@ -108,7 +108,7 @@ describe('결제수단 · 계정', () => {
     await expectSame(phone, { records: ['점심|1000|옛카드'] });
   });
 
-  it.failing('서버가 끊긴 사이 만든 결제수단은 로그아웃했다가 다시 로그인해도 남아 있다 (#312)', async () => {
+  it('서버가 끊긴 사이 만든 결제수단은 로그아웃했다가 다시 로그인해도 남아 있다 (#312)', async () => {
     const person = new Person();
     const phone = await signedInPhone(person);
     phone.network = 'off';
@@ -120,7 +120,7 @@ describe('결제수단 · 계정', () => {
     expect(names(phone)).toContain('새카드');
   });
 
-  it.failing('다른 계정의 번호가 남은 폰에서 결제수단을 골라 적은 기록은 결제수단까지 저장된다 (#310)', async () => {
+  it('다른 계정의 번호가 남은 폰에서 결제수단을 골라 적은 기록은 결제수단까지 저장된다 (#310)', async () => {
     const { phone, me } = await mixedUp();
     await phone.record({ amount: 5000, merchant: '새카페', paymentMethodId: methodOf(phone, '신한체크').id });
     const saved = await savedOn(me.account!);
@@ -138,7 +138,7 @@ describe('결제수단 · 계정', () => {
     expect(recordOf(phone, '내기록').amount).toBe(9900);
   });
 
-  it.failing('다른 계정의 번호가 남은 폰을 껐다 켜도 카드 화면이 남의 결제수단 번호를 묻지 않는다 (#310)', async () => {
+  it('다른 계정의 번호가 남은 폰을 껐다 켜도 카드 화면이 남의 결제수단 번호를 묻지 않는다 (#310)', async () => {
     const { phone, me } = await mixedUp();
     await phone.open();
     const mine = (await savedOn(me.account!)).methods.map((m) => String(m.paymentMethodId));
@@ -147,7 +147,7 @@ describe('결제수단 · 계정', () => {
     expect(strangers).toEqual([]);
   });
 
-  it.failing('다른 계정의 번호가 남은 폰에서 로그아웃했다 다시 로그인하면 고른 결제수단이 서버에 남는다 (#310)', async () => {
+  it('다른 계정의 번호가 남은 폰에서 로그아웃했다 다시 로그인하면 고른 결제수단이 서버에 남는다 (#310)', async () => {
     const { phone, me } = await mixedUp();
     await phone.logout();
     await phone.login(me);

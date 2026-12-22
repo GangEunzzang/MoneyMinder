@@ -263,9 +263,9 @@ describe('미션과 끊긴 연결', () => {
   it('미션 수정: 응답 유실 · 404 · 403 뒤에 껐다 켜도 폰과 서버가 같다', () => survives(UPDATE, ['lostReply', 404, 403]));
   it('미션 중단: 응답 유실 · 404 · 403 뒤에 껐다 켜도 폰과 서버가 같다', () => survives(STOP, ['lostReply', 404, 403]));
 
-  it.failing('연결이 끊긴 사이 시작한 미션은 사라지지 않는다 (#312)', () => survives(START, ['drop', 500, 404, 403]));
-  it.failing('연결이 끊긴 사이 고친 미션은 껐다 켜도 고친 값이다 (#312)', () => survives(UPDATE, ['drop', 500]));
-  it.failing('연결이 끊긴 사이 중단한 미션은 되살아나지 않는다 (#312)', () => survives(STOP, ['drop', 500]));
+  it('연결이 끊긴 사이 시작한 미션은 사라지지 않는다 (#312)', () => survives(START, ['drop', 500, 404, 403]));
+  it('연결이 끊긴 사이 고친 미션은 껐다 켜도 고친 값이다 (#312)', () => survives(UPDATE, ['drop', 500]));
+  it('연결이 끊긴 사이 중단한 미션은 되살아나지 않는다 (#312)', () => survives(STOP, ['drop', 500]));
 
   it('맞추는 도중 /api/v1/missions 만 못 받아도 폰의 것은 그대로고 다음에 켜면 맞는다', async () => {
     await Promise.all(
@@ -288,7 +288,7 @@ describe('미션과 끊긴 연결', () => {
     );
   });
 
-  it.failing('첫 올리기에서 미션 시작의 응답을 잃어도 나중에 로그아웃할 수 있다 (#312)', async () => {
+  it('첫 올리기에서 미션 시작의 응답을 잃어도 나중에 로그아웃할 수 있다 (#312)', async () => {
     const { phone } = await firstUploadWith('lostReply', 'POST /api/v1/missions');
     await phone.login(new Person());
     await phone.open();
@@ -296,12 +296,12 @@ describe('미션과 끊긴 연결', () => {
     expect(await phone.logout()).toBe(0);
   });
 
-  it.failing('시작한 미션을 답이 오기 전에 고치면 고친 목표로 남는다 (#312)', () =>
+  it('시작한 미션을 답이 오기 전에 고치면 고친 목표로 남는다 (#312)', () =>
     beforeReply('POST /api/v1/missions', (p) => startMission(p, 'delivery-cut', 2), (p) => missions(p).update('delivery-cut', { target: 4 }), {
       missions: ['cafe-diet|5', 'delivery-cut|4', 'no-spend|4'],
     }));
 
-  it.failing('시작한 미션을 답이 오기 전에 중단하면 되살아나지 않는다 (#312)', () =>
+  it('시작한 미션을 답이 오기 전에 중단하면 되살아나지 않는다 (#312)', () =>
     beforeReply('POST /api/v1/missions', (p) => startMission(p, 'delivery-cut', 2), (p) => missions(p).stop('delivery-cut'), {
       missions: ['cafe-diet|5', 'no-spend|4'],
     }));

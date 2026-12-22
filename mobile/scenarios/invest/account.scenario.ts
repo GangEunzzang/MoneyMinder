@@ -70,7 +70,7 @@ describe('투자 — 계정 전환 · 남은 데이터', () => {
     expect((await investOn(person.account!)).profile!.annualSalary).toBe(OTHER.salary);
   });
 
-  it.failing('연결이 끊긴 채 조건을 고친 게스트 폰에서 이미 쓰던 계정으로 들어가도 계정의 조건이 덮이지 않는다 (#322)', async () => {
+  it('연결이 끊긴 채 조건을 고친 게스트 폰에서 이미 쓰던 계정으로 들어가도 계정의 조건이 덮이지 않는다 (#322)', async () => {
     const person = await investor();
     const phone = await investPhone();
     await phone.record({ amount: 1000, merchant: '게스트' });
@@ -142,7 +142,7 @@ describe('투자 — 계정 전환 · 남은 데이터', () => {
     expect(slices(phone)).toEqual({ emergency: 900_000, saving: 400_000 });
   });
 
-  it.failing('로그인이 풀린 폰에서 고친 조건이, 다른 사람이 로그인하면 그 사람 계정에 올라가지 않는다 (#310)', async () => {
+  it('로그인이 풀린 폰에서 고친 조건이, 다른 사람이 로그인하면 그 사람 계정에 올라가지 않는다 (#310)', async () => {
     const phone = await investPhone();
     await loginTo(phone, await Person.joined());
     phone.keychain.set('moneyminder.session.v1', JSON.stringify({ ...JSON.parse(phone.keychain.get('moneyminder.session.v1')!), refreshToken: 'gone' }));

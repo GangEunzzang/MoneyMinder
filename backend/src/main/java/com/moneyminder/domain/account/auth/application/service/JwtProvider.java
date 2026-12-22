@@ -102,7 +102,7 @@ public class JwtProvider implements TokenUseCase {
         String role = String.valueOf(claims.get(AUTHORITIES_KEY));
         Long userId = parseUserId(claims.getSubject());
         if (withdrawnUserRepository.exists(userId)) {
-            throw new BaseException(ResultCode.JWT_INVALID);
+            throw new BaseException(ResultCode.USER_WITHDRAWN);
         }
 
         return new UsernamePasswordAuthenticationToken(

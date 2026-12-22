@@ -64,7 +64,7 @@ describe('여러 폰의 미션', () => {
     expect(goals(first)).toEqual({ 'no-spend': '2/forever' });
   });
 
-  it.failing('다른 폰에서 이미 시작한 미션을 모르고 시작해도 방금 고른 목표가 남는다 (#315)', async () => {
+  it('다른 폰에서 이미 시작한 미션을 모르고 시작해도 방금 고른 목표가 남는다 (#315)', async () => {
     const { first, second } = await twoPhones();
     missions(first).start(mission('cafe-diet', 5));
     await first.quiet();
@@ -133,7 +133,7 @@ describe('여러 폰의 미션', () => {
     expect(streaks(first, '2026-03-11')).toEqual(whole);
   });
 
-  it.failing('첫 연결 전에 기본 미션을 그만둔 사람의 다른 폰에도 그 미션이 없다 (#315)', async () => {
+  it('첫 연결 전에 기본 미션을 그만둔 사람의 다른 폰에도 그 미션이 없다 (#315)', async () => {
     const first = plainPhone();
     first.network = 'off';
     await first.open();

@@ -133,6 +133,9 @@ export function createInvestStore({
         // 올리기는 한 줄로 세운다. 겹쳐서 나가면 늦게 끝난 옛 값이 서버에 남는다.
         function push() {
           const run = async () => {
+            // 앞 차례가 이미 올렸거나 계정이 바뀌어 비웠다.
+            if (!get().unsynced) return;
+
             const mine = revision;
             const { profile, plan } = get();
 

@@ -12,6 +12,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** 서버가 정한 사유 번호. */
+    readonly code: number | null = null,
   ) {
     super(message);
   }
@@ -32,8 +34,8 @@ type ApiEnvelope<T> = { code: number; message: string; data: T };
 /** 응답 없는 서버를 기다리다 화면이 멈추지 않게 끊는다. */
 export const REQUEST_TIMEOUT_MS = 10_000;
 
-/** 액세스 토큰이 만료됐을 때 새 토큰을 구해 온다. 못 구하면 null. */
-type SessionRefresher = () => Promise<string | null>;
+/** 액세스 토큰이 만료됐거나(expired) 아직 없을 때(missing) 새 토큰을 구해 온다. 못 구하면 null. */
+type SessionRefresher = (why: 'expired' | 'missing') => Promise<string | null>;
 
 let refresher: SessionRefresher | null = null;
 
@@ -69,7 +71,7 @@ async function send<T>(path: string, init: RequestInit, token: string | null): P
     const text = await response.text();
     const body = text ? (JSON.parse(text) as ApiEnvelope<T>) : ({} as ApiEnvelope<T>);
 
-    if (!response.ok) throw new ApiError(response.status, body.message ?? response.statusText);
+    if (!response.ok) throw new ApiError(response.status, body.message ?? response.statusText, body.code ?? null);
 
     return body.data;
   } catch (error) {
@@ -89,10 +91,10 @@ async function request<T>(path: string, init: RequestInit = {}, options?: Reques
   try {
     return await send<T>(path, init, sentWith);
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401 || !sentWith || !refresher) throw error;
+    if (!(error instanceof ApiError) || error.status !== 401 || !refresher) throw error;
 
     // 다른 요청이 먼저 갱신해 뒀으면 그 토큰으로 간다
-    const fresh = accessToken !== sentWith ? accessToken : await refresher();
+    const fresh = accessToken !== sentWith ? accessToken : await refresher(sentWith ? 'expired' : 'missing');
     if (!fresh) throw error;
 
     return send<T>(path, init, fresh);
@@ -510,13 +512,13 @@ export const api = {
     request<void>('/api/v1/users/signup', {
       method: 'POST',
       body: JSON.stringify({ email, name, password }),
-    }),
+    }, {}),
 
   login: (email: string, password: string) =>
     request<{ accessToken: string; refreshToken: string }>('/api/v1/users/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
-    }),
+    }, {}),
 
   logout: (refreshToken: string) =>
     request<void>('/api/v1/auth/logout', {

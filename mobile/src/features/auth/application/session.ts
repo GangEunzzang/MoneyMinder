@@ -8,6 +8,7 @@ import type {
   Nonce,
   Pkce,
   Provider,
+  RecordBook,
   SessionVault,
   Tokens,
 } from '../port/AuthGateway';
@@ -22,12 +23,13 @@ export type AuthDeps = {
   apple: AppleAuthenticator;
   nonce: Nonce;
   guest: GuestBook;
-  /** 이 기기에 있는 기록 수. 있으면 다른 계정의 기록과 섞지 않는다. */
-  localRecordCount: () => number;
+  records: RecordBook;
   getAccessToken: () => string | null;
   setAccessToken: (token: string | null) => void;
   /** 서버가 토큰을 거절한 것인가. 연결이 끊긴 것과 구별한다. */
   isRejected: (error: unknown) => boolean;
+  /** 서버가 벌써 탈퇴한 회원이라고 했다. */
+  isWithdrawn: (error: unknown) => boolean;
   /** 서버에 닿지 못한 것인가. 사용자에게 할 말이 다르다. */
   isOffline: (error: unknown) => boolean;
 };
@@ -119,12 +121,14 @@ export async function signIn(provider: Provider, deps: AuthDeps): Promise<SignIn
 
     const { link } = answer;
     const { accessToken, refreshToken } = answer.tokens;
-    const phoneRecords = deps.localRecordCount();
     // 표가 만료돼 붙지 못한 게스트도 기록은 게스트 계정에 있다
     const notCarried = link === 'ACCOUNT_EXISTS' || (link === 'NONE' && guest != null);
+    // 응답만 잃은 로그인을 다시 하면 이 계정이 벌써 폰의 주인이다.
+    const mine = link === 'LINKED' || deps.records.belongsTo(accessToken);
+    const phoneRecords = mine ? 0 : notCarried ? deps.records.count() : deps.records.unsentCount();
 
     // 계정이 비어 있어도 묻는다. 이 폰의 기록은 게스트 계정의 것으로 서버에 올라가 있어, 그냥 들어가면 다른 계정의 빈 목록에 덮여 사라진다.
-    if (notCarried && phoneRecords > 0) {
+    if (phoneRecords > 0) {
       return {
         kind: 'conflict',
         accountRecords: await gateway.recordCount(accessToken),
@@ -134,6 +138,8 @@ export async function signIn(provider: Provider, deps: AuthDeps): Promise<SignIn
     }
 
     await vault.save({ refreshToken, provider });
+    if (link === 'LINKED') deps.records.carry();
+    deps.records.claim(accessToken);
     deps.setAccessToken(accessToken);
 
     if (guest) {
@@ -154,6 +160,7 @@ export async function signIn(provider: Provider, deps: AuthDeps): Promise<SignIn
  */
 export async function adoptAccount(pending: PendingSession, deps: AuthDeps): Promise<void> {
   await deps.vault.save({ refreshToken: pending.refreshToken, provider: pending.provider });
+  deps.records.claim(pending.accessToken);
   deps.setAccessToken(pending.accessToken);
   await deps.guest.forget();
 }
@@ -201,7 +208,7 @@ async function withAccess<T>(deps: AuthDeps, call: (accessToken: string) => Prom
     try {
       return await call(held);
     } catch (error) {
-      if (!deps.isRejected(error)) throw error;
+      if (!deps.isRejected(error) || deps.isWithdrawn(error)) throw error;
     }
   }
 
@@ -242,12 +249,15 @@ export async function signOut(deps: AuthDeps): Promise<void> {
     // 아래에서 기기 쪽을 비운다
   }
 
+  // 이 뒤에 적는 것은 앞사람 것이 아니다. 다음에 로그인하는 계정으로 간다.
+  deps.records.carry();
   await deps.vault.save({ provider: stored.provider, refreshToken: null });
   deps.setAccessToken(null);
 }
 
 /** 로그아웃했거나 세션이 끝난 기기에서 로그인 없이 쓰기로 했다. 다음 연결부터 게스트다. */
 export async function startOverAsGuest(deps: AuthDeps): Promise<void> {
+  deps.records.carry();
   await deps.vault.clear();
   deps.setAccessToken(null);
 }
@@ -259,7 +269,11 @@ export async function startOverAsGuest(deps: AuthDeps): Promise<void> {
 export async function withdrawSocial(deps: AuthDeps): Promise<boolean> {
   if (!(await deps.vault.load())) return false;
 
-  await withAccess(deps, (accessToken) => deps.gateway.withdraw(accessToken));
+  try {
+    await withAccess(deps, (accessToken) => deps.gateway.withdraw(accessToken));
+  } catch (error) {
+    if (!deps.isWithdrawn(error)) throw error;
+  }
   await deps.vault.clear();
   deps.setAccessToken(null);
 

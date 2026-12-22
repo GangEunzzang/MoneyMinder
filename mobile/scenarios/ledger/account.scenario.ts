@@ -84,7 +84,7 @@ describe('계정이 바뀔 때의 기록', () => {
     await expectRows(phone, [`남길것|1000|${today}|`], person.account!);
   });
 
-  it.failing('로그인이 풀린 사이 고친 기록은 같은 계정으로 다시 로그인해도 고친 값이다 (#312)', async () => {
+  it('로그인이 풀린 사이 고친 기록은 같은 계정으로 다시 로그인해도 고친 값이다 (#312)', async () => {
     const { phone, person } = await member('점심');
     await expire(phone, person);
     await edit(phone, '점심', { amount: 2500, date: `${lastMonth}-01` });
@@ -106,7 +106,7 @@ describe('계정이 바뀔 때의 기록', () => {
     await expectRows(phone, [`고칠것|2500|${today}|`], person.account!);
   });
 
-  it.failing('서버가 끊긴 사이 지운 기록은 다시 로그인해도 되살아나지 않는다 (#312)', async () => {
+  it('서버가 끊긴 사이 지운 기록은 다시 로그인해도 되살아나지 않는다 (#312)', async () => {
     const { phone, person } = await member('남길것', '지울것');
     phone.network = dropDeletes;
     await erase(phone, '지울것');

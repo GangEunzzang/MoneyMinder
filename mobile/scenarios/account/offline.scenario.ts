@@ -106,7 +106,7 @@ describe('계정 · 끊김', () => {
       expect(except(await brokenPlaces(failOne), [POST_RECORD, POST_CATEGORY, POST_METHOD, POST_RECURRING])).toEqual([]);
     });
 
-    it.failing('응답을 잃은 뒤 다음 올리기에서 목록까지 못 받아도 결제수단 · 고정지출 · 카테고리가 두 벌 되지 않는다 (#313)', async () => {
+    it('응답을 잃은 뒤 다음 올리기에서 목록까지 못 받아도 결제수단 · 고정지출 · 카테고리가 두 벌 되지 않는다 (#313)', async () => {
       const phone = await phoneUsedOffline();
       const { autos: _, ...want } = onPhone(phone);
       const lists = ['/api/v1/categories', '/api/v1/payment-methods', '/api/v1/recurrings'];
@@ -190,7 +190,7 @@ describe('계정 · 끊김', () => {
       await expectSameAsServer(phone, person.account!);
     });
 
-    it.failing('처음 켤 때 서버에 닿지 못한 폰도 새 소셜로 로그인하면 묻지 않고 기록이 이어진다 (#311)', async () => {
+    it('처음 켤 때 서버에 닿지 못한 폰도 새 소셜로 로그인하면 묻지 않고 기록이 이어진다 (#311)', async () => {
       const phone = new Phone();
       const person = new Person();
       phone.network = 'off';
@@ -268,7 +268,7 @@ describe('계정 · 끊김', () => {
       expect(await merchantsOn(person.account!)).toEqual(['카페']);
     });
 
-    it.failing('계정에는 연결됐는데 응답만 못 받은 뒤 다시 로그인하면, 폰 기록을 지운다고 묻지 않는다 (#311)', async () => {
+    it('계정에는 연결됐는데 응답만 못 받은 뒤 다시 로그인하면, 폰 기록을 지운다고 묻지 않는다 (#311)', async () => {
       const phone = await newPhone('카페');
       const person = new Person();
       phone.network = broken(EXCHANGE, 'drop');
@@ -278,7 +278,7 @@ describe('계정 · 끊김', () => {
       expect((await loginUntilAsked(phone, person)).kind).toBe('signedIn');
     });
 
-    it.failing('계정에는 연결됐는데 응답만 못 받은 뒤 앱을 껐다 켜도 기록이 화면에서 사라지지 않는다 (#311)', async () => {
+    it('계정에는 연결됐는데 응답만 못 받은 뒤 앱을 껐다 켜도 기록이 화면에서 사라지지 않는다 (#311)', async () => {
       const phone = await newPhone('카페');
       const person = new Person();
       phone.network = broken(EXCHANGE, 'drop');
@@ -541,7 +541,7 @@ describe('계정 · 끊김', () => {
       await withdrawTwice(await newPhone('카페'));
     });
 
-    it.failing('소셜 탈퇴 응답만 잃었을 때 다시 누르면 탈퇴가 끝난다 (#311)', async () => {
+    it('소셜 탈퇴 응답만 잃었을 때 다시 누르면 탈퇴가 끝난다 (#311)', async () => {
       const phone = await newPhone('카페');
       await phone.login(new Person());
       await withdrawTwice(phone);

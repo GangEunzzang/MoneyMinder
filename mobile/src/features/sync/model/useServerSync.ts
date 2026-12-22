@@ -1,38 +1,43 @@
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
-import { toAppCategory } from '@/entities/category/serverAdapter';
-import { useCategoryStore } from '@/entities/category/store';
 import { type Category, SEED_CATEGORIES } from '@/entities/category/model';
-import { isDefaultCategory } from '@/entities/category/serverCode';
+import { toAppCategory } from '@/entities/category/serverAdapter';
+import { findAppCategoryId, isDefaultCategory } from '@/entities/category/serverCode';
+import { useCategoryStore } from '@/entities/category/store';
 import { toAppMission } from '@/entities/mission/serverAdapter';
-import { useMissions } from '@/entities/mission/store';
+import { SEED_MISSION_ID, useMissions } from '@/entities/mission/store';
 import { toAppPaymentMethod } from '@/entities/payment-method/serverAdapter';
-import { usePaymentMethods } from '@/entities/payment-method/store';
+import { isSeedMethod, usePaymentMethods } from '@/entities/payment-method/store';
 import { toAppRecurring } from '@/entities/recurring/serverAdapter';
-import { useRecurring } from '@/entities/recurring/store';
+import { isSeedRecurring, useRecurring } from '@/entities/recurring/store';
+import { enterAsGuest } from '@/entities/session/guestCredential';
+import { claimRecords, detachFromServer, hasServerRows, recordsHydrated } from '@/entities/session/records';
 import { useSession } from '@/entities/session/store';
-import { mergeServerTransactions, serverMethodId } from '@/entities/transaction/serverAdapter';
+import type { Transaction } from '@/entities/transaction/model';
+import { mergeServerTransactions } from '@/entities/transaction/serverAdapter';
 import {
-  flushRemovals,
+  budgetEditId,
+  leftToServer,
   settlePendingShares,
   TOTAL_BUDGET_KEY,
   useLedger,
   withoutRemoved,
 } from '@/entities/transaction/store';
-import {
-  pushRows,
-  replaceWithServer,
-  unsaved,
-  withPushed,
-} from '@/features/sync/model/captured';
-import { enterAsGuest } from '@/entities/session/guestCredential';
-import { uploadLocalData, uploadPending } from '@/features/sync/model/upload';
+import { era, hasEdit, isRemoved, keepsMine, moment, reconcile, useUnsent, wasTried } from '@/entities/unsent/store';
+import { flushAll, waitingCount } from '@/features/sync/model/flush';
+import { queueLeftovers, takeLegacyPending } from '@/features/sync/model/queue';
 import {
   api,
   ApiError,
-  setAccessToken,
+  getAccessToken,
   type ServerBudget,
   type ServerCategory,
+  type ServerMission,
+  type ServerPaymentMethod,
+  type ServerRecurring,
+  type ServerTransaction,
+  setAccessToken,
 } from '@/shared/lib/api';
 import { monthKey } from '@/shared/lib/format';
 
@@ -44,6 +49,15 @@ import { monthKey } from '@/shared/lib/format';
 export type AccountConnection = { kind: 'guest' | 'social' | 'expired' | 'signedOut'; provider?: string };
 
 const asGuest = async (): Promise<AccountConnection> => ({ kind: 'guest' });
+
+/** 맞추는 사이 로그아웃해 기기를 비웠다. 받아 둔 목록을 되돌려 넣지 않는다. */
+function emptied(started: number): boolean {
+  if (started === era()) return false;
+
+  useSession.getState().setOffline('다시 로그인해 주세요');
+
+  return true;
+}
 
 /** 로그인한 계정이 있으면 그 토큰이 이미 실려 있다. 없으면 게스트로 들어간다. */
 async function enter(connection: AccountConnection): Promise<string> {
@@ -65,6 +79,8 @@ export function useServerSync(
 ): void {
   const epoch = useSession((s) => s.epoch);
 
+  useResumeSync();
+
   useEffect(() => {
     if (!allowed) return undefined;
 
@@ -74,6 +90,7 @@ export function useServerSync(
       useSession.getState().setConnecting();
 
       try {
+        await recordsHydrated();
         const connection = await connect();
         if (cancelled) return;
 
@@ -88,84 +105,41 @@ export function useServerSync(
         const label = await enter(connection);
         if (cancelled) return;
 
+        const newcomer = useUnsent.getState().owner == null;
+        claimRecords(getAccessToken(), connection.kind === 'guest');
+        let started = era();
+        const over = () => cancelled || emptied(started);
+
+        const synced = hasServerRows();
+        const legacy = await takeLegacyPending();
+        // 한 번도 맞춘 적 없는 폰이 빈 계정에 붙었으면 처음부터 있던 것까지 올린다.
+        const asks = !synced || (newcomer && connection.kind === 'guest');
+        const empty = asks && isEmpty(await fetchBook());
+        if (over()) return;
+
+        // 주인을 적어 두지 않던 앱이 올린 기기 계정이 서버에서 사라졌다.
+        if (empty && synced) {
+          detachFromServer();
+          started = era();
+        }
+        queueLeftovers({ seeds: legacy || empty, tried: legacy || !empty });
+        // 목록을 받기 전에 보내야 서버 목록이 이 폰에서 고친 것까지 담는다.
+        await flushAll();
+        if (over()) return;
+
         // 밀린 고정지출은 서버가 기록한다. 목록을 받기 전에 해야 그 거래와 이번 달 도장이 함께 온다.
-        await api.recurrings.runAutoRecord().catch(() => undefined);
-        // 토큰을 받기 전에 지운 행은 서버에 닿지 못했다. 목록을 받기 전에 지워야 되살아나지 않는다.
-        await flushRemovals();
-        if (cancelled) return;
-
-        const now = new Date();
-        const [transactions, paymentMethods, recurrings, missions, budgets, categories] =
-          await Promise.all([
-            api.transactions.listAll(),
-            api.paymentMethods.list(),
-            api.recurrings.list(),
-            api.missions.list(),
-            api.budgets.list(now.getFullYear(), now.getMonth() + 1),
-            api.categories.list(),
-          ]);
-        if (cancelled) return;
-
-        const serverEmpty =
-          transactions.length === 0 &&
-          paymentMethods.length === 0 &&
-          recurrings.length === 0 &&
-          missions.length === 0 &&
-          budgets.length === 0;
-
-        // 로그인 전에 로컬에만 쌓인 것이 있으면 그것부터 올린다. 안 하면 첫 로그인에 기록이 사라진 것처럼 보인다.
-        if (serverEmpty || (await uploadPending())) {
-          await uploadLocalData();
-          if (cancelled) return;
-
-          useSession.getState().setConnected(label, new Date().toISOString());
-
-          return;
-        }
-
-        // 거래보다 먼저다. 거래의 categoryCode 를 여기서 등록한 코드로 되찾는다.
-        applyCategories(categories);
-
-        // 서버 id 가 없는 행을 먼저 올린다. 안 하면 아래에서 서버 목록으로 덮여 사라진다.
-        const local = useLedger.getState().transactions;
-        const pushed = await pushRows(
-          unsaved(local, monthKey(now)),
-          api.transactions.create,
-          serverMethodId,
+        const settled = await api.recurrings.runAutoRecord().then(
+          () => true,
+          () => false,
         );
-        if (cancelled) return;
+        if (over()) return;
 
-        const server = mergeServerTransactions(
-          local,
-          withPushed(withoutRemoved(transactions), pushed.saved),
-          pushed.keyById,
-        ).map((t) => (pushed.shareById.has(t.id) ? { ...t, pendingShareGroupId: pushed.shareById.get(t.id)! } : t));
+        const since = moment();
+        const book = await fetchBook();
+        if (over()) return;
 
-        useLedger.setState((s) => ({
-          transactions: replaceWithServer(s.transactions, local, pushed.kept, server),
-        }));
+        applyBook(book, since, settled);
         void settlePendingShares();
-
-        if (paymentMethods.length > 0) {
-          usePaymentMethods.setState({ methods: paymentMethods.map(toAppPaymentMethod) });
-        }
-
-        if (recurrings.length > 0) {
-          useRecurring.setState({ items: recurrings.map((r) => toAppRecurring(r)) });
-        }
-
-        if (missions.length > 0) {
-          const active = missions.filter((m) => m.status === 'ACTIVE').map(toAppMission);
-          const noSpend = active.find((m) => m.id === 'no-spend');
-
-          useMissions.setState({
-            active,
-            serverIds: Object.fromEntries(missions.map((m) => [m.missionCode, m.missionId])),
-            ...(noSpend ? { weeklyGoal: noSpend.target } : {}),
-          });
-        }
-
-        applyBudgets(budgets, monthKey(now));
 
         useSession.getState().setConnected(label, new Date().toISOString());
       } catch (error) {
@@ -188,11 +162,132 @@ export function useServerSync(
   }, [allowed, connect, epoch]);
 }
 
+const RESUME_KINDS = ['guest', 'social', 'unknown'];
+
+/** 앱으로 돌아왔을 때 끊겨 있었으면 다시 맞추고, 못 보낸 것만 있으면 그것을 보낸다. */
+function useResumeSync(): void {
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next !== 'active') return;
+
+      const { status, account, resync } = useSession.getState();
+
+      if (status === 'offline' && RESUME_KINDS.includes(account.kind)) resync();
+      else if (status === 'connected' && waitingCount() > 0) void flushAll();
+    });
+
+    return () => subscription?.remove();
+  }, []);
+}
+
+type Book = {
+  transactions: ServerTransaction[];
+  paymentMethods: ServerPaymentMethod[];
+  recurrings: ServerRecurring[];
+  missions: ServerMission[];
+  budgets: ServerBudget[];
+  categories: ServerCategory[];
+};
+
+async function fetchBook(): Promise<Book> {
+  const now = new Date();
+  const [transactions, paymentMethods, recurrings, missions, budgets, categories] = await Promise.all([
+    api.transactions.listAll(),
+    api.paymentMethods.list(),
+    api.recurrings.list(),
+    api.missions.list(),
+    api.budgets.list(now.getFullYear(), now.getMonth() + 1),
+    api.categories.list(),
+  ]);
+
+  return { transactions, paymentMethods, recurrings, missions, budgets, categories };
+}
+
+function isEmpty(book: Book): boolean {
+  const { categories, ...rest } = book;
+
+  return Object.values(rest).every((rows) => rows.length === 0) && !categories.some((c) => c.isCustom);
+}
+
+/** 처음부터 있던 예시는 빈 계정에만 올린다. 이미 쓰던 계정에서는 서버에 없으면 지운 것이다. */
+function applyBook(book: Book, since: number, settled: boolean): void {
+  // 거래보다 먼저다. 거래의 categoryCode 를 여기서 등록한 코드로 되찾는다.
+  applyCategories(book.categories, since);
+
+  const thisMonth = monthKey(new Date());
+  const local = useLedger.getState().transactions;
+  const transactions = reconcile(
+    'transaction',
+    mergeServerTransactions(local, withoutRemoved(book.transactions)).map((t) =>
+      // 확인했다고 아직 못 알렸다.
+      keepsMine('review', t.id, since) ? { ...t, needsReview: false } : t,
+    ),
+    local,
+    since,
+    // 이번 달 고정지출은 방금 서버가 기록했다.
+    (t) => !settled || !leftToServer(t),
+    (a, b) => a.captureKey == null && sameRecord(a, b),
+  );
+  useLedger.setState({ transactions: [...transactions.extra, ...transactions.rows] });
+
+  const methods = reconcile(
+    'method',
+    book.paymentMethods.map(toAppPaymentMethod),
+    usePaymentMethods.getState().methods,
+    since,
+    (m) => !isSeedMethod(m.id) || hasEdit('method', m.id),
+    (a, b) => a.kind === b.kind && a.name.trim() === b.name.trim(),
+  );
+  usePaymentMethods.setState({ methods: [...methods.rows, ...methods.extra] });
+
+  const recurrings = reconcile(
+    'recurring',
+    book.recurrings.map((r) => toAppRecurring(r)),
+    useRecurring.getState().items,
+    since,
+    (r) => !isSeedRecurring(r.id) || hasEdit('recurring', r.id),
+    (a, b) => a.name.trim() === b.name.trim() && a.amount === b.amount && a.cycleDay === b.cycleDay,
+  );
+  useRecurring.setState({ items: [...recurrings.rows, ...recurrings.extra] });
+
+  applyMissions(book.missions, since);
+  applyBudgets(book.budgets, thisMonth, since);
+}
+
+function applyMissions(server: ServerMission[], since: number): void {
+  const { active: local } = useMissions.getState();
+  const running = server.filter((m) => m.status === 'ACTIVE' && !isRemoved('mission', String(m.missionId)));
+  const mine = (id: string) => (keepsMine('mission', id, since) ? local.find((m) => m.id === id) : undefined);
+
+  const rows = running.flatMap((m) => {
+    if (!keepsMine('mission', m.missionCode, since)) return [toAppMission(m)];
+
+    return mine(m.missionCode) ?? [];
+  });
+  const extra = local.filter(
+    (m) =>
+      !running.some((r) => r.missionCode === m.id) && keepsMine('mission', m.id, since),
+  );
+  const active = [...rows, ...extra];
+  const noSpend = active.find((m) => m.id === SEED_MISSION_ID);
+
+  useMissions.setState((s) => ({
+    active,
+    serverIds: {
+      ...Object.fromEntries(Object.entries(s.serverIds).filter(([id]) => keepsMine('mission', id, since))),
+      ...Object.fromEntries(
+        running.filter((m) => active.some((a) => a.id === m.missionCode)).map((m) => [m.missionCode, m.missionId]),
+      ),
+    },
+    ...(noSpend ? { weeklyGoal: noSpend.target } : {}),
+  }));
+}
+
 /**
  * 서버에 올라간 내 카테고리로 목록을 맞춘다. 기본 카테고리는 서버 기본 코드와 1:1 이라 기기의 것을 그대로 둔다.
  * 아직 못 올린 내 카테고리도 남긴다 — 지우면 그 카테고리의 기록이 기타로 보인다.
  */
-export function applyCategories(server: ServerCategory[]): void {
+export function applyCategories(server: ServerCategory[], since = moment()): void {
   const { categories: local, server: linked } = useCategoryStore.getState();
   const idByCode = new Map(
     Object.entries(linked)
@@ -204,34 +299,63 @@ export function applyCategories(server: ServerCategory[]): void {
   // 기본 카테고리까지 서버에서 받아 온 기기는 기본 카테고리가 하나도 없다. 서버가 그 사본을 기본 카테고리로 합쳤다.
   const categories: Category[] = defaults.length > 0 ? defaults : [...SEED_CATEGORIES];
   const next: Record<string, { id: number; code: string }> = {};
+  // 답만 잃은 것은 서버에도 있다. 다음에 보낼 때 이을 수 있게 서버 것을 잠시 감춘다.
+  const unanswered = local.filter((c) => linked[c.id] == null && wasTried('category', c.id));
 
-  for (const category of server.filter((c) => c.isCustom)) {
+  for (const category of server.filter((c) => c.isCustom && !isRemoved('category', String(c.categoryId)))) {
     // 이 기기에서 올린 것은 로컬 id 를 지킨다. 거래가 그 id 를 참조하고 있다.
-    const id = idByCode.get(category.categoryCode) ?? `s${category.categoryId}`;
+    const known = idByCode.get(category.categoryCode);
+    const at = known
+      ? -1
+      : unanswered.findIndex(
+          (c) => c.label.trim() === category.categoryName.trim() && !!c.income === (category.categoryType === 'INCOME'),
+        );
+    if (at >= 0) {
+      unanswered.splice(at, 1);
+      continue;
+    }
 
-    categories.push(toAppCategory(category, id));
+    const id = known ?? `s${category.categoryId}`;
+
+    const mine = keepsMine('category', id, since) ? local.find((c) => c.id === id) : undefined;
+
+    categories.push(mine ?? toAppCategory(category, id));
     next[id] = { id: category.categoryId, code: category.categoryCode };
   }
 
-  const unsent = local.filter((c) => !isDefaultCategory(c.id) && linked[c.id] == null);
+  const unsent = local.filter(
+    (c) => !isDefaultCategory(c.id) && !next[c.id] && (linked[c.id] == null || keepsMine('category', c.id, since)),
+  );
+  const links = Object.fromEntries(unsent.filter((c) => linked[c.id]).map((c) => [c.id, linked[c.id]]));
 
-  useCategoryStore.setState({ categories: [...categories, ...unsent], server: next });
+  useCategoryStore.setState({ categories: [...categories, ...unsent], server: { ...links, ...next } });
 }
 
+const sameRecord = (a: Transaction, b: Transaction) =>
+  a.amount === b.amount &&
+  a.date === b.date &&
+  a.type === b.type &&
+  a.categoryId === b.categoryId &&
+  a.paymentMethodId === b.paymentMethodId &&
+  a.merchant === b.merchant &&
+  a.memo === b.memo;
+
 /** 카테고리 없는 행이 그 달 총액이고, 나머지가 카테고리별 한도다. */
-function applyBudgets(budgets: ServerBudget[], ym: string): void {
+function applyBudgets(budgets: ServerBudget[], ym: string, since: number): void {
   if (budgets.length === 0) return;
 
   const total = budgets.find((b) => b.categoryCode == null);
-  const byCategory = budgets.filter((b) => b.categoryCode != null);
+  const keep = keepsMine('budget', budgetEditId(TOTAL_BUDGET_KEY, ym), since);
 
   useLedger.setState((s) => ({
-    budget: total ? total.amount : s.budget,
+    budget: total && !keep ? total.amount : s.budget,
     budgetIds: {
-      [ym]: Object.fromEntries([
-        ...(total ? [[TOTAL_BUDGET_KEY, total.budgetId] as const] : []),
-        ...byCategory.map((b) => [b.categoryCode as string, b.budgetId] as const),
-      ]),
+      [ym]: Object.fromEntries(
+        budgets.map((b) => [
+          b.categoryCode == null ? TOTAL_BUDGET_KEY : (findAppCategoryId(b.categoryCode) ?? b.categoryCode),
+          b.budgetId,
+        ]),
+      ),
     },
   }));
 }

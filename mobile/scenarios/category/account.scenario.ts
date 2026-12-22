@@ -144,7 +144,7 @@ describe('카테고리 — 계정 전환 · 남은 데이터', () => {
     expect(shownAs(phone, '예전병원')).toBe('반려동물');
   });
 
-  it.failing('다른 계정의 내 카테고리가 남은 폰에서, 빈 내 계정으로 적은 기록은 저장되고 로그아웃도 된다 (#310)', async () => {
+  it('다른 계정의 내 카테고리가 남은 폰에서, 빈 내 계정으로 적은 기록은 저장되고 로그아웃도 된다 (#310)', async () => {
     const { phone, me } = await leftoverOf(await livedIn());
     await phone.record({ amount: 12_000, merchant: '사료', categoryId: petId(phone) ?? 'etc' });
     await phone.open();
@@ -153,7 +153,7 @@ describe('카테고리 — 계정 전환 · 남은 데이터', () => {
     expect(await phone.logout()).toBe(0);
   });
 
-  it.failing('다른 계정의 내 카테고리가 남은 폰에서 이름을 고치면 내 계정에도 그 이름으로 남는다 (#310)', async () => {
+  it('다른 계정의 내 카테고리가 남은 폰에서 이름을 고치면 내 계정에도 그 이름으로 남는다 (#310)', async () => {
     const { phone, me } = await leftoverOf(await livedIn());
     const pet = petId(phone);
     if (pet) categories(phone).update(pet, { label: '고양이' });
@@ -163,7 +163,7 @@ describe('카테고리 — 계정 전환 · 남은 데이터', () => {
     expect((await savedOn(me.account!)).categories.map((c) => c.categoryName)).toEqual(['고양이']);
   });
 
-  it.failing('카테고리를 서버에 올리지 않던 옛 버전에서 만든 카테고리로 적어도 그 카테고리로 남는다 (#312)', async () => {
+  it('카테고리를 서버에 올리지 않던 옛 버전에서 만든 카테고리로 적어도 그 카테고리로 남는다 (#312)', async () => {
     const phone = await livedIn();
     phone.close();
     rewriteCategories(phone, ({ categories: list }) => ({
@@ -197,7 +197,7 @@ describe('카테고리 — 계정 전환 · 남은 데이터', () => {
       expect(petId(mine)).toBeNull();
     });
 
-    it.failing('다른 폰에서 지운 카테고리로 적은 기록이 있어도 바로 로그아웃할 수 있다 (#315)', async () => {
+    it('다른 폰에서 지운 카테고리로 적은 기록이 있어도 바로 로그아웃할 수 있다 (#315)', async () => {
       const { mine, me } = await removedElsewhere();
       await mine.record({ amount: 6000, merchant: '사료', categoryId: petId(mine)! });
 

@@ -2,6 +2,7 @@ package com.moneyminder.global.factory;
 
 import static java.util.stream.Collectors.joining;
 
+import com.moneyminder.global.monitoring.RepeatedFailure;
 import com.moneyminder.global.util.TimeUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.BufferedReader;
@@ -25,6 +26,11 @@ public class SlackMessageFactory {
         return new SlackMessage()
                 .setAttachments(generateAttachments(request, exception))
                 .setText(ERROR_TITLE);
+    }
+
+    public SlackMessage generateRepeatedFailureMessage(RepeatedFailure failure) {
+        return new SlackMessage(String.format("같은 요청이 계속 실패합니다 ⚠️%n%s %s%n%s%n%s",
+                failure.method(), failure.path(), failure.reason(), failure.user()));
     }
 
     private List<SlackAttachment> generateAttachments(HttpServletRequest request, Exception exception) {

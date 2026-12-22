@@ -1,4 +1,4 @@
-import { loginOptionsFor } from './providerBrand';
+import { loginOptionsFor, openProvidersOf } from './providerBrand';
 import { gridRows, layoutFor } from './splitProviders';
 
 describe('gridRows', () => {
@@ -12,12 +12,21 @@ describe('gridRows', () => {
 });
 
 describe('loginOptionsFor', () => {
-  it('카카오 · 네이버 · Google 을 그리고 Apple 을 쓸 수 있으면 끝에 Apple', () => {
-    expect(gridRows(loginOptionsFor(true))).toEqual([['kakao', 'naver'], ['google', 'apple']]);
+  it('연 제공자를 그리고 Apple 을 쓸 수 있으면 끝에 Apple', () => {
+    expect(loginOptionsFor(['kakao', 'google'], true)).toEqual(['kakao', 'google', 'apple']);
+    expect(loginOptionsFor(['kakao', 'google'], false)).toEqual(['kakao', 'google']);
+  });
+});
+
+describe('openProvidersOf', () => {
+  it('서버가 준 순서대로 쓰고 모르는 이름은 버린다', () => {
+    expect(openProvidersOf({ providers: ['naver', 'kakao', 'line', 'toString', 1] })).toEqual(['naver', 'kakao']);
+    expect(openProvidersOf({ providers: [] })).toEqual([]);
   });
 
-  it('Apple 을 쓸 수 없으면 셋만 남는다', () => {
-    expect(loginOptionsFor(false)).toEqual(['kakao', 'naver', 'google']);
+  it('모양이 다르면 답으로 보지 않는다', () => {
+    expect(openProvidersOf(null)).toBeNull();
+    expect(openProvidersOf({ providers: 'kakao' })).toBeNull();
   });
 });
 

@@ -62,6 +62,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 path.equals("/api/v1/auth/reissue") ||
                 path.equals("/api/v1/auth/exchange") ||
                 path.equals("/api/v1/auth/apple") ||
+                path.equals("/api/v1/auth/providers") ||
                 path.equals("/api/v1/users/signup") ||
                 path.equals("/api/v1/users/login") ||
                 path.equals("/api/v1/app-versions/check");

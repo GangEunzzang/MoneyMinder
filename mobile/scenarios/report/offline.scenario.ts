@@ -39,7 +39,7 @@ it('연결이 끊긴 사이 지운 기록은 다시 켜도 합계에 되돌아�
   expect(await linesOf(phone, 'report')).toContain('3월에 4,000원 썼어요');
 });
 
-it.failing('저장 응답을 잃은 기록이 이번 달 지출에 두 번 더해지지 않는다 (#313)', async () => {
+it('저장 응답을 잃은 기록이 이번 달 지출에 두 번 더해지지 않는다 (#313)', async () => {
   on('2026-03-10');
   const phone = await emptyBook();
   phone.network = (method, path) => (method === 'POST' && path === RECORDS ? 'lostReply' : null);
@@ -50,7 +50,7 @@ it.failing('저장 응답을 잃은 기록이 이번 달 지출에 두 번 더�
   expect(await linesOf(phone, 'report')).toContain('3월에 10,000원 썼어요');
 });
 
-it.failing('연결이 끊긴 사이 고친 금액이 다시 켠 뒤 리포트에서 옛 금액으로 돌아가지 않는다 (#312)', async () => {
+it('연결이 끊긴 사이 고친 금액이 다시 켠 뒤 리포트에서 옛 금액으로 돌아가지 않는다 (#312)', async () => {
   on('2026-03-10');
   const phone = await emptyBook();
   await spend(phone, '2026-03-05', 10_000);

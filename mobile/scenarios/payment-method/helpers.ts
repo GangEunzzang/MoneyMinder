@@ -141,11 +141,21 @@ export async function writeOnServer(person: Person, merchant: string): Promise<v
   if (status !== 200) throw new Error(`기록을 준비하지 못했다 (${status})`);
 }
 
-/** #302. 폰에는 남의 번호가 남아 있고, 지금 계정에는 기록만 있고 결제수단 · 고정지출은 없다. */
+/** #302. 폰에는 남의 번호가 남아 있고, 지금 계정에는 이름이 같은 내 결제수단 · 고정지출이 있다. */
 export async function mixedUp(): Promise<{ phone: Phone; me: Person }> {
   const phone = diskOf(await livedIn());
   const me = await Person.joined();
   await writeOnServer(me, '내기록');
+  const { accessToken } = (await signInTo(me.account!))!;
+  for (const name of ['신한체크', '국민카드']) {
+    await call('POST', '/api/v1/payment-methods', { name, kind: 'CARD', color: 'violet', billingDay: null, captureAlias: null }, accessToken);
+  }
+  await call(
+    'POST',
+    '/api/v1/recurrings',
+    { name: '넷플릭스', amount: 17_000, cycleDay: 5, categoryCode: 'DC022', paymentMethodId: null, autoRecord: false, remindBeforeDays: 3 },
+    accessToken,
+  );
   await signedInAs(phone, me);
   await phone.open();
 

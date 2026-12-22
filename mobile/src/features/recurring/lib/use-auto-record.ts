@@ -22,7 +22,7 @@ export function useAutoRecord() {
     const { add } = useLedger.getState();
 
     for (const pending of pendingAutoRecords(items, new Date())) {
-      add(pending.transaction);
+      add(pending.transaction, { leaveToServer: true });
       markRecorded(pending.recurringId, pending.month);
     }
   }, [status]);

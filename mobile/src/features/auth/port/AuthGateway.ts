@@ -16,7 +16,7 @@ export interface AuthGateway {
   apple(request: AppleLoginRequest): Promise<AppleAnswer>;
   reissue(refreshToken: string): Promise<Tokens>;
   logout(accessToken: string, refreshToken: string): Promise<void>;
-  /** 게스트 계정으로 로그인해 연결 티켓을 받는다. 서버에 그 계정이 없으면 null. */
+  /** 게스트 계정으로 로그인해 연결 티켓을 받는다. 서버에 그 계정이 없으면 만들고 받는다. */
   linkTicket(guest: GuestCredential): Promise<string | null>;
   withdraw(accessToken: string): Promise<void>;
   withdrawGuest(guest: GuestCredential): Promise<void>;
@@ -73,6 +73,19 @@ export interface SessionVault {
 export interface Pkce {
   verifier(): Promise<string>;
   challenge(verifier: string): Promise<string>;
+}
+
+/** 이 폰의 기록이 누구 것인지. */
+export interface RecordBook {
+  /** 화면에 있는 기록 수. */
+  count(): number;
+  /** 어느 계정에도 아직 못 올린 기록 수. */
+  unsentCount(): number;
+  belongsTo(accessToken: string): boolean;
+  /** 기록을 다음에 들어가는 계정으로 가져간다. */
+  carry(): void;
+  /** 이 토큰의 계정이 주인이 된다. 다른 사람이면 앞사람 것을 비운다. 토큰을 싣기 전에 부른다. */
+  claim(accessToken: string): void;
 }
 
 export interface GuestBook {

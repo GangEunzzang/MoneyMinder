@@ -55,12 +55,12 @@ describe('결제수단 · 끊김', () => {
     ({ what, faults }) => survives(CHANGES[what], faults),
   );
 
-  it.failing('연결이 끊긴 사이 추가한 결제수단은 사라지지 않는다 (#312)', () => survives(CHANGES['결제수단 추가'], ['drop', 500, 404, 403]));
-  it.failing('연결이 끊긴 사이 고친 결제수단은 껐다 켜도 고친 값이다 (#312)', () => survives(CHANGES['결제수단 수정'], ['drop', 500]));
-  it.failing('연결이 끊긴 사이 지운 결제수단은 되살아나지 않는다 (#312)', () => survives(CHANGES['결제수단 삭제'], ['drop', 500]));
-  it.failing('연결이 끊긴 사이 이은 카드 표시는 풀리지 않는다 (#312)', () => survives(CHANGES['카드 표시 연결'], ['drop', 500]));
+  it('연결이 끊긴 사이 추가한 결제수단은 사라지지 않는다 (#312)', () => survives(CHANGES['결제수단 추가'], ['drop', 500, 404, 403]));
+  it('연결이 끊긴 사이 고친 결제수단은 껐다 켜도 고친 값이다 (#312)', () => survives(CHANGES['결제수단 수정'], ['drop', 500]));
+  it('연결이 끊긴 사이 지운 결제수단은 되살아나지 않는다 (#312)', () => survives(CHANGES['결제수단 삭제'], ['drop', 500]));
+  it('연결이 끊긴 사이 이은 카드 표시는 풀리지 않는다 (#312)', () => survives(CHANGES['카드 표시 연결'], ['drop', 500]));
 
-  it.failing('연결이 끊긴 사이 추가한 결제수단과 고정지출은 로그아웃할 때 올라가거나 로그아웃이 막힌다 (#312)', async () => {
+  it('연결이 끊긴 사이 추가한 결제수단과 고정지출은 로그아웃할 때 올라가거나 로그아웃이 막힌다 (#312)', async () => {
     const phone = await usedPhone(new Phone());
     const person = new Person();
     await phone.login(person);
@@ -76,20 +76,20 @@ describe('결제수단 · 끊김', () => {
     expect(server.recurrings).toContain('보험|500000|수동');
   });
 
-  it.failing('맞추는 도중 추가한 결제수단은 화면에서 사라지지 않는다 (#312)', () =>
+  it('맞추는 도중 추가한 결제수단은 화면에서 사라지지 않는다 (#312)', () =>
     duringSync(`GET ${PATH}`, (p) => add(p, '하나카드'), { methods: [...SEEDS, '하나카드|'].sort() }));
 
-  it.failing('추가한 결제수단을 답이 오기 전에 고치면 고친 이름으로 남는다 (#312)', () =>
+  it('추가한 결제수단을 답이 오기 전에 고치면 고친 이름으로 남는다 (#312)', () =>
     beforeReply(`POST ${PATH}`, (p) => add(p, '하나카드'), (p) => methods(p).update(methodOf(p, '하나카드').id, { name: '새하나카드' }), {
       methods: [...SEEDS, '새하나카드|'].sort(),
     }));
 
-  it.failing('추가한 결제수단을 답이 오기 전에 지우면 되살아나지 않는다 (#312)', () =>
+  it('추가한 결제수단을 답이 오기 전에 지우면 되살아나지 않는다 (#312)', () =>
     beforeReply(`POST ${PATH}`, (p) => add(p, '하나카드'), (p) => methods(p).remove(methodOf(p, '하나카드').id), {
       methods: [...SEEDS].sort(),
     }));
 
-  it.failing('추가한 결제수단의 답이 오기 전에 그 수단으로 적은 기록은 결제수단을 잃지 않는다 (#312)', () =>
+  it('추가한 결제수단의 답이 오기 전에 그 수단으로 적은 기록은 결제수단을 잃지 않는다 (#312)', () =>
     beforeReply(
       `POST ${PATH}`,
       (p) => add(p, '하나카드'),
@@ -123,7 +123,7 @@ describe('결제수단 · 끊김', () => {
     await expectSame(phone, { methods: ['국민카드|', '신한체크|', '카카오뱅크|', '하나카드|', '현금|'].sort() });
   });
 
-  it.failing('첫 올리기에서 결제수단의 응답을 잃어도 그 수단으로 적은 기록은 결제수단을 지킨다 (#312)', async () => {
+  it('첫 올리기에서 결제수단의 응답을 잃어도 그 수단으로 적은 기록은 결제수단을 지킨다 (#312)', async () => {
     const phone = new Phone();
     phone.network = 'off';
     await phone.open();
@@ -151,7 +151,7 @@ describe('결제수단 · 끊김', () => {
     await expectSame(phone, { methods: before.methods, records: before.records });
   });
 
-  it.failing('카드 표시를 옮기다 앞 카드를 푸는 요청이 끊겨도 옮긴 카드에 붙는다 (#312)', async () => {
+  it('카드 표시를 옮기다 앞 카드를 푸는 요청이 끊겨도 옮긴 카드에 붙는다 (#312)', async () => {
     const phone = await usedPhone(new Phone());
     await addMethod(phone, { name: '하나카드', captureAlias: '우리 1234' });
     phone.network = once('drop', `PUT ${PATH}/${methodOf(phone, '하나카드').id}`);

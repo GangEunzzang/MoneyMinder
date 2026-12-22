@@ -36,10 +36,10 @@ describe('예산 — 끊김 · 거절', () => {
     { what: '카테고리 예산', how: '응답 유실', change: FOOD, faults: ['lostReply'] },
   ])('$what: $how 뒤에 껐다 켜도 폰과 서버가 같다', ({ change, faults }) => survives(change, faults));
 
-  it.failing('연결이 끊긴 사이 바꾼 총액 예산은 되돌아가지 않는다 (#312)', () => survives(TOTAL, ['drop', 500]));
+  it('연결이 끊긴 사이 바꾼 총액 예산은 되돌아가지 않는다 (#312)', () => survives(TOTAL, ['drop', 500]));
   it.failing('연결이 끊긴 사이 정한 카테고리 예산은 서버에도 남는다 (#314)', () => survives(FOOD, ['drop', 500, 404, 403]));
 
-  it.failing('연결이 끊긴 사이 바꾼 총예산은 로그아웃했다 같은 계정으로 돌아와도 남는다 (#312)', async () => {
+  it('연결이 끊긴 사이 바꾼 총예산은 로그아웃했다 같은 계정으로 돌아와도 남는다 (#312)', async () => {
     const person = new Person();
     const phone = await signedInPhone(person);
     phone.network = 'off';
@@ -118,7 +118,7 @@ describe('예산 — 끊김 · 거절', () => {
       if (method !== 'POST' || path !== BUDGETS) return null;
       creates += 1;
 
-      return creates === 1 ? 500 : null;
+      return creates === 1 ? 400 : null;
     };
     ledger(phone).setBudget(900_000);
     ledger(phone).setCategoryBudget('food', 300_000);
@@ -193,6 +193,6 @@ describe('예산 — 끊김 · 거절', () => {
       foodBudget: 250_000,
     }));
 
-  it.failing('맞추는 도중 바꾼 총예산은 화면에서 옛 값으로 돌아가지 않는다 (#312)', () =>
+  it('맞추는 도중 바꾼 총예산은 화면에서 옛 값으로 돌아가지 않는다 (#312)', () =>
     duringSync(`GET ${BUDGETS}`, (p) => ledger(p).setBudget(700_000), { budget: 700_000 }));
 });

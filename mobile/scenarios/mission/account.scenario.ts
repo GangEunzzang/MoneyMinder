@@ -28,7 +28,7 @@ async function livedIn(): Promise<Phone> {
   return phone;
 }
 
-/** 남의 번호가 남은 폰에 기록만 있는 내 계정이 로그인돼 있다. */
+/** 남의 번호가 남은 폰에, 기록과 무지출 미션이 있는 내 계정이 로그인돼 있다. */
 async function mixedUp(): Promise<{ phone: Phone; me: Person }> {
   const before = await livedIn();
   before.close();
@@ -42,6 +42,7 @@ async function mixedUp(): Promise<{ phone: Phone; me: Person }> {
     { amount: 7000, categoryCode: 'DC006', transactionDate: `${today.slice(0, 7)}-01`, memo: '', merchant: '내기록', paymentMethodId: null },
     accessToken,
   );
+  await call('POST', MISSIONS, { missionCode: 'no-spend', target: 4, period: 'FOREVER' }, accessToken);
   phone.keychain.set('moneyminder.session.v1', JSON.stringify({ refreshToken, provider: 'kakao' }));
   await phone.open();
 
@@ -178,7 +179,7 @@ describe('폰에 남은 예전 미션 데이터', () => {
     expect(await phone.logout()).toBe(0);
   });
 
-  it.failing('다른 계정의 번호가 남은 폰에서 고친 미션 목표가 내 계정에 저장된다 (#310)', async () => {
+  it('다른 계정의 번호가 남은 폰에서 고친 미션 목표가 내 계정에 저장된다 (#310)', async () => {
     const { phone, me } = await mixedUp();
     missions(phone).update('no-spend', { target: 2 });
     await phone.quiet();

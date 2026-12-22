@@ -35,7 +35,7 @@ describe('결제 자동기록 · 오프라인', () => {
     expect(records[0].paymentMethodId).not.toBeNull();
   });
 
-  it.failing('연결이 끊긴 채 확인한 기록도 다시 연결되면 확인한 채로 있다 (#312)', async () => {
+  it('연결이 끊긴 채 확인한 기록도 다시 연결되면 확인한 채로 있다 (#312)', async () => {
     const phone = await opened();
     await paste(phone, sms({ shop: '큐브릿지' }));
     phone.network = 'off';
@@ -47,7 +47,7 @@ describe('결제 자동기록 · 오프라인', () => {
     expect((await savedOn(phone.guest()!)).records).toMatchObject([{ needsReview: false }]);
   });
 
-  it.failing('연결이 끊긴 채 카드를 연결해도 다시 연결되면 기록과 결제수단에 남아 있다 (#312)', async () => {
+  it('연결이 끊긴 채 카드를 연결해도 다시 연결되면 기록과 결제수단에 남아 있다 (#312)', async () => {
     const phone = await opened();
     await paste(phone, sms({ card: '삼성카드(5678)' }));
     phone.network = 'off';

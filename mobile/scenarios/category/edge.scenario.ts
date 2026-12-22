@@ -24,7 +24,7 @@ describe('카테고리 — 값 경계', () => {
     expect(phone.refused).toEqual([]);
   });
 
-  it.failing('아주 긴 이름(256자)으로 만들어도 그 카테고리로 적은 기록이 다시 켠 뒤 「기타」로 바뀌지 않는다 (#326)', async () => {
+  it('아주 긴 이름(256자)으로 만들어도 그 카테고리로 적은 기록이 다시 켠 뒤 「기타」로 바뀌지 않는다 (#326)', async () => {
     const phone = await newPhone();
     const long = await addCategory(phone, '가'.repeat(256));
     await phone.record({ amount: 1000, merchant: '화방', categoryId: long });

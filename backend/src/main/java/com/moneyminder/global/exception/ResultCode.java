@@ -45,6 +45,7 @@ public enum ResultCode {
     JWT_UNSUPPORTED(2003, HttpStatus.UNAUTHORIZED, "지원되지 않는 토큰"),
     JWT_INVALID(2004, HttpStatus.UNAUTHORIZED, "올바르지 않은 토큰"),
     JWT_PROCESS_ERROR(2005, HttpStatus.INTERNAL_SERVER_ERROR, "토큰 처리 에러"),
+    USER_WITHDRAWN(2006, HttpStatus.UNAUTHORIZED, "탈퇴한 회원입니다."),
 
     // accountBook
     ACCOUNT_BOOK_NOT_FOUND(404, HttpStatus.NOT_FOUND, "가계부 데이터를 찾을 수 없습니다."),

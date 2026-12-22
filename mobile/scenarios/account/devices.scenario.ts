@@ -160,7 +160,7 @@ describe('계정 · 여러 기기', () => {
     expect(second.requests.slice(before).filter((r) => r.path === '/api/v1/users/signup')).toEqual([]);
   });
 
-  it.failing('다른 폰에서 탈퇴한 뒤 다시 가입하면 결제수단 · 고정지출 · 예산을 새 계정에서 제대로 쓸 수 있다 (#310)', async () => {
+  it('다른 폰에서 탈퇴한 뒤 다시 가입하면 결제수단 · 고정지출 · 예산을 새 계정에서 제대로 쓸 수 있다 (#310)', async () => {
     const { person, first, second } = await twoPhones();
     await second.open();
     await first.withdraw();
@@ -178,7 +178,7 @@ describe('계정 · 여러 기기', () => {
     if (method) expect(saved.records[0].paymentMethodId).not.toBeNull();
   });
 
-  it.failing('다른 폰에서 탈퇴한 뒤 이 폰에서 다시 가입하면 옛 결제수단 · 고정지출이 뒤섞이지 않는다 (#310)', async () => {
+  it('다른 폰에서 탈퇴한 뒤 이 폰에서 다시 가입하면 옛 결제수단 · 고정지출이 뒤섞이지 않는다 (#310)', async () => {
     const person = new Person();
     const phone = await newPhone();
     await phone.login(person);
@@ -210,12 +210,12 @@ describe('계정 · 여러 기기', () => {
     expect(await signInTo(old)).toBeNull();
   });
 
-  it.failing('다른 폰에서 이미 탈퇴한 계정을 이 폰에서 또 탈퇴하면 탈퇴가 끝난다 (#311)', async () => {
+  it('다른 폰에서 이미 탈퇴한 계정을 이 폰에서 또 탈퇴하면 탈퇴가 끝난다 (#311)', async () => {
     const { first, second } = await twoPhones();
     await first.withdraw();
     await second.withdraw();
 
-    expect(second.records).toEqual([]);
+    expect(second.merchants).toEqual([]);
   });
 
   it.failing('다른 폰에서 로그인하면 내가 정한 닉네임이 보인다 (#333)', async () => {

@@ -111,14 +111,14 @@ describe('고정지출 · 계정', () => {
     expect((await savedOn(me.account!)).recurrings.map((r) => r.name)).toContain('월세');
   });
 
-  it.failing('다른 계정의 번호가 남은 폰에서 고친 고정지출이 내 계정에 저장된다 (#310)', async () => {
+  it('다른 계정의 번호가 남은 폰에서 고친 고정지출이 내 계정에 저장된다 (#310)', async () => {
     const { phone, me } = await mixedUp();
     await change(phone, '넷플릭스', { amount: 13_500 });
 
     expect((await savedOn(me.account!)).recurrings).toContainEqual(expect.objectContaining({ name: '넷플릭스', amount: 13_500 }));
   });
 
-  it.failing('올리다 만 표시가 남은 채 다른 계정으로 바뀌면 폰에 있던 고정지출이 그 계정에 섞이지 않는다 (#310)', async () => {
+  it('올리다 만 표시가 남은 채 다른 계정으로 바뀌면 폰에 있던 고정지출이 그 계정에 섞이지 않는다 (#310)', async () => {
     const old = new Phone();
     old.network = (method, path) => (method === 'POST' && path === '/api/v1/recurrings' ? 'drop' : null);
     await old.open();
@@ -132,7 +132,7 @@ describe('고정지출 · 계정', () => {
     expect((await savedOn(me.account!)).recurrings.map((r) => r.name)).not.toContain('남의 헬스장');
   });
 
-  it.failing('고정지출을 모두 지운 뒤 앱을 지웠다 깔아도 지운 고정지출이 되살아나지 않는다 (#315)', async () => {
+  it('고정지출을 모두 지운 뒤 앱을 지웠다 깔아도 지운 고정지출이 되살아나지 않는다 (#315)', async () => {
     const phone = await livedIn();
     for (const name of names(phone)) await drop(phone, name);
     phone.reinstall();

@@ -363,7 +363,8 @@
                 "끊긴 채 켜기. 홈의 「서버에 연결하지 못했어요. 기기에 저장된 내용을 보여드려요」. 서버에 닿은 요청 0건.",
                 "끊긴 채 기록. 기록 1건을 넣어 홈에 나오는지.",
                 "투자 탭. `1,500,000원`, 「이 기기의 가계부로 계산했어요」, 기기에 든 투자 종류 14가지.",
-                "돌아오기. 연결을 되살리고 앱을 다시 켠다 → `POST /api/v1/account-books` 5건, 연결 안내가 사라지고 투자 탭이 「서버에 올라간 가계부로 계산했어요」."
+                "돌아오기. 연결을 되살리고 앱을 다시 켠다 → `POST /api/v1/account-books` 5건, 연결 안내가 사라지고 투자 탭이 「서버에 올라간 가계부로 계산했어요」.",
+                "끊긴 채 고치고 지우기. 다시 끊고 켜서 `QAOFF1` 을 9,900원으로 고치고 `QADEL1` 을 지운다 → 연결을 되살려 켜면 `PUT` · `DELETE` 가 나가고 홈의 값이 그대로다."
               ],
               "pass_when": "아래 하위 기능이 모두 통과한다",
               "watch_out": "연결 안내는 요청이 실패한 뒤에 나온다. 30초까지 기다린다.\n개발 빌드에서는 연결됐을 때도 「서버 연결됨」 줄이 보인다. 출시 빌드에는 없다.\n(2026-12-08) 실행기는 여정마다 시뮬레이터 키체인을 비운다(`resetKeychain`). 게스트 열쇠가 남으면 앞 여정의 서버 기록이 돌아와 투자 · 합계 값이 섞인다.\n(2026-12-22, 코드 대조 · 실행 전) 투자 탭 이름표는 「가계부상 매달 남는 돈」, 투자 종류 줄은 「투자 종류, 목적 · 위험 · 기간으로 알아보기, 14가지」로 읽힌다.",
@@ -402,6 +403,15 @@
                 "따로 가는 화면이 없다. 홈 맨 위의 연결 안내와 투자 탭 맨 아래 출처 안내로 본다."
               ],
               "pass_when": "서버가 돌아온 뒤 앱을 다시 켜면 기기에 쌓인 기록이 올라가고 연결 안내가 사라진다.",
+              "watch_out": "",
+              "command": "export FEATURE_QA_REPO=\"$PWD\" && cd \"$HOME/Desktop/personal/obsidian\" && node harness/_scripts/feature-qa/ctl.mjs \"projects/MoneyMinder/기능지도\" run sync"
+            },
+            {
+              "name": "offline-edit",
+              "steps": [
+                "따로 가는 화면이 없다. 홈 맨 위의 연결 안내와 투자 탭 맨 아래 출처 안내로 본다."
+              ],
+              "pass_when": "연결이 끊긴 사이 고친 금액과 지운 기록이, 서버가 돌아온 뒤 다시 켜도 그대로다.",
               "watch_out": "",
               "command": "export FEATURE_QA_REPO=\"$PWD\" && cd \"$HOME/Desktop/personal/obsidian\" && node harness/_scripts/feature-qa/ctl.mjs \"projects/MoneyMinder/기능지도\" run sync"
             },
@@ -2754,7 +2764,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 사람이 로그인하면 앞사람 닉네임이 보이지 않는다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/account.scenario"
             },
             {
@@ -2853,7 +2863,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "풀린 폰에 새로 가입하는 다른 사람이 로그인해도 앞사람 것이 섞이지 않는다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/account.scenario"
             },
             {
@@ -2862,7 +2872,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "풀린 폰에 이미 기록이 있는 다른 사람이 로그인해도 앞사람 것이 섞이지 않는다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/account.scenario"
             },
             {
@@ -2934,7 +2944,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "게스트 폰의 백업을 새 폰에 되살려 키체인이 비어도 기록이 화면에 남는다 (#311)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/account.scenario"
             },
             {
@@ -2952,7 +2962,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "서버에서 회원이 사라진 게스트의 폰에 남은 기록은 다시 가입된 계정으로 올라간다 (#311)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/account.scenario"
             },
             {
@@ -3051,7 +3061,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "올리다 만 표시가 깨져도 서버와 이어지고 로그아웃할 수 있다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/account.scenario"
             },
             {
@@ -3060,7 +3070,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "옛 게스트 열쇠 저장분이 깨져 있어도 새 게스트로 시작한다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/account.scenario"
             },
             {
@@ -3069,7 +3079,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "올리다 만 표시가 남은 채 다른 계정으로 바뀌어도 그 계정의 기록과 결제수단이 바로 보인다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/account.scenario"
             }
           ]
@@ -3151,7 +3161,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "응답을 잃은 뒤 다음 올리기에서 목록까지 못 받아도 결제수단 · 고정지출 · 카테고리가 두 벌 되지 않는다 (#313)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/offline.scenario"
             },
             {
@@ -3232,7 +3242,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "처음 켤 때 서버에 닿지 못한 폰도 새 소셜로 로그인하면 묻지 않고 기록이 이어진다 (#311)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/offline.scenario"
             },
             {
@@ -3349,7 +3359,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "계정에는 연결됐는데 응답만 못 받은 뒤 다시 로그인하면, 폰 기록을 지운다고 묻지 않는다 (#311)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/offline.scenario"
             },
             {
@@ -3358,7 +3368,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "계정에는 연결됐는데 응답만 못 받은 뒤 앱을 껐다 켜도 기록이 화면에서 사라지지 않는다 (#311)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/offline.scenario"
             },
             {
@@ -3592,7 +3602,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "소셜 탈퇴 응답만 잃었을 때 다시 누르면 탈퇴가 끝난다 (#311)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/offline.scenario"
             },
             {
@@ -3674,7 +3684,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 폰에서 탈퇴한 뒤 다시 가입하면 결제수단 · 고정지출 · 예산을 새 계정에서 제대로 쓸 수 있다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/devices.scenario"
             },
             {
@@ -3683,7 +3693,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 폰에서 탈퇴한 뒤 이 폰에서 다시 가입하면 옛 결제수단 · 고정지출이 뒤섞이지 않는다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/devices.scenario"
             },
             {
@@ -3701,7 +3711,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 폰에서 이미 탈퇴한 계정을 이 폰에서 또 탈퇴하면 탈퇴가 끝난다 (#311)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/account/devices.scenario"
             },
             {
@@ -4538,7 +4548,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "로그인이 풀린 사이 고친 기록은 같은 계정으로 다시 로그인해도 고친 값이다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/account.scenario"
             },
             {
@@ -4556,7 +4566,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "서버가 끊긴 사이 지운 기록은 다시 로그인해도 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/account.scenario"
             },
             {
@@ -4620,7 +4630,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "기록을 추가하다 응답을 잃어도 두 건이 되지 않는다 (#313)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4629,7 +4639,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 고친 기록은 껐다 켜도 고친 값이다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4638,7 +4648,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 확인을 끝낸 기록은 다시 확인 필요로 돌아가지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4647,7 +4657,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 만든 카테고리와 결제수단으로 적은 기록은 그 분류와 결제수단을 지킨다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4656,7 +4666,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "첫 올리기에서 기록 하나만 거절돼도 그 기록은 사라지지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4665,7 +4675,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "첫 올리기에서 카테고리나 결제수단이 거절돼도 기록은 분류와 결제수단을 지킨다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4692,7 +4702,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "오프라인으로 켠 폰도 연결이 돌아오면 다시 켜지 않고 로그아웃할 수 있다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4710,7 +4720,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 고친 기록은 로그아웃할 때 올라가거나 로그아웃이 막힌다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4719,7 +4729,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 지운 기록은 로그아웃했다 들어와도 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4728,7 +4738,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "게스트로 오래 켜 둬 토큰이 끝난 뒤 고친 기록도 서버에 남는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4737,7 +4747,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "맞추는 도중 추가한 기록은 한 건으로 남는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4755,7 +4765,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "맞추는 도중 고친 기록은 화면에서 옛 값으로 돌아가지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4764,7 +4774,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "맞추는 도중 적은 기록의 답이 목록보다 늦게 와도 두 건이 되지 않는다 (#313)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4809,7 +4819,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "직접 적은 기록은 답이 오기 전에 앱이 꺼져도 한 건이다 (#313)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -4845,7 +4855,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "끊긴 채 고정지출 자동기록을 지웠다가 되돌리면 연결된 뒤에도 그 기록이 남아 있다 (#324)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/ledger/offline.scenario"
             },
             {
@@ -5638,7 +5648,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "앞사람이 이번 달 예산 초과 알림을 봤어도, 로그아웃 뒤 로그인한 다음 사람은 자기 예산을 넘으면 알림을 받는다 (#326)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/budget/account.scenario"
             },
             {
@@ -5647,7 +5657,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 계정의 번호가 남은 폰에서 고친 예산이 내 계정에 저장된다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/budget/account.scenario"
             },
             {
@@ -5702,7 +5712,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 바꾼 총액 예산은 되돌아가지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/budget/offline.scenario"
             },
             {
@@ -5720,7 +5730,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 바꾼 총예산은 로그아웃했다 같은 계정으로 돌아와도 남는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/budget/offline.scenario"
             },
             {
@@ -5819,7 +5829,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "맞추는 도중 바꾼 총예산은 화면에서 옛 값으로 돌아가지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/budget/offline.scenario"
             }
           ]
@@ -6233,7 +6243,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "아주 긴 이름(256자)으로 만들어도 그 카테고리로 적은 기록이 다시 켠 뒤 「기타」로 바뀌지 않는다 (#326)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/edge.scenario"
             },
             {
@@ -6423,7 +6433,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 계정의 내 카테고리가 남은 폰에서, 빈 내 계정으로 적은 기록은 저장되고 로그아웃도 된다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/account.scenario"
             },
             {
@@ -6432,7 +6442,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 계정의 내 카테고리가 남은 폰에서 이름을 고치면 내 계정에도 그 이름으로 남는다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/account.scenario"
             },
             {
@@ -6441,7 +6451,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "카테고리를 서버에 올리지 않던 옛 버전에서 만든 카테고리로 적어도 그 카테고리로 남는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/account.scenario"
             },
             {
@@ -6459,7 +6469,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 폰에서 지운 카테고리로 적은 기록이 있어도 바로 로그아웃할 수 있다 (#315)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/account.scenario"
             },
             {
@@ -6505,7 +6515,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 추가한 카테고리는 서버에도 올라간다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/offline.scenario"
             },
             {
@@ -6514,7 +6524,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "카테고리를 추가하다 응답을 잃어도 두 개가 되지 않는다 (#313)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/offline.scenario"
             },
             {
@@ -6523,7 +6533,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 고친 카테고리는 껐다 켜도 고친 이름이다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/offline.scenario"
             },
             {
@@ -6532,7 +6542,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 지운 카테고리는 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/offline.scenario"
             },
             {
@@ -6541,7 +6551,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "추가한 카테고리를 답이 오기 전에 고치면 고친 이름으로 남는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/offline.scenario"
             },
             {
@@ -6550,7 +6560,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "추가한 카테고리를 답이 오기 전에 지우면 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/offline.scenario"
             },
             {
@@ -6559,7 +6569,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "맞추는 도중 추가한 카테고리는 화면에서 사라지지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/offline.scenario"
             },
             {
@@ -6568,7 +6578,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "맞추는 도중 고친 카테고리는 화면에서 옛 이름으로 돌아가지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/offline.scenario"
             },
             {
@@ -6577,7 +6587,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "맞추는 도중 지운 카테고리는 화면에 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/category/offline.scenario"
             },
             {
@@ -6936,7 +6946,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "결제수단을 추가하면서 적은 결제 알림 이름은 껐다 켜도 이어져 있다 (#316)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/normal.scenario"
             },
             {
@@ -7145,7 +7155,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "서버가 끊긴 사이 만든 결제수단은 로그아웃했다가 다시 로그인해도 남아 있다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/account.scenario"
             },
             {
@@ -7154,7 +7164,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 계정의 번호가 남은 폰에서 결제수단을 골라 적은 기록은 결제수단까지 저장된다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/account.scenario"
             },
             {
@@ -7172,7 +7182,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 계정의 번호가 남은 폰을 껐다 켜도 카드 화면이 남의 결제수단 번호를 묻지 않는다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/account.scenario"
             },
             {
@@ -7181,7 +7191,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 계정의 번호가 남은 폰에서 로그아웃했다 다시 로그인하면 고른 결제수단이 서버에 남는다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/account.scenario"
             }
           ]
@@ -7236,7 +7246,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 추가한 결제수단은 사라지지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7245,7 +7255,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 고친 결제수단은 껐다 켜도 고친 값이다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7254,7 +7264,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 지운 결제수단은 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7263,7 +7273,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 이은 카드 표시는 풀리지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7272,7 +7282,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 추가한 결제수단과 고정지출은 로그아웃할 때 올라가거나 로그아웃이 막힌다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7281,7 +7291,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "맞추는 도중 추가한 결제수단은 화면에서 사라지지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7290,7 +7300,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "추가한 결제수단을 답이 오기 전에 고치면 고친 이름으로 남는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7299,7 +7309,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "추가한 결제수단을 답이 오기 전에 지우면 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7308,7 +7318,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "추가한 결제수단의 답이 오기 전에 그 수단으로 적은 기록은 결제수단을 잃지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7335,7 +7345,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "첫 올리기에서 결제수단의 응답을 잃어도 그 수단으로 적은 기록은 결제수단을 지킨다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             },
             {
@@ -7353,7 +7363,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "카드 표시를 옮기다 앞 카드를 푸는 요청이 끊겨도 옮긴 카드에 붙는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/offline.scenario"
             }
           ]
@@ -7390,7 +7400,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "결제수단을 전부 지우면 다른 폰에서도 전부 사라진다 (#315)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/payment-method/devices.scenario"
             },
             {
@@ -7849,7 +7859,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 계정의 번호가 남은 폰에서 고친 고정지출이 내 계정에 저장된다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/account.scenario"
             },
             {
@@ -7858,7 +7868,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "올리다 만 표시가 남은 채 다른 계정으로 바뀌면 폰에 있던 고정지출이 그 계정에 섞이지 않는다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/account.scenario"
             },
             {
@@ -7867,7 +7877,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "고정지출을 모두 지운 뒤 앱을 지웠다 깔아도 지운 고정지출이 되살아나지 않는다 (#315)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/account.scenario"
             }
           ]
@@ -7922,7 +7932,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 추가한 고정지출은 사라지지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/offline.scenario"
             },
             {
@@ -7931,7 +7941,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 고친 고정지출은 껐다 켜도 고친 값이다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/offline.scenario"
             },
             {
@@ -7940,7 +7950,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 지운 고정지출은 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/offline.scenario"
             },
             {
@@ -7949,7 +7959,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 켠 자동기록은 꺼지지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/offline.scenario"
             },
             {
@@ -7958,7 +7968,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "추가한 고정지출을 답이 오기 전에 고치면 고친 금액으로 남는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/offline.scenario"
             },
             {
@@ -7967,7 +7977,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "추가한 고정지출을 답이 오기 전에 지우면 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/offline.scenario"
             },
             {
@@ -7985,7 +7995,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "첫 올리기에서 고정지출 하나만 거절돼도 그 고정지출은 사라지지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/offline.scenario"
             },
             {
@@ -8030,7 +8040,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "서버가 자동기록한 뒤 목록 하나를 못 받아도 기기가 같은 결제를 서버에 또 올리지 않는다 (#325)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/offline.scenario"
             },
             {
@@ -8076,7 +8086,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "고정지출을 전부 지우면 다른 폰에서도 전부 사라진다 (#315)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/devices.scenario"
             },
             {
@@ -8085,7 +8095,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "고정지출과 결제수단을 전부 지운 계정으로 새 폰에서 로그인하면 예시가 내 것처럼 나타나지 않는다 (#315)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/devices.scenario"
             },
             {
@@ -8157,7 +8167,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결 없이 대신 적은 자동기록을 달이 바뀐 뒤 올려도 다른 폰에서 이미 기록된 결제와 두 건이 되지 않는다 (#325)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/recurring/devices.scenario"
             }
           ]
@@ -8335,7 +8345,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "모르는 카드를 새 결제수단으로 만들어 연결해도 앞 기록에 채워지고 연결이 남는다 (#316)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/capture/normal.scenario"
             },
             {
@@ -8823,7 +8833,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "가게 이름을 고친 자동기록은 다시 로그인한 뒤 같은 문자를 붙여도 두 건으로 보이지 않는다 (#313)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/capture/account.scenario"
             },
             {
@@ -8932,7 +8942,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 채 확인한 기록도 다시 연결되면 확인한 채로 있다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/capture/offline.scenario"
             },
             {
@@ -8941,7 +8951,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 채 카드를 연결해도 다시 연결되면 기록과 결제수단에 남아 있다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/capture/offline.scenario"
             },
             {
@@ -11251,7 +11261,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "저장 응답을 잃은 기록이 이번 달 지출에 두 번 더해지지 않는다 (#313)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/report/offline.scenario"
             },
             {
@@ -11260,7 +11270,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 고친 금액이 다시 켠 뒤 리포트에서 옛 금액으로 돌아가지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/report/offline.scenario"
             },
             {
@@ -11935,7 +11945,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 계정의 번호가 남은 폰에서 고친 미션 목표가 내 계정에 저장된다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/mission/account.scenario"
             }
           ]
@@ -11981,7 +11991,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 시작한 미션은 사라지지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/mission/offline.scenario"
             },
             {
@@ -11990,7 +12000,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 고친 미션은 껐다 켜도 고친 값이다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/mission/offline.scenario"
             },
             {
@@ -11999,7 +12009,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 사이 중단한 미션은 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/mission/offline.scenario"
             },
             {
@@ -12017,7 +12027,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "첫 올리기에서 미션 시작의 응답을 잃어도 나중에 로그아웃할 수 있다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/mission/offline.scenario"
             },
             {
@@ -12026,7 +12036,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "시작한 미션을 답이 오기 전에 고치면 고친 목표로 남는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/mission/offline.scenario"
             },
             {
@@ -12035,7 +12045,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "시작한 미션을 답이 오기 전에 중단하면 되살아나지 않는다 (#312)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/mission/offline.scenario"
             },
             {
@@ -12099,7 +12109,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "다른 폰에서 이미 시작한 미션을 모르고 시작해도 방금 고른 목표가 남는다 (#315)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/mission/devices.scenario"
             },
             {
@@ -12144,7 +12154,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "첫 연결 전에 기본 미션을 그만둔 사람의 다른 폰에도 그 미션이 없다 (#315)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/mission/devices.scenario"
             },
             {
@@ -12711,7 +12721,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "연결이 끊긴 채 조건을 고친 게스트 폰에서 이미 쓰던 계정으로 들어가도 계정의 조건이 덮이지 않는다 (#322)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/invest/account.scenario"
             },
             {
@@ -12765,7 +12775,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "로그인이 풀린 폰에서 고친 조건이, 다른 사람이 로그인하면 그 사람 계정에 올라가지 않는다 (#310)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/invest/account.scenario"
             },
             {
@@ -13433,7 +13443,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "로그아웃하고 다른 사람이 로그인하면 앞사람이 받은 알림이 목록에 보이지 않는다 (#328)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/platform/account.scenario"
             },
             {
@@ -13442,7 +13452,7 @@
                 "화면 없이 앱의 저장 · 동기화 · 로그인 코드를 로컬 서버에 붙여 돌린다."
               ],
               "pass_when": "앞사람이 이번 달 예산 초과 알림을 받았어도 다음 사람이 예산을 넘으면 알린다 (#328)",
-              "watch_out": "알려진 문제. 고치기 전까지는 틀린 동작이 나오는 것을 확인한다.",
+              "watch_out": "",
               "command": "cd mobile && scenarios/run.sh scenarios/platform/account.scenario"
             },
             {

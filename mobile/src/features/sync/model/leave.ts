@@ -1,20 +1,16 @@
 import { useAppState } from '@/entities/app/store';
-import { useCapture } from '@/entities/capture/store';
-import { useCategoryStore } from '@/entities/category/store';
-import { useFilter } from '@/entities/filter/store';
-import { useMissions } from '@/entities/mission/store';
-import { usePaymentMethods } from '@/entities/payment-method/store';
-import { useRecurring } from '@/entities/recurring/store';
 import { useSession } from '@/entities/session/store';
-import { useLedger } from '@/entities/transaction/store';
+import { clearLocalRecords } from '@/entities/session/records';
+import { setOwner } from '@/entities/unsent/store';
 import {
   forgetGuest,
   type GuestCredential,
   guestToken,
   storedGuest,
 } from '@/entities/session/guestCredential';
-import { clearUploadPending } from '@/features/sync/model/upload';
 import { api, ApiError, setAccessToken } from '@/shared/lib/api';
+
+export { clearLocalRecords };
 
 export type LeaveServer = {
   login: (guest: GuestCredential) => Promise<{ accessToken: string }>;
@@ -57,30 +53,10 @@ export async function deleteServerAccount(
 }
 
 function wipeLocal(): void {
-  useLedger.setState({ ...useLedger.getInitialState(), hydrated: true }, true);
+  clearLocalRecords();
+  setOwner(null);
   useAppState.setState({ ...useAppState.getInitialState(), hydrated: true }, true);
-  useCategoryStore.setState(useCategoryStore.getInitialState(), true);
-  usePaymentMethods.setState(usePaymentMethods.getInitialState(), true);
-  useRecurring.setState(useRecurring.getInitialState(), true);
-  useMissions.setState(useMissions.getInitialState(), true);
-  useCapture.setState(useCapture.getInitialState(), true);
-  useFilter.setState(useFilter.getInitialState(), true);
   useSession.setState(useSession.getInitialState(), true);
-}
-
-/**
- * 가계부 기록만 비운다. 온보딩 · 알림 설정 같은 앱 상태는 남긴다.
- * 로그아웃하거나 계정의 기록을 쓰기로 했을 때 — 남겨 두면 다음 계정으로 올라가 섞인다.
- */
-export function clearLocalRecords(): void {
-  useLedger.setState({ ...useLedger.getInitialState(), hydrated: true }, true);
-  useCategoryStore.setState(useCategoryStore.getInitialState(), true);
-  usePaymentMethods.setState(usePaymentMethods.getInitialState(), true);
-  useRecurring.setState(useRecurring.getInitialState(), true);
-  useMissions.setState(useMissions.getInitialState(), true);
-  useCapture.setState(useCapture.getInitialState(), true);
-  useFilter.setState(useFilter.getInitialState(), true);
-  void clearUploadPending();
 }
 
 export async function leaveAccount(): Promise<void> {
@@ -88,6 +64,5 @@ export async function leaveAccount(): Promise<void> {
 
   wipeLocal();
   await forgetGuest();
-  await clearUploadPending();
   setAccessToken(null);
 }

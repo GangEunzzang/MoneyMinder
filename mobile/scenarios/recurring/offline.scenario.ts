@@ -78,17 +78,17 @@ describe('고정지출 · 끊김', () => {
     ({ what, faults }) => survives(CHANGES[what], faults),
   );
 
-  it.failing('연결이 끊긴 사이 추가한 고정지출은 사라지지 않는다 (#312)', () => survives(CHANGES['고정지출 추가'], ['drop', 500, 404, 403]));
-  it.failing('연결이 끊긴 사이 고친 고정지출은 껐다 켜도 고친 값이다 (#312)', () => survives(CHANGES['고정지출 수정'], ['drop', 500]));
-  it.failing('연결이 끊긴 사이 지운 고정지출은 되살아나지 않는다 (#312)', () => survives(CHANGES['고정지출 삭제'], ['drop', 500]));
-  it.failing('연결이 끊긴 사이 켠 자동기록은 꺼지지 않는다 (#312)', () => survives(CHANGES['고정지출 자동기록 켜기'], ['drop', 500]));
+  it('연결이 끊긴 사이 추가한 고정지출은 사라지지 않는다 (#312)', () => survives(CHANGES['고정지출 추가'], ['drop', 500, 404, 403]));
+  it('연결이 끊긴 사이 고친 고정지출은 껐다 켜도 고친 값이다 (#312)', () => survives(CHANGES['고정지출 수정'], ['drop', 500]));
+  it('연결이 끊긴 사이 지운 고정지출은 되살아나지 않는다 (#312)', () => survives(CHANGES['고정지출 삭제'], ['drop', 500]));
+  it('연결이 끊긴 사이 켠 자동기록은 꺼지지 않는다 (#312)', () => survives(CHANGES['고정지출 자동기록 켜기'], ['drop', 500]));
 
-  it.failing('추가한 고정지출을 답이 오기 전에 고치면 고친 금액으로 남는다 (#312)', () =>
+  it('추가한 고정지출을 답이 오기 전에 고치면 고친 금액으로 남는다 (#312)', () =>
     beforeReply(`POST ${PATH}`, (p) => add(p, '보험'), (p) => update(p, '보험', { amount: 70_000 }), {
       recurrings: [...SEEDS, '보험|70000|수동'].sort(),
     }));
 
-  it.failing('추가한 고정지출을 답이 오기 전에 지우면 되살아나지 않는다 (#312)', () =>
+  it('추가한 고정지출을 답이 오기 전에 지우면 되살아나지 않는다 (#312)', () =>
     beforeReply(`POST ${PATH}`, (p) => add(p, '보험'), (p) => recurring(p).remove(recurringOf(p, '보험').id), {
       recurrings: [...SEEDS].sort(),
     }));
@@ -120,7 +120,7 @@ describe('고정지출 · 끊김', () => {
     expect(await savedNamed(phone.guest()!, '월세')).toHaveLength(1);
   });
 
-  it.failing('첫 올리기에서 고정지출 하나만 거절돼도 그 고정지출은 사라지지 않는다 (#312)', async () => {
+  it('첫 올리기에서 고정지출 하나만 거절돼도 그 고정지출은 사라지지 않는다 (#312)', async () => {
     const phone = await neverConnected();
     const { recurrings } = onPhone(phone);
     phone.network = once(500, `POST ${PATH}`);
@@ -185,7 +185,7 @@ describe('고정지출 · 끊김', () => {
     expect(autosOf(phone, '월세')).toHaveLength(1);
   });
 
-  it.failing('서버가 자동기록한 뒤 목록 하나를 못 받아도 기기가 같은 결제를 서버에 또 올리지 않는다 (#325)', async () => {
+  it('서버가 자동기록한 뒤 목록 하나를 못 받아도 기기가 같은 결제를 서버에 또 올리지 않는다 (#325)', async () => {
     const phone = await usedPhone(phoneWithTabs());
     await change(phone, '월세', { autoRecord: true });
     phone.network = on(500, (method, path) => method === 'GET' && path === PATH);

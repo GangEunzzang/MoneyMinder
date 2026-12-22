@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { useSession } from "@/entities/session/store";
 import { useLedger } from "@/entities/transaction/store";
+import { resetWithAccount } from "@/entities/unsent/store";
 
 import { BUNDLED_CONTENT } from "../adapter/bundledContent";
 import { deviceReference } from "../adapter/deviceGateway";
@@ -14,6 +15,8 @@ export const useInvest = createInvestStore({
   account: serverAccount,
   bundled: BUNDLED_CONTENT,
 });
+
+resetWithAccount(useInvest);
 
 export function useInvestSync(allowed = true) {
   const status = useSession((s) => s.status);

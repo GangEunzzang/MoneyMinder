@@ -21,6 +21,7 @@ import {
 } from './session';
 
 class Rejected extends Error {}
+class Withdrawn extends Rejected {}
 
 function linkParam(link?: LinkOutcome): string {
   if (link === 'LINKED') return '&link=linked';
@@ -36,6 +37,7 @@ type World = {
   token: { value: string | null };
   device: { value: GuestCredential | null };
   opened: string[];
+  records: { carried: boolean; claimed: string[] };
 };
 
 function world(options: {
@@ -44,6 +46,11 @@ function world(options: {
   stored?: StoredSession | null;
   device?: GuestCredential | null;
   localRecords?: number;
+  /** 어느 계정에도 못 올린 기록 수. */
+  unsent?: number;
+  /** 로그인한 계정이 이 폰 기록의 주인이다. */
+  mine?: boolean;
+  withdraw?: AuthGateway['withdraw'];
   accountRecords?: number;
   offline?: boolean;
   ticket?: string | null;
@@ -57,6 +64,7 @@ function world(options: {
   const token = { value: null as string | null };
   const device = { value: options.device ?? null };
   const opened: string[] = [];
+  const records = { carried: false, claimed: [] as string[] };
   let reissued = 0;
 
   const gateway: AuthGateway = {
@@ -94,7 +102,7 @@ function world(options: {
 
       return options.ticket === undefined ? 'ticket-1' : options.ticket;
     },
-    withdraw: async (accessToken) => void calls.push(`withdraw:${accessToken}`),
+    withdraw: options.withdraw ?? (async (accessToken) => void calls.push(`withdraw:${accessToken}`)),
     withdrawGuest: async (credential) => void calls.push(`withdrawGuest:${idOf(credential)}`),
     recordCount: async (accessToken) => {
       calls.push(`count:${accessToken}`);
@@ -136,14 +144,21 @@ function world(options: {
         device.value = null;
       },
     },
-    localRecordCount: () => options.localRecords ?? 0,
+    records: {
+      count: () => options.localRecords ?? 0,
+      unsentCount: () => options.unsent ?? 0,
+      belongsTo: () => options.mine ?? false,
+      carry: () => void (records.carried = true),
+      claim: (accessToken) => void records.claimed.push(accessToken),
+    },
     getAccessToken: () => token.value,
     setAccessToken: (next) => void (token.value = next),
     isRejected: (error) => error instanceof Rejected,
+    isWithdrawn: (error) => error instanceof Withdrawn,
     isOffline: () => options.offline ?? false,
   };
 
-  return { deps, calls, vault, token, device, opened };
+  return { deps, calls, vault, token, device, opened, records };
 }
 
 const DEVICE: GuestCredential = { email: 'g-1', password: 's-1' };
@@ -322,6 +337,31 @@ describe('signIn', () => {
     expect(w.vault.value).toEqual({ refreshToken: 'refresh-1', provider: 'google' });
   });
 
+  it('응답만 잃은 로그인을 다시 하면 이미 이 폰의 주인이라 묻지 않는다', async () => {
+    const w = world({ device: DEVICE, link: 'ACCOUNT_EXISTS', localRecords: 48, accountRecords: 48, mine: true });
+
+    expect(await signIn('kakao', w.deps)).toEqual({ kind: 'signedIn', link: 'ACCOUNT_EXISTS' });
+    expect(w.records.claimed).toEqual(['access-1']);
+  });
+
+  it('로그인이 풀린 폰에 다른 사람이 들어오면, 못 올린 앞사람 기록이 있을 때만 묻는다', async () => {
+    const waiting = world({ localRecords: 30, unsent: 2, accountRecords: 7 });
+    const sent = world({ localRecords: 30, unsent: 0 });
+
+    expect(await signIn('kakao', waiting.deps)).toMatchObject({ kind: 'conflict', accountRecords: 7, phoneRecords: 2 });
+    expect(waiting.records.claimed).toEqual([]);
+    expect(await signIn('kakao', sent.deps)).toMatchObject({ kind: 'signedIn' });
+    expect(sent.records.claimed).toEqual(['access-1']);
+  });
+
+  it('붙은 계정으로는 폰의 기록을 가져간다', async () => {
+    const w = world({ device: DEVICE, link: 'LINKED', localRecords: 3 });
+
+    await signIn('kakao', w.deps);
+
+    expect(w.records.carried).toBe(true);
+  });
+
   it('기기 계정이 서버에 없으면 티켓 없이 로그인한다', async () => {
     const w = world({ device: DEVICE, ticket: null });
 
@@ -472,6 +512,19 @@ describe('signOut', () => {
 });
 
 describe('withdrawSocial', () => {
+  it('다른 폰에서 벌써 탈퇴한 계정이면 탈퇴가 끝난 것이다', async () => {
+    const w = world({
+      stored: { refreshToken: 'refresh-0', provider: 'kakao' },
+      withdraw: async () => {
+        throw new Withdrawn();
+      },
+    });
+    w.token.value = 'access-0';
+
+    expect(await withdrawSocial(w.deps)).toBe(true);
+    expect(w.vault.value).toBeNull();
+  });
+
   it('로그인한 적 없으면 서버를 부르지 않는다', async () => {
     const w = world();
 

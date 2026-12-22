@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { resetWithAccount } from '@/entities/unsent/store';
 import { DEMO } from '@/shared/lib/api';
 import { type NotificationRoute } from '@/shared/lib/notifications';
 import { persistStorage } from '@/shared/lib/storage';
@@ -38,6 +39,8 @@ export const useInbox = create<State>()(
     { name: 'moneyminder.inbox.v1', storage: persistStorage },
   ),
 );
+
+resetWithAccount(useInbox);
 
 export const useUnread = () => useInbox((s) => s.items.some((i) => !i.read));
 

@@ -3,6 +3,7 @@ package com.moneyminder.domain.ledger.recurring.application.port.in.dto.request;
 import com.moneyminder.domain.ledger.recurring.domain.Recurring;
 import java.math.BigInteger;
 import lombok.Builder;
+import lombok.With;
 
 @Builder
 public record RecurringServiceCreateReq(
@@ -11,7 +12,7 @@ public record RecurringServiceCreateReq(
         BigInteger amount,
         int cycleDay,
         String categoryCode,
-        Long paymentMethodId,
+        @With Long paymentMethodId,
         boolean autoRecord,
         int remindBeforeDays
 ) {

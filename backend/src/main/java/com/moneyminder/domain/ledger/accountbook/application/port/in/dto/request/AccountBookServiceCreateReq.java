@@ -7,6 +7,7 @@ import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.Builder;
+import lombok.With;
 
 @Builder
 public record AccountBookServiceCreateReq(
@@ -21,7 +22,7 @@ public record AccountBookServiceCreateReq(
 
         Long userId,
 
-        Long paymentMethodId,
+        @With Long paymentMethodId,
 
         String merchant,
         RecordSource source,

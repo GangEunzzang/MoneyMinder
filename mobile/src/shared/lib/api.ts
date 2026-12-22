@@ -528,6 +528,8 @@ export const api = {
 
   /** 토큰을 직접 받는다. 세션을 만들거나 끝내는 호출이라 지금 세션에 기대지 않는다. */
   auth: {
+    /** 로그인 전에 부른다. 응답 모양은 부르는 쪽이 확인한다. */
+    providers: () => request<unknown>('/api/v1/auth/providers', {}, {}),
     exchange: (code: string, codeVerifier: string) =>
       request<{ accessToken: string; refreshToken: string }>(
         '/api/v1/auth/exchange',

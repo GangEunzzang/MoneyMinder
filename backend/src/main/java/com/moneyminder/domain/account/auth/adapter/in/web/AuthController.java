@@ -4,17 +4,20 @@ import com.moneyminder.domain.account.auth.adapter.in.web.dto.AppleLoginReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.AppleLoginRes;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LinkTicketRes;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LoginCodeExchangeReq;
+import com.moneyminder.domain.account.auth.adapter.in.web.dto.LoginProvidersRes;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LoginReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.LogoutReq;
 import com.moneyminder.domain.account.auth.adapter.in.web.dto.TokenReissueReq;
 import com.moneyminder.domain.account.auth.application.port.in.AppleAuthUseCase;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
+import com.moneyminder.domain.account.auth.application.port.in.LoginProviderQuery;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.APIResponse;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +28,12 @@ public class AuthController {
 
     private final AuthUseCase authUseCase;
     private final AppleAuthUseCase appleAuthUseCase;
+    private final LoginProviderQuery loginProviderQuery;
+
+    @GetMapping("/api/v1/auth/providers")
+    public DataResponse<LoginProvidersRes> loginProviders() {
+        return DataResponse.of(LoginProvidersRes.from(loginProviderQuery.findOpen()));
+    }
 
     @PostMapping("/api/v1/users/login")
     public DataResponse<TokenInfo> login(@Valid @RequestBody LoginReq request) {

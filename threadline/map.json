@@ -363,7 +363,8 @@
                 "끊긴 채 켜기. 홈의 「서버에 연결하지 못했어요. 기기에 저장된 내용을 보여드려요」. 서버에 닿은 요청 0건.",
                 "끊긴 채 기록. 기록 1건을 넣어 홈에 나오는지.",
                 "투자 탭. `1,500,000원`, 「이 기기의 가계부로 계산했어요」, 기기에 든 투자 종류 14가지.",
-                "돌아오기. 연결을 되살리고 앱을 다시 켠다 → `POST /api/v1/account-books` 5건, 연결 안내가 사라지고 투자 탭이 「서버에 올라간 가계부로 계산했어요」."
+                "돌아오기. 연결을 되살리고 앱을 다시 켠다 → `POST /api/v1/account-books` 5건, 연결 안내가 사라지고 투자 탭이 「서버에 올라간 가계부로 계산했어요」.",
+                "끊긴 채 고치고 지우기. 다시 끊고 켜서 `QAOFF1` 을 9,900원으로 고치고 `QADEL1` 을 지운다 → 연결을 되살려 켜면 `PUT` · `DELETE` 가 나가고 홈의 값이 그대로다."
               ],
               "pass_when": "아래 하위 기능이 모두 통과한다",
               "watch_out": "연결 안내는 요청이 실패한 뒤에 나온다. 30초까지 기다린다.\n개발 빌드에서는 연결됐을 때도 「서버 연결됨」 줄이 보인다. 출시 빌드에는 없다.\n(2026-12-08) 실행기는 여정마다 시뮬레이터 키체인을 비운다(`resetKeychain`). 게스트 열쇠가 남으면 앞 여정의 서버 기록이 돌아와 투자 · 합계 값이 섞인다.\n(2026-12-22, 코드 대조 · 실행 전) 투자 탭 이름표는 「가계부상 매달 남는 돈」, 투자 종류 줄은 「투자 종류, 목적 · 위험 · 기간으로 알아보기, 14가지」로 읽힌다.",
@@ -402,6 +403,15 @@
                 "따로 가는 화면이 없다. 홈 맨 위의 연결 안내와 투자 탭 맨 아래 출처 안내로 본다."
               ],
               "pass_when": "서버가 돌아온 뒤 앱을 다시 켜면 기기에 쌓인 기록이 올라가고 연결 안내가 사라진다.",
+              "watch_out": "",
+              "command": "export FEATURE_QA_REPO=\"$PWD\" && cd \"$HOME/Desktop/personal/obsidian\" && node harness/_scripts/feature-qa/ctl.mjs \"projects/MoneyMinder/기능지도\" run sync"
+            },
+            {
+              "name": "offline-edit",
+              "steps": [
+                "따로 가는 화면이 없다. 홈 맨 위의 연결 안내와 투자 탭 맨 아래 출처 안내로 본다."
+              ],
+              "pass_when": "연결이 끊긴 사이 고친 금액과 지운 기록이, 서버가 돌아온 뒤 다시 켜도 그대로다.",
               "watch_out": "",
               "command": "export FEATURE_QA_REPO=\"$PWD\" && cd \"$HOME/Desktop/personal/obsidian\" && node harness/_scripts/feature-qa/ctl.mjs \"projects/MoneyMinder/기능지도\" run sync"
             },

@@ -50,8 +50,9 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
 
     @Override
     @Transactional
-    public AccountBookRes create(AccountBookServiceCreateReq createRequest) {
-        validateReferences(createRequest.categoryCode(), createRequest.paymentMethodId(), createRequest.userId());
+    public AccountBookRes create(AccountBookServiceCreateReq request) {
+        validateCategory(request.categoryCode(), request.userId());
+        AccountBookServiceCreateReq createRequest = keepOwnedPaymentMethod(request);
 
         Optional<AccountBook> captured = findCaptured(createRequest.userId(), createRequest.captureKey());
         if (captured.isPresent()) {
@@ -235,10 +236,24 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
                 .getOrDefault(categoryCode, AccountBookCategory.unclassified());
     }
 
-    private void validateReferences(String categoryCode, Long paymentMethodId, Long userId) {
+    /** 기기에 다른 계정의 결제수단 번호가 남아 있을 수 있다. 거절하면 기록이 영영 올라오지 못한다. */
+    private AccountBookServiceCreateReq keepOwnedPaymentMethod(AccountBookServiceCreateReq request) {
+        if (request.paymentMethodId() == null
+                || paymentMethodReader.isOwnedBy(request.paymentMethodId(), request.userId())) {
+            return request;
+        }
+
+        return request.withPaymentMethodId(null);
+    }
+
+    private void validateCategory(String categoryCode, Long userId) {
         if (!categoryReader.isUsableBy(categoryCode, userId)) {
             throw new BaseException(ResultCode.CATEGORY_NOT_FOUND);
         }
+    }
+
+    private void validateReferences(String categoryCode, Long paymentMethodId, Long userId) {
+        validateCategory(categoryCode, userId);
 
         if (paymentMethodId != null && !paymentMethodReader.isOwnedBy(paymentMethodId, userId)) {
             throw new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND);

@@ -213,6 +213,19 @@ class RecordShareServiceTest {
         assertThat(recordShareQuery.getShare(기록(accountId, JIMIN)).shared()).isFalse();
     }
 
+    @DisplayName("자동 공유가 걸리기 전에 끈 기록은 뒤늦게 온 자동 공유가 공유하지 않는다.")
+    @Test
+    void whenOptOutBeforeRuleApplied_thenNeverShared() {
+        Long card = fixture.card(JIMIN);
+        Long accountId = fixture.record(JIMIN, expense, card, DATE, 12_000, false);
+        규칙_켜기(card, groupId);
+
+        recordShareUseCase.optOut(기록(accountId, JIMIN));
+        recordShareUseCase.shareByRule(규칙(accountId, card));
+
+        assertThat(recordShareQuery.getShare(기록(accountId, JIMIN)).shared()).isFalse();
+    }
+
     @DisplayName("내 기록의 공유 상태는 공유 중 · 끔 · 안 함을 구분해 보여준다.")
     @Test
     void whenGetShare_thenState() {

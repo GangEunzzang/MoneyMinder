@@ -48,6 +48,13 @@ public class RecordShare {
         return shared(record, groupId, RecordShareVia.RULE);
     }
 
+    public static RecordShare optedOutOf(AutoShareRule rule, ShareableRecord record) {
+        RecordShare share = byRule(record, rule.getGroupId());
+        share.optOut();
+
+        return share;
+    }
+
     private static RecordShare shared(ShareableRecord record, Long groupId, RecordShareVia via) {
         return RecordShare.builder()
                 .accountBookId(record.accountId())

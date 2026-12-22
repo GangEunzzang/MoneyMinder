@@ -37,6 +37,7 @@ public class LedgerRecordReaderAdapter implements LedgerRecordReader {
                 .transactionDate(record.transactionDate())
                 .expense(EXPENSE.equals(String.valueOf(record.categoryType())))
                 .needsReview(record.needsReview())
+                .paymentMethodId(record.paymentMethodId())
                 .build();
     }
 

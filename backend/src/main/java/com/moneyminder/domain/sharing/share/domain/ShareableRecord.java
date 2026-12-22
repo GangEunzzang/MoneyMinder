@@ -14,7 +14,8 @@ public record ShareableRecord(
         BigInteger amount,
         LocalDate transactionDate,
         boolean expense,
-        boolean needsReview
+        boolean needsReview,
+        Long paymentMethodId
 ) {
 
     public ShareableRecord {

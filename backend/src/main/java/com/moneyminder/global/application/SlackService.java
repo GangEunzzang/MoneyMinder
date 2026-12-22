@@ -1,6 +1,7 @@
 package com.moneyminder.global.application;
 
 import com.moneyminder.global.factory.SlackMessageFactory;
+import com.moneyminder.global.monitoring.RepeatedFailure;
 import jakarta.servlet.http.HttpServletRequest;
 import net.gpedro.integrations.slack.SlackApi;
 import net.gpedro.integrations.slack.SlackMessage;
@@ -32,6 +33,15 @@ public class SlackService {
         }
 
         SlackMessage slackMessage = slackMessageFactory.generateErrorMessage(request, exception);
+        taskExecutor.execute(() -> slackApi.call(slackMessage));
+    }
+
+    public void send(RepeatedFailure failure) {
+        if (webhookUrl.isBlank()) {
+            return;
+        }
+
+        SlackMessage slackMessage = slackMessageFactory.generateRepeatedFailureMessage(failure);
         taskExecutor.execute(() -> slackApi.call(slackMessage));
     }
 

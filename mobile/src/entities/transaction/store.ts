@@ -377,7 +377,14 @@ async function sendTransaction(id: string, context: SendContext): Promise<Sent> 
   return refsAfter(partial, newId);
 }
 
-registerSender('transaction', { send: sendTransaction });
+/** 서버 목록은 올라온 순서다. 먼저 적은 것부터 올려야 새 기록이 위에 남는다. */
+function oldestFirst(ids: string[]): string[] {
+  const at = new Map(useLedger.getState().transactions.map((t, i) => [t.id, i]));
+
+  return [...ids].sort((a, b) => (at.get(b) ?? -1) - (at.get(a) ?? -1));
+}
+
+registerSender('transaction', { send: sendTransaction, order: oldestFirst });
 registerSender('review', {
   send: async (id) => {
     const serverId = toServerId(id);

@@ -44,6 +44,8 @@ type Sender = {
   remove?: (serverId: number) => Promise<unknown>;
   /** 이미 서버에 있는 것인가. 없으면 id 가 서버 번호인지로 가른다. */
   exists?: (id: string) => boolean;
+  /** 밀린 것을 보낼 순서. 없으면 고친 순서다. */
+  order?: (ids: string[]) => string[];
 };
 
 type Outcome = 'done' | 'refused' | 'offline';
@@ -372,8 +374,11 @@ export async function flushUnsent(): Promise<void> {
 
 async function sendAll(): Promise<void> {
   const born = generation;
-  const idsOf = (kind: Kind) =>
-    Object.keys(useUnsent.getState().edits).map(split).filter((k) => k.kind === kind).map((k) => k.id);
+  const idsOf = (kind: Kind) => {
+    const ids = Object.keys(useUnsent.getState().edits).map(split).filter((k) => k.kind === kind).map((k) => k.id);
+
+    return senders.get(kind)?.order?.(ids) ?? ids;
+  };
 
   await inOrder(useUnsent.getState().removals, sendRemoval);
 

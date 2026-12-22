@@ -45,6 +45,21 @@ describe('flushLocalRecords', () => {
     expect(useLedger.getState().transactions.map((t) => t.id)).toEqual(['41']);
   });
 
+  it('보낼 목록에 늦게 오른 옛 기록이 있어도 먼저 적은 것부터 올린다', async () => {
+    const old = { ...lunch, id: 'old', merchant: '옛것', memo: '', autoRecorded: false, source: 'manual' as const,
+      captureKey: null, occurredAt: null, needsReview: false, pendingShareGroupId: null };
+    useLedger.setState({ transactions: [old] });
+    transactions.listAll.mockResolvedValue([]);
+    transactions.create.mockRejectedValueOnce(new Error('network'));
+    useLedger.getState().add({ ...lunch, merchant: '새것' });
+    await settled();
+    transactions.create.mockReset();
+    transactions.create.mockResolvedValueOnce(saved).mockResolvedValueOnce({ ...saved, accountId: 42 });
+
+    expect(await flushLocalRecords()).toBe(0);
+    expect(transactions.create.mock.calls.map(([input]) => input.merchant)).toEqual(['옛것', '새것']);
+  });
+
   it('끊긴 사이 고치거나 지운 것도 남은 것으로 센다', async () => {
     transactions.create.mockResolvedValueOnce(saved).mockResolvedValueOnce({ ...saved, accountId: 42 });
     useLedger.getState().add(lunch);

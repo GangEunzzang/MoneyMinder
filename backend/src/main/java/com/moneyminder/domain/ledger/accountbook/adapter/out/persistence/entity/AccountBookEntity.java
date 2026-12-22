@@ -66,12 +66,14 @@ public class AccountBookEntity extends BaseTimeEntity {
     @Comment("거래 일시 (yyyy-MM-dd)")
     private LocalDate transactionDate;
 
+    @Column(length = 1000)
     @Comment("메모")
     private String memo;
 
     @Comment("결제수단 식별자")
     private Long paymentMethodId;
 
+    @Column(length = 1000)
     @Comment("상호")
     private String merchant;
 

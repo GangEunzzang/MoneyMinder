@@ -31,7 +31,7 @@ public record SavingsPlanSaveReq(
 
         @NotNull
         @Valid
-        List<Allocation> allocations
+        List<@NotNull Allocation> allocations
 ) {
 
     @Builder

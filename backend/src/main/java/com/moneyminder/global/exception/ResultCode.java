@@ -13,6 +13,7 @@ public enum ResultCode {
     INVALID_INPUT_VALUE(400, HttpStatus.BAD_REQUEST, "유효성 검증 실패"),
     NOT_FOUND(404, HttpStatus.NOT_FOUND, "없는 주소입니다."),
     METHOD_NOT_ALLOWED(405, HttpStatus.METHOD_NOT_ALLOWED, "이 주소는 이 요청 방식을 받지 않습니다."),
+    UNSUPPORTED_MEDIA_TYPE(415, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "이 주소는 이 형식의 본문을 받지 않습니다."),
     APP_PLATFORM_INVALID(400, HttpStatus.BAD_REQUEST, "플랫폼은 ios 또는 android 여야 합니다."),
     APP_VERSION_INVALID(400, HttpStatus.BAD_REQUEST, "앱 버전 형식이 올바르지 않습니다."),
     DUPLICATED_REQUEST(409, HttpStatus.CONFLICT, "같은 요청이 동시에 들어왔습니다. 다시 시도해 주세요."),

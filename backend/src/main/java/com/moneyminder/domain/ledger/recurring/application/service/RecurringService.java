@@ -50,8 +50,8 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
         Recurring recurring = recurringRepository.getById(request.recurringId());
 
         recurring.validateOwner(request.userId());
-        validateReferences(request.categoryCode(), request.paymentMethodId(), request.userId());
-        recurring.update(request.toChange());
+        validateChangedCategory(request.categoryCode(), recurring.getCategoryCode(), request.userId());
+        recurring.update(keepOwnedPaymentMethod(request, recurring).toChange());
 
         recurringRepository.save(recurring);
 
@@ -129,17 +129,27 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
         return request.withPaymentMethodId(null);
     }
 
-    private void validateCategory(String categoryCode, Long userId) {
-        if (!categoryReader.isUsableBy(categoryCode, userId)) {
-            throw new BaseException(ResultCode.CATEGORY_NOT_FOUND);
+    /** 지운 결제수단으로 낸 기록도 고칠 수 있다. 원래 달려 있던 번호면 그대로 둔다. */
+    private RecurringServiceUpdateReq keepOwnedPaymentMethod(RecurringServiceUpdateReq request, Recurring recurring) {
+        if (request.paymentMethodId() == null
+                || request.paymentMethodId().equals(recurring.getPaymentMethodId())
+                || paymentMethodReader.isOwnedBy(request.paymentMethodId(), request.userId())) {
+            return request;
+        }
+
+        return request.withPaymentMethodId(null);
+    }
+
+    /** 다른 기기에서 지운 카테고리의 고정지출도 고칠 수 있다. 바꿔 달 때만 쓸 수 있는지 본다. */
+    private void validateChangedCategory(String categoryCode, String currentCode, Long userId) {
+        if (!categoryCode.equals(currentCode)) {
+            validateCategory(categoryCode, userId);
         }
     }
 
-    private void validateReferences(String categoryCode, Long paymentMethodId, Long userId) {
-        validateCategory(categoryCode, userId);
-
-        if (paymentMethodId != null && !paymentMethodReader.isOwnedBy(paymentMethodId, userId)) {
-            throw new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND);
+    private void validateCategory(String categoryCode, Long userId) {
+        if (!categoryReader.isUsableBy(categoryCode, userId)) {
+            throw new BaseException(ResultCode.CATEGORY_NOT_FOUND);
         }
     }
 

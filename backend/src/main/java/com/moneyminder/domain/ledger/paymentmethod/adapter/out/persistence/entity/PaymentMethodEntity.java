@@ -43,7 +43,7 @@ public class PaymentMethodEntity extends BaseTimeEntity {
     @Comment("유저 식별자")
     private Long userId;
 
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, length = 255)
     @Comment("결제수단 이름")
     private String name;
 

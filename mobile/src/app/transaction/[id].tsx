@@ -278,7 +278,7 @@ export default function TransactionDetail() {
               adjustsFontSizeToFit
               style={styles.centered}
             >
-              {signed(txn)}원
+              {signed(txn)}
             </NumText>
           </Stack>
           <Text variant="label2" color="inkMuted">

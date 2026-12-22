@@ -193,6 +193,24 @@ export function refreshAccess(deps: AuthDeps): Promise<string | null> {
   return refreshing;
 }
 
+/** 앱을 오래 켜 두면 들고 있던 토큰이 만료돼 있다. 거절당하면 새로 받아 한 번 더 보낸다. */
+async function withAccess<T>(deps: AuthDeps, call: (accessToken: string) => Promise<T>): Promise<T> {
+  const held = deps.getAccessToken();
+
+  if (held) {
+    try {
+      return await call(held);
+    } catch (error) {
+      if (!deps.isRejected(error)) throw error;
+    }
+  }
+
+  const fresh = await refreshAccess(deps);
+  if (!fresh) throw new Error('SESSION_EXPIRED');
+
+  return call(fresh);
+}
+
 /** 앱을 켤 때 부른다. 연결이 끊겨 있으면 던진다 — 세션이 끝난 것과는 다르다. */
 export async function connect(deps: AuthDeps): Promise<Connection> {
   const stored = await deps.vault.load();
@@ -215,10 +233,11 @@ export async function signOut(deps: AuthDeps): Promise<void> {
   if (!stored) return;
 
   try {
-    const accessToken = deps.getAccessToken() ?? (await refreshAccess(deps));
-    const current = await deps.vault.load();
+    await withAccess(deps, async (accessToken) => {
+      const current = await deps.vault.load();
 
-    if (accessToken && current?.refreshToken) await deps.gateway.logout(accessToken, current.refreshToken);
+      if (current?.refreshToken) await deps.gateway.logout(accessToken, current.refreshToken);
+    });
   } catch {
     // 아래에서 기기 쪽을 비운다
   }
@@ -240,10 +259,7 @@ export async function startOverAsGuest(deps: AuthDeps): Promise<void> {
 export async function withdrawSocial(deps: AuthDeps): Promise<boolean> {
   if (!(await deps.vault.load())) return false;
 
-  const accessToken = deps.getAccessToken() ?? (await refreshAccess(deps));
-  if (!accessToken) throw new Error('SESSION_EXPIRED');
-
-  await deps.gateway.withdraw(accessToken);
+  await withAccess(deps, (accessToken) => deps.gateway.withdraw(accessToken));
   await deps.vault.clear();
   deps.setAccessToken(null);
 

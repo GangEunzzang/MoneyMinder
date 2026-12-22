@@ -79,7 +79,7 @@ export default function AllScreen() {
   const account = useSession((s) => s.account);
   const autoLinked = useCapture((s) => s.autoLastAt != null);
   const groups = useShareGroups((s) => s.groups) ?? [];
-  const assets = useRemote('assets', () => api.assets.list()).data;
+  const assets = useRemote('assets-summary', () => api.assets.list()).data;
 
   const streak = useMemo(() => currentStreak(transactions, new Date(), pending), [transactions, pending]);
   const cards = methods.filter(isCard).length;

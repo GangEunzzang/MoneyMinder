@@ -427,6 +427,22 @@ describe('signOut', () => {
     expect(w.token.value).toBeNull();
   });
 
+  it('들고 있던 토큰이 만료됐으면 새로 받아 서버의 로그인까지 끝낸다', async () => {
+    const w = world({ stored: { refreshToken: 'refresh-0', provider: 'kakao' } });
+    w.token.value = 'access-old';
+    const logout = w.deps.gateway.logout;
+    w.deps.gateway.logout = async (access, refresh) => {
+      if (access === 'access-old') throw new Rejected();
+
+      return logout(access, refresh);
+    };
+
+    await signOut(w.deps);
+
+    expect(w.calls).toEqual(['reissue:refresh-0', 'logout:access-r1:refresh-r1']);
+    expect(w.vault.value).toEqual({ refreshToken: null, provider: 'kakao' });
+  });
+
   it('로그아웃한 기기는 다시 켜도 게스트로 내려가지 않는다', async () => {
     const w = world({ stored: { refreshToken: 'refresh-0', provider: 'naver' } });
     w.token.value = 'access-live';
@@ -465,6 +481,21 @@ describe('withdrawSocial', () => {
 
   it('세션을 되살려 계정을 지우고 금고를 비운다', async () => {
     const w = world({ stored: { refreshToken: 'refresh-0', provider: 'google' } });
+
+    expect(await withdrawSocial(w.deps)).toBe(true);
+    expect(w.calls).toEqual(['reissue:refresh-0', 'withdraw:access-r1']);
+    expect(w.vault.value).toBeNull();
+  });
+
+  it('들고 있던 토큰이 만료됐으면 새로 받아 계정을 지운다', async () => {
+    const w = world({ stored: { refreshToken: 'refresh-0', provider: 'google' } });
+    w.token.value = 'access-old';
+    const withdraw = w.deps.gateway.withdraw;
+    w.deps.gateway.withdraw = async (access) => {
+      if (access === 'access-old') throw new Rejected();
+
+      return withdraw(access);
+    };
 
     expect(await withdrawSocial(w.deps)).toBe(true);
     expect(w.calls).toEqual(['reissue:refresh-0', 'withdraw:access-r1']);

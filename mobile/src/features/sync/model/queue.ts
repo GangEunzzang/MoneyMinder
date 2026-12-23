@@ -2,6 +2,7 @@ import { isDefaultCategory } from '@/entities/category/serverCode';
 import { useCategoryStore } from '@/entities/category/store';
 import { SEED_MISSION_ID, useMissions } from '@/entities/mission/store';
 import { isSeedMethod, usePaymentMethods } from '@/entities/payment-method/store';
+import { occurrenceKey } from '@/entities/recurring/model';
 import { isSeedRecurring, useRecurring } from '@/entities/recurring/store';
 import { LEGACY_PENDING_KEY } from '@/entities/session/records';
 import { budgetEditId, leftToServer, TOTAL_BUDGET_KEY, useLedger } from '@/entities/transaction/store';
@@ -16,6 +17,26 @@ type Options = {
   tried: boolean;
 };
 
+/** 예전 앱이 끊긴 사이 적은 고정지출 기록에 회차 열쇠를 붙인다. 이름이 겹치면 어느 것인지 알 수 없어 둔다. */
+function keyLegacyOccurrences(): void {
+  const { items } = useRecurring.getState();
+  const { transactions } = useLedger.getState();
+  const taken = new Set(transactions.map((t) => t.captureKey));
+
+  const next = transactions.map((t) => {
+    if (t.source !== 'recurring' || t.captureKey || toServerId(t.id) != null || hasEdit('transaction', t.id)) return t;
+
+    const owners = items.filter((r) => r.name === t.merchant);
+    const captureKey = owners.length === 1 ? occurrenceKey(owners[0].id, t.date.slice(0, 7)) : null;
+    if (!captureKey || taken.has(captureKey)) return t;
+    taken.add(captureKey);
+
+    return { ...t, captureKey };
+  });
+
+  if (next.some((t, i) => t !== transactions[i])) useLedger.setState({ transactions: next });
+}
+
 /** 서버 번호가 없는데 보낼 목록에도 없는 것을 목록에 넣는다. */
 export function queueLeftovers({ seeds, tried }: Options = { seeds: false, tried: true }): void {
   const add = (kind: Kind, id: string) => {
@@ -23,6 +44,7 @@ export function queueLeftovers({ seeds, tried }: Options = { seeds: false, tried
   };
   const { categories, server } = useCategoryStore.getState();
   const { active, serverIds } = useMissions.getState();
+  keyLegacyOccurrences();
   const { transactions, budget, categoryBudgets } = useLedger.getState();
   const local = (row: { id: string }) => toServerId(row.id) == null;
 

@@ -9,6 +9,7 @@ import { toAppMission } from '@/entities/mission/serverAdapter';
 import { SEED_MISSION_ID, useMissions } from '@/entities/mission/store';
 import { toAppPaymentMethod } from '@/entities/payment-method/serverAdapter';
 import { isSeedMethod, usePaymentMethods } from '@/entities/payment-method/store';
+import { recurringIdOf } from '@/entities/recurring/model';
 import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { isSeedRecurring, useRecurring } from '@/entities/recurring/store';
 import { enterAsGuest } from '@/entities/session/guestCredential';
@@ -216,6 +217,7 @@ function applyBook(book: Book, since: number, settled: boolean): void {
 
   const thisMonth = monthKey(new Date());
   const local = useLedger.getState().transactions;
+  const recorded = new Set(book.transactions.map((t) => t.captureKey));
   const transactions = reconcile(
     'transaction',
     mergeServerTransactions(local, withoutRemoved(book.transactions)).map((t) =>
@@ -225,7 +227,7 @@ function applyBook(book: Book, since: number, settled: boolean): void {
     local,
     since,
     // 이번 달 고정지출은 방금 서버가 기록했다.
-    (t) => !settled || !leftToServer(t),
+    (t) => (!settled || !leftToServer(t)) && !(recurringIdOf(t.captureKey) && recorded.has(t.captureKey)),
     (a, b) => a.captureKey == null && sameRecord(a, b),
   );
   useLedger.setState({ transactions: [...transactions.extra, ...transactions.rows] });

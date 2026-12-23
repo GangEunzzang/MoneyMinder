@@ -3,6 +3,7 @@ import { savedOn } from '../server';
 import {
   addMethod,
   addRecurring,
+  addSamples,
   autosOf,
   change,
   diskOf,
@@ -20,7 +21,6 @@ import {
 } from './helpers';
 
 const names = (phone: Phone) => recurring(phone).items.map((r) => r.name).sort();
-const SEEDS = ['SKT 통신비', '넷플릭스', '헬스장'];
 
 describe('고정지출 · 계정', () => {
   it('게스트의 고정지출은 새 소셜 계정으로 가입해도 결제수단까지 이어지고 이번 달 자동기록은 한 건이다', async () => {
@@ -48,7 +48,7 @@ describe('고정지출 · 계정', () => {
     await phone.open();
     await phone.login(person);
 
-    expect(names(phone)).toEqual([...SEEDS, '계정 월세'].sort());
+    expect(names(phone)).toEqual(['계정 월세']);
     expect(autosOf(phone, '계정 월세')).toHaveLength(1);
     expect(autosOf(phone, '폰 월세')).toEqual([]);
     expect(await savedNamed(person.account!, '폰 월세')).toEqual([]);
@@ -60,7 +60,7 @@ describe('고정지출 · 계정', () => {
     await addRecurring(phone, { name: '월세', cycleDay: 1 });
     await phone.open();
     expect(await phone.logout()).toBe(0);
-    expect(names(phone)).toEqual(SEEDS);
+    expect(names(phone)).toEqual([]);
     await phone.login(person);
 
     expect(recurringOf(phone, '월세').autoRecord).toBe(true);
@@ -77,7 +77,7 @@ describe('고정지출 · 계정', () => {
     await phone.open();
     const saved = await savedOn(after.account!);
 
-    expect(names(phone)).toEqual(SEEDS);
+    expect(names(phone)).toEqual([]);
     expect(autosOf(phone, '앞사람 월세')).toEqual([]);
     expect(saved.recurrings.map((r) => r.name)).not.toContain('앞사람 월세');
     expect(await savedNamed(after.account!, '앞사람 월세')).toEqual([]);
@@ -91,12 +91,12 @@ describe('고정지출 · 계정', () => {
     await phone.open();
     await phone.open();
 
-    expect(names(phone)).toEqual(SEEDS);
+    expect(names(phone)).toEqual([]);
     expect(autosOf(phone, '월세')).toEqual([]);
-    expect((await savedOn(phone.guest()!)).recurrings.map((r) => r.name).sort()).toEqual(SEEDS);
+    expect((await savedOn(phone.guest()!)).recurrings.map((r) => r.name).sort()).toEqual([]);
   });
 
-  it.failing('처음 설치한 폰은 적지 않은 고정지출과 그 자동기록 없이 시작한다 (#301)', async () => {
+  it('처음 설치한 폰은 적지 않은 고정지출과 그 자동기록 없이 시작한다 (#301)', async () => {
     const phone = await guestPhone();
     const saved = await savedOn(phone.guest()!);
 
@@ -122,7 +122,7 @@ describe('고정지출 · 계정', () => {
     const old = new Phone();
     old.network = (method, path) => (method === 'POST' && path === '/api/v1/recurrings' ? 'drop' : null);
     await old.open();
-    recurring(old).update('gym', { name: '남의 헬스장' });
+    await addRecurring(old, { id: 'gym', name: '남의 헬스장' });
     const phone = diskOf(old);
     const me = await Person.joined();
     await writeOnServer(me, '내기록');
@@ -134,6 +134,7 @@ describe('고정지출 · 계정', () => {
 
   it('고정지출을 모두 지운 뒤 앱을 지웠다 깔아도 지운 고정지출이 되살아나지 않는다 (#315)', async () => {
     const phone = await livedIn();
+    await addSamples(phone);
     for (const name of names(phone)) await drop(phone, name);
     phone.reinstall();
     await phone.open();

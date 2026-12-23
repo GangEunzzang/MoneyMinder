@@ -4,6 +4,8 @@ import { persist } from 'zustand/middleware';
 import { toServerCategoryCode } from '@/entities/category/serverCode';
 import { categoryUnsent, dropIfDeleted, sendCategory } from '@/entities/category/store';
 import { dropMethodIfDeleted, methodUnsent, sendMethod } from '@/entities/payment-method/store';
+import { recurringIdOf } from '@/entities/recurring/model';
+import { sendRecurring, useRecurring } from '@/entities/recurring/store';
 import { edited, era, forget, hasEdit, isRefused, onRenamed, registerSender, renamed, type SendContext, type Sent } from '@/entities/unsent/store';
 import { api, ApiError, type ServerTransaction, type TransactionInput } from '@/shared/lib/api';
 import { monthKey } from '@/shared/lib/format';
@@ -236,11 +238,18 @@ export function settledByServer(t: Pick<Transaction, 'source' | 'date'>, thisMon
   return t.source === 'recurring' && t.date.startsWith(thisMonth);
 }
 
-/** 끊긴 사이 기기가 대신 적은 이번 달 고정지출. 사용자가 되돌린 것은 보낼 목록에 있어 가려진다. */
+/** 예전 앱이 회차 열쇠 없이 대신 적은 이번 달 고정지출. 사용자가 되돌린 것은 보낼 목록에 있어 가려진다. */
 export function leftToServer(t: Transaction): boolean {
   return (
-    toServerId(t.id) == null && settledByServer(t, monthKey(new Date())) && !hasEdit('transaction', t.id)
+    toServerId(t.id) == null && !t.captureKey && settledByServer(t, monthKey(new Date())) && !hasEdit('transaction', t.id)
   );
+}
+
+/** 회차 열쇠가 가리키는 고정지출이 아직 서버에 없는가. */
+function unsentRecurring(t: Transaction): string | null {
+  const id = recurringIdOf(t.captureKey);
+
+  return id && toServerId(id) == null && useRecurring.getState().items.some((r) => r.id === id) ? id : null;
 }
 
 const rowOf = (id: string) => useLedger.getState().transactions.find((t) => t.id === id);
@@ -314,6 +323,8 @@ async function sendTransaction(id: string, context: SendContext): Promise<Sent> 
 
   if (categoryUnsent(wanted.categoryId)) await sendCategory(wanted.categoryId);
   if (methodUnsent(wanted.paymentMethodId)) await sendMethod(wanted.paymentMethodId!);
+  const recurringId = unsentRecurring(wanted);
+  if (recurringId && (await sendRecurring(recurringId)) === 'offline') throw new Error('고정지출을 아직 올리지 못했어요');
   if (context.stale()) return undefined;
 
   const sent = rowOf(id);
@@ -391,6 +402,16 @@ registerSender('review', {
 
     if (serverId && rowOf(id)) await api.transactions.markReviewed(serverId);
   },
+});
+
+onRenamed((kind, from, to) => {
+  if (kind !== 'recurring') return;
+
+  useLedger.setState((s) => ({
+    transactions: s.transactions.map((t) =>
+      recurringIdOf(t.captureKey) === from ? { ...t, captureKey: t.captureKey!.replace(from, to) } : t,
+    ),
+  }));
 });
 
 onRenamed((kind, from, to) => {

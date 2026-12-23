@@ -47,6 +47,12 @@ appId: com.gangeunzzang.moneyminder
     timeout: 180000
 - takeScreenshot: 4-link-cold
 
+# 앱이 켜져 있고 홈에 있을 때 여는 링크.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: '홈'
+    timeout: 180000
 - openLink: moneyminder://together/join?token=warm
 - extendedWaitUntil:
     visible: 'Open|열기'

@@ -119,7 +119,7 @@ describe('예산 — 값 · 날짜 경계', () => {
         expect(await statusAt(899_999)).toBe('여유 있어요');
       }));
 
-    it.failing('조금 남았을 때 위에서는 남았다고 하고 아래에서는 남은 예산이 없다고 하지 않는다 (#326)', () =>
+    it('조금 남았을 때 위에서는 남았다고 하고 아래에서는 남은 예산이 없다고 하지 않는다 (#326)', () =>
       phoneOn(at(2044, 6, 11), 900_000, async (phone) => {
         await phone.record({ amount: 898_500, merchant: '큰 지출', date: '2044-06-02' });
         const view = budgetScreen(phone);
@@ -128,7 +128,16 @@ describe('예산 — 값 · 날짜 경계', () => {
         expect(view.allowance).not.toContain('남은 예산이 없어요');
       }));
 
-    it.failing('월초에 「계획보다 빨라요」라고 하면서 바로 아래에 「계획만큼 썼어요」라고 하지 않는다 (#326)', () =>
+    it('오늘 하루에 예산을 넘기면 「하루 N원까지」를 함께 보여 주지 않는다 (#326)', () =>
+      phoneOn(at(2044, 6, 11), 900_000, async (phone) => {
+        await phone.record({ amount: 950_000, merchant: '큰 지출' });
+        const view = budgetScreen(phone);
+
+        expect(view.headline).toBe('예산보다 50,000원 더 썼어요');
+        expect(view.allowance).toBe('남은 예산이 없어요 · 20일 남음');
+      }));
+
+    it('월초에 「계획보다 빨라요」라고 하면서 바로 아래에 「계획만큼 썼어요」라고 하지 않는다 (#326)', () =>
       phoneOn(at(2044, 6, 1), 1_200_000, async (phone) => {
         await phone.record({ amount: 48_000, merchant: '첫날 장보기' });
         const view = budgetScreen(phone);
@@ -218,7 +227,7 @@ describe('예산 — 값 · 날짜 경계', () => {
       expect((await lastMonthBudgets(me)).map((b) => b.amount)).toEqual([800_000]);
     });
 
-    it.failing('달이 바뀐 뒤 앱을 지웠다 깔아도 정해 둔 예산이 기본값으로 돌아가지 않는다 (#314)', async () => {
+    it('달이 바뀐 뒤 앱을 지웠다 깔아도 정해 둔 예산이 기본값으로 돌아가지 않는다 (#314)', async () => {
       const { phone } = await monthTurned();
       const shown = ledger(phone).budget;
       phone.reinstall();

@@ -1,4 +1,4 @@
-export { dailyAllowance, daysLeftInMonth } from "./model/allowance";
+export { allowanceAhead, dailyAllowance, daysLeftInMonth } from "./model/allowance";
 export {
   biggestJump,
   type CategoryRow,

@@ -140,6 +140,10 @@ jobs:
       - name: 켜기
         run: .github/ios-launch-check/launch.sh "$UDID" "$APP" "$RUNNER_TEMP/out" "${{ matrix.name }}"
 
+      - name: 키체인 응답 확인
+        if: matrix.name == 'iphone'
+        run: .github/ios-launch-check/keychain-ready.sh "$UDID" "$RUNNER_TEMP/out" "$RUNNER_TEMP/stub/requests.log"
+
       - name: 소셜 로그인 복귀 · 초대 링크
         if: matrix.name == 'iphone'
         run: |

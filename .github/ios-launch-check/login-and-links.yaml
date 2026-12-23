@@ -29,6 +29,10 @@ appId: com.gangeunzzang.moneyminder
 
 - stopApp
 - openLink: moneyminder://together/join?token=cold
+- extendedWaitUntil:
+    visible: 'Open|열기'
+    timeout: 120000
+    optional: true
 - tapOn:
     text: 'Open|열기'
     optional: true
@@ -38,6 +42,10 @@ appId: com.gangeunzzang.moneyminder
 - takeScreenshot: 4-link-cold
 
 - openLink: moneyminder://together/join?token=warm
+- extendedWaitUntil:
+    visible: 'Open|열기'
+    timeout: 120000
+    optional: true
 - tapOn:
     text: 'Open|열기'
     optional: true

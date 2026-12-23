@@ -160,5 +160,6 @@ jobs:
         with:
           name: ios-launch-check-${{ matrix.name }}
           path: ${{ runner.temp }}/out
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14

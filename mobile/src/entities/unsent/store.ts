@@ -6,7 +6,17 @@ import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
 /** 순서가 곧 올리는 순서다. 뒤엣것이 앞엣것의 서버 번호를 물고 간다. */
-const KINDS = ['category', 'method', 'transaction', 'review', 'recurring', 'mission', 'budget', 'profile'] as const;
+const KINDS = [
+  'category',
+  'method',
+  'transaction',
+  'review',
+  'recurring',
+  'mission',
+  'budget',
+  'mark',
+  'profile',
+] as const;
 
 export type Kind = (typeof KINDS)[number];
 
@@ -491,6 +501,17 @@ export function resetWithAccount(store: Resettable): void {
       reset();
     });
   });
+}
+
+const emptyListeners: (() => void)[] = [];
+
+/** 로그아웃 · 탈퇴처럼 이 폰의 기록을 비울 때 부른다. */
+export function onRecordsCleared(listener: () => void): void {
+  emptyListeners.push(listener);
+}
+
+export function recordsCleared(): void {
+  emptyListeners.forEach((listener) => listener());
 }
 
 export function accountReplaced(): void {

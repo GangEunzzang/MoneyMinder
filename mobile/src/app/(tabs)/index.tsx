@@ -186,7 +186,7 @@ export default function HomeScreen() {
   const keeping = view.spentToday === 0;
   const overToday = view.allowance != null && view.spentToday > view.allowance;
   const todayKey = toDateKey(new Date());
-  const confirmed = pending == null;
+  const confirmed = pending.key == null;
   const unread = useUnread();
   const lastMonth = ((new Date().getMonth() + 11) % 12) + 1;
   // 월 결산은 지난달 이야기라 달이 바뀐 첫 주에만 띄운다.

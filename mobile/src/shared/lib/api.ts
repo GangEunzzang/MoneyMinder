@@ -182,7 +182,10 @@ export type ServerMission = {
   startedOn: string;
   status: 'ACTIVE' | 'STOPPED';
   currentPeriodKey: string;
+  goals: { changedOn: string; target: number; period: 'WEEK' | 'MONTH' | 'FOREVER' }[];
 };
+
+export type ServerMissionMark = { kind: 'CONFIRMED_DAY' | 'CELEBRATION' | 'BADGE'; key: string };
 
 export type ServerBudget = {
   budgetId: number;
@@ -244,6 +247,8 @@ export type MissionInput = {
   missionCode: string;
   target: number;
   period: 'WEEK' | 'MONTH' | 'FOREVER';
+  startedOn: string;
+  goals: ServerMission['goals'];
 };
 
 export type ServerSurplus = {
@@ -673,12 +678,29 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(input),
       }),
-    update: (id: number, target: number, period: MissionInput['period']) =>
+    update: (id: number, target: number, period: MissionInput['period'], goals: ServerMission['goals']) =>
       request<ServerMission>(`/api/v1/missions/${id}`, {
         method: 'PUT',
-        body: JSON.stringify({ target, period }),
+        body: JSON.stringify({ target, period, goals }),
       }),
     stop: (id: number) => request<void>(`/api/v1/missions/${id}`, { method: 'DELETE' }),
+  },
+
+  missionMarks: {
+    list: () => request<ServerMissionMark[]>('/api/v1/mission-marks'),
+    add: (mark: ServerMissionMark) =>
+      request<void>('/api/v1/mission-marks', { method: 'POST', body: JSON.stringify(mark) }),
+    remove: ({ kind, key }: ServerMissionMark) =>
+      request<void>(`/api/v1/mission-marks?kind=${kind}&key=${encodeURIComponent(key)}`, { method: 'DELETE' }),
+  },
+
+  missionReminders: {
+    find: () => request<{ remindHour: number } | null>('/api/v1/mission-reminders'),
+    save: (remindHour: number) =>
+      request<{ remindHour: number }>('/api/v1/mission-reminders', {
+        method: 'PUT',
+        body: JSON.stringify({ remindHour }),
+      }),
   },
 
   deviceTokens: {

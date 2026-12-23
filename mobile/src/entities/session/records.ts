@@ -6,7 +6,7 @@ import { useMissions } from '@/entities/mission/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useRecurring } from '@/entities/recurring/store';
 import { useLedger } from '@/entities/transaction/store';
-import { accountReplaced, resetUnsent, setOwner, useUnsent } from '@/entities/unsent/store';
+import { accountReplaced, recordsCleared, resetUnsent, setOwner, useUnsent } from '@/entities/unsent/store';
 import { tokenUserId } from '@/shared/lib/api';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
@@ -25,7 +25,7 @@ export async function recordsHydrated(): Promise<void> {
 }
 
 /**
- * 가계부 기록만 비운다. 온보딩 · 알림 설정 같은 앱 상태는 남긴다.
+ * 가계부 기록과 알린 표시를 비운다. 온보딩 · 알림 설정 같은 앱 상태는 남긴다.
  * 로그아웃하거나 계정의 기록을 쓰기로 했을 때 — 남겨 두면 다음 계정으로 올라가 섞인다.
  */
 export function clearLocalRecords(): void {
@@ -37,6 +37,9 @@ export function clearLocalRecords(): void {
   useMissions.setState(useMissions.getInitialState(), true);
   useCapture.setState(useCapture.getInitialState(), true);
   useFilter.setState(useFilter.getInitialState(), true);
+  const { budgetAlerted, missionAlerted } = useAppState.getInitialState();
+  useAppState.setState({ budgetAlerted, missionAlerted });
+  recordsCleared();
   void persistStorage?.removeItem(LEGACY_PENDING_KEY);
 }
 
@@ -73,7 +76,7 @@ export function detachFromServer(): void {
     items: s.items.map((r) => ({ ...r, id: localId(r.id), paymentMethodId: localRef(r.paymentMethodId) })),
   }));
   useCategoryStore.setState({ server: {} });
-  useMissions.setState({ serverIds: {} });
+  useMissions.setState({ serverIds: {}, marksSynced: false });
   useCapture.setState((s) => ({
     pending: s.pending.map((p) => ({
       ...p,
@@ -84,9 +87,9 @@ export function detachFromServer(): void {
 }
 
 function forgetPerson(): void {
-  const { nickname, email, bio, budgetAlerted } = useAppState.getInitialState();
+  const { nickname, email, bio, budgetAlerted, missionAlerted } = useAppState.getInitialState();
 
-  useAppState.setState({ nickname, email, bio, budgetAlerted });
+  useAppState.setState({ nickname, email, bio, budgetAlerted, missionAlerted });
 }
 
 /**

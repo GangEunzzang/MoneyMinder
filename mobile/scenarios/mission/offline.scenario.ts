@@ -2,7 +2,7 @@ import { SEED_CATEGORIES } from '@/entities/category/model';
 import { toDateKey } from '@/shared/lib/format';
 
 import { type Fault, Person, Phone, until } from '../phone';
-import { type Credential, savedOn } from '../server';
+import { call, type Credential, savedOn, signInTo } from '../server';
 import { goals, ledger, missions, MISSIONS, phoneWith, plainPhone, streaks, write } from './helpers';
 
 type View = {
@@ -15,6 +15,12 @@ type View = {
   budget: number | null;
   foodBudget: number | null;
 };
+
+async function marksOn(account: Credential): Promise<{ kind: string; key: string }[]> {
+  const { accessToken } = (await signInTo(account))!;
+
+  return (await call<{ kind: string; key: string }[]>('GET', '/api/v1/mission-marks', undefined, accessToken)).data;
+}
 
 const FOOD_CODE = 'DC006';
 const seedLabels = new Set(SEED_CATEGORIES.map((c) => c.label));
@@ -319,6 +325,25 @@ describe('미션과 끊긴 연결', () => {
     await phone.open();
     expect(streaks(phone, '2026-03-11')).toEqual(want);
     expect((await savedOn(phone.guest()!)).records).toHaveLength(2);
+    expect((await marksOn(phone.guest()!)).map((m) => m.key)).toEqual(['2026-03-11']);
+  });
+
+  it('확인 · 축하의 응답을 잃거나 서버가 잠시 죽어도 한 번씩만 남고 로그아웃할 수 있다 (#320)', async () => {
+    await Promise.all(
+      (['lostReply', 'drop', 500] as const).map(async (fault) => {
+        const phone = await phoneWith();
+        await phone.login(new Person());
+        phone.network = on(fault, isWrite);
+        missions(phone).confirmDay('2026-03-11');
+        missions(phone).celebrate('cafe-diet', '2026-03-02');
+        await phone.quiet();
+        phone.network = 'on';
+        await phone.open();
+
+        expect(missions(phone)).toMatchObject({ confirmedDays: ['2026-03-11'], celebrated: ['cafe-diet:2026-03-02'] });
+        expect(await phone.logout()).toBe(0);
+      }),
+    );
   });
 
   it('첫 연결 전에 시작했다 그만둔 미션은 서버에 올라가지 않고 하고 있는 미션만 바꾼 목표로 올라간다', async () => {
@@ -337,7 +362,7 @@ describe('미션과 끊긴 연결', () => {
     expect((await onServer(phone.guest()!)).missions).toEqual(['cafe-diet|3', 'no-spend|4']);
   });
 
-  it.failing('첫 연결 전에 시작한 미션은 며칠 뒤 이어져도 시작한 날이 바뀌지 않는다 (#319)', async () => {
+  it('첫 연결 전에 시작한 미션은 며칠 뒤 이어져도 시작한 날이 바뀌지 않는다 (#319)', async () => {
     const started = new Date();
     started.setDate(started.getDate() - 10);
     const phone = plainPhone();

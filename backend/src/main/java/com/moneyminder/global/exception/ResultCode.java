@@ -85,6 +85,9 @@ public enum ResultCode {
     MISSION_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
     MISSION_ALREADY_STARTED(409, HttpStatus.CONFLICT, "이미 진행 중인 미션입니다."),
     MISSION_INVALID_TARGET(400, HttpStatus.BAD_REQUEST, "목표는 1 이상이어야 합니다."),
+    MISSION_INVALID_STARTED_ON(400, HttpStatus.BAD_REQUEST, "시작일은 오늘보다 뒤일 수 없습니다."),
+    MISSION_MARK_INVALID_KEY(400, HttpStatus.BAD_REQUEST, "확인한 날은 yyyy-MM-dd 여야 합니다."),
+    MISSION_REMINDER_INVALID_HOUR(400, HttpStatus.BAD_REQUEST, "알림 시각은 0시에서 23시 사이여야 합니다."),
 
     // notification
     DEVICE_TOKEN_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),

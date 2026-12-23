@@ -93,6 +93,7 @@ public enum ResultCode {
     SURPLUS_INVALID_MONTHS(400, HttpStatus.BAD_REQUEST, "조회 기간은 1개월에서 12개월 사이여야 합니다."),
 
     // investProfile
+    INVEST_PROFILE_NOT_FOUND(404, HttpStatus.NOT_FOUND, "내 조건을 찾을 수 없습니다."),
     INVEST_PROFILE_INVALID_BIRTH_YEAR(400, HttpStatus.BAD_REQUEST, "태어난 해는 1900년에서 올해 사이여야 합니다."),
     INVEST_PROFILE_INVALID_SALARY(400, HttpStatus.BAD_REQUEST, "연 소득은 0원에서 100억원 사이여야 합니다."),
 

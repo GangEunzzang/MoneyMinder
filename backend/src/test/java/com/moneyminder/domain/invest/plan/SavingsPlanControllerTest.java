@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import com.moneyminder.AuthHelper;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.SeedData;
+import com.moneyminder.domain.invest.plan.adapter.in.web.dto.SavingsPlanPatchReq;
 import com.moneyminder.domain.invest.plan.adapter.in.web.dto.SavingsPlanSaveReq;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
@@ -260,6 +261,75 @@ public class SavingsPlanControllerTest extends ControllerTest {
                 () -> assertThat(계획_조회_요청(USER_A).jsonPath().getInt("data.emergencyMonths")).isEqualTo(4),
                 () -> assertThat(계획_조회_요청(USER_B).jsonPath().getList("data.allocations.productCode", String.class))
                         .containsExactly("stock")
+        );
+    }
+
+    @DisplayName("일부만 고치면 보내지 않은 칸과 배분은 그대로다.")
+    @Test
+    void whenPatch_thenOthersKept() {
+        // given
+        계획_저장_요청(USER_A, 계획_저장_요청_빌더().build());
+
+        // when
+        ExtractableResponse<Response> response = 계획_부분_수정_요청(USER_A,
+                SavingsPlanPatchReq.builder().emergencyMonths(12).build());
+
+        // then
+        assertAll(
+                () -> assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value()),
+                () -> assertThat(response.jsonPath().getInt("data.emergencyMonths")).isEqualTo(12),
+                () -> assertThat(response.jsonPath().getLong("data.emergencySaved")).isEqualTo(1_500_000),
+                () -> assertThat(response.jsonPath().getString("data.portfolioType")).isEqualTo("GROWTH"),
+                () -> assertThat(response.jsonPath().getLong("data.pensionPaid")).isEqualTo(3_000_000),
+                () -> assertThat(response.jsonPath().getList("data.allocations.productCode", String.class))
+                        .containsExactly("pension", "isa", "etf-global"),
+                () -> assertThat(계획_조회_요청(USER_A).jsonPath().getMap("data"))
+                        .isEqualTo(response.jsonPath().getMap("data"))
+        );
+    }
+
+    @DisplayName("계획이 없으면 기본값 위에 보낸 칸만 얹어 만든다.")
+    @Test
+    void whenPatchWithoutPlan_thenCreatedOnDefaults() {
+        ExtractableResponse<Response> response = 계획_부분_수정_요청(USER_A, SavingsPlanPatchReq.builder()
+                .allocations(List.of(배분("isa", "ISA", 1_000))).build());
+
+        assertAll(
+                () -> assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value()),
+                () -> assertThat(response.jsonPath().getInt("data.emergencyMonths")).isEqualTo(3),
+                () -> assertThat(response.jsonPath().getLong("data.allocations[0].amount")).isEqualTo(1_000),
+                () -> assertThat(rowsOf("savings_plan")).isEqualTo(1)
+        );
+    }
+
+    @DisplayName("지난해에 넣은 돈을 뒤늦게 올려도 올해 넣은 돈을 덮지 않는다.")
+    @Test
+    void whenPatchOldPension_thenThisYearKept() {
+        // given
+        계획_저장_요청(USER_A, 계획_저장_요청_빌더().build());
+
+        // when
+        ExtractableResponse<Response> response = 계획_부분_수정_요청(USER_A, SavingsPlanPatchReq.builder()
+                .pensionPaid(9_000_000L).pensionYear(THIS_YEAR - 1).build());
+
+        // then
+        assertAll(
+                () -> assertThat(response.jsonPath().getLong("data.pensionPaid")).isEqualTo(3_000_000),
+                () -> assertThat(response.jsonPath().getInt("data.pensionYear")).isEqualTo(THIS_YEAR)
+        );
+    }
+
+    @DisplayName("일부 수정도 없는 상품과 범위를 벗어난 값은 400 이다.")
+    @Test
+    void whenInvalidPatch_thenBadRequest() {
+        assertAll(
+                () -> assertThat(계획_부분_수정_요청(USER_A, SavingsPlanPatchReq.builder()
+                        .allocations(List.of(배분("zzz", "없는 상품", 1_000))).build()).statusCode())
+                        .isEqualTo(HttpStatus.BAD_REQUEST.value()),
+                () -> assertThat(계획_부분_수정_요청(USER_A,
+                        SavingsPlanPatchReq.builder().emergencyMonths(13).build()).statusCode())
+                        .isEqualTo(HttpStatus.BAD_REQUEST.value()),
+                () -> assertThat(rowsOf("savings_plan")).isZero()
         );
     }
 }

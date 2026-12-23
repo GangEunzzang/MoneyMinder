@@ -2,6 +2,7 @@ package com.moneyminder.domain.invest.plan.application.service;
 
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanQuery;
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanUseCase;
+import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServicePatchReq;
 import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServiceSaveReq;
 import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServiceWithdrawReq;
 import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanRes;
@@ -41,6 +42,22 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
 
         validateProducts(plan.getAllocations());
         plan.rollOverTo(currentYear());
+
+        return SavingsPlanRes.from(savingsPlanRepository.save(plan));
+    }
+
+    @Override
+    @Transactional
+    public SavingsPlanRes patch(SavingsPlanServicePatchReq request) {
+        int currentYear = currentYear();
+        SavingsPlan plan = savingsPlanRepository.findByUserIdForUpdate(request.userId())
+                .orElseGet(() -> SavingsPlan.defaultOf(request.userId(), currentYear));
+
+        plan.rollOverTo(currentYear);
+        plan.patch(request.toPatch());
+        if (request.allocations() != null) {
+            validateProducts(plan.getAllocations());
+        }
 
         return SavingsPlanRes.from(savingsPlanRepository.save(plan));
     }

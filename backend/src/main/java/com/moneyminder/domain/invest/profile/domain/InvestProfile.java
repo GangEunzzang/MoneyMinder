@@ -54,6 +54,15 @@ public class InvestProfile {
         this.homeless = change.homeless();
     }
 
+    public void patch(InvestProfilePatch patch, int currentYear) {
+        update(InvestProfileChange.builder()
+                .birthYear(patch.birthYear() != null ? patch.birthYear() : birthYear)
+                .annualSalary(patch.annualSalary() != null ? patch.annualSalary() : annualSalary)
+                .workType(patch.workType() != null ? patch.workType() : workType)
+                .homeless(patch.homeless() != null ? patch.homeless() : homeless)
+                .build(), currentYear);
+    }
+
     public int age(int currentYear) {
         return currentYear - birthYear;
     }

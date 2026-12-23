@@ -1,5 +1,6 @@
 package com.moneyminder.domain.invest.profile.adapter.in.web;
 
+import com.moneyminder.domain.invest.profile.adapter.in.web.dto.InvestProfilePatchReq;
 import com.moneyminder.domain.invest.profile.adapter.in.web.dto.InvestProfileSaveReq;
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileQuery;
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileUseCase;
@@ -10,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,5 +35,11 @@ public class InvestProfileController {
     public DataResponse<InvestProfileRes> save(@CurrentUserId Long userId,
             @Valid @RequestBody InvestProfileSaveReq request) {
         return DataResponse.of(investProfileUseCase.save(request.toService(userId)));
+    }
+
+    @PatchMapping
+    public DataResponse<InvestProfileRes> patch(@CurrentUserId Long userId,
+            @Valid @RequestBody InvestProfilePatchReq request) {
+        return DataResponse.of(investProfileUseCase.patch(request.toService(userId)));
     }
 }

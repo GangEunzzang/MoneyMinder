@@ -2,6 +2,7 @@ package com.moneyminder.domain.invest.profile.application.service;
 
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileQuery;
 import com.moneyminder.domain.invest.profile.application.port.in.InvestProfileUseCase;
+import com.moneyminder.domain.invest.profile.application.port.in.dto.request.InvestProfileServicePatchReq;
 import com.moneyminder.domain.invest.profile.application.port.in.dto.request.InvestProfileServiceSaveReq;
 import com.moneyminder.domain.invest.profile.application.port.in.dto.request.InvestProfileServiceWithdrawReq;
 import com.moneyminder.domain.invest.profile.application.port.in.dto.response.InvestProfileRes;
@@ -31,6 +32,21 @@ public class InvestProfileService implements InvestProfileUseCase, InvestProfile
         InvestProfile profile = investProfileRepository.findByUserId(request.userId())
                 .map(found -> {
                     found.update(request.toChange(), currentYear);
+                    return found;
+                })
+                .orElseGet(() -> request.toDomain(currentYear));
+
+        return InvestProfileRes.from(investProfileRepository.save(profile), currentYear);
+    }
+
+    @Override
+    @Transactional
+    public InvestProfileRes patch(InvestProfileServicePatchReq request) {
+        int currentYear = currentYear();
+        InvestProfile profile = investProfileRepository.findByUserIdForUpdate(request.userId())
+                .map(found -> {
+                    found.patch(request.toPatch(), currentYear);
+
                     return found;
                 })
                 .orElseGet(() -> request.toDomain(currentYear));

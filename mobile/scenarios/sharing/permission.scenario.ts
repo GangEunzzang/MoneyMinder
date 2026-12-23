@@ -1,7 +1,7 @@
 import { inviteToken } from '@/features/together/model/view';
 
 import { Phone } from '../phone';
-import { call, savedOn } from '../server';
+import { call, savedOn, signInTo } from '../server';
 import {
   answers,
   asset,
@@ -223,7 +223,7 @@ describe('공유 · 권한', () => {
     expect(await groupShops(a, groupId)).toEqual([]);
   });
 
-  it.failing('보던 그룹에서 내보내진 뒤 다시 열면 남의 기록 대신 나간 그룹이라고 보인다 (#332)', async () => {
+  it('보던 그룹에서 내보내진 뒤 다시 열면 남의 기록 대신 나간 그룹이라고 보인다 (#332)', async () => {
     const [a, b] = [await opened(), await opened(withScreens(new Phone()))];
     const groupId = await groupOf(a, b);
     await a.record({ amount: 9000, merchant: '우리끼리 점심', pendingShareGroupId: String(groupId) });
@@ -237,7 +237,7 @@ describe('공유 · 권한', () => {
     expect(after.text()).toContain('나간 공유 그룹이에요');
   });
 
-  it.failing('앱을 다시 켜고 초대 화면에서 링크를 끊으면 전에 보낸 링크로도 더 이상 들어올 수 없다 (#332)', async () => {
+  it('앱을 다시 켜고 초대 화면에서 링크를 끊으면 전에 보낸 링크로도 더 이상 들어올 수 없다 (#332)', async () => {
     const [a, b] = [await opened(withScreens(new Phone())), await opened()];
     const groupId = await groupOf(a);
     const first = await show(a, 'invite', { id: String(groupId) });
@@ -252,6 +252,45 @@ describe('공유 · 권한', () => {
     await again.see('새 링크를 만들어야 참여할 수 있어요');
 
     expect(await statusOf(sharing(b).acceptInvite(sent))).toBe(410);
+  });
+
+  it('내보낸 사람은 전에 받아 둔 링크로 다시 들어오지 못한다', async () => {
+    const [admin, kicked] = await together(2, () => User.join());
+    const { groupId, token } = await userGroup(admin, kicked);
+    expect((await admin.ask('DELETE', `/share-groups/${groupId}/members/${kicked.id}`)).status).toBe(200);
+
+    expect((await kicked.ask('POST', '/share-invites/acceptances', { token })).status).toBe(410);
+    expect((await membersSeenBy(admin, groupId)).map((m) => m.userId)).toEqual([admin.id]);
+  });
+
+  it('게스트가 아닌 사람의 확인표나 지어낸 확인표로는 남의 그룹을 가져오지 못한다', async () => {
+    const [owner, thief] = await together(2, () => User.join());
+    const { groupId } = await userGroup(owner);
+    const { data } = await owner.ask<{ ticket: string }>('POST', '/auth/link-ticket');
+    const got = await answers({
+      '가입한 사람의 표': () => thief.ask('POST', '/share-group-transfers', { ticket: data.ticket }),
+      '지어낸 표': () => thief.ask('POST', '/share-group-transfers', { ticket: 'nope' }),
+      '빈 표': () => thief.ask('POST', '/share-group-transfers', { ticket: '' }),
+    });
+
+    expect(unlike(got, 400)).toEqual({});
+    expect((await membersSeenBy(owner, groupId)).map((m) => m.userId)).toEqual([owner.id]);
+  });
+
+  it('게스트의 확인표라도 로그인한 사람의 토큰이 없으면 그룹이 그대로이고, 한 번 쓴 확인표는 다시 쓰지 못한다', async () => {
+    const [guest, owner, late] = [await opened(), await User.join(), await User.join()];
+    const groupId = await groupOf(guest);
+    const { accessToken } = (await signInTo(guest.guest()!))!;
+    const { data } = await call<{ ticket: string }>('POST', '/api/v1/auth/link-ticket', undefined, accessToken);
+    const move = (token: string | null) => call('POST', '/api/v1/share-group-transfers', data, token);
+
+    expect((await move(null)).status).toBe(401);
+    expect((await move('nope')).status).toBe(401);
+    expect((await sharing(guest).members(groupId)).map((m) => m.userId)).toEqual([myId(guest)]);
+
+    expect((await move(owner.tokens.accessToken)).status).toBe(200);
+    expect((await move(late.tokens.accessToken)).status).toBe(400);
+    expect((await membersSeenBy(owner, groupId)).map((m) => [m.userId, m.role])).toEqual([[owner.id, 'ADMIN']]);
   });
 
   it('나갔다 돌아온 옛 관리자는 멤버일 뿐이라 초대 · 예산 · 내보내기를 못 한다', async () => {

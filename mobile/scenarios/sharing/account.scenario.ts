@@ -49,7 +49,7 @@ describe('공유 · 바뀌는 계정', () => {
     expect(await groupShops(a, groupId)).toEqual(['게스트 때 기록', '연결한 뒤 기록']);
   });
 
-  it.failing('게스트로 참여한 사람이 이미 있던 소셜 계정으로 들어가도 참여한 그룹을 계속 볼 수 있다 (#316)', async () => {
+  it('게스트로 참여한 사람이 이미 있던 소셜 계정으로 들어가도 참여한 그룹을 계속 볼 수 있다 (#316)', async () => {
     const [a, b] = [await opened(), await opened()];
     const groupId = await groupOf(a, b);
     await b.login(await Person.joined());
@@ -57,7 +57,41 @@ describe('공유 · 바뀌는 계정', () => {
     expect(await sharing(b).groups()).toMatchObject([{ groupId }]);
   });
 
-  it.failing('공유가 아직 안 걸린 기록이 있으면 로그아웃하면서 마저 걸거나 로그아웃을 막는다 (#316)', async () => {
+  it('게스트가 만든 그룹은 방장까지 계정으로 옮겨 가고, 계정이 이미 들어가 있던 그룹에는 한 번만 들어 있다', async () => {
+    const person = new Person();
+    const [mine, other, guest] = [await signedIn(person), await opened(), await opened()];
+    const founded = await groupOf(guest, other, mine);
+    const joined = await groupOf(other, guest);
+    const account = myId(mine);
+    await guest.login(person);
+
+    expect(await roles(other, founded)).toEqual([
+      [myId(other), 'MEMBER'],
+      [account, 'ADMIN'],
+    ]);
+    expect(await roles(other, joined)).toEqual([
+      [myId(other), 'ADMIN'],
+      [account, 'MEMBER'],
+    ]);
+  });
+
+  it('그룹을 옮기지 못하면 로그인하지 않고 게스트로 남아 그룹을 그대로 본다', async () => {
+    const [a, b] = [await opened(), await opened()];
+    const groupId = await groupOf(a, b);
+    const person = await Person.joined();
+    b.network = (_, path) => (path.endsWith('/share-group-transfers') ? 'drop' : null);
+    const before = myId(b);
+    await b.login(person).catch(() => null);
+    b.network = 'on';
+    await b.open();
+    expect(myId(b)).toBe(before);
+    expect(await sharing(b).groups()).toMatchObject([{ groupId }]);
+
+    await b.login(person);
+    expect(await sharing(b).groups()).toMatchObject([{ groupId }]);
+  });
+
+  it('공유가 아직 안 걸린 기록이 있으면 로그아웃하면서 마저 걸거나 로그아웃을 막는다 (#316)', async () => {
     const person = new Person();
     const [a, b] = [await signedIn(person), await opened()];
     const groupId = await groupOf(a, b);

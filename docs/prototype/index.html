@@ -180,7 +180,7 @@ body {
     </div>
   </section>
 </div>
-<script src="demo-seed.js"></script>
+<script src="demo-seed.js?v=__BUILD__"></script>
 <script>
   (() => {
     const frame = document.getElementById('app');
@@ -210,6 +210,16 @@ body {
     fit();
     window.addEventListener('resize', fit);
     MoneyMinderDemo.seed(false);
+    // 블로그 서비스 워커가 저장해 둔 이 폴더의 옛 판을 지워 다음 방문은 새로 받게 한다.
+    if (window.caches) {
+      const dir = new URL('.', location.href).pathname;
+      caches.keys()
+        .then((names) => Promise.all(names.map((name) => caches.open(name).then((cache) => cache.keys()
+          .then((list) => Promise.all(list
+            .filter((req) => new URL(req.url).pathname.startsWith(dir))
+            .map((req) => cache.delete(req))))))))
+        .catch(() => {});
+    }
     // 이 페이지는 Pages 가 10분쯤 캐시한다. 박아 둔 번호 대신 지금 빌드 번호를 캐시 없이 받아 와서 연다.
     fetch(`build.txt?t=${Date.now()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.text() : ''))

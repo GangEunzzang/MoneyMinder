@@ -80,6 +80,7 @@ class ShareGroupRecordQueryCountTest {
                         .amount(BigInteger.valueOf(1_000L + i))
                         .transactionDate(MONTH.atDay(1 + i % 28))
                         .merchant("가게")
+                        .occurrenceKey("r1." + i)
                         .build());
             }
         }

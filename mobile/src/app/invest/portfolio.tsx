@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from "react-native";
 import {
   manwon,
   type PortfolioKind,
+  profitRange,
   project,
   ProjectionChart,
   SliceBar,
@@ -89,7 +90,10 @@ export default function PortfolioScreen() {
         <DetailRow label="넣는 원금" value={`${won(series.principal[years])}원`} />
         <DetailRow
           label="가정으로 계산한 손익"
-          value={`+${manwon(series.low[years] - series.principal[years]).replace("만원", "")}~${manwon(series.high[years] - series.principal[years])}`}
+          value={profitRange(
+            series.low[years] - series.principal[years],
+            series.high[years] - series.principal[years],
+          )}
           divider
         />
         <Stack style={styles.caution}>

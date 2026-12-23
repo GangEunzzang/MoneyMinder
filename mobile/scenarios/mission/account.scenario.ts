@@ -84,11 +84,11 @@ describe('미션과 계정', () => {
     const { person } = await playing();
     const phone = await phoneWith(today);
     await begin(phone, 'delivery-cut', { startedOn: today });
-    missions(phone).confirmDay(today);
+    missions(phone).confirmDay('2026-03-04');
     await phone.login(person);
 
     expect(goals(phone)).toEqual(PLAYING);
-    expect(missions(phone)).toMatchObject({ weeklyGoal: 6, confirmedDays: [] });
+    expect(missions(phone)).toMatchObject({ weeklyGoal: 6, confirmedDays: [today] });
   });
 
   it('로그아웃했다가 같은 계정으로 다시 들어오면 미션과 목표가 돌아온다', async () => {
@@ -124,7 +124,7 @@ describe('미션과 계정', () => {
     expect((await savedOn(phone.guest()!)).missions.map((m) => m.missionCode)).toEqual(['no-spend']);
   });
 
-  it.failing('오늘 무지출을 확인하고 로그아웃했다 다시 들어와도 확인이 남아 있다 (#320)', async () => {
+  it('오늘 무지출을 확인하고 로그아웃했다 다시 들어와도 확인이 남아 있다 (#320)', async () => {
     const { phone, person } = await playing();
     expect(await phone.logout()).toBe(0);
     await phone.login(person);
@@ -132,15 +132,16 @@ describe('미션과 계정', () => {
     expect(missions(phone).confirmedDays).toContain(today);
   });
 
-  it.failing('로그아웃했다 다시 들어와도 이미 축하한 회차와 완주 배지가 남아 있다 (#320)', async () => {
+  it('로그아웃했다 다시 들어와도 이미 축하한 회차와 완주 배지가 남아 있다 (#320)', async () => {
     const { phone, person } = await playing();
     expect(await phone.logout()).toBe(0);
     await phone.login(person);
 
     expect(missions(phone).celebrated).toEqual(['cafe-diet:2026-03-02']);
+    expect(missions(phone).badges).toEqual(['cafe']);
   });
 
-  it.failing('로그아웃했다 다시 들어와도 리마인더 시간은 정해 둔 그대로다 (#320)', async () => {
+  it('로그아웃했다 다시 들어와도 리마인더 시간은 정해 둔 그대로다 (#320)', async () => {
     const { phone, person } = await playing();
     expect(await phone.logout()).toBe(0);
     await phone.login(person);
@@ -161,6 +162,24 @@ describe('폰에 남은 예전 미션 데이터', () => {
 
     expect(goals(phone)).toEqual({ 'no-spend': '5/forever' });
     expect(missions(phone)).toMatchObject({ confirmedDays: [today], seenBadges: ['first'], celebrated: [], remindHour: 21 });
+  });
+
+  it('서버에 두지 않던 앱을 쓰던 폰의 확인 · 축하 · 배지 · 리마인더 시간은 처음 연결될 때 계정에 올라간다 (#320)', async () => {
+    const person = new Person();
+    const phone = await phoneWith(today);
+    await phone.login(person);
+    phone.close();
+    const saved = JSON.parse(phone.disk.get(STORE)!) as { state: Record<string, unknown> };
+    const { marksSynced: _synced, badges: _badges, ...state } = saved.state;
+    const old = { confirmedDays: ['2026-03-11'], celebrated: ['cafe-diet:2026-03-02'], seenBadges: ['cafe'], remindHour: 6 };
+    phone.disk.set(STORE, JSON.stringify({ ...saved, state: { ...state, ...old } }));
+    await phone.open();
+    const other = plainPhone();
+    await other.open();
+    await other.login(person);
+
+    expect(missions(other)).toMatchObject({ ...old, badges: ['cafe'] });
+    expect(missions(phone)).toMatchObject(old);
   });
 
   it('미션 저장분이 깨져도 앱이 켜지고 서버의 기록을 되찾으며 로그아웃할 수 있다', async () => {

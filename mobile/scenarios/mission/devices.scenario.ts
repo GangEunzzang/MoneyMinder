@@ -147,7 +147,7 @@ describe('여러 폰의 미션', () => {
     expect(goals(await signedInPhone(person))).toEqual({});
   });
 
-  it.failing('한 폰에서 오늘 무지출을 확인하면 다른 폰의 연속 일수도 같다 (#320)', async () => {
+  it('한 폰에서 오늘 무지출을 확인하면 다른 폰의 연속 일수도 같다 (#320)', async () => {
     const { first, second } = await twoPhones();
     await write(first, '2026-03-02');
     missions(first).confirmDay('2026-03-11');
@@ -157,10 +157,12 @@ describe('여러 폰의 미션', () => {
     expect(streaks(second, '2026-03-11')).toEqual(streaks(first, '2026-03-11'));
   });
 
-  it.failing('한 폰에서 축하한 회차는 다른 폰에서 다시 축하하지 않는다 (#320)', async () => {
+  it('한 폰에서 축하한 회차는 다른 폰에서 다시 축하하지 않는다 (#320)', async () => {
     const { first, second } = await twoPhones();
     missions(first).start(mission('cafe-diet', 5));
-    await first.quiet();
+    const between = new Date();
+    between.setDate(between.getDate() + 7);
+    await write(first, toDateKey(between));
     await second.open();
     const later = new Date();
     later.setDate(later.getDate() + 14);
@@ -169,5 +171,42 @@ describe('여러 폰의 미션', () => {
     await second.open();
 
     expect(openDetail(second, 'cafe-diet', day)).toBeNull();
+  });
+
+  it('두 폰에서 따로 남긴 확인 · 축하 · 배지는 합쳐지고, 되돌린 확인은 다른 폰에서도 사라진다 (#320)', async () => {
+    const { first, second } = await twoPhones();
+    missions(first).confirmDay('2026-03-10');
+    missions(first).celebrate('cafe-diet', '2026-03-02');
+    missions(first).seeBadges(['first']);
+    second.network = 'off';
+    missions(second).confirmDay('2026-03-11');
+    missions(second).celebrate('delivery-cut', '2026-03-02');
+    missions(second).seeBadges(['cafe']);
+    await Promise.all([first.quiet(), second.quiet()]);
+    second.network = 'on';
+    await second.open();
+    await first.open();
+
+    for (const phone of [first, second]) {
+      const { confirmedDays, celebrated, badges } = missions(phone);
+      expect(confirmedDays).toEqual(['2026-03-10', '2026-03-11']);
+      expect([...celebrated].sort()).toEqual(['cafe-diet:2026-03-02', 'delivery-cut:2026-03-02']);
+      expect([...badges].sort()).toEqual(['cafe', 'first']);
+    }
+
+    missions(second).unconfirmDay('2026-03-10');
+    missions(second).resetStreak();
+    await second.quiet();
+    await first.open();
+    expect(missions(first)).toMatchObject({ confirmedDays: ['2026-03-11'], celebrated: [] });
+  });
+
+  it('한 폰에서 바꾼 리마인더 시간은 다른 폰도 따라간다 (#320)', async () => {
+    const { first, second } = await twoPhones();
+    missions(first).configure({ remindHour: 7 });
+    await first.quiet();
+    await second.open();
+
+    expect(missions(second).remindHour).toBe(7);
   });
 });

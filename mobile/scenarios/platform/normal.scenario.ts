@@ -2,6 +2,7 @@ import { decide } from '@/features/app-update/model/decide';
 import { findLegalDocument, LEGAL_DOCUMENTS } from '@/features/legal/model/documents';
 import { completion } from '@/features/mission/model/complete';
 import { badgeStates } from '@/features/mission/model/badges';
+import type * as Instant from '@/features/notification/instant';
 import { findMission } from '@/entities/mission/model';
 import { monthKey, toDateKey } from '@/shared/lib/format';
 
@@ -123,39 +124,80 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 기본 흐름', () => {
     expect(phone.alerts).toEqual(['큰 지출이 기록됐어요']);
   });
 
-  it.failing('자동으로 기록된 10만 원 넘는 결제도 큰 지출 알림이 온다 (#328)', async () => {
+  it('자동으로 기록된 10만 원 넘는 결제도 큰 지출 알림이 온다 (#328)', async () => {
     const phone = await Handset.on();
     phone.settings.setNotify('bigSpend', true);
     await shortcut(phone, sms({ amount: 200_000 }));
-    if (!phone.records.some((t) => t.amount === 200_000)) return;
+    expect(phone.records.some((t) => t.amount === 200_000)).toBe(true);
+    expect(phone.alerts).toEqual(['큰 지출이 기록됐어요']);
 
+    await phone.open();
     expect(phone.alerts).toEqual(['큰 지출이 기록됐어요']);
   });
 
-  it.failing('미션을 완주하면 켜 둔 미션 달성 알림이 온다 (#328)', async () => {
+  it('큰 지출로 알린 기록을 고쳐도 또 알리지 않고, 작은 기록을 큰 금액으로 고치면 알린다 (#328)', async () => {
+    const phone = await Handset.on();
+    phone.settings.setNotify('bigSpend', true);
+    const { notifyAfterRecord } = phone.extra<typeof Instant>('instant');
+    const [small, big] = [3000, 200_000].map((amount) => ({ type: 'expense', amount }) as const);
+    await notifyAfterRecord(big);
+    await notifyAfterRecord({ ...big, amount: 250_000 }, big);
+    expect(phone.alerts).toEqual(['큰 지출이 기록됐어요']);
+
+    await notifyAfterRecord(big, small);
+    expect(phone.alerts).toEqual(['큰 지출이 기록됐어요', '큰 지출이 기록됐어요']);
+  });
+
+  it('미션을 완주하면 켜 둔 미션 달성 알림이 온다 (#328)', async () => {
     const phone = await Handset.on();
     const start = new Date();
     start.setDate(start.getDate() - 21);
     const mission = { id: 'cafe-diet', target: 5, period: 'week', startedOn: toDateKey(start) } as const;
+    const lastWeek = new Date();
+    lastWeek.setDate(lastWeek.getDate() - 7);
+    phone.settings.setNotify('badge', false);
     missions(phone).start(mission);
-    await phone.spend(3000);
-    if (!completion(findMission('cafe-diet')!, mission, phone.records, new Date())) return;
+    await phone.spend(3000, { date: toDateKey(lastWeek) });
+    expect(completion(findMission('cafe-diet')!, mission, phone.records, new Date())).not.toBeNull();
     await phone.open();
+    expect(phone.alerts).toEqual(['미션 완주!']);
 
+    await phone.comeBack();
+    await phone.open();
     expect(phone.alerts).toEqual(['미션 완주!']);
   });
 
-  it.failing('새 배지를 받으면 켜 둔 배지 획득 알림이 온다 (#328)', async () => {
+  it('새 배지를 받으면 켜 둔 배지 획득 알림이 온다 (#328)', async () => {
     const phone = await Handset.on();
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     await phone.spend(3000, { date: toDateKey(yesterday) });
     missions(phone).confirmDay(toDateKey(new Date()));
-    const earned = badgeStates(phone.records, monthKey(new Date()), new Date(), 0).some((b) => b.earned);
-    if (!earned) return;
+    expect(badgeStates(phone.records, monthKey(new Date()), new Date(), []).some((b) => b.earned)).toBe(true);
     await phone.open();
+    await phone.comeBack();
 
     expect(phone.alerts).toEqual(['새 배지를 받았어요']);
+    expect(missions(phone).seenBadges).toEqual(missions(phone).badges);
+  });
+
+  it('미션 달성 · 배지 알림을 끄면 울리지 않고, 새 배지는 미션 탭에서 알린다 (#328)', async () => {
+    const phone = await Handset.on();
+    phone.settings.setNotify('missionDone', false);
+    phone.settings.setNotify('badge', false);
+    const day = (n: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+
+      return toDateKey(d);
+    };
+    missions(phone).start({ id: 'cafe-diet', target: 5, period: 'week', startedOn: day(-21) });
+    await phone.spend(3000, { date: day(-7) });
+    await phone.open();
+
+    expect(phone.alerts).toEqual([]);
+    expect(missions(phone).badges).toContain('first');
+    expect(missions(phone).seenBadges).toEqual([]);
   });
 
   it('받은 알림은 앱이 켜져 있든 꺼져 있든 알림 목록에 한 번씩 남고, 읽으면 다시 켜도 읽은 채다', async () => {

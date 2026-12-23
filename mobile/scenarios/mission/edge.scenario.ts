@@ -25,7 +25,7 @@ describe('빈 상태', () => {
     expect(calendar(phone, '2026-03-11')).toMatchObject({ weeksCounted: 0, weeksMet: 0, noSpend: 0 });
   });
 
-  it.failing('기록이 하나도 없는 사람이 오늘 무지출을 확인하면 1일째다 (#319)', async () => {
+  it('기록이 하나도 없는 사람이 오늘 무지출을 확인하면 1일째다 (#319)', async () => {
     const phone = await phoneWith();
     missions(phone).confirmDay('2026-03-11');
 
@@ -104,18 +104,19 @@ describe('날짜 경계', () => {
   });
 
   it('주 중간에 시작한 미션은 첫 주를 완주로 치지 않고 다음 주부터 센다', async () => {
-    const phone = await phoneWith('2026-03-02');
+    const phone = await phoneWith('2026-03-02', '2026-03-10');
     await begin(phone, 'cafe-diet', { startedOn: '2026-03-04' });
 
     expect(report(phone, 'cafe-diet', '2026-03-09')).toBeNull();
     expect(report(phone, 'cafe-diet', '2026-03-16')).toMatchObject({ periodKey: '2026-03-09', previousDone: null, streak: 1 });
   });
 
-  it('20일을 내리 확인해 오래된 확인이 지워져도 연속은 20일이다', async () => {
+  it('20일을 내리 확인하면 연속은 20일이고 확인한 날이 모두 남는다', async () => {
     const phone = await phoneWith('2026-03-02');
     for (let day = 3; day <= 22; day += 1) missions(phone).confirmDay(`2026-03-${String(day).padStart(2, '0')}`);
 
     expect(streaks(phone, '2026-03-22')).toEqual({ streak: 20, longest: 20, week: 7, month: 20 });
+    expect(missions(phone).confirmedDays).toHaveLength(20);
   });
 });
 
@@ -151,15 +152,39 @@ describe('미션 경계', () => {
     expect(progress(phone, 'no-spend', '2026-03-11').done).toBe(2);
   });
 
-  it.failing('그만뒀다가 몇 주 뒤 다시 시작한 날, 쉬던 지난주를 완주로 축하하지 않는다 (#319)', async () => {
-    const phone = await phoneWith();
-    await begin(phone, 'cafe-diet', { startedOn: toDateKey(new Date()) });
+  it('그만뒀다가 몇 주 뒤 다시 시작한 날, 쉬던 지난주를 완주로 축하하지 않는다 (#319)', async () => {
+    const phone = await phoneWith(daysFromNow(-35), daysFromNow(-7));
+    await begin(phone, 'cafe-diet', { startedOn: daysFromNow(-35) });
+    expect(report(phone, 'cafe-diet', daysFromNow(0))).not.toBeNull();
     missions(phone).stop('cafe-diet');
     await phone.quiet();
-    await begin(phone, 'cafe-diet', { startedOn: daysFromNow(21) });
-    expect(report(phone, 'cafe-diet', daysFromNow(21))).toBeNull();
+    await begin(phone, 'cafe-diet', { startedOn: daysFromNow(0) });
     await phone.open();
 
-    expect(openDetail(phone, 'cafe-diet', daysFromNow(21))).toBeNull();
+    expect(missions(phone).active.find((m) => m.id === 'cafe-diet')?.startedOn).toBe(daysFromNow(0));
+    expect(openDetail(phone, 'cafe-diet', daysFromNow(0))).toBeNull();
+  });
+
+  it('아무것도 적지 않은 주는 완주로 축하하지 않고, 무지출만 확인한 주는 축하한다 (#319)', async () => {
+    const phone = await phoneWith();
+    await begin(phone, 'cafe-diet', { startedOn: '2026-03-02' });
+    expect(openDetail(phone, 'cafe-diet', '2026-03-09')).toBeNull();
+
+    missions(phone).confirmDay('2026-03-04');
+    expect(openDetail(phone, 'cafe-diet', '2026-03-09')).toBe('2026-03-02');
+  });
+
+  it('목표를 여러 번 바꿔도 다시 켜면 지난 회차의 목표가 그대로라 실패한 주가 완주가 되지 않는다 (#319)', async () => {
+    const cups = [0, 1, 2].map((i) => ({ date: daysFromNow(-7), merchant: `잔${i}`, categoryId: 'cafe' }));
+    const phone = await phoneWith(...cups);
+    await begin(phone, 'cafe-diet', { startedOn: daysFromNow(-35), target: 2 });
+    phone.network = 'off';
+    missions(phone).update('cafe-diet', { target: 10 });
+    await phone.quiet();
+    phone.network = 'on';
+    await phone.open();
+
+    expect(goals(phone)['cafe-diet']).toBe('10/week');
+    expect(openDetail(phone, 'cafe-diet', daysFromNow(0))).toBeNull();
   });
 });

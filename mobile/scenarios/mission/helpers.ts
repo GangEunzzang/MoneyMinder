@@ -78,9 +78,9 @@ export async function begin(phone: Phone, id: MissionId, over: Partial<ActiveMis
 
 const inputs = (phone: Phone, day: string) => {
   const today = at(day);
-  const { confirmedDays, weeklyGoal, celebrated } = missions(phone);
+  const { confirmedDays, weeklyGoal, celebrated, badges: received } = missions(phone);
 
-  return { today, ym: monthKey(today), pending: pendingDay(confirmedDays, today), weeklyGoal, celebrated, records: phone.records };
+  return { today, ym: monthKey(today), pending: pendingDay(confirmedDays, today), weeklyGoal, celebrated, received, records: phone.records };
 };
 
 /** 홈 · 미션 탭 위쪽의 숫자. 연속 · 최장 · 이번 주 · 이번 달. */
@@ -108,9 +108,9 @@ export function jar(phone: Phone, day: string): number | null {
 }
 
 export function badges(phone: Phone, day: string): string[] {
-  const { today, ym, pending, celebrated, records } = inputs(phone, day);
+  const { today, ym, pending, celebrated, received, records } = inputs(phone, day);
 
-  return badgeStates(records, ym, today, celebrated.length, pending).filter((b) => b.earned).map((b) => b.id);
+  return badgeStates(records, ym, today, celebrated, pending, received).filter((b) => b.earned).map((b) => b.id);
 }
 
 const running = (phone: Phone, id: MissionId) => {
@@ -131,7 +131,7 @@ export function progress(phone: Phone, id: MissionId, day: string) {
 export function report(phone: Phone, id: MissionId, day: string) {
   const { spec, active } = running(phone, id);
 
-  return completion(spec, active, phone.records, at(day));
+  return completion(spec, active, phone.records, at(day), missions(phone).confirmedDays);
 }
 
 /** missions/[id].tsx 를 연 것. 축하 화면이 떴으면 그 회차를, 아니면 null 을 준다. */

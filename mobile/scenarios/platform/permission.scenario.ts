@@ -35,7 +35,7 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 권한', () => {
     expect(phone.planned).toEqual([]);
   });
 
-  it.failing('「알림 허용하기」를 누르고 허용하면 앱을 다시 켜지 않아도 그날 리마인더가 예약된다 (#328)', async () => {
+  it('「알림 허용하기」를 누르고 허용하면 앱을 다시 켜지 않아도 그날 리마인더가 예약된다 (#328)', async () => {
     const phone = await Handset.on({ granted: false });
     // permission.tsx 의 allow 와 같은 순서
     for (const key of ['noSpendRemind', 'missionDone', 'weekly'] as const) phone.settings.setNotify(key, true);
@@ -46,7 +46,7 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 권한', () => {
     expect(phone.planned.join()).toContain('오늘 기록을 남겨 주세요');
   });
 
-  it.failing('기기 설정에서 알림을 켜고 돌아오면 앱을 다시 켜지 않아도 리마인더가 예약된다 (#328)', async () => {
+  it('기기 설정에서 알림을 켜고 돌아오면 앱을 다시 켜지 않아도 리마인더가 예약된다 (#328)', async () => {
     const phone = await Handset.on({ granted: false, canAskAgain: false });
     phone.system.granted = true;
     await phone.comeBack();

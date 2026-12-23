@@ -30,7 +30,8 @@ import org.hibernate.annotations.SQLRestriction;
 @Table(name = "payment_method", indexes = {
         @Index(name = "idx_payment_method_user_id", columnList = "user_id")
 }, uniqueConstraints = {
-        @UniqueConstraint(name = "uk_payment_method_user_alias", columnNames = {"user_id", "capture_alias"})
+        @UniqueConstraint(name = "uk_payment_method_user_alias", columnNames = {"user_id", "capture_alias"}),
+        @UniqueConstraint(name = "uk_payment_method_user_client", columnNames = {"user_id", "client_key"})
 })
 public class PaymentMethodEntity extends BaseTimeEntity {
 
@@ -67,13 +68,17 @@ public class PaymentMethodEntity extends BaseTimeEntity {
     @Comment("결제 알림의 카드 표시 (예: 신한카드 1234). 끝 4자리까지만 담는다")
     private String captureAlias;
 
+    @Column(length = 100)
+    @Comment("중복 방지 키. 기기가 만든다. 지운 행에도 남아 다시 들어오는 것을 막는다")
+    private String clientKey;
+
     @Comment("삭제 여부")
     @ColumnDefault("false")
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
     private PaymentMethodEntity(Long id, Long userId, String name, PaymentKind kind, String color,
-            Integer billingDay, int sortOrder, String captureAlias, boolean isDeleted) {
+            Integer billingDay, int sortOrder, String captureAlias, String clientKey, boolean isDeleted) {
         this.id = id;
         this.userId = userId;
         this.name = name;
@@ -82,6 +87,7 @@ public class PaymentMethodEntity extends BaseTimeEntity {
         this.billingDay = billingDay;
         this.sortOrder = sortOrder;
         this.captureAlias = captureAlias;
+        this.clientKey = clientKey;
         this.isDeleted = isDeleted;
     }
 
@@ -95,6 +101,7 @@ public class PaymentMethodEntity extends BaseTimeEntity {
                 .billingDay(paymentMethod.getBillingDay())
                 .sortOrder(paymentMethod.getSortOrder())
                 .captureAlias(paymentMethod.getCaptureAlias())
+                .clientKey(paymentMethod.getClientKey())
                 .build();
     }
 
@@ -108,6 +115,7 @@ public class PaymentMethodEntity extends BaseTimeEntity {
                 .billingDay(billingDay)
                 .sortOrder(sortOrder)
                 .captureAlias(captureAlias)
+                .clientKey(clientKey)
                 .build();
     }
 }

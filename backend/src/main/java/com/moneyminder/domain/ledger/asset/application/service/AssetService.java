@@ -12,8 +12,11 @@ import com.moneyminder.domain.ledger.asset.application.port.in.dto.response.MyAs
 import com.moneyminder.domain.ledger.asset.application.port.out.AssetRepository;
 import com.moneyminder.domain.ledger.asset.domain.Asset;
 import com.moneyminder.domain.ledger.asset.domain.event.AssetEvent;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -29,7 +32,10 @@ public class AssetService implements AssetUseCase, AssetQuery {
     @Override
     @Transactional
     public AssetRes create(AssetServiceCreateReq request) {
-        return AssetRes.from(assetRepository.save(request.toDomain()));
+        Asset asset = findCreated(request.userId(), request.clientKey())
+                .orElseGet(() -> assetRepository.save(request.toDomain()));
+
+        return AssetRes.from(asset);
     }
 
     @Override
@@ -82,5 +88,18 @@ public class AssetService implements AssetUseCase, AssetQuery {
         return assetRepository.findByIds(assetIds).stream()
                 .map(AssetShareRes::from)
                 .toList();
+    }
+
+    /** 답을 못 받은 기기가 같은 키로 다시 올린다. 그사이 지운 것은 되살리지 않는다. */
+    private Optional<Asset> findCreated(Long userId, String clientKey) {
+        if (clientKey == null) {
+            return Optional.empty();
+        }
+
+        if (assetRepository.existsDeletedByUserIdAndClientKey(userId, clientKey)) {
+            throw new BaseException(ResultCode.CLIENT_KEY_DELETED);
+        }
+
+        return assetRepository.findByUserIdAndClientKey(userId, clientKey);
     }
 }

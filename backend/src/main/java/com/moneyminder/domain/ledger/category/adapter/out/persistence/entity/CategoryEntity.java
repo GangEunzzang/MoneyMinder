@@ -20,6 +20,8 @@ import org.hibernate.annotations.SQLRestriction;
 @Entity
 @Table(name = "category", indexes = {
         @Index(name = "idx_category_user_id", columnList = "user_id")
+}, uniqueConstraints = {
+        @UniqueConstraint(name = "uk_category_user_client", columnNames = {"user_id", "client_key"})
 })
 public class CategoryEntity {
 
@@ -57,6 +59,10 @@ public class CategoryEntity {
     @Comment("색 토큰 이름. 앱이 정한 이름을 그대로 담는다")
     private String color;
 
+    @Column(length = 100)
+    @Comment("중복 방지 키. 기기가 만든다. 지운 행에도 남아 다시 들어오는 것을 막는다")
+    private String clientKey;
+
     @Comment("삭제 여부")
     @ColumnDefault("false")
     private Boolean isDeleted = Boolean.FALSE;
@@ -64,7 +70,7 @@ public class CategoryEntity {
     @Builder
     private CategoryEntity(Long id, String categoryName, String categoryCode, CategoryType categoryType,
                            boolean isCustom, Long userId, String description, String icon, String color,
-                           boolean isDeleted) {
+                           String clientKey, boolean isDeleted) {
         this.id = id;
         this.categoryName = categoryName;
         this.categoryCode = categoryCode;
@@ -74,6 +80,7 @@ public class CategoryEntity {
         this.description = description;
         this.icon = icon;
         this.color = color;
+        this.clientKey = clientKey;
         this.isDeleted = isDeleted;
     }
 
@@ -88,6 +95,7 @@ public class CategoryEntity {
                 .description(category.getDescription())
                 .icon(category.getIcon())
                 .color(category.getColor())
+                .clientKey(category.getClientKey())
                 .build();
     }
 
@@ -102,6 +110,7 @@ public class CategoryEntity {
                 .description(description)
                 .icon(icon)
                 .color(color)
+                .clientKey(clientKey)
                 .build();
     }
 }

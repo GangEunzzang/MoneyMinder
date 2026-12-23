@@ -88,7 +88,7 @@ public class AccountBookEntity extends BaseTimeEntity {
     private RecordSource source = RecordSource.MANUAL;
 
     @Column(length = 100)
-    @Comment("자동기록 중복 방지 키. 기기가 만든다. 지운 행에도 남아 다시 들어오는 것을 막는다")
+    @Comment("기록 중복 방지 키. 기기가 만든다. 지운 행에도 남아 다시 들어오는 것을 막는다")
     private String captureKey;
 
     @Comment("결제 시각. 알림에서 뽑은 값")

@@ -33,5 +33,9 @@ public interface CategoryRepository {
 
     void deleteAllInBatch();
 
+    Optional<Category> findByUserIdAndClientKey(Long userId, String clientKey);
+
+    boolean existsDeletedByUserIdAndClientKey(Long userId, String clientKey);
+
     void deleteAllByUserId(Long userId);
 }

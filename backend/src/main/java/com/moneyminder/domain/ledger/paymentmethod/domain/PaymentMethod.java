@@ -14,6 +14,7 @@ public class PaymentMethod {
 
     private final Long id;
     private final Long userId;
+    private final String clientKey;
     private String name;
     private PaymentKind kind;
     private String color;
@@ -23,7 +24,7 @@ public class PaymentMethod {
 
     @Builder
     private PaymentMethod(Long id, Long userId, String name, PaymentKind kind, String color, Integer billingDay,
-            int sortOrder, String captureAlias) {
+            int sortOrder, String captureAlias, String clientKey) {
         Assert.notNull(userId, "userId must not be null");
         Assert.hasText(name, "name must not be empty");
         Assert.notNull(kind, "kind must not be null");
@@ -36,10 +37,11 @@ public class PaymentMethod {
         this.billingDay = validateBillingDay(kind, billingDay);
         this.sortOrder = sortOrder;
         this.captureAlias = normalizeAlias(captureAlias);
+        this.clientKey = clientKey;
     }
 
     public static PaymentMethod create(Long userId, String name, PaymentKind kind, String color,
-            Integer billingDay, int sortOrder, String captureAlias) {
+            Integer billingDay, int sortOrder, String captureAlias, String clientKey) {
         return PaymentMethod.builder()
                 .userId(userId)
                 .name(name)
@@ -48,6 +50,7 @@ public class PaymentMethod {
                 .billingDay(billingDay)
                 .sortOrder(sortOrder)
                 .captureAlias(captureAlias)
+                .clientKey(clientKey)
                 .build();
     }
 

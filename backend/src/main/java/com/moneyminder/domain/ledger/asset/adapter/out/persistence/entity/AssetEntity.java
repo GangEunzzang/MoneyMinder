@@ -12,6 +12,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import lombok.AccessLevel;
@@ -30,6 +31,8 @@ import org.hibernate.annotations.SQLRestriction;
 @Entity
 @Table(name = "asset", indexes = {
         @Index(name = "idx_asset_user_id", columnList = "user_id")
+}, uniqueConstraints = {
+        @UniqueConstraint(name = "uk_asset_user_client", columnNames = {"user_id", "client_key"})
 })
 public class AssetEntity extends BaseTimeEntity {
 
@@ -59,18 +62,24 @@ public class AssetEntity extends BaseTimeEntity {
     @Comment("자산 종류 (BANK, SAVINGS, CASH)")
     private AssetKind kind;
 
+    @Column(length = 100)
+    @Comment("중복 방지 키. 기기가 만든다. 지운 행에도 남아 다시 들어오는 것을 막는다")
+    private String clientKey;
+
     @Comment("삭제 여부")
     @ColumnDefault("false")
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
-    private AssetEntity(Long id, Long userId, String name, BigInteger amount, LocalDate asOf, AssetKind kind) {
+    private AssetEntity(Long id, Long userId, String name, BigInteger amount, LocalDate asOf, AssetKind kind,
+            String clientKey) {
         this.id = id;
         this.userId = userId;
         this.name = name;
         this.amount = amount;
         this.asOf = asOf;
         this.kind = kind;
+        this.clientKey = clientKey;
     }
 
     public static AssetEntity from(Asset asset) {
@@ -81,6 +90,7 @@ public class AssetEntity extends BaseTimeEntity {
                 .amount(asset.getAmount())
                 .asOf(asset.getAsOf())
                 .kind(asset.getKind())
+                .clientKey(asset.getClientKey())
                 .build();
     }
 
@@ -99,6 +109,7 @@ public class AssetEntity extends BaseTimeEntity {
                 .amount(amount)
                 .asOf(asOf)
                 .kind(kind)
+                .clientKey(clientKey)
                 .build();
     }
 }

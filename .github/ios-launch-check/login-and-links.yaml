@@ -33,9 +33,15 @@ appId: com.gangeunzzang.moneyminder
     visible: 'Open|열기'
     timeout: 120000
     optional: true
-- tapOn:
-    text: 'Open|열기'
-    optional: true
+# 창이 뜨는 중에 누르면 무시돼서 사라질 때까지 누른다.
+- repeat:
+    times: 5
+    while:
+      visible: 'Open|열기'
+    commands:
+      - tapOn:
+          text: 'Open|열기'
+          optional: true
 - extendedWaitUntil:
     visible: '.*group-cold.*'
     timeout: 180000
@@ -46,9 +52,15 @@ appId: com.gangeunzzang.moneyminder
     visible: 'Open|열기'
     timeout: 120000
     optional: true
-- tapOn:
-    text: 'Open|열기'
-    optional: true
+# 창이 뜨는 중에 누르면 무시돼서 사라질 때까지 누른다.
+- repeat:
+    times: 5
+    while:
+      visible: 'Open|열기'
+    commands:
+      - tapOn:
+          text: 'Open|열기'
+          optional: true
 - extendedWaitUntil:
     visible: '.*group-warm.*'
     timeout: 180000

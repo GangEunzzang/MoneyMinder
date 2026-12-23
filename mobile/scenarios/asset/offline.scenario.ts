@@ -106,7 +106,7 @@ it('삭제하지 못하면 화면을 닫지 않고 자산이 남아 있다', asy
   expect(await assetsOn(phone.guest()!)).toEqual(['비상금 1000000']);
 });
 
-it.failing('삭제 응답을 잃은 뒤 다시 삭제하면 이미 지워진 자산이니 화면이 닫힌다 (#331)', async () => {
+it('삭제 응답을 잃은 뒤 다시 삭제하면 이미 지워진 자산이니 화면이 닫힌다 (#331)', async () => {
   const phone = await newPhone();
   const { assetId } = await assetsOf(phone).create(asset());
   const screen = await show(phone, 'asset', { id: String(assetId) });

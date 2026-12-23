@@ -230,7 +230,8 @@ export default function TransactionDetail() {
 
   const onDelete = () => {
     const { id: _removed, ...kept } = txn;
-    const groupId = linkedGroup?.id ?? null;
+    const optedOut = pending === SHARE_OFF || override?.groupId === null || share.data?.state === 'OPTED_OUT';
+    const groupId = linkedGroup?.id ?? (optedOut ? SHARE_OFF : null);
 
     setLeaving(txn);
     remove(txn.id);

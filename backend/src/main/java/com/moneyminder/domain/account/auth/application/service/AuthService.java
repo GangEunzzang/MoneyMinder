@@ -77,6 +77,11 @@ public class AuthService implements AuthUseCase {
     }
 
     @Override
+    public Optional<Long> consumeLinkTicket(String ticket) {
+        return linkTicketRepository.consume(ticket);
+    }
+
+    @Override
     public SocialLogin loginSocial(String email, String name, OAuthProvider provider, String providerId,
             String linkTicket) {
         Optional<Long> linkingUserId = Optional.ofNullable(linkTicket)

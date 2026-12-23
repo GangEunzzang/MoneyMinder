@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { type Asset, RemoteGate, toAsset, toAssetKind, useRemote } from '@/features/together';
+import { type Asset, failureStatus, RemoteGate, toAsset, toAssetKind, useRemote } from '@/features/together';
 import { api, type ServerAssetShareState } from '@/shared/lib/api';
 import { dateFull, toDateKey, won, withParticle } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
@@ -88,7 +88,9 @@ function Detail({ loaded, onChanged }: { loaded: Loaded; onChanged: () => void }
     api.assets
       .remove(Number(asset.id))
       .then(() => router.back())
-      .catch(() => setNotice('삭제하지 못했어요'));
+      .catch((error: unknown) =>
+        failureStatus(error) === 'missing' ? router.back() : setNotice('삭제하지 못했어요'),
+      );
   };
 
   return (

@@ -100,13 +100,15 @@ class AssetControllerTest extends ControllerTest {
                 .isEqualTo("내 파킹통장");
     }
 
-    @DisplayName("이름이 비었거나 20자를 넘거나, 금액이 음수이거나, 기준일 · 종류가 없으면 잘못된 요청이다.")
+    @DisplayName("이름이 비었거나 20자를 넘거나, 금액이 음수 · 소수이거나, 기준일 · 종류가 없으면 잘못된 요청이다.")
     @Test
     void whenInvalid_thenBadRequest() {
         Map<String, Object> noKind = body("내 파킹통장", 1_000, "2026-12-01", "BANK");
         noKind.remove("kind");
         Map<String, Object> noAsOf = body("내 파킹통장", 1_000, "2026-12-01", "BANK");
         noAsOf.remove("asOf");
+        Map<String, Object> fraction = body("내 파킹통장", 1_000, "2026-12-01", "BANK");
+        fraction.put("amount", 1_000.5);
 
         List<Map<String, Object>> invalid = List.of(
                 body(" ", 1_000, "2026-12-01", "BANK"),
@@ -114,7 +116,8 @@ class AssetControllerTest extends ControllerTest {
                 body("내 파킹통장", -1, "2026-12-01", "BANK"),
                 body("내 파킹통장", 1_000, "2026-12-01", "STOCK"),
                 noKind,
-                noAsOf);
+                noAsOf,
+                fraction);
 
         for (Map<String, Object> request : invalid) {
             assertThat(만들기(OWNER, request).statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());

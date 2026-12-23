@@ -581,6 +581,8 @@ export const api = {
           ),
         )
       ).length,
+    assetCount: async (token: string) =>
+      (await request<{ assets: ServerAsset[] }>('/api/v1/assets', {}, { token })).assets.length,
     linkTicket: (token: string) =>
       request<{ ticket: string }>('/api/v1/auth/link-ticket', { method: 'POST' }, { token }),
     withdraw: (token: string) => request<void>('/api/v1/users/me', { method: 'DELETE' }, { token }),
@@ -710,6 +712,7 @@ export const api = {
     ),
 
   users: {
+    me: () => request<{ userId: number; nickname: string | null; guest: boolean }>('/api/v1/users/me'),
     changeNickname: (nickname: string) =>
       request<unknown>('/api/v1/users/me/nickname', {
         method: 'PUT',
@@ -719,11 +722,15 @@ export const api = {
 
   sharing: {
     groups: () => request<ServerMyShareGroup[]>('/api/v1/share-groups'),
-    create: (name: string) =>
+    /** requestKey 가 같으면 두 번 보내도 한 그룹이다. */
+    create: (name: string, requestKey?: string) =>
       request<ServerShareGroupSummary>('/api/v1/share-groups', {
         method: 'POST',
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, requestKey }),
       }),
+    /** 게스트가 받은 확인표를 새 계정의 토큰으로 낸다. */
+    transfer: (ticket: string, token: string) =>
+      request<void>('/api/v1/share-group-transfers', { method: 'POST', body: JSON.stringify({ ticket }) }, { token }),
     summary: (groupId: number) => request<ServerShareGroupSummary>(`/api/v1/share-groups/${groupId}`),
     members: (groupId: number) => request<ServerShareMember[]>(`/api/v1/share-groups/${groupId}/members`),
     leave: (groupId: number) =>

@@ -1,11 +1,23 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { edited, registerSender } from '@/entities/unsent/store';
 import { api } from '@/shared/lib/api';
 import { persistStorage } from '@/shared/lib/storage';
 import { type Accent, DEFAULT_ACCENT } from '@/shared/theme';
 
 const NICKNAME_MAX = 20;
+export const NICKNAME_ID = 'nickname';
+
+/** 반쪽 난 이모지를 남기지 않고 서버가 받는 길이로 자른다. */
+export function shortNickname(name: string): string {
+  if (name.length <= NICKNAME_MAX) return name;
+
+  return name
+    .slice(0, NICKNAME_MAX)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .replace(/\u200D+$/, '');
+}
 
 type State = {
   /** 온보딩을 끝냈는지. 첫 실행 판정의 유일한 기준이다. */
@@ -78,7 +90,7 @@ export const useAppState = create<State & Actions>()(
 
       editProfile: (patch) => {
         set(patch);
-        if (patch.nickname) api.users.changeNickname(patch.nickname.slice(0, NICKNAME_MAX)).catch(() => undefined);
+        if (patch.nickname) void edited('profile', NICKNAME_ID);
       },
 
       setNotify: (key, on) => set((s) => ({ notify: { ...s.notify, [key]: on } })),
@@ -105,3 +117,10 @@ export const useAppState = create<State & Actions>()(
     },
   ),
 );
+
+registerSender('profile', {
+  send: async () => {
+    await api.users.changeNickname(shortNickname(useAppState.getState().nickname));
+  },
+  exists: () => true,
+});

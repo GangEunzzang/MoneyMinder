@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { MAX_MEMBERS, useShareGroups } from '@/features/together';
-import { api } from '@/shared/lib/api';
+import { createGroup, MAX_MEMBERS, useShareGroups } from '@/features/together';
 import { screenPadding, space } from '@/shared/theme';
 import {
   ActionArea,
@@ -29,8 +28,7 @@ export default function NewGroup() {
   const create = () => {
     if (!trimmed || saving) return;
     setSaving(true);
-    api.sharing
-      .create(trimmed)
+    createGroup(trimmed)
       .then((group) => {
         void useShareGroups.getState().load();
         router.replace(`/together/${group.groupId}/invite?created=1`);

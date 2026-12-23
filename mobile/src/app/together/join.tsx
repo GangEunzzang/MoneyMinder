@@ -103,7 +103,7 @@ function Preview({ token }: { token: string }) {
   return (
     <>
       <ScreenHeader title="초대" />
-      {remote.status === 'missing' || remote.status === 'error' ? (
+      {remote.status === 'missing' ? (
         <Expired />
       ) : (
         <RemoteGate remote={remote}>

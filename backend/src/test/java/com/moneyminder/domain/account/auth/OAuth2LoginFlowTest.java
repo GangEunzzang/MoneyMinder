@@ -60,6 +60,17 @@ class OAuth2LoginFlowTest extends ControllerTest {
                 .isBetween(590L, 600L);
     }
 
+    @DisplayName("모르는 제공자로 시작하면 서버 오류가 아니라 거절한다.")
+    @Test
+    void whenUnknownProvider_thenRejected() {
+        ExtractableResponse<Response> response = 시작("nobody", Map.of(
+                "frontend_redirect_uri", "moneyminder://oauth",
+                "code_challenge", CHALLENGE,
+                "code_challenge_method", "S256"));
+
+        assertThat(response.statusCode()).isEqualTo(401);
+    }
+
     @DisplayName("카카오는 이메일 동의만 요청한다.")
     @Test
     void whenKakao_thenOnlyAccountEmailScope() {

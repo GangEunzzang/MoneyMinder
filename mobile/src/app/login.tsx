@@ -22,6 +22,7 @@ import {
   useLoginOptions,
 } from '@/features/auth';
 import { clearLocalRecords } from '@/features/sync';
+import { ApiError } from '@/shared/lib/api';
 import { openLegal } from '@/shared/lib/legal';
 import { space } from '@/shared/theme';
 import {
@@ -50,7 +51,7 @@ export default function Login() {
   const guest = guestChoice(onboarded, account);
   // 앱 안(전체 탭)에서 들어온 로그인은 돌아갈 곳이 있다. 처음 시작하는 흐름에는 뒤로 갈 곳이 없다.
   const inApp = guest?.action === 'close';
-  const conflictText = conflict ? conflictCopy(conflict.accountRecords, conflict.phoneRecords) : null;
+  const conflictText = conflict ? conflictCopy(conflict.accountRecords, conflict.phoneRecords, conflict.phoneAssets) : null;
 
   const enter = (flash?: string) => {
     const session = useSession.getState();
@@ -85,7 +86,14 @@ export default function Login() {
     const { pending } = conflict;
 
     setConflict(null);
-    await adoptAccountRecords(pending);
+    try {
+      await adoptAccountRecords(pending);
+    } catch (error) {
+      stayGuest(pending).catch(() => undefined);
+      setNotice(noticeFor({ kind: 'failed', reason: '', offline: !(error instanceof ApiError) }));
+
+      return;
+    }
     clearLocalRecords();
     enter(via ? signedInFlash(PROVIDER_NAME[via], false) : undefined);
   };

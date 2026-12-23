@@ -65,6 +65,8 @@ class GroupBudgetTest {
         assertThat(budget.percentUsedBy(won(1_499_999))).isEqualTo(99);
         assertThat(budget.remainingAfter(won(1_800_000))).isEqualTo(won(-300_000));
         assertThat(budget.percentUsedBy(won(1_800_000))).isEqualTo(120);
+        assertThat(GroupBudget.set(1L, DECEMBER, won(1)).percentUsedBy(won(9_000_000_000L)))
+                .isEqualTo(Integer.MAX_VALUE);
     }
 
     @DisplayName("남은 날은 이번 달이면 오늘을 넣어 세고, 지난달은 0, 다음 달은 그 달 날 수다.")

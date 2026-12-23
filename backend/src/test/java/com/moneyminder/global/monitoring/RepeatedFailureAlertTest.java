@@ -94,6 +94,16 @@ class RepeatedFailureAlertTest {
         verify(slackService, never()).send(any(RepeatedFailure.class));
     }
 
+    @DisplayName("로그인이 풀려 나는 401 은 아무리 쌓여도 알리지 않는다.")
+    @Test
+    void whenUnauthorizedRepeats_thenStaysQuiet() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            mockMvc.perform(post("/sessions"));
+        }
+
+        verify(slackService, never()).send(any(RepeatedFailure.class));
+    }
+
     private void loginAs(String userId) {
         SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(userId, null));
     }
@@ -110,6 +120,11 @@ class RepeatedFailureAlertTest {
         @PostMapping("/records/{id}")
         void upload(@PathVariable Long id) {
             throw new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND);
+        }
+
+        @PostMapping("/sessions")
+        void refuse() {
+            throw new BaseException(ResultCode.LOGIN_CODE_INVALID);
         }
     }
 }

@@ -26,6 +26,7 @@ import {
 } from '@/entities/transaction/store';
 import { era, hasEdit, isRemoved, keepsMine, moment, reconcile, useUnsent, wasTried } from '@/entities/unsent/store';
 import { flushAll, waitingCount } from '@/features/sync/model/flush';
+import { matchNickname } from '@/features/sync/model/nickname';
 import { queueLeftovers, takeLegacyPending } from '@/features/sync/model/queue';
 import {
   api,
@@ -140,6 +141,7 @@ export function useServerSync(
 
         applyBook(book, since, settled);
         void settlePendingShares();
+        void matchNickname();
 
         useSession.getState().setConnected(label, new Date().toISOString());
       } catch (error) {

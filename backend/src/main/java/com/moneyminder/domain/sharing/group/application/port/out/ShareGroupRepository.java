@@ -15,6 +15,8 @@ public interface ShareGroupRepository {
 
     Optional<ShareGroup> findForUpdate(Long groupId);
 
+    Optional<ShareGroup> findByRequestKey(Long createdBy, String requestKey);
+
     List<MyShareGroupRow> findMyGroups(Long userId);
 
     List<Long> findGroupIdsOf(Long userId);

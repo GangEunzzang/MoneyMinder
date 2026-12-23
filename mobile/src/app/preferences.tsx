@@ -128,8 +128,8 @@ export default function PreferencesScreen() {
 
       <ConfirmDialog
         visible={stuck > 0}
-        title={`기록 ${stuck}건을 계정에 올리지 못했어요`}
-        message={'이 기록은 로그아웃하면 사라져요.\n인터넷 연결을 확인하고 다시 시도해 주세요.'}
+        title={`기록 ${stuck}건을 계정에 다 올리지 못했어요`}
+        message={'로그아웃하면 이 기록이나 공유가 사라져요.\n인터넷 연결을 확인하고 다시 시도해 주세요.'}
         cancelLabel="닫기"
         confirmLabel="다시 시도"
         tone="primary"

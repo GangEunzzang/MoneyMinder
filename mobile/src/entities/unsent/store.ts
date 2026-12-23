@@ -6,7 +6,7 @@ import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
 /** 순서가 곧 올리는 순서다. 뒤엣것이 앞엣것의 서버 번호를 물고 간다. */
-const KINDS = ['category', 'method', 'transaction', 'review', 'recurring', 'mission', 'budget'] as const;
+const KINDS = ['category', 'method', 'transaction', 'review', 'recurring', 'mission', 'budget', 'profile'] as const;
 
 export type Kind = (typeof KINDS)[number];
 
@@ -341,7 +341,8 @@ export function hasUnsent(): boolean {
 export function unsentCount(): number {
   const { edits, removals } = useUnsent.getState();
   const rows = Object.entries(edits)
-    .filter(([, edit]) => !edit.soft)
+    // 닉네임은 기록이 아니다.
+    .filter(([key, edit]) => !edit.soft && split(key).kind !== 'profile')
     .map(([key]) => key.replace(/^review:/, 'transaction:'));
 
   return new Set([...removals, ...rows]).size;

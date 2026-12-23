@@ -213,7 +213,7 @@ describe('계정 · 바뀌는 계정', () => {
         const saved = await savedOn(people[name].account!);
         expect(saved.records.map((r) => r.merchant).sort()).toEqual(wrote[name]);
         expect(saved.methods).toHaveLength(4);
-        expect(saved.recurrings).toHaveLength(3);
+        expect(saved.recurrings).toEqual([]);
       }
       expect(phone.refused).toEqual([]);
     });

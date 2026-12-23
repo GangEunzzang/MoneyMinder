@@ -63,5 +63,19 @@ export const serverGateway: AuthGateway = {
     if (token) await api.auth.withdraw(token);
   },
 
+  moveGroups: async (guest, accessToken) => {
+    const token = await tokenOf(guest);
+    if (!token) return;
+
+    const { ticket } = await api.auth.linkTicket(token);
+    await api.sharing.transfer(ticket, accessToken);
+  },
+
+  guestAssetCount: async (guest) => {
+    const token = await tokenOf(guest);
+
+    return token ? api.auth.assetCount(token) : 0;
+  },
+
   recordCount: (accessToken) => api.auth.recordCount(accessToken),
 };

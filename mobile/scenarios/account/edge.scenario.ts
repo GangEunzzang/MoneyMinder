@@ -18,7 +18,7 @@ import {
 } from './world';
 
 describe('계정 · 값의 경계', () => {
-  it.failing('새로 깐 폰에서 이미 쓰던 계정으로 로그인하면 지울 기록이 없으니 묻지 않는다 (#301)', async () => {
+  it('새로 깐 폰에서 이미 쓰던 계정으로 로그인하면 지울 기록이 없으니 묻지 않는다 (#301)', async () => {
     const person = await Person.joined();
     const phone = await newPhone();
 
@@ -46,7 +46,7 @@ describe('계정 · 값의 경계', () => {
     }
   });
 
-  it.failing('20자째에 이모지가 걸린 닉네임도 깨진 글자 없이 그룹에 보인다 (#333)', async () => {
+  it('20자째에 이모지가 걸린 닉네임도 깨진 글자 없이 그룹에 보인다 (#333)', async () => {
     const phone = await newPhone();
     const group = await joinedGroup(phone);
     phone.app.app.useAppState.getState().editProfile({ nickname: `${long(19)}😀` });
@@ -67,7 +67,7 @@ describe('계정 · 값의 경계', () => {
     expect(unlike(got, 200, 400, 401)).toEqual({});
   });
 
-  it.failing('소수 금액은 말없이 잘라 저장하지 않고 400 으로 거절한다 (#307)', async () => {
+  it('소수 금액은 말없이 잘라 저장하지 않고 400 으로 거절한다 (#307)', async () => {
     const user = await User.join();
     const got = await answers({
       기록: () => user.ask('POST', '/account-books', record({ amount: 4500.9 })),

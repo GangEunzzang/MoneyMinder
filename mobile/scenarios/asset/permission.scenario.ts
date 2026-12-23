@@ -73,7 +73,7 @@ it('고칠 때 음수 · 빈 이름 · 모르는 종류 · 없는 날짜 · 빠�
   expect((await me.ask('GET', `${PATH}/${data.assetId}`)).data).toEqual({ assetId: data.assetId, ...asset() });
 });
 
-it.failing('소수 금액의 자산은 말없이 잘라 저장하지 않고 400 으로 거절한다 (#307)', async () => {
+it('소수 금액의 자산은 말없이 잘라 저장하지 않고 400 으로 거절한다 (#307)', async () => {
   const me = await user();
 
   expect((await me.ask('POST', PATH, asset({ amount: 4500.9 }))).status).toBe(400);

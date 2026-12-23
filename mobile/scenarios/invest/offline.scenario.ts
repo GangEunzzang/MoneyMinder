@@ -21,7 +21,7 @@ import {
 const broken =
   (fault: Fault, ...paths: string[]): Network =>
   (method, path) =>
-    paths.some((p) => path.startsWith(`/api/v1/${p}`) && method === 'PUT') ? fault : null;
+    paths.some((p) => path.startsWith(`/api/v1/${p}`) && method === 'PATCH') ? fault : null;
 const unread =
   (fault: Fault, ...paths: string[]): Network =>
   (_, path) =>

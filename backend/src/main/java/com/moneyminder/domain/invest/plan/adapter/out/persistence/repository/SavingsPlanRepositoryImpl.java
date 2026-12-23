@@ -37,6 +37,12 @@ public class SavingsPlanRepositoryImpl implements SavingsPlanRepository {
                 .map(plan -> plan.toDomain(allocationsOf(plan.getId())));
     }
 
+    @Override
+    public Optional<SavingsPlan> findByUserIdForUpdate(Long userId) {
+        return planJpaRepository.findByUserIdForUpdate(userId)
+                .map(plan -> plan.toDomain(allocationsOf(plan.getId())));
+    }
+
     private List<SavingsAllocation> allocationsOf(Long planId) {
         return allocationJpaRepository.findByPlanIdOrderBySortOrderAsc(planId).stream()
                 .map(SavingsAllocationEntity::toDomain)

@@ -42,7 +42,6 @@ export const useInbox = create<State>()(
 
 resetWithAccount(useInbox);
 onRecordsCleared(() => {
-  useInbox.setState(useInbox.getInitialState(), true);
   dismissPresented().catch(() => undefined);
 });
 

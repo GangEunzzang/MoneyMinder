@@ -9,5 +9,7 @@ public interface SavingsPlanRepository {
 
     Optional<SavingsPlan> findByUserId(Long userId);
 
+    Optional<SavingsPlan> findByUserIdForUpdate(Long userId);
+
     void deleteAllByUserId(Long userId);
 }

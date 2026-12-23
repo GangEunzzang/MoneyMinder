@@ -14,7 +14,7 @@ import {
   usePendingDay,
 } from '@/features/mission';
 import { biggestJump, headline, monthlyReport, TrendChart } from '@/features/report';
-import { monthHeading, shiftMonth, signedPercent, won, wonUnit } from '@/shared/lib/format';
+import { monthHeading, shiftMonth, signedPercent, withParticle, won, wonUnit } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
   ActionArea,
@@ -63,7 +63,8 @@ export default function MonthlyReportScreen() {
 
   const { report } = view;
   const saved = report.saved > 0;
-  const empty = report.expense === 0;
+  const empty = !transactions.some((t) => t.date.startsWith(ym));
+  const scope = report.running ? '지난달 같은 기간' : '지난달';
 
   const stat = (label: string, value: string, meta: string) => (
     <Stack gap="xxs" style={styles.stat}>
@@ -81,7 +82,7 @@ export default function MonthlyReportScreen() {
 
   const notes = [
     view.jump
-      ? `${findCategory(categories, view.jump.categoryId).label}이 지난달보다 ${view.jump.delta}% 늘었어요`
+      ? `${withParticle(findCategory(categories, view.jump.categoryId).label, '이', '가')} ${scope}보다 ${view.jump.delta}% 늘었어요`
       : null,
     view.streak > 0 ? `연속 무지출 ${view.streak}일째 · 다음 달 미션으로 이어가 보세요` : null,
   ]
@@ -125,7 +126,9 @@ export default function MonthlyReportScreen() {
 
             <Band thin />
 
-            <SectionHeader first title="많이 쓴 카테고리" meta="전월 대비" />
+            {report.categories.length > 0 ? (
+              <SectionHeader first title="많이 쓴 카테고리" meta={report.running ? '지난달 같은 기간 대비' : '전월 대비'} />
+            ) : null}
             {report.categories.map((row) => {
               const cat = findCategory(categories, row.categoryId);
 
@@ -134,14 +137,14 @@ export default function MonthlyReportScreen() {
                   key={row.categoryId}
                   leading={<CategoryIcon icon={cat.icon} tint={cat.tint} tintSoft={cat.tintSoft} />}
                   title={cat.label}
-                  subtitle={`${row.share}% · ${row.delta != null ? signedPercent(row.delta) : '처음'}`}
+                  subtitle={[`${row.share}%`, row.delta != null ? signedPercent(row.delta) : row.first ? '처음' : null].filter(Boolean).join(' · ')}
                   value={wonUnit(row.amount)}
                   below={<ProgressBar value={row.share / 100} height={space.xs} color={cat.tint} />}
                 />
               );
             })}
 
-            <Note>{notes}</Note>
+            {notes ? <Note>{notes}</Note> : null}
           </>
         )}
       </ScrollView>

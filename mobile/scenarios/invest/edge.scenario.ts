@@ -133,7 +133,7 @@ describe('투자 — 값 · 날짜 경계', () => {
       expect(back).toEqual([15, 99]);
     });
 
-    it.failing('총급여를 숫자판이 받는 가장 큰 금액으로 잘못 적어도 뒤에 고친 비상금 계획은 서버에 저장된다 (#322)', async () => {
+    it('총급여를 숫자판이 받는 가장 큰 금액으로 잘못 적어도 뒤에 고친 비상금 계획은 서버에 저장된다 (#322)', async () => {
       const phone = await investPhone();
       await invest(phone).saveProfile({ ...PROFILE, salary: 999_999_999_999 });
       await saveEmergency(phone, 6, 1_000_000, 100_000);
@@ -141,7 +141,7 @@ describe('투자 — 값 · 날짜 경계', () => {
       expect((await investOn(phone.guest()!)).plan).toMatchObject({ emergencyMonths: 6, emergencySaved: 1_000_000 });
     });
 
-    it.failing('앱을 켜 둔 채 해가 바뀐 뒤 비상금만 고쳐도 태어난 해가 한 해 밀리지 않는다 (#322)', async () => {
+    it('앱을 켜 둔 채 해가 바뀐 뒤 비상금만 고쳐도 태어난 해가 한 해 밀리지 않는다 (#322)', async () => {
       const phone = await investPhone();
       await invest(phone).saveProfile(PROFILE);
 

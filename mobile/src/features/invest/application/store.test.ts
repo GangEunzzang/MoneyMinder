@@ -1,8 +1,9 @@
+import { ApiError } from "@/shared/lib/api";
 import { persistStorage } from "@/shared/lib/storage";
 
 import { BUNDLED_CONTENT } from "../adapter/bundledContent";
 import { pensionRules } from "../model/content";
-import { EMPTY_PLAN } from "../model/plan";
+import { EMPTY_PLAN, type Plan } from "../model/plan";
 import type { Policy } from "../model/policy";
 import type { Profile } from "../model/profile";
 import type { InvestAccount, InvestReference } from "../port/InvestGateway";
@@ -83,14 +84,16 @@ const me: Profile = {
 function account(overrides: Partial<InvestAccount> = {}) {
   return {
     profile: jest.fn(async () => null),
-    saveProfile: jest.fn(async (p: Profile) => p),
+    saveProfile: jest.fn(async (_fields: (keyof Profile)[], p: Profile) => p),
     plan: jest.fn(async () => EMPTY_PLAN),
-    savePlan: jest.fn(async (p) => p),
+    savePlan: jest.fn(async (_fields: (keyof Plan)[], p: Plan) => p),
     ...overrides,
   } satisfies InvestAccount;
 }
 
 describe("invest store", () => {
+  beforeEach(() => persistStorage?.removeItem("moneyminder.invest.v1"));
+
   it("서버가 닿으면 서버 값을 쓴다", async () => {
     const acc = account({ profile: jest.fn(async () => me) });
     const store = createInvestStore({
@@ -130,10 +133,10 @@ describe("invest store", () => {
   });
 
   it("못 올린 내 조건이 있으면 기기에서 판정하고, 다음에 열 때 올린다", async () => {
-    const saveProfile = jest.fn<Promise<Profile>, [Profile]>(() =>
+    const saveProfile = jest.fn<Promise<Profile>, [(keyof Profile)[], Profile, number]>(() =>
       Promise.reject(new Error("down")),
     );
-    const failing = account({ saveProfile });
+    const failing = account({ saveProfile, profile: jest.fn(async () => me) });
     const ports = {
       server: reference("server", 500000),
       device: reference("device", 100000),
@@ -149,16 +152,20 @@ describe("invest store", () => {
     expect(store.getState().unsynced).toBe(true);
     expect(store.getState().policy?.name).toBe("device");
 
-    saveProfile.mockImplementation(async (p) => p);
+    saveProfile.mockImplementation(async (_fields, p) => p);
     await store.getState().load();
 
-    expect(saveProfile).toHaveBeenLastCalledWith(me);
-    expect(failing.profile).not.toHaveBeenCalled();
+    expect(saveProfile).toHaveBeenLastCalledWith(
+      ["age", "salary", "work", "homeless"],
+      me,
+      new Date().getFullYear(),
+    );
+    expect(store.getState().profile).toEqual(me);
     expect(store.getState().unsynced).toBe(false);
     expect(store.getState().policy?.name).toBe("server");
   });
 
-  it("계획은 바꾼 부분만 덮어쓰고 통째로 올린다", async () => {
+  it("계획은 바꾼 칸만 올린다", async () => {
     const acc = account();
     const store = createInvestStore({
       bundled: BUNDLED_CONTENT,
@@ -170,7 +177,7 @@ describe("invest store", () => {
 
     await store.getState().savePlan({ emergencyMonths: 6 });
 
-    expect(acc.savePlan).toHaveBeenCalledWith({
+    expect(acc.savePlan).toHaveBeenCalledWith(["emergencyMonths"], {
       ...EMPTY_PLAN,
       pensionYear: 2026,
       emergencyMonths: 6,
@@ -183,7 +190,7 @@ describe("invest store", () => {
     let release: () => void = () => undefined;
     const first = new Promise<void>((resolve) => (release = resolve));
     const acc = account({
-      savePlan: jest.fn(async (p) => {
+      savePlan: jest.fn(async (_fields, p) => {
         if (sent.length === 0) await first;
         sent.push(p.emergencyMonths);
 
@@ -211,7 +218,7 @@ describe("invest store", () => {
   it("앞선 올리기가 실패해도 뒤따른 올리기가 마지막 값을 올리면 맞춰진 것이다", async () => {
     const sent: number[] = [];
     const acc = account({
-      savePlan: jest.fn(async (p) => {
+      savePlan: jest.fn(async (_fields, p) => {
         if (sent.push(p.emergencyMonths) === 1) throw new Error("down");
 
         return p;
@@ -251,6 +258,8 @@ describe("invest store", () => {
     });
 
     const loading = store.getState().load();
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const saving = store.getState().savePlan({ emergencyMonths: 5 });
 
     release();
@@ -356,6 +365,7 @@ describe("invest store", () => {
     await store.getState().savePlan({ pensionPaid: 3000000 });
 
     expect(acc.savePlan).toHaveBeenLastCalledWith(
+      ["pensionPaid"],
       expect.objectContaining({ pensionPaid: 3000000, pensionYear: 2026 }),
     );
   });
@@ -384,6 +394,149 @@ describe("invest store", () => {
       pensionYear: 2026,
     });
   });
+
+  describe("고친 칸", () => {
+    const older = { ...EMPTY_PLAN, emergencyMonths: 6, pensionYear: 2026 };
+    const make = (over: Partial<InvestAccount>, joined = false) => {
+      const acc = account(over);
+      const store = createInvestStore({
+        bundled: BUNDLED_CONTENT,
+        server: reference("server", 500000),
+        device: reference("device", 100000),
+        account: acc,
+        today: TODAY,
+        joined: () => joined,
+      });
+
+      return { acc, store };
+    };
+
+    it("올린 답에 담긴 다른 폰의 값은 받아들인다", async () => {
+      const { store } = make({
+        savePlan: jest.fn(async (_fields, p: Plan) => ({
+          ...p,
+          pensionPaid: 6000000,
+        })),
+      });
+
+      await store.getState().savePlan({ emergencyMonths: 5 });
+
+      expect(store.getState().plan).toMatchObject({
+        emergencyMonths: 5,
+        pensionPaid: 6000000,
+      });
+    });
+
+    it("서버가 받지 않는 조건은 놓아 주고 계획은 올린다", async () => {
+      const { acc, store } = make({
+        saveProfile: jest.fn(() => Promise.reject(new ApiError(400, "범위"))),
+      });
+
+      await store.getState().saveProfile(me);
+      await store.getState().savePlan({ emergencySaved: 1000 });
+
+      expect(acc.savePlan).toHaveBeenCalledTimes(1);
+      expect(store.getState().unsynced).toBe(false);
+    });
+
+    it("해가 바뀐 뒤 올려도 나이를 센 해를 함께 보낸다", async () => {
+      let now = TODAY();
+      const saveProfile = jest
+        .fn<Promise<Profile>, [(keyof Profile)[], Profile, number]>()
+        .mockRejectedValueOnce(new Error("down"))
+        .mockImplementation(async (_fields, p) => p);
+      const store = createInvestStore({
+        bundled: BUNDLED_CONTENT,
+        server: reference("server", 500000),
+        device: reference("device", 100000),
+        account: account({ saveProfile }),
+        today: () => now,
+      });
+
+      await store.getState().saveProfile(me);
+      now = new Date(2027, 0, 1);
+      await store.getState().flush();
+
+      expect(saveProfile.mock.calls.map(([, , y]) => y)).toEqual([2026, 2026]);
+    });
+
+    it("칸을 나눠 적지 않던 앱의 저장분은 못 올린 것을 모두 올린다", async () => {
+      await persistStorage?.setItem("moneyminder.invest.v1", {
+        state: { profile: me, plan: older, unsynced: true },
+        version: 0,
+      } as never);
+      const saveProfile = jest.fn(
+        async (_fields: (keyof Profile)[], p: Profile) => p,
+      );
+      const savePlan = jest.fn(async (_fields: (keyof Plan)[], p: Plan) => p);
+      const { store } = make({ saveProfile, savePlan }, true);
+
+      await store.getState().flush();
+
+      expect(saveProfile.mock.calls[0][0]).toHaveLength(4);
+      expect(savePlan.mock.calls[0][0]).toHaveLength(5);
+    });
+
+    it("맞춘 적 없는 폰이 값이 있는 계정에 로그인하면 계정의 값이 남는다", async () => {
+      const mine = { ...me, salary: 1 };
+      const { acc, store } = make(
+        {
+          profile: jest.fn(async () => me),
+          plan: jest.fn(async () => older),
+          saveProfile: jest.fn(() => Promise.reject(new Error("down"))),
+        },
+        true,
+      );
+
+      store.setState({
+        profile: mine,
+        changed: { profile: ["salary"], plan: ["emergencySaved"] },
+        unsynced: true,
+      });
+      await store.getState().flush();
+
+      expect(acc.saveProfile).not.toHaveBeenCalled();
+      expect(acc.savePlan).not.toHaveBeenCalled();
+      expect(store.getState()).toMatchObject({ profile: me, plan: older });
+    });
+
+    it("맞춘 적 없는 폰이 빈 계정에 로그인하면 이 폰의 값이 올라간다", async () => {
+      const { acc, store } = make({}, true);
+
+      await store.getState().saveProfile(me);
+
+      expect(acc.saveProfile).toHaveBeenCalledTimes(1);
+      expect(store.getState()).toMatchObject({ profile: me, unsynced: false });
+    });
+
+    it("받아 오는 사이 가계부가 바뀌면 기기에서 다시 센 값이 남는다", async () => {
+      let release: () => void = () => undefined;
+      const slow = new Promise<void>((resolve) => (release = resolve));
+      const server = reference("server", 500000);
+      const store = createInvestStore({
+        bundled: BUNDLED_CONTENT,
+        server: {
+          ...server,
+          surplus: async () => {
+            await slow;
+
+            return server.surplus();
+          },
+        },
+        device: reference("device", 100000),
+        account: account(),
+      });
+      const loading = store.getState().load();
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await store.getState().recount();
+      release();
+      await loading;
+
+      expect(store.getState().surplus?.average).toBe(100000);
+    });
+  });
+
   describe("투자 정보", () => {
     const limit = (value: unknown) => ({
       parameters: [
@@ -406,8 +559,6 @@ describe("invest store", () => {
       risk: "none" as const,
       lock: "",
     };
-
-    beforeEach(() => persistStorage?.removeItem("moneyminder.invest.v1"));
 
     it("서버가 준 값을 쓰고, 판이 같으면 다시 내려받지 않는다", async () => {
       const content = jest.fn(async () => ({

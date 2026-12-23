@@ -1,6 +1,7 @@
 package com.moneyminder.domain.invest.profile;
 
 import com.moneyminder.AuthHelper;
+import com.moneyminder.domain.invest.profile.adapter.in.web.dto.InvestProfilePatchReq;
 import com.moneyminder.domain.invest.profile.adapter.in.web.dto.InvestProfileSaveReq;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
@@ -27,6 +28,17 @@ public class InvestProfileTestHelper {
                 .body(request)
                 .when()
                 .put(URL)
+                .then()
+                .log().all().extract();
+    }
+
+    public static ExtractableResponse<Response> 프로필_부분_수정_요청(Long userId, InvestProfilePatchReq request) {
+        return RestAssured.given().log().all()
+                .contentType(MediaType.APPLICATION_JSON_VALUE)
+                .header("Authorization", "Bearer " + AuthHelper.getAccessToken(userId))
+                .body(request)
+                .when()
+                .patch(URL)
                 .then()
                 .log().all().extract();
     }

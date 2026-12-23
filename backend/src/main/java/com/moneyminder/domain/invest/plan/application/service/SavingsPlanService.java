@@ -2,6 +2,7 @@ package com.moneyminder.domain.invest.plan.application.service;
 
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanQuery;
 import com.moneyminder.domain.invest.plan.application.port.in.SavingsPlanUseCase;
+import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServicePatchReq;
 import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServiceSaveReq;
 import com.moneyminder.domain.invest.plan.application.port.in.dto.request.SavingsPlanServiceWithdrawReq;
 import com.moneyminder.domain.invest.plan.application.port.in.dto.response.SavingsPlanRes;
@@ -18,6 +19,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -41,6 +43,23 @@ public class SavingsPlanService implements SavingsPlanUseCase, SavingsPlanQuery 
 
         validateProducts(plan.getAllocations());
         plan.rollOverTo(currentYear());
+
+        return SavingsPlanRes.from(savingsPlanRepository.save(plan));
+    }
+
+    @Override
+    // 기본 격리에서는 없는 행을 잠글 때 그 자리 전체가 잠겨, 처음 저장하는 다른 사람과 교착에 빠진다
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public SavingsPlanRes patch(SavingsPlanServicePatchReq request) {
+        int currentYear = currentYear();
+        SavingsPlan plan = savingsPlanRepository.findByUserIdForUpdate(request.userId())
+                .orElseGet(() -> SavingsPlan.defaultOf(request.userId(), currentYear));
+
+        plan.rollOverTo(currentYear);
+        plan.patch(request.toPatch());
+        if (request.allocations() != null) {
+            validateProducts(plan.getAllocations());
+        }
 
         return SavingsPlanRes.from(savingsPlanRepository.save(plan));
     }

@@ -1,5 +1,5 @@
 import { flushRemovals, settlePendingShares, useLedger } from '@/entities/transaction/store';
-import { flushUnsent, unsentCount } from '@/entities/unsent/store';
+import { flushUnsent, outboxCount, sendOutboxes, unsentCount } from '@/entities/unsent/store';
 import { queueLeftovers } from '@/features/sync/model/queue';
 import { toServerId } from '@/shared/lib/serverId';
 
@@ -7,10 +7,11 @@ import { toServerId } from '@/shared/lib/serverId';
 export async function flushAll(): Promise<void> {
   await flushRemovals();
   await flushUnsent();
+  await sendOutboxes();
 }
 
 export function waitingCount(): number {
-  return unsentCount() + useLedger.getState().removedIds.length;
+  return unsentCount() + useLedger.getState().removedIds.length + outboxCount();
 }
 
 /**

@@ -517,3 +517,20 @@ export function recordsCleared(): void {
 export function accountReplaced(): void {
   replaceListeners.forEach((listener) => listener());
 }
+
+type Outbox = { count: () => number; send: () => Promise<unknown> };
+
+const outboxes: Outbox[] = [];
+
+/** 이 목록을 쓰지 않고 스스로 올리는 저장소. 로그아웃 전에 함께 세고 보낸다. */
+export function registerOutbox(outbox: Outbox): void {
+  outboxes.push(outbox);
+}
+
+export function outboxCount(): number {
+  return outboxes.reduce((sum, outbox) => sum + outbox.count(), 0);
+}
+
+export async function sendOutboxes(): Promise<void> {
+  await Promise.all(outboxes.map((outbox) => outbox.send()));
+}

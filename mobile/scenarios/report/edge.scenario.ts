@@ -54,11 +54,14 @@ describe('기록이 없거나 드물 때', () => {
     expect(has([...report, ...(await linesOf(phone, 'home'))], '지난달')).toBe(false);
   });
 
-  it('지난달 기록이 이맘때 뒤에만 있어도 「비교할 수 없어요」라고 하지 않고 비교 줄만 뺀다', async () => {
+  it('지난달 기록이 이맘때 뒤에만 있어도 홈과 리포트가 며칠까지 쓴 돈이 없는지 말한다 (#68)', async () => {
     on('2026-03-10');
     const phone = await emptyBook();
     await fill(phone, [['2026-02-20', 50_000], ['2026-03-05', 5_000]]);
-    const lines = [...(await linesOf(phone, 'home')), ...(await linesOf(phone, 'report'))];
+    const pages = [await linesOf(phone, 'home'), await linesOf(phone, 'report')];
+    const lines = pages.flat();
+
+    for (const page of pages) expect(page).toContain('지난달 10일까지는 쓴 돈이 없어요');
 
     expect(has(lines, '비교할 수 없어요')).toBe(false);
     expect(has(lines, '지난달 기록이 없어')).toBe(false);
@@ -66,7 +69,7 @@ describe('기록이 없거나 드물 때', () => {
     expect(has(lines, '지난달 같은 기간보다')).toBe(false);
   });
 
-  it.failing('지난달 기록이 이맘때 뒤에만 있어도 이번 달 결산이 「첫 기록」이라고 하지 않는다 (#68)', async () => {
+  it('지난달 기록이 이맘때 뒤에만 있어도 이번 달 결산이 「첫 기록」이라고 하지 않는다 (#68)', async () => {
     on('2026-03-10');
     const phone = await emptyBook();
     await fill(phone, [['2026-02-20', 50_000], ['2026-03-05', 5_000]]);
@@ -79,7 +82,7 @@ describe('기록이 없거나 드물 때', () => {
     expect(has(lines, '첫 기록이에요')).toBe(false);
   });
 
-  it.failing('바로 앞 달만 비운 달의 결산이 「이번 달 첫 기록」이라고 하지 않는다 (#331)', async () => {
+  it('바로 앞 달만 비운 달의 결산이 「이번 달 첫 기록」이라고 하지 않는다 (#331)', async () => {
     on('2026-03-10');
     const phone = await emptyBook();
     await fill(phone, [['2025-12-20', 50_000], ['2026-02-05', 5_000]]);
@@ -87,7 +90,7 @@ describe('기록이 없거나 드물 때', () => {
     expect(has(await linesOf(phone, 'monthly'), '첫 기록이에요')).toBe(false);
   });
 
-  it.failing('수입만 적은 달의 월 결산이 기록이 없다고 하지 않는다 (#331)', async () => {
+  it('수입만 적은 달의 월 결산이 기록이 없다고 하지 않는다 (#331)', async () => {
     on('2026-03-10');
     const phone = await emptyBook();
     await fill(phone, [['2026-01-20', 50_000]]);
@@ -124,7 +127,7 @@ describe('날짜 끝', () => {
     expect(await linesOf(phone, 'report')).toContain('식비가 지난달 이맘때보다 30,000원 줄었어요');
   });
 
-  it.failing('31일에 본 리포트가 지난달에 없는 날짜(1~31일)까지 견줬다고 하지 않는다 (#331)', async () => {
+  it('31일에 본 리포트가 지난달에 없는 날짜(1~31일)까지 견줬다고 하지 않는다 (#331)', async () => {
     on('2026-03-31');
     const phone = await emptyBook();
     await fill(phone, [['2026-02-28', 40_000], ['2026-03-31', 10_000]]);

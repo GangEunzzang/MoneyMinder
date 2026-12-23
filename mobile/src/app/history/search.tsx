@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
-import { sumExpense, type Transaction } from '@/entities/transaction/model';
+import { storeKey, sumExpense, type Transaction } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
 import { dateFull, monthShort, signedWon, won } from '@/shared/lib/format';
@@ -23,9 +23,7 @@ import {
 
 /** 결제처·메모·카테고리 이름을 한꺼번에 훑는다. 어디에 적었는지 기억나지 않아도 찾아진다. */
 function matches(t: Transaction, categoryLabel: string, q: string): boolean {
-  const hay = `${t.merchant} ${t.memo} ${categoryLabel}`.toLowerCase();
-
-  return hay.includes(q);
+  return [t.merchant, t.memo, categoryLabel].some((text) => storeKey(text).includes(q));
 }
 
 export default function HistorySearch() {
@@ -39,7 +37,7 @@ export default function HistorySearch() {
   // 리포트에서 가게를 눌러 오면 그 달만 본다. 리포트의 「N건」과 결과 수가 맞아야 한다.
   const [month, setMonth] = useState(ym && /^\d{4}-\d{2}$/.test(ym) ? ym : null);
 
-  const trimmed = query.trim().toLowerCase();
+  const trimmed = storeKey(query);
 
   const results = useMemo(() => {
     if (trimmed.length === 0) return [];

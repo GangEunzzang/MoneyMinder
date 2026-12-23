@@ -830,15 +830,17 @@ export const api = {
   invest: {
     surplus: (months = 3) => request<ServerSurplus>(`/api/v1/surpluses?months=${months}`),
     profile: () => request<ServerInvestProfile | null>('/api/v1/invest-profiles'),
-    saveProfile: (input: InvestProfileInput) =>
+    /** 보낸 칸만 바꾼다. */
+    patchProfile: (input: Partial<InvestProfileInput>) =>
       request<ServerInvestProfile>('/api/v1/invest-profiles', {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify(input),
       }),
     plan: () => request<ServerSavingsPlan>('/api/v1/savings-plans'),
-    savePlan: (input: ServerSavingsPlan) =>
+    /** 보낸 칸만 바꾼다. */
+    patchPlan: (input: Partial<ServerSavingsPlan>) =>
       request<ServerSavingsPlan>('/api/v1/savings-plans', {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify(input),
       }),
     products: () => request<ServerInvestProduct[]>('/api/v1/invest-products'),

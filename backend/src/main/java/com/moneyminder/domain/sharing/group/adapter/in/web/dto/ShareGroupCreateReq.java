@@ -9,13 +9,17 @@ public record ShareGroupCreateReq(
 
         @NotBlank
         @Size(max = ShareGroup.MAX_NAME_LENGTH)
-        String name
+        String name,
+
+        @Size(min = 1, max = ShareGroup.MAX_REQUEST_KEY_LENGTH)
+        String requestKey
 ) {
 
     public ShareGroupServiceCreateReq toService(Long userId) {
         return ShareGroupServiceCreateReq.builder()
                 .userId(userId)
                 .name(name)
+                .requestKey(requestKey)
                 .build();
     }
 }

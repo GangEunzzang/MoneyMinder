@@ -65,6 +65,12 @@ public class ShareGroupRepositoryImpl implements ShareGroupRepository {
     }
 
     @Override
+    public Optional<ShareGroup> findByRequestKey(Long createdBy, String requestKey) {
+        return groupJpaRepository.findByCreatedByAndRequestKey(createdBy, requestKey)
+                .map(group -> group.toDomain(toDomain(memberJpaRepository.findByGroupId(group.getId()))));
+    }
+
+    @Override
     public List<MyShareGroupRow> findMyGroups(Long userId) {
         return memberJpaRepository.findMyGroups(userId);
     }

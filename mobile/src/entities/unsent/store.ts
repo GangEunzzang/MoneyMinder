@@ -6,14 +6,28 @@ import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
 /** 순서가 곧 올리는 순서다. 뒤엣것이 앞엣것의 서버 번호를 물고 간다. */
-const KINDS = ['category', 'method', 'transaction', 'review', 'recurring', 'mission', 'budget'] as const;
+const KINDS = [
+  'category',
+  'method',
+  'transaction',
+  'review',
+  'recurring',
+  'mission',
+  'budget',
+  'mark',
+  'profile',
+] as const;
 
 export type Kind = (typeof KINDS)[number];
 
 type Edit = {
   rev: number;
+  /** 고친 칸. 없으면 전부다. */
+  fields?: string[];
   /** 보냈는데 답을 못 받았다. 서버에 이미 있을 수 있어 다시 만들기 전에 찾아본다. */
   tried?: boolean;
+  /** 답을 못 받은 뒤 고쳤다. 서버에 있는 것은 고치기 전 것일 수 있다. */
+  dirty?: boolean;
   /** 서버가 받지 않았거나 일부만 받았다. 다시 보내 보되 로그아웃을 막지는 않는다. */
   soft?: boolean;
 };
@@ -23,15 +37,19 @@ export type Owner = { id: number; guest: boolean; carry?: boolean };
 
 type State = {
   edits: Record<string, Edit>;
-  /** 기기에서 지웠지만 서버 삭제를 확인하지 못한 것(`kind:서버 id`). */
+  /** 기기에서 지웠지만 서버 삭제를 확인하지 못한 것(`kind:서버 id`). 번호를 모르면 `kind:key:앱이 만든 키`. */
   removals: string[];
   owner: Owner | null;
 };
 
 export type SendContext = {
   tried: boolean;
-  /** 보내는 사이 또 고쳤다. */
+  /** 고친 칸. 없으면 전부 보낸다. */
+  fields?: readonly string[];
+  /** 처음 보낸 뒤로 또 고쳤다. */
   changed: () => boolean;
+  /** 못 올린 카테고리 · 결제수단을 빼고 만든다. 답을 잃으면 다음에 만든 뒤 고쳐 보내야 한다. */
+  incomplete: () => void;
   /** 보내는 사이 기기를 비웠거나 계정이 바뀌었다. 그 뒤에는 아무것도 하지 않는다. */
   stale: () => boolean;
 };
@@ -42,6 +60,8 @@ export type Sent = { partial?: boolean; again?: boolean } | void;
 type Sender = {
   send: (id: string, context: SendContext) => Promise<Sent>;
   remove?: (serverId: number) => Promise<unknown>;
+  /** 번호를 모르는 채 지운 것을 키로 찾아 지운다. 있으면 만들기를 겹쳐 보내도 하나만 남는다. */
+  removeByKey?: (clientKey: string) => Promise<unknown>;
   /** 이미 서버에 있는 것인가. 없으면 id 가 서버 번호인지로 가른다. */
   exists?: (id: string) => boolean;
   /** 밀린 것을 보낼 순서. 없으면 고친 순서다. */
@@ -51,7 +71,10 @@ type Sender = {
 type Outcome = 'done' | 'refused' | 'offline';
 
 const senders = new Map<Kind, Sender>();
+type Turn = { dropped: boolean };
+
 const flying = new Map<string, Promise<Outcome>>();
+const turns = new WeakMap<Promise<Outcome>, Turn>();
 const deleting = new Map<string, Promise<Outcome>>();
 const renamedTo = new Map<string, string>();
 const touched = new Map<string, number>();
@@ -73,6 +96,8 @@ export const useUnsent = create<State>()(
 );
 
 const keyOf = (kind: Kind, id: string) => `${kind}:${id}`;
+
+const BY_KEY = 'key:';
 
 function split(key: string): { kind: Kind; id: string } {
   const at = key.indexOf(':');
@@ -124,18 +149,28 @@ export function wasTried(kind: Kind, id: string): boolean {
 }
 
 /** 고친 것을 적어 두고 바로 보낸다. 못 보내면 남아 있다가 다음에 간다. */
-export function edited(kind: Kind, id: string): Promise<Outcome> {
-  mark(kind, id);
+export function edited(kind: Kind, id: string, fields?: readonly string[]): Promise<Outcome> {
+  mark(kind, id, undefined, fields);
 
   return push(kind, id);
 }
 
 /** 적어만 둔다. */
-export function mark(kind: Kind, id: string, tried?: boolean): void {
+export function mark(kind: Kind, id: string, tried?: boolean, fields?: readonly string[]): void {
   const key = keyOf(kind, id);
   const before = useUnsent.getState().edits[key];
 
-  put(key, { rev: (before?.rev ?? 0) + 1, soft: false, ...(tried ? { tried } : {}) });
+  const changed = before
+    ? before.fields && fields && [...new Set([...before.fields, ...fields])]
+    : fields && [...fields];
+
+  put(key, {
+    rev: (before?.rev ?? 0) + 1,
+    soft: false,
+    fields: changed,
+    ...(before?.tried ? { dirty: true } : {}),
+    ...(tried ? { tried } : {}),
+  });
   touch(key);
 }
 
@@ -146,15 +181,51 @@ export function forget(kind: Kind, id: string): void {
   touch(key);
 }
 
+function addRemoval(key: string): void {
+  removedNow.add(key);
+  useUnsent.setState((s) => ({ removals: s.removals.includes(key) ? s.removals : [...s.removals, key] }));
+}
+
+/** 번호를 알게 됐다. 키로 지우던 것은 번호로 지운다. */
+export function forgetByKey(kind: Kind, clientKey: string | null | undefined): void {
+  const key = keyOf(kind, `${BY_KEY}${clientKey}`);
+
+  if (!useUnsent.getState().removals.includes(key)) return;
+
+  useUnsent.setState((s) => ({ removals: s.removals.filter((k) => k !== key) }));
+}
+
 /** 서버에 올라간 것을 지운다. */
-export function removed(kind: Kind, serverId: number, localId = String(serverId)): Promise<Outcome> {
+export function removed(
+  kind: Kind,
+  serverId: number,
+  localId = String(serverId),
+  clientKey?: string | null,
+): Promise<Outcome> {
   const key = keyOf(kind, String(serverId));
 
   forget(kind, localId);
-  removedNow.add(key);
-  useUnsent.setState((s) => ({ removals: s.removals.includes(key) ? s.removals : [...s.removals, key] }));
+  forgetByKey(kind, clientKey);
+  addRemoval(key);
 
   return sendRemoval(key);
+}
+
+/** 서버 번호를 받기 전에 지운다. 보낸 적이 있으면 서버에 들어갔을 수 있어 키로 찾아 지운다. */
+export function removedUnsaved(kind: Kind, id: string, clientKey: string | null | undefined): void {
+  const running = flying.get(keyOf(kind, id));
+  const sent = running != null || wasTried(kind, id);
+
+  forget(kind, id);
+  if (!sent || !clientKey) return;
+
+  const key = keyOf(kind, BY_KEY + clientKey);
+  const born = generation;
+
+  addRemoval(key);
+  void Promise.resolve(running).then(() => {
+    if (born === generation && useUnsent.getState().removals.includes(key)) void sendRemoval(key);
+  });
 }
 
 function sendRemoval(key: string): Promise<Outcome> {
@@ -169,7 +240,10 @@ function sendRemoval(key: string): Promise<Outcome> {
 
   const job = (async (): Promise<Outcome> => {
     try {
-      await senders.get(kind)?.remove?.(Number(id));
+      const sender = senders.get(kind);
+
+      if (id.startsWith(BY_KEY)) await sender?.removeByKey?.(id.slice(BY_KEY.length));
+      else await sender?.remove?.(Number(id));
     } catch (error) {
       if (!isRefused(error)) {
         stalled = true;
@@ -216,6 +290,23 @@ export function isRemoved(kind: Kind, id: string): boolean {
   return removedNow.has(key) || useUnsent.getState().removals.includes(key);
 }
 
+export function isRemovedByKey(kind: Kind, clientKey: string | null | undefined): boolean {
+  return clientKey != null && isRemoved(kind, BY_KEY + clientKey);
+}
+
+function latestId(kind: Kind, id: string): string {
+  let key = keyOf(kind, id);
+
+  for (let next = renamedTo.get(key); next != null; next = renamedTo.get(key)) key = next;
+
+  return split(key).id;
+}
+
+/** 보던 화면이 쥔 id 를 지금 id 로 바꾼다. 저장 답이 오면 기기 id 가 서버 번호로 바뀐다. */
+export function useLatestId<T extends string | null | undefined>(kind: Kind, id: T): T | string {
+  return useUnsent(() => (id ? latestId(kind, id) : id));
+}
+
 /** 서버가 준 id 로 바꾼 뒤에 부른다. 보내던 것 · 적어 둔 것이 새 id 를 따라간다. */
 export function renamed(kind: Kind, from: string, to: string): void {
   const [was, now] = [keyOf(kind, from), keyOf(kind, to)];
@@ -242,17 +333,45 @@ export function push(kind: Kind, id: string): Promise<Outcome> {
   const running = flying.get(key);
   if (running) return running;
 
-  const job: Promise<Outcome> = drain(key).finally(() => {
+  const turn: Turn = { dropped: false };
+  const job: Promise<Outcome> = drain(key, turn).finally(() => {
     for (const [k, value] of flying) if (value === job) flying.delete(k);
   });
 
   flying.set(key, job);
+  turns.set(job, turn);
 
   return job;
 }
 
-async function drain(start: string): Promise<Outcome> {
+/**
+ * 답이 늦는 만들기를 더 기다리지 않는다. 다음에 다시 보내고, 늦게 온 앞 답은 버린다.
+ * 키로 가리는 것만 그렇게 한다. 나머지는 다시 보내면 두 건이 된다.
+ */
+export async function stopWaitingForCreates(ms: number): Promise<void> {
+  const waiting = () =>
+    [...flying].filter(([key]) => wasTried(split(key).kind, split(key).id) && senders.get(split(key).kind)?.removeByKey);
+  if (waiting().length === 0) return;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  await Promise.race([
+    Promise.all(waiting().map(([, job]) => job)),
+    new Promise((resolve) => (timer = setTimeout(resolve, ms))),
+  ]);
+  clearTimeout(timer);
+
+  for (const [key, job] of waiting()) {
+    const turn = turns.get(job);
+
+    if (turn) turn.dropped = true;
+    flying.delete(key);
+  }
+}
+
+async function drain(start: string, turn: Turn): Promise<Outcome> {
   const born = generation;
+  const stale = () => born !== generation || turn.dropped;
   let key = start;
   const current = () => useUnsent.getState().edits[key];
   const follow = () => {
@@ -275,18 +394,24 @@ async function drain(start: string): Promise<Outcome> {
     try {
       sent = await sender.send(id, {
         tried: edit.tried ?? false,
+        fields: edit.fields,
         changed: () => {
           follow();
 
-          return current()?.rev !== edit.rev;
+          return current()?.rev !== edit.rev || edit.dirty === true;
         },
-        stale: () => born !== generation,
+        incomplete: () => {
+          if (current()) put(key, { dirty: true });
+        },
+        stale,
       });
     } catch (error) {
-      if (born !== generation) return 'done';
+      if (stale()) return 'done';
       follow();
       // 서버가 답했으면 만들어지지 않은 것이 분명하다.
-      if (error instanceof ApiError && error.status < 500 && current()) put(key, { tried: edit.tried ?? false });
+      if (error instanceof ApiError && error.status < 500 && current()) {
+        put(key, { tried: edit.tried ?? false, dirty: edit.dirty ?? false });
+      }
       if (!isRefused(error)) {
         stalled = true;
 
@@ -299,12 +424,15 @@ async function drain(start: string): Promise<Outcome> {
       return 'refused';
     }
 
-    if (born !== generation) return 'done';
+    if (stale()) return 'done';
     follow();
-    if (current() && (current()!.rev !== edit.rev || sent?.again)) continue;
+    if (current() && (current()!.rev !== edit.rev || edit.dirty || sent?.again)) {
+      put(key, { tried: false, dirty: false });
+      continue;
+    }
 
     if (sent?.partial) {
-      if (current()) put(key, { soft: true, tried: false });
+      if (current()) put(key, { soft: true, tried: false, dirty: false });
     } else drop(key);
     touch(key);
 
@@ -341,7 +469,8 @@ export function hasUnsent(): boolean {
 export function unsentCount(): number {
   const { edits, removals } = useUnsent.getState();
   const rows = Object.entries(edits)
-    .filter(([, edit]) => !edit.soft)
+    // 닉네임은 기록이 아니다.
+    .filter(([key, edit]) => !edit.soft && split(key).kind !== 'profile')
     .map(([key]) => key.replace(/^review:/, 'transaction:'));
 
   return new Set([...removals, ...rows]).size;
@@ -403,7 +532,7 @@ export function keepsMine(kind: Kind, id: string, since: number): boolean {
  * extra 는 서버에 없는 기기 행이다. 부르는 쪽이 정한 순서로 붙인다.
  * 답만 잃은 행은 서버에도 있다. 다음에 보낼 때 이을 수 있게 서버 것을 잠시 감춘다.
  */
-export function reconcile<T extends { id: string }>(
+export function reconcile<T extends { id: string; clientKey?: string | null; captureKey?: string | null }>(
   kind: Kind,
   server: readonly T[],
   local: readonly T[],
@@ -411,11 +540,12 @@ export function reconcile<T extends { id: string }>(
   keepLocal: (row: T) => boolean,
   same: (a: T, b: T) => boolean,
 ): { rows: T[]; extra: T[] } {
+  const keyIn = (row: T) => row.captureKey ?? row.clientKey ?? null;
   const mine = new Map(local.map((row) => [row.id, row]));
   const listed = new Set(server.map((row) => row.id));
 
   const rows = server.flatMap((row) => {
-    if (isRemoved(kind, row.id)) return [];
+    if (isRemoved(kind, row.id) || isRemovedByKey(kind, keyIn(row))) return [];
     if (!keepsMine(kind, row.id, since)) return [row];
 
     return mine.has(row.id) ? [mine.get(row.id)!] : [];
@@ -431,9 +561,11 @@ export function reconcile<T extends { id: string }>(
     return false;
   });
 
-  const unanswered = extra.filter((row) => wasTried(kind, row.id));
+  const keys = new Set(extra.map(keyIn).filter((key) => key != null));
+  const unanswered = extra.filter((row) => keyIn(row) == null && wasTried(kind, row.id));
   const shown = rows.filter((row) => {
     if (mine.has(row.id)) return true;
+    if (keys.has(keyIn(row) ?? '')) return false;
 
     const at = unanswered.findIndex((sent) => same(sent, row));
     if (at >= 0) unanswered.splice(at, 1);
@@ -492,6 +624,34 @@ export function resetWithAccount(store: Resettable): void {
   });
 }
 
+const emptyListeners: (() => void)[] = [];
+
+/** 로그아웃 · 탈퇴처럼 이 폰의 기록을 비울 때 부른다. */
+export function onRecordsCleared(listener: () => void): void {
+  emptyListeners.push(listener);
+}
+
+export function recordsCleared(): void {
+  emptyListeners.forEach((listener) => listener());
+}
+
 export function accountReplaced(): void {
   replaceListeners.forEach((listener) => listener());
+}
+
+type Outbox = { count: () => number; send: () => Promise<unknown> };
+
+const outboxes: Outbox[] = [];
+
+/** 이 목록을 쓰지 않고 스스로 올리는 저장소. 로그아웃 전에 함께 세고 보낸다. */
+export function registerOutbox(outbox: Outbox): void {
+  outboxes.push(outbox);
+}
+
+export function outboxCount(): number {
+  return outboxes.reduce((sum, outbox) => sum + outbox.count(), 0);
+}
+
+export async function sendOutboxes(): Promise<void> {
+  await Promise.all(outboxes.map((outbox) => outbox.send()));
 }

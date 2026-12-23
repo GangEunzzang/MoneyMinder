@@ -13,4 +13,6 @@ public interface ShareGroupJpaRepository extends JpaRepository<ShareGroupEntity,
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from ShareGroupEntity g where g.id = :id")
     Optional<ShareGroupEntity> findByIdForUpdate(@Param("id") Long id);
+
+    Optional<ShareGroupEntity> findByCreatedByAndRequestKey(Long createdBy, String requestKey);
 }

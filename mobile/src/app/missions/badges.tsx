@@ -37,10 +37,11 @@ export default function BadgeCollection() {
   const transactions = useLedger((s) => s.transactions);
   const pending = usePendingDay();
   const celebrated = useMissions((s) => s.celebrated);
+  const received = useMissions((s) => s.badges);
 
   const states = useMemo(
-    () => badgeStates(transactions, monthKey(new Date()), new Date(), celebrated.length, pending),
-    [transactions, pending, celebrated],
+    () => badgeStates(transactions, monthKey(new Date()), new Date(), celebrated, pending, received),
+    [transactions, pending, celebrated, received],
   );
 
   const earned = earnedCount(states);

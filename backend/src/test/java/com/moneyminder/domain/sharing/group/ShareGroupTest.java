@@ -27,7 +27,7 @@ class ShareGroupTest {
         @DisplayName("만든 사람이 유일한 관리자이고 이름 앞뒤 공백은 뗀다.")
         @Test
         void founderIsOnlyAdmin() {
-            ShareGroup group = ShareGroup.create("  우리집  ", 10L, T0);
+            ShareGroup group = ShareGroup.create("  우리집  ", 10L, null, T0);
 
             assertThat(group.getName()).isEqualTo("우리집");
             assertThat(group.memberCount()).isEqualTo(1);
@@ -218,6 +218,44 @@ class ShareGroupTest {
             assertThat(alone.isDeleted()).isTrue();
             assertThat(shared.pullEvents()).isEmpty();
             assertThat(alone.pullEvents()).isEmpty();
+        }
+    }
+
+    @Nested
+    class 넘겨주기 {
+
+        @DisplayName("역할과 들어온 순서를 그대로 넘기고, 넘긴 사람의 나감 이벤트가 쌓인다.")
+        @Test
+        void handOverKeepsRoleAndOrder() {
+            ShareGroup group = 그룹(
+                    멤버(1L, 10L, ShareGroupRole.ADMIN, T0),
+                    멤버(2L, 20L, ShareGroupRole.MEMBER, T0.plusDays(1)));
+
+            group.handOver(10L, 99L);
+
+            assertThat(group.memberUserIds()).containsExactly(99L, 20L);
+            assertThat(group.requireAdmin(99L).getJoinedAt()).isEqualTo(T0);
+            assertThat(group.pullEvents()).containsExactly(new ShareGroupEvent.MemberLeft(GROUP_ID, 10L));
+        }
+
+        @DisplayName("받는 사람이 이미 멤버면 겹쳐 넣지 않고, 관리자였을 때만 관리자를 넘긴다.")
+        @Test
+        void handOverToExistingMember() {
+            ShareGroup fromAdmin = 그룹(
+                    멤버(1L, 10L, ShareGroupRole.ADMIN, T0),
+                    멤버(2L, 20L, ShareGroupRole.MEMBER, T0.plusDays(1)));
+            ShareGroup fromMember = 그룹(
+                    멤버(1L, 10L, ShareGroupRole.ADMIN, T0),
+                    멤버(2L, 20L, ShareGroupRole.MEMBER, T0.plusDays(1)),
+                    멤버(3L, 30L, ShareGroupRole.MEMBER, T0.plusDays(2)));
+
+            fromAdmin.handOver(10L, 20L);
+            fromMember.handOver(20L, 30L);
+
+            assertThat(fromAdmin.memberUserIds()).containsExactly(20L);
+            assertThat(fromAdmin.requireAdmin(20L).isAdmin()).isTrue();
+            assertThat(fromMember.memberUserIds()).containsExactly(10L, 30L);
+            assertThat(fromMember.findMember(30L).orElseThrow().isAdmin()).isFalse();
         }
     }
 

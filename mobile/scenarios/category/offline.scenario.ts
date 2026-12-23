@@ -19,6 +19,7 @@ import {
   refresh,
   shownAs,
   survives,
+  usedPhone,
 } from './helpers';
 
 const add = (phone: Phone, label: string) =>
@@ -52,6 +53,18 @@ describe('카테고리 — 끊김 · 거절', () => {
     beforeReply(`POST ${CATEGORIES}`, (p) => add(p, '반려동물'), (p) => categories(p).remove(categoryOf(p, '반려동물').id), {
       categories: ['취미'],
     }));
+
+  it('추가하자마자 지운 카테고리는 추가의 응답을 잃어도 되살아나지 않는다 (#313)', async () => {
+    const phone = await usedPhone(new Phone());
+    phone.network = (method) => (method === 'GET' ? null : 'lostReply');
+    add(phone, '반려동물');
+    categories(phone).remove(categoryOf(phone, '반려동물').id);
+    await phone.quiet();
+    phone.network = 'on';
+    await phone.open();
+
+    await expectSame(phone, { categories: ['취미'] });
+  });
 
   it('맞추는 도중 추가한 카테고리는 화면에서 사라지지 않는다 (#312)', () =>
     duringSync(`GET ${CATEGORIES}`, (p) => add(p, '반려동물'), { categories: ['반려동물', '취미'] }));

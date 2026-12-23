@@ -1,4 +1,5 @@
 import { toAppCategoryId, toServerTransactionCode } from '@/entities/category/serverCode';
+import { recurringIdOf } from '@/entities/recurring/model';
 import { isCaptured, type Transaction, type TransactionSource } from '@/entities/transaction/model';
 import type { ServerTransaction, TransactionInput } from '@/shared/lib/api';
 import { toServerId } from '@/shared/lib/serverId';
@@ -23,7 +24,7 @@ export function toAppTransaction(server: ServerTransaction): Transaction {
     date: server.transactionDate,
     autoRecorded: server.autoRecorded,
     source: (server.source && SOURCE[server.source]) ?? (server.autoRecorded ? 'recurring' : 'manual'),
-    captureKey: null,
+    captureKey: server.captureKey ?? null,
     occurredAt: server.occurredAt ?? null,
     needsReview: server.needsReview ?? false,
     pendingShareGroupId: null,
@@ -31,7 +32,7 @@ export function toAppTransaction(server: ServerTransaction): Transaction {
 }
 
 /**
- * 서버는 captureKey 를 돌려주지 않는다. 이 기기가 알고 있던 키를 같은 id 의 행에 다시 붙인다.
+ * captureKey 를 돌려주지 않는 서버면 이 기기가 알고 있던 키를 같은 id 의 행에 다시 붙인다.
  */
 export function mergeServerTransactions(
   local: readonly Transaction[],
@@ -49,7 +50,7 @@ export function mergeServerTransactions(
   return server.map((row) => {
     const next = toAppTransaction(row);
 
-    return { ...next, captureKey: known.get(next.id) ?? null, pendingShareGroupId: pending.get(next.id) ?? null };
+    return { ...next, captureKey: next.captureKey ?? known.get(next.id) ?? null, pendingShareGroupId: pending.get(next.id) ?? null };
   });
 }
 
@@ -64,15 +65,18 @@ export function toTransactionInput(t: Transaction, methodId: number | null): Tra
     memo: t.memo,
     merchant: t.merchant,
     paymentMethodId: methodId,
+    ...(t.captureKey ? { captureKey: t.captureKey } : {}),
   };
 
+  if (t.source === 'recurring' && toServerId(recurringIdOf(t.captureKey) ?? '') != null) {
+    return { ...input, source: 'RECURRING', captureKey: t.captureKey! };
+  }
   if (!isCaptured(t)) return input;
 
   return {
     ...input,
     source: t.source.toUpperCase() as TransactionInput['source'],
     needsReview: t.needsReview,
-    ...(t.captureKey ? { captureKey: t.captureKey } : {}),
     ...(t.occurredAt ? { occurredAt: t.occurredAt } : {}),
   };
 }

@@ -32,7 +32,7 @@ import {
 } from '@/features/mission';
 import { useUnread } from '@/features/notification';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
-import { dailyAllowance, daysLeftInMonth, monthPace } from '@/features/report';
+import { dailyAllowance, daysLeftInMonth, isQuiet, monthPace, quietSentence } from '@/features/report';
 import { ServerBanner } from '@/features/sync';
 import { SpaceHeader, useSpaceGroup } from '@/features/together';
 import {
@@ -172,7 +172,7 @@ export default function HomeScreen() {
       week: done,
       spentDays,
       todayIndex: weekdayIndex(today),
-      recent: transactions.slice(0, 4),
+      recent: [...transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4),
       charge: nextAutoCharge(recurring, today),
       methodName: new Map(methods.map((m) => [m.id, m.name])),
       ym,
@@ -186,7 +186,7 @@ export default function HomeScreen() {
   const keeping = view.spentToday === 0;
   const overToday = view.allowance != null && view.spentToday > view.allowance;
   const todayKey = toDateKey(new Date());
-  const confirmed = pending == null;
+  const confirmed = pending.key == null;
   const unread = useUnread();
   const lastMonth = ((new Date().getMonth() + 11) % 12) + 1;
   // 월 결산은 지난달 이야기라 달이 바뀐 첫 주에만 띄운다.
@@ -354,6 +354,16 @@ export default function HomeScreen() {
               >
                 지난달 같은 기간보다 {wonUnit(view.pace.saved)}{' '}
                 {view.pace.saved >= 0 ? '덜' : '더'} 쓰는 중
+              </Text>
+            ) : null}
+            {isQuiet(view.pace) ? (
+              <Text
+                variant="label2"
+                color="inkMuted"
+                accessibilityRole="link"
+                onPress={() => router.push('/stats/trend')}
+              >
+                {quietSentence(view.pace.until)}
               </Text>
             ) : null}
             {/* 자동기록은 아무것도 안 사도 지출을 남기고 그날 무지출을 깬다. 끊기기 전에 말한다. */}

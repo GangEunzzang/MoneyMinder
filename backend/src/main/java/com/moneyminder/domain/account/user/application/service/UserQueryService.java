@@ -47,6 +47,14 @@ public class UserQueryService implements UserQuery {
 
     @Transactional(readOnly = true)
     @Override
+    public UserProfileResult getProfile(Long userId) {
+        return userRepository.findById(userId)
+                .map(UserProfileResult::from)
+                .orElseThrow(() -> new BaseException(ResultCode.USER_NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public List<UserProfileResult> findProfiles(Collection<Long> userIds) {
         return userRepository.findAllById(userIds).stream()
                 .map(UserProfileResult::from)

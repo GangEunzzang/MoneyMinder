@@ -251,12 +251,12 @@ describe('공유 · 여러 기기', () => {
     }
   });
 
-  it.failing('서로 다른 그룹의 여덟 사람이 같은 순간에 각자 나가도 모두 한 번에 나가진다 (#332)', async () => {
+  it('서로 다른 그룹의 여덟 사람이 같은 순간에 각자 나가도 모두 한 번에 나가진다 (#332)', async () => {
     const people = await together(8, () => User.join());
     for (let round = 0; round < 6; round += 1) {
       const groups = await Promise.all(people.map((u) => userGroup(u)));
       const got = await Promise.all(
-        people.map((u, i) => call('DELETE', `/api/v1/share-groups/${groups[i].groupId}/members/me`, null, u.tokens.accessToken)),
+        people.map((u, i) => u.ask('DELETE', `/share-groups/${groups[i].groupId}/members/me`)),
       );
 
       expect(statuses(got)).toEqual(Array(8).fill(200));

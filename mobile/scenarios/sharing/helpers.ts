@@ -65,36 +65,7 @@ export const methodNamed = (phone: Phone, name: string) => {
   return method;
 };
 
-const CONFLICT = 409;
-
-/**
- * 나가기 · 내보내기는 서버가 바쁘면 남의 요청과 엇갈려 409 가 난다. 그 문제는 devices 의 한 시나리오가 따로 보고, 나머지는 사람처럼 다시 누른다.
- */
-async function pressAgain<T>(ask: () => Promise<T>, refused: (answer: T) => boolean): Promise<T> {
-  let answer = await ask();
-  for (let more = 0; more < 9 && refused(answer); more += 1) answer = await ask();
-
-  return answer;
-}
-
-/** 거절되면 던지는 앱의 요청을 위와 같이 다시 누른다. */
-async function untilAccepted(ask: () => Promise<void>): Promise<void> {
-  const last = await pressAgain(
-    () => ask().then(() => null, (error: { status?: number }) => error),
-    (error) => error?.status === CONFLICT,
-  );
-  if (last) throw last;
-}
-
-export const sharing = (phone: Phone) => {
-  const api = phone.app.api.api.sharing;
-
-  return {
-    ...api,
-    leave: (groupId: number) => untilAccepted(() => api.leave(groupId)),
-    kick: (groupId: number, userId: number) => untilAccepted(() => api.kick(groupId, userId)),
-  };
-};
+export const sharing = (phone: Phone) => phone.app.api.api.sharing;
 export const assetsOf = (phone: Phone) => phone.app.api.api.assets;
 export const myId = (phone: Phone) => phone.app.api.tokenUserId()!;
 export const recordId = (phone: Phone, merchant: string) => {
@@ -180,9 +151,7 @@ export class User {
   }
 
   ask<T = Fields>(method: string, path: string, body?: unknown) {
-    const once = () => call<T>(method, `/api/v1${path}`, body, this.tokens.accessToken);
-
-    return method === 'DELETE' && path.includes('/members/') ? pressAgain(once, (a) => a.status === CONFLICT) : once();
+    return call<T>(method, `/api/v1${path}`, body, this.tokens.accessToken);
   }
 
   async make(path: string, body: Fields, id: string): Promise<number> {
@@ -275,7 +244,10 @@ export const statuses = (list: { status: number }[]) => list.map((a) => a.status
 export async function userGroup(admin: User, ...others: User[]): Promise<{ groupId: number; token: string; inviteId: number }> {
   const groupId = await admin.make('/share-groups', { name: '우리집' }, 'groupId');
   const { data } = await admin.ask<{ token: string; inviteId: number }>('POST', `/share-groups/${groupId}/invites`);
-  for (const other of others) await other.ask('POST', '/share-invites/acceptances', { token: data.token });
+  for (const other of others) {
+    const { status } = await other.ask('POST', '/share-invites/acceptances', { token: data.token });
+    if (status !== 200) throw new Error(`그룹에 들어가지 못했다 (${status})`);
+  }
 
   return { groupId, ...data };
 }

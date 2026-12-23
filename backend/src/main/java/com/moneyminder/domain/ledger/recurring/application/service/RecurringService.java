@@ -3,6 +3,7 @@ package com.moneyminder.domain.ledger.recurring.application.service;
 import com.moneyminder.domain.ledger.recurring.application.port.in.RecurringQuery;
 import com.moneyminder.domain.ledger.recurring.application.port.in.RecurringUseCase;
 import com.moneyminder.domain.ledger.recurring.application.port.in.dto.request.RecurringServiceCreateReq;
+import com.moneyminder.domain.ledger.recurring.application.port.in.dto.request.RecurringServicePatchReq;
 import com.moneyminder.domain.ledger.recurring.application.port.in.dto.request.RecurringServiceUpdateReq;
 import com.moneyminder.domain.ledger.recurring.application.port.in.dto.request.RecurringServiceWithdrawReq;
 import com.moneyminder.domain.ledger.recurring.application.port.in.dto.response.RecurringRes;
@@ -39,7 +40,7 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
     public RecurringRes create(RecurringServiceCreateReq request) {
         validateCategory(request.categoryCode(), request.userId());
 
-        Recurring recurring = recurringRepository.save(keepOwnedPaymentMethod(request).toDomain());
+        Recurring recurring = recurringRepository.save(keepOwnedPaymentMethod(request).toDomain(thisMonth()));
 
         return RecurringRes.from(recurring, today());
     }
@@ -50,8 +51,21 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
         Recurring recurring = recurringRepository.getById(request.recurringId());
 
         recurring.validateOwner(request.userId());
-        validateChangedCategory(request.categoryCode(), recurring.getCategoryCode(), request.userId());
-        recurring.update(keepOwnedPaymentMethod(request, recurring).toChange());
+        applyUpdate(recurring, request, null);
+
+        recurringRepository.save(recurring);
+
+        return RecurringRes.from(recurring, today());
+    }
+
+    @Override
+    @Transactional
+    public RecurringRes patch(RecurringServicePatchReq request) {
+        Recurring recurring = recurringRepository.getById(request.recurringId());
+
+        recurring.validateOwner(request.userId());
+        applyUpdate(recurring, request.fillFrom(recurring), request.recordFrom());
+        recurring.acceptRecordedMonth(request.lastRecordedMonth(), thisMonth());
 
         recurringRepository.save(recurring);
 
@@ -88,26 +102,20 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
         return RecurringRes.from(recurring, today());
     }
 
-    @Override
     /**
-     * 결제일이 지났는데 이번 달에 아직 기록되지 않은 것을 거래로 만든다.
+     * 결제일이 지났는데 아직 기록되지 않은 것을 거래로 만든다. 옛 앱은 지난달 것을 스스로 올리므로 이번 달만 맡긴다.
      * 같은 요청이 동시에 들어와도 그 달을 먼저 찍은 쪽만 기록한다. 찍기와 거래 저장은 한 트랜잭션이라 함께 남거나 함께 사라진다.
      */
+    @Override
     @Transactional
-    public List<RecurringRes> runAutoRecord(Long userId) {
+    public List<RecurringRes> runAutoRecord(Long userId, boolean includeMissed) {
         LocalDate today = today();
-        YearMonth thisMonth = YearMonth.from(today);
         List<Recurring> recorded = new ArrayList<>();
 
         for (Recurring recurring : recurringRepository.findByUserId(userId)) {
-            if (!recurring.shouldAutoRecord(today) || !recurringRepository.claimMonth(recurring.getId(), thisMonth)) {
-                continue;
+            if (recordMonths(recurring, monthsToRecord(recurring, today, includeMissed))) {
+                recorded.add(recurring);
             }
-
-            expenseRecorder.record(recurring, thisMonth);
-
-            recurring.markRecorded(thisMonth);
-            recorded.add(recurring);
         }
 
         return recorded.stream()
@@ -115,8 +123,47 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
                 .toList();
     }
 
+    private List<YearMonth> monthsToRecord(Recurring recurring, LocalDate today, boolean includeMissed) {
+        if (includeMissed) {
+            return recurring.unrecordedMonths(today);
+        }
+
+        return recurring.shouldAutoRecord(today) ? List.of(YearMonth.from(today)) : List.of();
+    }
+
+    private boolean recordMonths(Recurring recurring, List<YearMonth> months) {
+        boolean recorded = false;
+
+        for (YearMonth month : months) {
+            if (!recurringRepository.claimMonth(recurring.getId(), month)) {
+                continue;
+            }
+
+            expenseRecorder.record(recurring, month);
+            recurring.markRecorded(month);
+            recorded = true;
+        }
+
+        return recorded;
+    }
+
+    private void applyUpdate(Recurring recurring, RecurringServiceUpdateReq request, YearMonth recordFrom) {
+        boolean turnedOn = !recurring.isAutoRecord() && request.autoRecord();
+
+        validateChangedCategory(request.categoryCode(), recurring.getCategoryCode(), request.userId());
+        recurring.update(keepOwnedPaymentMethod(request, recurring).toChange());
+
+        if (turnedOn) {
+            recurring.startRecording(recordFrom, thisMonth());
+        }
+    }
+
     private LocalDate today() {
         return LocalDate.now(clock);
+    }
+
+    private YearMonth thisMonth() {
+        return YearMonth.from(today());
     }
 
     /** 기기에 다른 계정의 결제수단 번호가 남아 있을 수 있다. 거절하면 기록이 영영 올라오지 못한다. */

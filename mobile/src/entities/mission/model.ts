@@ -129,13 +129,83 @@ export const PERIOD_LABEL: Record<MissionPeriod, string> = {
   forever: '계속',
 };
 
+export type MissionGoal = {
+  /** 이날부터 적용된다. YYYY-MM-DD */
+  changedOn: string;
+  target: number;
+  period: MissionPeriod;
+};
+
 export type ActiveMission = {
   id: MissionId;
   target: number;
   period: MissionPeriod;
   /** YYYY-MM-DD */
   startedOn: string;
+  /** 목표가 바뀌어 온 순서. 끝난 회차는 그 회차가 끝날 때의 목표로 판정한다. 없으면 바뀐 적이 없다. */
+  goals?: MissionGoal[];
 };
+
+/** 무지출은 늘 주 단위, 하루 예산은 하루 단위로 센다. 기간을 골라도 달라지지 않는다. */
+export function periodMatters(spec: MissionSpec): boolean {
+  return spec.unit !== 'day' && spec.id !== 'daily-budget';
+}
+
+export function defaultPeriod(spec: MissionSpec): MissionPeriod {
+  if (!periodMatters(spec)) return 'forever';
+
+  return spec.unit === 'won' ? 'month' : 'week';
+}
+
+/** 진행을 재는 구간. */
+export type CountedPeriod = 'day' | 'week' | 'month';
+
+export function countedPeriod(spec: MissionSpec, period: MissionPeriod): CountedPeriod {
+  if (spec.id === 'daily-budget') return 'day';
+  if (spec.unit === 'day') return 'week';
+  if (period !== 'forever') return period;
+
+  return spec.unit === 'won' ? 'month' : 'week';
+}
+
+export const COUNTED_LABEL: Record<CountedPeriod, string> = {
+  day: '오늘',
+  week: PERIOD_LABEL.week,
+  month: PERIOD_LABEL.month,
+};
+
+export function questionFor(spec: MissionSpec, period: MissionPeriod): string {
+  return countedPeriod(spec, period) === 'month'
+    ? spec.question.replace('일주일에', '한 달에')
+    : spec.question.replace('이번 달', '이번 주');
+}
+
+const KEEP_GOALS = 60;
+
+export function goalsOf(mission: ActiveMission): MissionGoal[] {
+  const { goals, startedOn, target, period } = mission;
+
+  return goals && goals.length > 0 ? goals : [{ changedOn: startedOn, target, period }];
+}
+
+/** 그날 적용되던 목표. */
+export function goalOn(mission: ActiveMission, day: string): MissionGoal {
+  const goals = goalsOf(mission);
+
+  return goals.filter((g) => g.changedOn <= day).at(-1) ?? goals[0];
+}
+
+export function withGoal(
+  mission: ActiveMission,
+  patch: Partial<Pick<ActiveMission, 'target' | 'period'>>,
+  day: string,
+): ActiveMission {
+  const next = { ...mission, ...patch };
+  const changedOn = day < mission.startedOn ? mission.startedOn : day;
+  const goal = { changedOn, target: next.target, period: next.period };
+
+  return { ...next, goals: [...goalsOf(mission).filter((g) => g.changedOn < changedOn), goal].slice(-KEEP_GOALS) };
+}
 
 /** 목표 표기. 금액이면 "만원" 단위로 접어 목록이 숫자로 뒤덮이지 않게 한다. */
 export function targetLabel(spec: MissionSpec, target: number): string {

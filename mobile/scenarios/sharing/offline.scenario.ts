@@ -43,7 +43,7 @@ describe('공유 · 끊김', () => {
     await eventually(() => groupShops(b, groupId), ['같이 점심']);
   });
 
-  it.failing('공유하는 순간 서버가 잠깐 멈췄으면(503) 다시 켰을 때 공유된다 (#316)', async () => {
+  it('공유하는 순간 서버가 잠깐 멈췄으면(503) 다시 켰을 때 공유된다 (#316)', async () => {
     const [a, b] = [await opened(), await opened()];
     const groupId = await groupOf(a, b);
     a.network = (_, path) => (path.endsWith('/share') ? 503 : null);
@@ -164,7 +164,7 @@ describe('공유 · 끊김', () => {
     expect(await sharing(a).members(groupId)).toHaveLength(2);
   });
 
-  it.failing('그룹 만들기 응답을 잃어 한 번 더 눌러도 그룹은 하나다 (#332)', async () => {
+  it('그룹 만들기 응답을 잃어 한 번 더 눌러도 그룹은 하나다 (#332)', async () => {
     const a = await opened(withScreens(new Phone()));
     const form = await show(a, 'new');
     await form.press('데이트');
@@ -177,7 +177,7 @@ describe('공유 · 끊김', () => {
     expect(await sharing(a).groups()).toHaveLength(1);
   });
 
-  it.failing('서버가 잠깐 멈췄을 때(503) 연 멀쩡한 초대 링크를 만료됐다고 하지 않는다 (#332)', async () => {
+  it('서버가 잠깐 멈췄을 때(503) 연 멀쩡한 초대 링크를 만료됐다고 하지 않는다 (#332)', async () => {
     const [a, b] = [await opened(), await opened(withScreens(new Phone()))];
     const { token } = await sharing(a).invite(await groupOf(a));
     b.network = (_, path) => (path.endsWith('/previews') ? 503 : null);

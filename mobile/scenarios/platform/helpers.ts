@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 
 import type * as AppUpdate from '@/features/app-update/model/useAppUpdate';
 import type * as UpdateStore from '@/features/app-update/model/store';
+import type * as Awards from '@/features/mission/useAwards';
 import type * as Inbox from '@/features/notification/inbox';
 import type * as Instant from '@/features/notification/instant';
 import type * as Hook from '@/features/notification/useNotifications';
@@ -25,6 +26,8 @@ type System = {
   answer: boolean;
   scheduled: { content: Content; trigger: Trigger }[];
   shown: Shown[];
+  /** 지금까지 울린 즉시 알림. 알림 센터에서 치워도 남는다. */
+  rang: Shown[];
   received: Set<(n: Shown) => void>;
   tapped: Set<(r: { notification: Shown }) => void>;
   state: Set<(state: string) => void>;
@@ -42,6 +45,7 @@ export const mockSystemOf = (phone: object): System => {
     answer: true,
     scheduled: [],
     shown: [],
+    rang: [],
     received: new Set(),
     tapped: new Set(),
     state: new Set(),
@@ -85,11 +89,16 @@ jest.mock('expo-notifications', () => {
       mockSerial += 1;
       const shown = { date: Date.now(), request: { identifier: `n-${mockSerial}`, content } };
       system.shown.push(shown);
+      system.rang.push(shown);
       for (const listener of [...system.received]) listener(shown);
     },
     cancelAllScheduledNotificationsAsync: async () => {
       await native();
       system.scheduled.length = 0;
+    },
+    dismissAllNotificationsAsync: async () => {
+      await native();
+      system.shown.length = 0;
     },
     getPresentedNotificationsAsync: async () => [...system.shown],
     addNotificationReceivedListener: (listener: (n: Shown) => void) => mockListen(system.received, listener),
@@ -115,6 +124,9 @@ jest.mock('@/features/sync/model/useServerSync', () => {
   const actual = jest.requireActual('@/features/sync/model/useServerSync') as typeof Sync;
   const { useAppUpdate, useSyncAllowed } = require('@/features/app-update/model/useAppUpdate') as typeof AppUpdate;
   const { useNotifications } = require('@/features/notification/useNotifications') as typeof Hook;
+  const { useAwards } = require('@/features/mission/useAwards') as typeof Awards;
+  const { notifyBadges, notifyMissionDone } = require('@/features/notification/instant') as typeof Instant;
+  const awards = { missionDone: notifyMissionDone, badges: notifyBadges };
 
   return {
     ...actual,
@@ -122,6 +134,7 @@ jest.mock('@/features/sync/model/useServerSync', () => {
       const allowed = useSyncAllowed();
       useAppUpdate();
       useNotifications();
+      useAwards(awards);
       actual.useServerSync(hydrated && allowed, connect);
     },
   };
@@ -183,7 +196,7 @@ export class Handset extends Phone {
   }
 
   get alerts(): string[] {
-    return this.system.shown.map((n) => n.request.content.title);
+    return this.system.rang.map((n) => n.request.content.title);
   }
 
   /** 예약해 둔 알림이 울린다. 앱이 꺼져 있으면 알림 센터에만 남는다. */

@@ -154,7 +154,7 @@ export default function InvestScreen() {
       state: expenseChecked ? "done" : "active",
       children: (
         <Stack gap="xs">
-          <Caption>{`최근 3개월 월평균 지출 ${ready.wonExpense}원`}</Caption>
+          <Caption>{`${averageLabel(surplus)} 지출 ${ready.wonExpense}원`}</Caption>
           {expenseChecked ? null : <ReadyAction label="맞아요" onPress={checkExpense} />}
         </Stack>
       ),

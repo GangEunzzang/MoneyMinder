@@ -352,7 +352,7 @@ describe('결제 자동기록 · 기본 흐름', () => {
     expect(only(phone)).toMatchObject({ merchant: 'LGU+ 강남점', amount: 12_000, source: 'shortcut' });
   });
 
-  it.failing('같은 취소가 문자와 알림 두 통로로 와도 기록만 지우고 확인함에 묻지 않는다 (#327)', async () => {
+  it('같은 취소가 문자와 알림 두 통로로 와도 기록만 지우고 확인함에 묻지 않는다 (#327)', async () => {
     const phone = await opened();
     await paste(phone, sms());
     await paste(phone, sms({ what: '승인취소', ago: 2 }));
@@ -362,7 +362,7 @@ describe('결제 자동기록 · 기본 흐름', () => {
     expect(pendings(phone)).toEqual([]);
   });
 
-  it.failing('손으로 적은 지출과 겹친 결제가 문자와 알림 두 통로로 와도 한 번만 묻는다 (#327)', async () => {
+  it('손으로 적은 지출과 겹친 결제가 문자와 알림 두 통로로 와도 한 번만 묻는다 (#327)', async () => {
     const phone = await opened();
     await phone.record({ amount: 12_000, merchant: '스타벅스', date: dayOf(5) });
     await paste(phone, sms({ ago: 5 }));

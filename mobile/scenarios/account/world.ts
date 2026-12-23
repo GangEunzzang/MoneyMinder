@@ -179,7 +179,7 @@ export async function everythingOf(user: User, world: World) {
 
 /** 번호를 받는 엔드포인트의 멀쩡한 본문. mine 은 부르는 사람 자신의 것. */
 export function bodyFor(endpoint: Endpoint, mine: World): Body | undefined {
-  if (!/^(PUT|POST) /.test(endpoint)) return undefined;
+  if (!/^(PUT|POST|PATCH) /.test(endpoint)) return undefined;
   if (endpoint.endsWith('/share')) return { groupId: mine.groupId };
   if (endpoint.endsWith('/auto-share')) return { groupId: mine.groupId, includeThisMonth: true };
   if (endpoint.endsWith('{accountId}')) return record({ merchant: '훔친 가게' });

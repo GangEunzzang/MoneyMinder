@@ -4,9 +4,10 @@ import { useCategoryStore } from '@/entities/category/store';
 import { useFilter } from '@/entities/filter/store';
 import { useMissions } from '@/entities/mission/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { recurringIdOf } from '@/entities/recurring/model';
 import { useRecurring } from '@/entities/recurring/store';
 import { useLedger } from '@/entities/transaction/store';
-import { accountReplaced, resetUnsent, setOwner, useUnsent } from '@/entities/unsent/store';
+import { accountReplaced, recordsCleared, resetUnsent, setOwner, useUnsent } from '@/entities/unsent/store';
 import { tokenUserId } from '@/shared/lib/api';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
@@ -25,7 +26,7 @@ export async function recordsHydrated(): Promise<void> {
 }
 
 /**
- * 가계부 기록만 비운다. 온보딩 · 알림 설정 같은 앱 상태는 남긴다.
+ * 기록과 투자 · 알림함 · 알린 표시를 비운다. 온보딩 · 알림 설정 같은 앱 상태는 남긴다.
  * 로그아웃하거나 계정의 기록을 쓰기로 했을 때 — 남겨 두면 다음 계정으로 올라가 섞인다.
  */
 export function clearLocalRecords(): void {
@@ -35,8 +36,12 @@ export function clearLocalRecords(): void {
   usePaymentMethods.setState(usePaymentMethods.getInitialState(), true);
   useRecurring.setState(useRecurring.getInitialState(), true);
   useMissions.setState(useMissions.getInitialState(), true);
-  useCapture.setState(useCapture.getInitialState(), true);
+  useCapture.getState().leave(useUnsent.getState().owner?.id ?? null);
   useFilter.setState(useFilter.getInitialState(), true);
+  const { budgetAlerted, missionAlerted } = useAppState.getInitialState();
+  useAppState.setState({ budgetAlerted, missionAlerted });
+  recordsCleared();
+  accountReplaced();
   void persistStorage?.removeItem(LEGACY_PENDING_KEY);
 }
 
@@ -54,6 +59,11 @@ export function hasServerRows(): boolean {
 }
 
 const localId = (id: string) => (toServerId(id) == null ? id : `l${id}`);
+const localOccurrence = (key: string | null) => {
+  const id = recurringIdOf(key);
+
+  return id ? key!.replace(id, localId(id)) : key;
+};
 const localRef = (id: string | null) => (id == null ? null : localId(id));
 
 /** 서버 번호를 떼어 이 기기에만 있는 기록으로 되돌린다. 새 계정에 처음부터 다시 올린다. */
@@ -64,6 +74,7 @@ export function detachFromServer(): void {
       ...t,
       id: localId(t.id),
       paymentMethodId: localRef(t.paymentMethodId),
+      captureKey: localOccurrence(t.captureKey),
     })),
     budgetIds: {},
     removedIds: [],
@@ -73,7 +84,7 @@ export function detachFromServer(): void {
     items: s.items.map((r) => ({ ...r, id: localId(r.id), paymentMethodId: localRef(r.paymentMethodId) })),
   }));
   useCategoryStore.setState({ server: {} });
-  useMissions.setState({ serverIds: {} });
+  useMissions.setState({ serverIds: {}, marksSynced: false });
   useCapture.setState((s) => ({
     pending: s.pending.map((p) => ({
       ...p,
@@ -83,10 +94,33 @@ export function detachFromServer(): void {
   }));
 }
 
-function forgetPerson(): void {
-  const { nickname, email, bio, budgetAlerted } = useAppState.getInitialState();
+/** 이 계정에 없는 결제수단 번호를 못 올린 기록이 쥐고 있으면 그 결제수단을 새로 올릴 것으로 되돌린다. */
+export function detachStrayMethods(server: readonly { paymentMethodId: number }[]): void {
+  const mine = new Set(server.map((m) => String(m.paymentMethodId)));
+  const waiting = useLedger.getState().transactions.filter((t) => toServerId(t.id) == null);
+  const strays = new Set(
+    usePaymentMethods
+      .getState()
+      .methods.map((m) => m.id)
+      .filter((id) => toServerId(id) != null && !mine.has(id) && waiting.some((t) => t.paymentMethodId === id)),
+  );
+  if (strays.size === 0) return;
 
-  useAppState.setState({ nickname, email, bio, budgetAlerted });
+  const next = (id: string) => (strays.has(id) ? localId(id) : id);
+  const relink = <T extends { paymentMethodId: string | null }>(row: T): T => ({
+    ...row,
+    paymentMethodId: row.paymentMethodId == null ? null : next(row.paymentMethodId),
+  });
+
+  usePaymentMethods.setState((s) => ({ methods: s.methods.map((m) => ({ ...m, id: next(m.id) })) }));
+  useLedger.setState((s) => ({ transactions: s.transactions.map(relink) }));
+  useRecurring.setState((s) => ({ items: s.items.map(relink) }));
+}
+
+function forgetPerson(): void {
+  const { nickname, email, bio, budgetAlerted, missionAlerted } = useAppState.getInitialState();
+
+  useAppState.setState({ nickname, email, bio, budgetAlerted, missionAlerted });
 }
 
 /**
@@ -104,9 +138,10 @@ export function claimRecords(token: string | null, guest: boolean): void {
 
     if (carried) detachFromServer();
     else clearLocalRecords();
-    if (!carried || !owner.guest) accountReplaced();
+    if (carried && !owner.guest) accountReplaced();
     if (!owner.guest) forgetPerson();
   }
 
+  useCapture.getState().enter(id);
   setOwner({ id, guest });
 }

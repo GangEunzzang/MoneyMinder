@@ -41,6 +41,7 @@ public record AccountBookServiceCreateReq(
                 .memo(memo)
                 .paymentMethodId(paymentMethodId)
                 .merchant(merchant)
+                .autoRecorded(source == RecordSource.RECURRING)
                 .source(source)
                 .captureKey(captureKey)
                 .occurredAt(occurredAt)

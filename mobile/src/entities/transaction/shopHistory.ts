@@ -1,4 +1,5 @@
 import { daysBetween } from '@/shared/lib/format';
+import { toServerId } from '@/shared/lib/serverId';
 
 import { findMerchant, MERCHANT_LOGOS } from './merchantMark';
 import { type Transaction } from './model';
@@ -29,11 +30,20 @@ export function shopName(merchant: string): string {
   return findMerchant(name, MERCHANT_LOGOS)?.words[0] ?? name;
 }
 
+/** 서버 번호는 자릿수가 달라 글자로 견주면 뒤집힌다. 번호가 없는 것은 방금 적어 아직 못 올린 것이다. */
+function newerId(a: string, b: string): number {
+  const [x, y] = [toServerId(a), toServerId(b)];
+  if (x != null && y != null) return x - y;
+  if (x == null && y == null) return a.localeCompare(b, undefined, { numeric: true });
+
+  return x == null ? 1 : -1;
+}
+
 function newestFirst(a: Transaction, b: Transaction): number {
   return (
     b.date.localeCompare(a.date) ||
     (b.occurredAt ?? '').localeCompare(a.occurredAt ?? '') ||
-    b.id.localeCompare(a.id)
+    newerId(b.id, a.id)
   );
 }
 

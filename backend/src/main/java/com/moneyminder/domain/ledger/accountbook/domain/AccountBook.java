@@ -83,7 +83,7 @@ public class AccountBook {
      * 고정지출이 자동으로 만든 거래. 내역에서 "자동기록"으로 구분해 보여준다.
      */
     public static AccountBook autoRecordOf(Long userId, String categoryCode, TransactionType transactionType,
-            BigInteger amount, LocalDate transactionDate, String merchant, Long paymentMethodId) {
+            BigInteger amount, LocalDate transactionDate, String merchant, Long paymentMethodId, String occurrenceKey) {
         return AccountBook.builder()
                 .userId(userId)
                 .categoryCode(categoryCode)
@@ -94,6 +94,7 @@ public class AccountBook {
                 .paymentMethodId(paymentMethodId)
                 .autoRecorded(true)
                 .source(RecordSource.RECURRING)
+                .captureKey(occurrenceKey)
                 .build();
     }
 

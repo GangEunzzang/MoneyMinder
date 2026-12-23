@@ -22,6 +22,7 @@ jest.mock('@/shared/lib/api', () => ({
       update: jest.fn(),
       remove: jest.fn(),
       markReviewed: jest.fn(),
+      cancelCapture: jest.fn(),
     },
     budgets: { create: jest.fn(), update: jest.fn() },
     sharing: { shareRecord: jest.fn(), unshareRecord: jest.fn() },
@@ -116,6 +117,25 @@ describe('서버 id 를 기다리는 사이', () => {
     expect(useLedger.getState().transactions.map((t) => t.merchant)).toEqual(['오프라인']);
   });
 
+  it('같은 키로 다시 보내고, 답을 잃은 채 지우면 그 키로 지운다', async () => {
+    const lost = new Error('network');
+    transactions.create.mockRejectedValue(lost);
+    transactions.cancelCapture.mockResolvedValue(saved());
+    const id = useLedger.getState().add(lunch);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    useLedger.getState().update(id, { memo: '둘이서' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const [first, second] = transactions.create.mock.calls.map(([input]) => input.captureKey);
+
+    useLedger.getState().remove(id);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+    expect(transactions.cancelCapture).toHaveBeenCalledWith({ captureKey: first });
+    transactions.create.mockReset();
+  });
+
   it('지운 행은 서버에서도 지운다', async () => {
     const respond = pendingCreate();
     const id = useLedger.getState().add(lunch);
@@ -198,6 +218,15 @@ describe('서버 id 를 받기 전에 켠 공유', () => {
     expect(sharing.shareRecord).toHaveBeenCalledTimes(2);
   });
 
+  it('서버가 잠깐 멈췄으면(503) 남겨 둔다', async () => {
+    sharing.shareRecord.mockRejectedValueOnce(new ApiError(503, 'busy'));
+    useLedger.setState({ transactions: [{ ...withId('41'), pendingShareGroupId: '7' }] });
+
+    await settlePendingShares();
+
+    expect(useLedger.getState().transactions[0].pendingShareGroupId).toBe('7');
+  });
+
   it('서버가 거절하면(확인 필요) 그만둔다', async () => {
     sharing.shareRecord.mockRejectedValueOnce(new ApiError(409, 'needs review'));
     useLedger.setState({ transactions: [{ ...withId('41'), pendingShareGroupId: '7' }] });
@@ -241,6 +270,7 @@ describe('예산 id 는 달마다 따로 둔다', () => {
     expect(migrateLedger({ transactions: [], budgetIds: { __total__: 3 } }, 1)).toEqual({
       transactions: [],
       budgetIds: {},
+      budgetsToSend: true,
     });
   });
 });

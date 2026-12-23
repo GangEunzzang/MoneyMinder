@@ -69,6 +69,14 @@ export async function addRecurring(phone: Phone, input: Partial<Recurring> & { n
   await phone.quiet();
 }
 
+/** 결제일이 이른 것 · 늦은 것 · 손으로 적는 것. */
+export async function addSamples(phone: Phone): Promise<void> {
+  const of = (name: string) => methodOf(phone, name).id;
+  await addRecurring(phone, { name: '넷플릭스', amount: 17_000, cycleDay: 5, categoryId: 'subscription', paymentMethodId: of('신한체크') });
+  await addRecurring(phone, { name: 'SKT 통신비', amount: 55_000, cycleDay: 25, categoryId: 'telecom', paymentMethodId: of('국민카드') });
+  await addRecurring(phone, { name: '헬스장', amount: 99_000, cycleDay: 1, categoryId: 'etc', paymentMethodId: of('카카오뱅크'), autoRecord: false });
+}
+
 export async function edit(phone: Phone, merchant: string, patch: Partial<Omit<Transaction, 'id'>>): Promise<void> {
   ledger(phone).update(recordOf(phone, merchant).id, patch);
   await phone.quiet();

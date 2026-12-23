@@ -1,6 +1,7 @@
 package com.moneyminder.domain.invest.plan;
 
 import com.moneyminder.AuthHelper;
+import com.moneyminder.domain.invest.plan.adapter.in.web.dto.SavingsPlanPatchReq;
 import com.moneyminder.domain.invest.plan.adapter.in.web.dto.SavingsPlanSaveReq;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
@@ -35,6 +36,17 @@ public class SavingsPlanTestHelper {
                 .body(request)
                 .when()
                 .put(URL)
+                .then()
+                .log().all().extract();
+    }
+
+    public static ExtractableResponse<Response> 계획_부분_수정_요청(Long userId, SavingsPlanPatchReq request) {
+        return RestAssured.given().log().all()
+                .contentType(MediaType.APPLICATION_JSON_VALUE)
+                .header("Authorization", "Bearer " + AuthHelper.getAccessToken(userId))
+                .body(request)
+                .when()
+                .patch(URL)
                 .then()
                 .log().all().extract();
     }

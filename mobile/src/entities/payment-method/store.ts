@@ -9,16 +9,18 @@ import {
   push,
   registerSender,
   removed,
+  removedUnsaved,
   renamed,
   retryPartial,
   type SendContext,
   type Sent,
 } from '@/entities/unsent/store';
-import { api, type ServerPaymentMethod } from '@/shared/lib/api';
+import { api, ApiError, type PaymentMethodPatch, type ServerPaymentMethod } from '@/shared/lib/api';
+import { createWithKey, newClientKey } from '@/shared/lib/clientKey';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
-import { sameAlias, type PaymentMethod } from './model';
+import { CAPTURE_ALIAS_MAX, sameAlias, type PaymentMethod } from './model';
 import { toAppPaymentMethod } from './serverAdapter';
 
 /** 첫 실행 시드. 빈 목록으로 시작하면 기록 화면에서 고를 게 없다. */
@@ -33,6 +35,14 @@ const SEED_IDS = new Set(SEED.map((m) => m.id));
 
 export const isSeedMethod = (id: string) => SEED_IDS.has(id);
 
+/** 서버 번호를 받은 뒤에도 처음 그대로인 기본 결제수단인가. */
+export function isUntouchedSeed(m: PaymentMethod): boolean {
+  return (
+    !m.captureAlias &&
+    SEED.some((s) => s.name === m.name && s.kind === m.kind && s.color === m.color && s.billingDay === m.billingDay)
+  );
+}
+
 type State = { methods: PaymentMethod[] };
 type Actions = {
   add: (pm: PaymentMethod) => void;
@@ -46,11 +56,6 @@ type Actions = {
   linkAlias: (id: string, alias: string | null) => void;
 };
 
-/** 수정에서 null 은 "그대로 둔다"로 읽힌다. 끊을 때는 빈 문자열을 보내야 한다. */
-function aliasForUpdate(pm: PaymentMethod): string {
-  return pm.captureAlias ?? '';
-}
-
 function toServerInput(pm: PaymentMethod) {
   return {
     name: pm.name,
@@ -59,7 +64,25 @@ function toServerInput(pm: PaymentMethod) {
     // 결제일은 카드만 가질 수 있다. 서버가 다른 종류의 결제일을 거부한다.
     billingDay: pm.kind === 'card' ? pm.billingDay : null,
     captureAlias: pm.captureAlias ?? null,
+    ...(pm.clientKey ? { clientKey: pm.clientKey } : {}),
   };
+}
+
+const FIELDS = ['name', 'kind', 'color', 'billingDay', 'captureAlias'] as const;
+
+/** 고친 칸만 보낸다. */
+function toServerPatch(pm: PaymentMethod, fields?: readonly string[]): PaymentMethodPatch {
+  const input = toServerInput(pm);
+  const patch: PaymentMethodPatch = { ...input, billingDay: input.billingDay ?? 0, captureAlias: input.captureAlias ?? '' };
+
+  for (const field of FIELDS) if (fields && !fields.includes(field)) delete patch[field];
+
+  return patch;
+}
+
+/** 현금에는 결제 알림이 오지 않는다. 카드 이름을 쥐고 있으면 다른 결제수단에 붙일 수 없다. */
+function withoutCashAlias(pm: PaymentMethod): PaymentMethod {
+  return pm.kind === 'cash' && pm.captureAlias ? { ...pm, captureAlias: null } : pm;
 }
 
 export const usePaymentMethods = create<State & Actions>()(
@@ -68,20 +91,24 @@ export const usePaymentMethods = create<State & Actions>()(
       methods: SEED,
 
       add: (pm) => {
-        set((s) => ({ methods: [...s.methods, pm] }));
+        set((s) => ({ methods: [...s.methods, { ...pm, clientKey: newClientKey() }] }));
 
         void edited('method', pm.id);
       },
 
       update: (id, patch) => {
-        const next = { ...get().methods.find((m) => m.id === id), ...patch } as PaymentMethod;
+        const before = get().methods.find((m) => m.id === id);
+        const next = withoutCashAlias({ ...before, ...patch } as PaymentMethod);
+        const fields = FIELDS.filter((key) => next[key] !== before?.[key]);
+        if (fields.length === 0) return;
+
         set((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
 
-        void edited('method', id);
+        void edited('method', id, fields);
       },
 
       linkAlias: (id, alias) => {
-        const value = alias?.trim() || null;
+        const value = alias?.trim().slice(0, CAPTURE_ALIAS_MAX) || null;
         const holders = value
           ? get().methods.filter((m) => m.id !== id && sameAlias(m.captureAlias, value))
           : [];
@@ -95,16 +122,17 @@ export const usePaymentMethods = create<State & Actions>()(
         }));
 
         // 서버는 한 사람 안에서 표시가 겹치면 거절한다. 쥐고 있던 쪽을 먼저 풀고 나서 붙인다.
-        [...holders.map((h) => h.id), id].forEach((m) => mark('method', m));
+        [...holders.map((h) => h.id), id].forEach((m) => mark('method', m, undefined, ['captureAlias']));
         void push('method', id);
       },
 
       remove: (id) => {
+        const clientKey = methodOf(id)?.clientKey;
         set((s) => ({ methods: s.methods.filter((m) => m.id !== id) }));
 
         const serverId = toServerId(id);
         if (serverId) void removed('method', serverId);
-        else forget('method', id);
+        else removedUnsaved('method', id, clientKey);
       },
     }),
     { name: 'moneyminder.payment-methods.v1', storage: persistStorage },
@@ -127,6 +155,9 @@ export function sendMethod(id: string): Promise<unknown> {
   return hasEdit('method', id) ? push('method', id) : edited('method', id);
 }
 
+/** 서버에서 지운 결제수단을 같은 키로 다시 만들려 했다. */
+const GONE = 410;
+
 async function send(id: string, context: SendContext): Promise<Sent> {
   const others = usePaymentMethods.getState().methods.filter((m) => m.id !== id && !m.captureAlias && hasEdit('method', m.id));
   if (methodOf(id)?.captureAlias && others.length > 0) {
@@ -142,17 +173,41 @@ async function send(id: string, context: SendContext): Promise<Sent> {
 
   const serverId = toServerId(id);
   if (serverId) {
-    await update(serverId, wanted);
+    const saved = await api.paymentMethods.patch(serverId, toServerPatch(wanted, context.fields));
+
+    if (!context.stale() && !context.changed()) replace(id, toAppPaymentMethod(saved));
 
     return;
   }
 
-  const saved = (context.tried ? await adopt(wanted) : null) ?? (await api.paymentMethods.create(toServerInput(wanted)));
+  let saved = context.tried && !wanted.clientKey ? await adopt(wanted) : null;
+  if (context.stale()) return;
+
+  if (!saved) {
+    const keyed = wanted.clientKey ? wanted : { ...wanted, clientKey: newClientKey() };
+
+    if (keyed !== wanted) {
+      usePaymentMethods.setState((s) => ({
+        methods: s.methods.map((m) => (m.id === id ? { ...m, clientKey: keyed.clientKey } : m)),
+      }));
+    }
+    try {
+      saved = await createWithKey(() => api.paymentMethods.create(toServerInput(keyed)));
+    } catch (error) {
+      if (!context.stale() && error instanceof ApiError && error.status === GONE) {
+        usePaymentMethods.setState((s) => ({ methods: s.methods.filter((m) => m.id !== id) }));
+
+        return;
+      }
+
+      throw error;
+    }
+  }
   if (context.stale()) return;
 
   const current = methodOf(id);
   if (!current) {
-    void removed('method', saved.paymentMethodId, id);
+    void removed('method', saved.paymentMethodId, id, saved.clientKey);
 
     return;
   }
@@ -160,26 +215,34 @@ async function send(id: string, context: SendContext): Promise<Sent> {
   const newId = String(saved.paymentMethodId);
   const next = context.changed() ? { ...current, id: newId } : toAppPaymentMethod(saved);
 
-  usePaymentMethods.setState((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
   renamed('method', id, newId);
+  replace(id, next);
   setTimeout(retryPartial, 0);
 }
 
-function update(serverId: number, m: PaymentMethod): Promise<ServerPaymentMethod> {
-  return api.paymentMethods.update(serverId, { ...toServerInput(m), captureAlias: aliasForUpdate(m) });
+function replace(id: string, next: PaymentMethod): void {
+  usePaymentMethods.setState((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
 }
 
-/** 답만 못 받고 서버에는 들어간 것이 있으면 그것과 잇는다. */
+/** 키 없이 만들던 앱이 답을 잃은 것을 서버에서 찾아 잇는다. */
 async function adopt(method: PaymentMethod): Promise<ServerPaymentMethod | null> {
   const input = toServerInput(method);
   const found = (await api.paymentMethods.list()).find(
-    (m) => m.kind === input.kind && m.name.trim() === input.name.trim() && !methodOf(String(m.paymentMethodId)),
+    (m) => !m.clientKey && m.kind === input.kind && m.name.trim() === input.name.trim() && !methodOf(String(m.paymentMethodId)),
   );
 
-  return found ? update(found.paymentMethodId, method) : null;
+  return found ? api.paymentMethods.patch(found.paymentMethodId, toServerPatch(method)) : null;
 }
 
-registerSender('method', { send, remove: (serverId) => api.paymentMethods.remove(serverId) });
+registerSender('method', {
+  send,
+  remove: (serverId) => api.paymentMethods.remove(serverId),
+  removeByKey: async (clientKey) => {
+    const found = (await api.paymentMethods.list()).find((m) => m.clientKey === clientKey);
+
+    if (found) await api.paymentMethods.remove(found.paymentMethodId);
+  },
+});
 
 /** 다른 기기에서 지운 결제수단이면 이 기기에서도 없앤다. */
 export async function dropMethodIfDeleted(id: string | null): Promise<boolean> {

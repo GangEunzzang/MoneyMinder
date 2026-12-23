@@ -243,6 +243,44 @@ class ShareGroupServiceTest {
         assertThat(shareGroupQuery.getSummary(읽기(joined, MINSU)).memberCount()).isEqualTo(1);
     }
 
+    @DisplayName("같은 열쇠로 두 번 만들면 한 그룹이고, 그 그룹을 나간 뒤에는 새로 만들어진다.")
+    @Test
+    void whenCreateWithSameKey_thenOneGroup() {
+        Long first = 열쇠로_만들기("k-1").groupId();
+        Long again = 열쇠로_만들기("k-1").groupId();
+        Long other = 열쇠로_만들기("k-2").groupId();
+        shareGroupUseCase.leave(나가기(first, ADMIN));
+        Long afterLeaving = 열쇠로_만들기("k-1").groupId();
+
+        assertThat(again).isEqualTo(first);
+        assertThat(other).isNotEqualTo(first);
+        assertThat(afterLeaving).isNotIn(first, other);
+    }
+
+    @DisplayName("링크 하나를 끊거나 멤버를 내보내면 그때까지 만든 링크가 모두 끊긴다.")
+    @Test
+    void whenRevokeOrKick_thenEveryInviteRevoked() {
+        Long groupId = 그룹_만들기(ADMIN, "우리집").groupId();
+        String old = 초대(groupId, ADMIN).token();
+        ShareInviteRes latest = 초대(groupId, ADMIN);
+        shareInviteUseCase.revoke(ShareInviteServiceRevokeReq.builder()
+                .groupId(groupId).inviteId(latest.inviteId()).userId(ADMIN).build());
+        assertThatThrownBy(() -> shareInviteUseCase.accept(토큰(JIMIN, old)))
+                .extracting("resultCode").isEqualTo(ResultCode.SHARE_INVITE_REVOKED);
+
+        String fresh = 초대(groupId, ADMIN).token();
+        shareInviteUseCase.accept(토큰(JIMIN, fresh));
+        shareGroupUseCase.kick(내보내기(groupId, ADMIN, JIMIN));
+
+        assertThatThrownBy(() -> shareInviteUseCase.accept(토큰(JIMIN, fresh)))
+                .extracting("resultCode").isEqualTo(ResultCode.SHARE_INVITE_REVOKED);
+    }
+
+    private ShareGroupSummaryRes 열쇠로_만들기(String requestKey) {
+        return shareGroupUseCase.create(ShareGroupServiceCreateReq.builder()
+                .userId(ADMIN).name("우리집").requestKey(requestKey).build());
+    }
+
     private ShareGroupSummaryRes 그룹_만들기(Long userId, String name) {
         return shareGroupUseCase.create(ShareGroupServiceCreateReq.builder().userId(userId).name(name).build());
     }

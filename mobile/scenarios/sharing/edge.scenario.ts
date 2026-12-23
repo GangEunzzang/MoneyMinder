@@ -20,7 +20,8 @@ describe('공유 · 값과 날짜의 경계', () => {
 
     const last = (await sharing(a).members(groupId)).at(-1)!;
     await sharing(a).kick(groupId, last.userId);
-    expect(await statusOf(sharing(late).acceptInvite(token))).toBe(200);
+    const again = await sharing(a).invite(groupId);
+    expect(await statusOf(sharing(late).acceptInvite(again.token))).toBe(200);
   });
 
   it('이미 멤버인 사람이 같은 링크로 또 참여해도 멤버는 한 번만 들어가고 역할이 그대로다', async () => {
@@ -50,6 +51,18 @@ describe('공유 · 값과 날짜의 경계', () => {
     });
   });
 
+  it('초대 화면이 떠 있을 때 다른 초대 링크를 열면 새 초대가 보인다 (#353)', async () => {
+    const [a, b] = [await opened(), await opened(withScreens(new Phone()))];
+    const [first, second] = (await Promise.all(['첫 그룹', '둘째 그룹'].map((name) => sharing(a).create(name)))).map((g) => g.groupId);
+    const [one, two] = [await sharing(a).invite(first), await sharing(a).invite(second)];
+    const join = await show(b, 'join', { token: one.token });
+    await join.see('첫 그룹에 초대받았어요');
+    await join.relink({ token: two.token });
+
+    await join.see('둘째 그룹에 초대받았어요');
+    expect(join.text()).not.toContain('첫 그룹');
+  });
+
   it('참여한 그룹이 없으면 목록에 만들기 안내가 보인다', async () => {
     const a = await opened(withScreens(new Phone()));
     const list = await show(a, 'groups');
@@ -76,7 +89,7 @@ describe('공유 · 값과 날짜의 경계', () => {
     expect(over.text()).toMatch(/넘은 예산\s+1원/);
   });
 
-  it.failing('예산을 아주 작게 잘못 정하고 많이 써도 그룹 홈이 열린다 (#332)', async () => {
+  it('예산을 아주 작게 잘못 정하고 많이 써도 그룹 홈이 열린다 (#332)', async () => {
     const [a, b] = [await opened(), await opened()];
     const groupId = await groupOf(a, b);
     await sharing(a).setBudget(groupId, YM, 1);

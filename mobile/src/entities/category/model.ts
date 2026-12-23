@@ -25,6 +25,8 @@ export type Category = {
   tintSoft: ColorName;
   /** 수입 카테고리는 지출 목록·통계에서 빠진다. */
   income?: boolean;
+  /** 답을 잃고 다시 올려도 하나만 생기게 하는 키. 이 폰에서 만든 것에만 있다. */
+  clientKey?: string;
 };
 
 /** 카테고리를 만들 때 고를 수 있는 색. 팔레트에서 서로 구분되는 것만 골랐다. */

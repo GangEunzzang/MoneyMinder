@@ -27,9 +27,14 @@ import com.moneyminder.domain.ledger.paymentmethod.domain.PaymentMethod;
 import com.moneyminder.domain.ledger.paymentmethod.domain.type.PaymentKind;
 import com.moneyminder.domain.ledger.recurring.application.port.out.RecurringRepository;
 import com.moneyminder.domain.ledger.recurring.domain.Recurring;
-import com.moneyminder.domain.mission.application.port.out.MissionRepository;
-import com.moneyminder.domain.mission.domain.Mission;
-import com.moneyminder.domain.mission.domain.type.MissionPeriod;
+import com.moneyminder.domain.mission.challenge.application.port.out.MissionRepository;
+import com.moneyminder.domain.mission.challenge.domain.Mission;
+import com.moneyminder.domain.mission.challenge.domain.type.MissionPeriod;
+import com.moneyminder.domain.mission.mark.application.port.out.MissionMarkRepository;
+import com.moneyminder.domain.mission.mark.domain.MissionMark;
+import com.moneyminder.domain.mission.mark.domain.type.MarkKind;
+import com.moneyminder.domain.mission.reminder.application.port.out.MissionReminderRepository;
+import com.moneyminder.domain.mission.reminder.domain.MissionReminder;
 import com.moneyminder.domain.platform.notification.application.port.out.DeviceTokenRepository;
 import com.moneyminder.domain.platform.notification.domain.DeviceToken;
 import com.moneyminder.domain.platform.notification.domain.type.DevicePlatform;
@@ -101,6 +106,12 @@ class UserWithdrawControllerTest extends ControllerTest {
 
     @Autowired
     private MissionRepository missionRepository;
+
+    @Autowired
+    private MissionMarkRepository missionMarkRepository;
+
+    @Autowired
+    private MissionReminderRepository missionReminderRepository;
 
     @Autowired
     private DeviceTokenRepository deviceTokenRepository;
@@ -259,10 +270,10 @@ class UserWithdrawControllerTest extends ControllerTest {
         가입(email);
         Long userId = jdbcTemplate.queryForObject("select id from users where email = ?", Long.class, email);
         String categoryCode = categoryRepository
-                .save(Category.create("내 카테고리", CategoryType.EXPENSE, "설명", userId, null, null))
+                .save(Category.create("내 카테고리", CategoryType.EXPENSE, "설명", userId, null, null, null))
                 .getCategoryCode();
         Long paymentMethodId = paymentMethodRepository
-                .save(PaymentMethod.create(userId, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234"))
+                .save(PaymentMethod.create(userId, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234", null))
                 .getId();
         Long accountId = accountBookRepository.save(지출(userId, categoryCode, paymentMethodId)).getAccountId();
         accountBookRepository.delete(accountBookRepository.save(지출(userId, categoryCode, paymentMethodId)));
@@ -272,6 +283,8 @@ class UserWithdrawControllerTest extends ControllerTest {
                 paymentMethodId, true, 3));
         missionRepository.save(Mission.start(userId, "NO_SPEND", 3, MissionPeriod.values()[0],
                 LocalDate.of(2026, 12, 1)));
+        missionMarkRepository.save(MissionMark.create(userId, MarkKind.BADGE, "first"));
+        missionReminderRepository.save(MissionReminder.create(userId, 20));
         deviceTokenRepository.save(DeviceToken.register(userId, "device-token-" + userId, DevicePlatform.IOS));
         investProfileRepository.save(InvestProfile.create(userId, 1995, 40_000_000L, WorkType.EMPLOYEE, true, 2026));
         계획_저장_요청(userId, 계획_저장_요청_빌더().build());
@@ -296,7 +309,7 @@ class UserWithdrawControllerTest extends ControllerTest {
 
     private AccountBook 지출(Long userId, String categoryCode, Long paymentMethodId) {
         return AccountBook.autoRecordOf(userId, categoryCode, TransactionType.EXPENSE, BigInteger.valueOf(4_500),
-                LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId);
+                LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId, null);
     }
 
     private List<String> 소유_테이블() {

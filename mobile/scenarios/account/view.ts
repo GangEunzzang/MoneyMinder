@@ -173,7 +173,7 @@ export function recordDueOnPhone(phone: Phone): void {
   if (!recordsLocally(phone.app.session.useSession.getState().status)) return;
 
   for (const due of pendingAutoRecords(recurring(phone).items, new Date())) {
-    ledger(phone).add(due.transaction, { leaveToServer: true });
+    ledger(phone).add(due.transaction);
     recurring(phone).markRecorded(due.recurringId, due.month);
   }
 }

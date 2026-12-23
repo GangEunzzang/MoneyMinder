@@ -21,6 +21,7 @@ public class Category {
     private final String categoryCode;
     private final Long userId;
     private final boolean isCustom;
+    private final String clientKey;
     private String categoryName;
     private CategoryType categoryType;
     private String description;
@@ -29,7 +30,7 @@ public class Category {
 
     @Builder
     private Category(Long id, String categoryName, String categoryCode, CategoryType categoryType, boolean isCustom,
-            Long userId, String description, String icon, String color) {
+            Long userId, String description, String icon, String color, String clientKey) {
         Assert.hasText(categoryName, "categoryName must not be empty");
         Assert.hasText(categoryCode, "categoryCode must not be empty");
         Assert.notNull(categoryType, "categoryType must not be empty");
@@ -45,6 +46,7 @@ public class Category {
         this.description = description;
         this.icon = icon;
         this.color = color;
+        this.clientKey = clientKey;
     }
 
     public static String generateCategoryCode() {
@@ -63,7 +65,7 @@ public class Category {
     }
 
     public static Category create(String categoryName, CategoryType categoryType, String description,
-            Long userId, String icon, String color) {
+            Long userId, String icon, String color, String clientKey) {
         return Category.builder()
                 .categoryName(categoryName)
                 .categoryType(categoryType)
@@ -73,6 +75,7 @@ public class Category {
                 .userId(userId)
                 .icon(icon)
                 .color(color)
+                .clientKey(clientKey)
                 .build();
     }
 

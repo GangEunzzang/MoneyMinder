@@ -148,6 +148,25 @@ class AccountBookCaptureTest extends ControllerTest {
         assertThat(목록(USER_ID, "").jsonPath().getList("data")).isEmpty();
     }
 
+    @DisplayName("손으로 적은 기록도 키로 한 건만 남고, 응답에 키가 나오고, 키로 지울 수 있다.")
+    @Test
+    void whenManualWithKey_thenSingleRowAndDeletableByKey() {
+        Map<String, Object> body = 수기(3000);
+        body.put("captureKey", "m-1");
+
+        ExtractableResponse<Response> first = 기록(USER_ID, categoryCode, body);
+        ExtractableResponse<Response> second = 기록(USER_ID, categoryCode, body);
+        int removed = 취소(USER_ID, Map.of("captureKey", "m-1")).statusCode();
+        int resend = 기록(USER_ID, categoryCode, body).statusCode();
+
+        assertThat(second.jsonPath().getLong("data.accountId")).isEqualTo(first.jsonPath().getLong("data.accountId"));
+        assertThat(first.jsonPath().getString("data.source")).isEqualTo("MANUAL");
+        assertThat(first.jsonPath().getString("data.captureKey")).isEqualTo("m-1");
+        assertThat(removed).isEqualTo(HttpStatus.OK.value());
+        assertThat(resend).isEqualTo(HttpStatus.GONE.value());
+        assertThat(목록(USER_ID, "").jsonPath().getList("data")).isEmpty();
+    }
+
     @DisplayName("키를 모르면 금액·날짜·가맹점으로 찾는다. 하나면 지우고, 없으면 404, 여럿이면 409 로 남겨 둔다.")
     @Test
     void whenCancelByFields_thenOneNoneOrSeveral() {

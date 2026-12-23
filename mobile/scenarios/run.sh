@@ -47,7 +47,9 @@ if ! up; then
     docker exec -e MYSQL_PWD="$DB_PASSWORD" "$MYSQL" mysql -h127.0.0.1 -uroot -e 'select 1' moneyminder >/dev/null 2>&1 && break
     sleep 1
   done
-  JAR=$(ls "$ROOT"/backend/build/libs/*.jar | grep -v plain | head -1)
+  # 켜 둔 사이 다시 빌드해도 서버가 죽지 않게 옮겨 두고 띄운다.
+  JAR="$STATE/server.jar"
+  cp "$(ls "$ROOT"/backend/build/libs/*.jar | grep -v plain | head -1)" "$JAR"
   cd "$STATE"
   SPRING_PROFILES_ACTIVE=dev SERVER_PORT=$PORT \
     SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:$MYSQL_PORT/moneyminder?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8" \

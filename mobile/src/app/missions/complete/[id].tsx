@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { findMission, targetLabel } from '@/entities/mission/model';
 import { useMissions } from '@/entities/mission/store';
 import { useLedger } from '@/entities/transaction/store';
-import { completion } from '@/features/mission';
+import { type ClosedPeriod, completion } from '@/features/mission';
 import { withParticle, wonUnit } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -24,8 +24,8 @@ import {
 } from '@/shared/ui';
 
 /** 닫힌 회차를 부르는 말. 진행 중인 회차를 부르는 PERIOD_LABEL 과 시제가 다르다. */
-const PAST_LABEL = { week: '지난주', month: '지난달', forever: '지금까지' } as const;
-const STREAK_UNIT = { week: '주', month: '달', forever: '번' } as const;
+const PAST_LABEL: Record<ClosedPeriod, string> = { week: '지난주', month: '지난달' };
+const STREAK_UNIT: Record<ClosedPeriod, string> = { week: '주', month: '달' };
 const AGAIN_LABEL = { week: '다음 주도 이어서 하기', month: '다음 달도 이어서 하기', forever: '이어서 하기' } as const;
 
 export default function MissionComplete() {
@@ -35,11 +35,12 @@ export default function MissionComplete() {
   const spec = findMission(id);
   const active = useMissions((s) => s.active.find((m) => m.id === id));
   const celebrate = useMissions((s) => s.celebrate);
+  const confirmedDays = useMissions((s) => s.confirmedDays);
   const transactions = useLedger((s) => s.transactions);
 
   const result = useMemo(
-    () => (spec && active ? completion(spec, active, transactions, new Date()) : null),
-    [spec, active, transactions],
+    () => (spec && active ? completion(spec, active, transactions, new Date(), confirmedDays) : null),
+    [spec, active, transactions, confirmedDays],
   );
 
   // 화면을 연 순간 이 회차는 축하가 끝난 것으로 본다. 남기지 않으면 미션을 열 때마다 다시 뜬다.
@@ -64,14 +65,14 @@ export default function MissionComplete() {
     );
   }
 
-  const past = PAST_LABEL[active.period];
+  const past = PAST_LABEL[result.period];
   const unit = spec.unitLabel;
   const spared = result.target - result.done;
   const reduced = result.previousDone != null ? result.previousDone - result.done : 0;
 
   const stats: [string, string][] = [
     ...(result.saved != null ? ([['아낀 돈', wonUnit(result.saved)]] as [string, string][]) : []),
-    ['연속 완주', `${result.streak}${STREAK_UNIT[active.period]}`],
+    ['연속 완주', `${result.streak}${STREAK_UNIT[result.period]}`],
     ['다음 목표', targetLabel(spec, result.nextTarget)],
   ];
 

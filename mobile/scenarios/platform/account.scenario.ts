@@ -39,7 +39,7 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 계정', () => {
     expect(phone.settings.scheme).toBe('dark');
   });
 
-  it.failing('로그아웃했다 돌아와도 고른 리마인더 시간에 알림이 울린다 (#328)', async () => {
+  it('로그아웃했다 돌아와도 고른 리마인더 시간에 알림이 울린다 (#328)', async () => {
     const person = new Person();
     const phone = await signedIn(person);
     missions(phone).configure({ remindHour: 7 });
@@ -73,6 +73,20 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 계정', () => {
     expect(phone.inbox.items).toEqual([]);
   });
 
+  it('로그아웃하면 알림 목록과 알림 센터가 비고, 다시 켜도 앞의 알림이 돌아오지 않는다 (#328)', async () => {
+    const person = new Person();
+    const phone = await signedIn(person);
+    phone.settings.setNotify('bigSpend', true);
+    await phone.spend(300_000);
+    expect(phone.inbox.items).toHaveLength(1);
+    expect(await phone.logout()).toBe(0);
+    expect(phone.system.shown).toEqual([]);
+    await phone.login(person);
+    await phone.open();
+
+    expect(phone.inbox.items).toEqual([]);
+  });
+
   it('앞사람이 이번 달 예산 초과 알림을 받았어도 다음 사람이 예산을 넘으면 알린다 (#328)', async () => {
     const phone = await signedIn();
     await leaveBudget(phone, 1000);
@@ -98,7 +112,7 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 계정', () => {
     expect(phone.settings.notify.bigSpend).toBe(false);
   });
 
-  it.failing('탈퇴하면 받은 알림 목록도 폰에서 지워진다 (#328)', async () => {
+  it('탈퇴하면 받은 알림 목록도 폰에서 지워진다 (#328)', async () => {
     const phone = await Handset.on();
     phone.settings.setNotify('bigSpend', true);
     await phone.spend(300_000);
@@ -109,7 +123,7 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 계정', () => {
     expect(phone.inbox.items).toEqual([]);
   });
 
-  it.failing('새로 깐 폰은 등록한 적 없는 고정지출의 결제 알림을 예약하지 않는다 (#301)', async () => {
+  it('새로 깐 폰은 등록한 적 없는 고정지출의 결제 알림을 예약하지 않는다 (#301)', async () => {
     const phone = await Handset.on();
 
     expect(phone.planned.filter((p) => p.includes('결제가 다가와요'))).toEqual([]);

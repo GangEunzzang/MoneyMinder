@@ -33,4 +33,15 @@ public class ShareGroupInviteRepositoryImpl implements ShareGroupInviteRepositor
                 .map(ShareGroupInviteEntity::toDomain)
                 .orElseThrow(() -> new BaseException(ResultCode.SHARE_INVITE_NOT_FOUND));
     }
+
+    @Override
+    public Long getGroupIdByToken(InviteToken token) {
+        return jpaRepository.findGroupIdByTokenHash(token.hash())
+                .orElseThrow(() -> new BaseException(ResultCode.SHARE_INVITE_NOT_FOUND));
+    }
+
+    @Override
+    public void revokeAllOf(Long groupId) {
+        jpaRepository.revokeAllByGroupId(groupId);
+    }
 }

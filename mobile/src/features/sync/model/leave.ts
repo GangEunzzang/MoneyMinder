@@ -1,4 +1,5 @@
 import { useAppState } from '@/entities/app/store';
+import { useCapture } from '@/entities/capture/store';
 import { useSession } from '@/entities/session/store';
 import { clearLocalRecords } from '@/entities/session/records';
 import { setOwner } from '@/entities/unsent/store';
@@ -54,15 +55,17 @@ export async function deleteServerAccount(
 
 function wipeLocal(): void {
   clearLocalRecords();
+  useCapture.getState().wipe();
   setOwner(null);
   useAppState.setState({ ...useAppState.getInitialState(), hydrated: true }, true);
-  useSession.setState(useSession.getInitialState(), true);
+  useSession.setState((s) => ({ ...useSession.getInitialState(), epoch: s.epoch + 1 }), true);
 }
 
 export async function leaveAccount(): Promise<void> {
   await deleteServerAccount(await storedGuest());
 
-  wipeLocal();
   await forgetGuest();
   setAccessToken(null);
+  // epoch 이 바뀌면 바로 새 게스트로 이어진다. 앞사람 계정 정보를 먼저 지운다.
+  wipeLocal();
 }

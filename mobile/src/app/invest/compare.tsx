@@ -6,6 +6,7 @@ import { koreanDate, manwon, pensionRules, refund, textOf, useInvest } from "@/f
 import { radius, screenPadding, space, useColors } from "@/shared/theme";
 import {
   Band,
+  DetailRow,
   IconBook,
   IconPerson,
   IconReceipt,
@@ -43,9 +44,10 @@ function Glyph({ children }: { children: ReactNode }) {
 
 export default function CompareScreen() {
   const c = useColors();
-  const { plan, profile, content } = useInvest();
+  const { plan, profile, content, refundBand } = useInvest();
   const rules = pensionRules(content);
-  const back = refund(plan.pensionPaid, profile?.salary ?? 0, rules);
+  const salary = profile?.salary ?? (refundBand === "high" ? rules.incomeLine + 1 : 0);
+  const back = refund(plan.pensionPaid, salary, rules);
   const chevron = <IconChevronRight size={16} color={c.inkFaint} />;
 
   return (
@@ -63,6 +65,7 @@ export default function CompareScreen() {
 
         <Stack style={styles.list}>
           <SectionHeader first title="내 조건으로 확인" />
+          <DetailRow label="올해 남은 한도" value={manwon(Math.max(0, rules.totalLimit - plan.pensionPaid))} />
           <ListRow
             leading={<Glyph><IconPerson size={20} color={c.brand} /></Glyph>}
             title="내 조건 입력"

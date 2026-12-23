@@ -5,6 +5,7 @@ import { filterMonth, monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import {
   avgSpendPerSpendingDay,
+  firstDay,
   isNoSpendDay,
   noSpendDaysInMonth,
   noSpendSavings,
@@ -40,10 +41,7 @@ export default function SavingsJar() {
     const rate = avgSpendPerSpendingDay(monthTxns);
     const todayKey = toDateKey(today);
 
-    const first = transactions.reduce<string | null>(
-      (min, t) => (min == null || t.date < min ? t.date : min),
-      null,
-    );
+    const first = firstDay(transactions, pending);
 
     const [y, m] = ym.split('-').map(Number);
     const last = new Date(y, m, 0).getDate();

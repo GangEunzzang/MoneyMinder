@@ -37,7 +37,7 @@ describe('예산 — 끊김 · 거절', () => {
   ])('$what: $how 뒤에 껐다 켜도 폰과 서버가 같다', ({ change, faults }) => survives(change, faults));
 
   it('연결이 끊긴 사이 바꾼 총액 예산은 되돌아가지 않는다 (#312)', () => survives(TOTAL, ['drop', 500]));
-  it.failing('연결이 끊긴 사이 정한 카테고리 예산은 서버에도 남는다 (#314)', () => survives(FOOD, ['drop', 500, 404, 403]));
+  it('연결이 끊긴 사이 정한 카테고리 예산은 서버에도 남는다 (#314)', () => survives(FOOD, ['drop', 500, 404, 403]));
 
   it('연결이 끊긴 사이 바꾼 총예산은 로그아웃했다 같은 계정으로 돌아와도 남는다 (#312)', async () => {
     const person = new Person();
@@ -70,7 +70,7 @@ describe('예산 — 끊김 · 거절', () => {
     expect(ledger(phone).categoryBudgets).toEqual({ food: 300_000, [hobby]: 50_000 });
   });
 
-  it.failing('연결이 없는 사이 예산을 정한 카테고리를 지우면, 연결된 뒤 그 금액이 「기타」 예산으로 올라가지 않는다 (#326)', async () => {
+  it('연결이 없는 사이 예산을 정한 카테고리를 지우면, 연결된 뒤 그 금액이 「기타」 예산으로 올라가지 않는다 (#326)', async () => {
     const phone = await unconnected();
     const hobby = await addCategory(phone, '취미');
     await setCategoryBudget(phone, hobby, 50_000);
@@ -156,7 +156,7 @@ describe('예산 — 끊김 · 거절', () => {
     await expectSame(phone, { foodBudget: 250_000 });
   });
 
-  it.failing('없앤 카테고리 예산은 서버에서도 없어진다 (#314)', async () => {
+  it('없앤 카테고리 예산은 서버에서도 없어진다 (#314)', async () => {
     const phone = await usedPhone(new Phone());
     ledger(phone).setCategoryBudget('food', 200_000);
     await phone.quiet();

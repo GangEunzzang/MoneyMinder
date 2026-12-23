@@ -1,12 +1,16 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { onRenamed } from '@/entities/unsent/store';
 import { persistStorage } from '@/shared/lib/storage';
 
 import type { PendingCapture, ReviewReason, ShortcutLogEntry } from './model';
 
 const SEEN_LIMIT = 500;
 const SHORTCUT_LOG_LIMIT = 10;
+
+/** 로그아웃한 사람의 자동기록 설정. 같은 사람이 돌아오면 되돌리고, 다른 사람이 들어오면 버린다. */
+type Resume = Pick<State, 'enabled' | 'disclosed' | 'unlinked'> & { owner: number };
 
 type State = {
   /** Android 알림 읽기. 사용자가 켜기 전에는 아무것도 읽지 않는다. */
@@ -31,6 +35,7 @@ type State = {
   autoCount: number;
   /** 단축어로 받은 글과 결과. 기기에만 둔다. */
   shortcutLog: ShortcutLogEntry[];
+  resume: Resume | null;
 };
 
 type Actions = {
@@ -49,6 +54,10 @@ type Actions = {
   noteAutoArrival: (at?: number) => void;
   resetShortcut: () => void;
   noteShortcut: (entry: ShortcutLogEntry) => void;
+  /** 기기를 비운다. 켜 둔 설정은 owner 가 돌아올 때까지 맡아 둔다. */
+  leave: (owner: number | null) => void;
+  /** owner 가 들어왔다. */
+  enter: (owner: number) => void;
   wipe: () => void;
 };
 
@@ -65,6 +74,7 @@ const initial: State = {
   autoLastAt: null,
   autoCount: 0,
   shortcutLog: [],
+  resume: null,
 };
 
 export const useCapture = create<State & Actions>()(
@@ -121,8 +131,31 @@ export const useCapture = create<State & Actions>()(
       noteShortcut: (entry) =>
         set((s) => ({ shortcutLog: [entry, ...s.shortcutLog].slice(0, SHORTCUT_LOG_LIMIT) })),
 
+      leave: (owner) =>
+        set(({ enabled, disclosed, unlinked, resume }) => ({
+          ...initial,
+          resume: resume ?? (owner == null ? null : { owner, enabled, disclosed, unlinked }),
+        })),
+
+      enter: (owner) =>
+        set(({ resume }) => {
+          if (!resume) return {};
+          if (resume.owner !== owner) return { resume: null };
+
+          const { enabled, disclosed, unlinked } = resume;
+
+          return { enabled, disclosed, unlinked, resume: null };
+        }),
+
       wipe: () => set(initial),
     }),
     { name: 'moneyminder.capture.v1', storage: persistStorage },
   ),
 );
+
+onRenamed((kind, from, to) => {
+  const field = kind === 'method' ? 'paymentMethodId' : kind === 'transaction' ? 'duplicateOfId' : null;
+  if (!field || !useCapture.getState().pending.some((p) => p[field] === from)) return;
+
+  useCapture.setState((s) => ({ pending: s.pending.map((p) => (p[field] === from ? { ...p, [field]: to } : p)) }));
+});

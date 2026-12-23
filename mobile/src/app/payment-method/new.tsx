@@ -2,12 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { aliasHolder, KIND_LABEL, type PaymentKind } from '@/entities/payment-method/model';
+import { aliasHolder, CAPTURE_ALIAS_MAX, KIND_LABEL, type PaymentKind } from '@/entities/payment-method/model';
 import { TINT_NAME } from '@/entities/category/model';
 import { useAppState } from '@/entities/app/store';
 import { CardFace } from '@/entities/payment-method/CardFace';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { useLatestId } from '@/entities/unsent/store';
 import { linkCard } from '@/features/capture';
+import { clip, LIMIT } from '@/shared/lib/clip';
 import type { ColorName } from '@/shared/theme';
 import { DEEP_TINTS, radius, screenPadding, space } from '@/shared/theme';
 import {
@@ -38,7 +40,8 @@ export default function PaymentMethodForm() {
   const methods = usePaymentMethods((s) => s.methods);
   const params = useLocalSearchParams<{ alias?: string; id?: string }>();
   // id 가 오면 그 결제수단을 고친다. 결제 알림 이름은 상세 화면에서 따로 바꾼다(다른 수단과 옮기는 확인이 거기 있다).
-  const editing = params.id ? methods.find((m) => m.id === params.id) : undefined;
+  const editingId = useLatestId('method', params.id);
+  const editing = editingId ? methods.find((m) => m.id === editingId) : undefined;
   const [movingFrom, setMovingFrom] = useState<string | null>(null);
   const [kind, setKind] = useState<PaymentKind>(editing?.kind ?? 'card');
   const [name, setName] = useState(editing?.name ?? '');
@@ -106,9 +109,10 @@ export default function PaymentMethodForm() {
             <FormField label={`${KIND_LABEL[kind]} 이름`}>
               <TextField
                 value={name}
-                onChangeText={setName}
+                onChangeText={(next) => setName(clip(next, LIMIT.name))}
                 placeholder={kind === 'card' ? '신한체크' : '카카오뱅크'}
                 accessibilityLabel="이름"
+                maxLength={LIMIT.name}
               />
             </FormField>
 
@@ -130,6 +134,7 @@ export default function PaymentMethodForm() {
                   placeholder="신한 1234"
                   accessibilityLabel="결제 알림에 적히는 이름"
                   autoCorrect={false}
+                  maxLength={CAPTURE_ALIAS_MAX}
                 />
               </FormField>
             )}

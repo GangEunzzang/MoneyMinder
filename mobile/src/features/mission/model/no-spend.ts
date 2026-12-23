@@ -1,5 +1,15 @@
 import { isExpense, toDateKey, type Transaction } from '@/entities/transaction/model';
 
+/** 오늘 확인의 상태. */
+export type PendingDay = {
+  /** 아직 확인하지 않아 성공으로 세지 않는 오늘. 확인했으면 null. */
+  key: string | null;
+  /** 처음으로 무지출을 확인한 날. 지출이 없던 사람은 기록 대신 이날부터 센다. */
+  since: string | null;
+};
+
+const CONFIRMED: PendingDay = { key: null, since: null };
+
 /**
  * 무지출 판정 (DECISIONS 핵심 정책): 하루 지출 합계가 0원이면 무지출.
  * 수입만 있는 날도 무지출이다 — 아낀 것과 번 것은 다른 축이니까.
@@ -7,21 +17,22 @@ import { isExpense, toDateKey, type Transaction } from '@/entities/transaction/m
 export function isNoSpendDay(
   txns: readonly Transaction[],
   dateKey: string,
-  pending: string | null = null,
+  pending: PendingDay = CONFIRMED,
 ): boolean {
-  if (dateKey === pending) return false;
+  if (dateKey === pending.key) return false;
 
   return !txns.some((t) => t.date === dateKey && isExpense(t));
 }
 
 /**
  * 아직 성공으로 세지 않는 날. 오늘은 끝나지 않아 지출이 없다는 것만으로는 성공이 아니라
- * 사용자가 확인한 뒤에야 센다. 확인했으면 null.
+ * 사용자가 확인한 뒤에야 센다.
  */
-export function pendingDay(confirmedDays: readonly string[], today: Date): string | null {
+export function pendingDay(confirmedDays: readonly string[], today: Date): PendingDay {
   const key = toDateKey(today);
+  const past = confirmedDays.filter((day) => day <= key).sort();
 
-  return confirmedDays.includes(key) ? null : key;
+  return { key: confirmedDays.includes(key) ? null : key, since: past[0] ?? null };
 }
 
 export function spentOn(txns: readonly Transaction[], dateKey: string): boolean {
@@ -39,15 +50,23 @@ export function firstRecordDate(txns: readonly Transaction[]): string | null {
   return earliest;
 }
 
+/** 세기 시작하는 날. 첫 기록과 첫 확인 가운데 이른 쪽이다. */
+export function firstDay(txns: readonly Transaction[], pending: PendingDay = CONFIRMED): string | null {
+  const recorded = firstRecordDate(txns);
+  if (recorded == null || pending.since == null) return recorded ?? pending.since;
+
+  return recorded < pending.since ? recorded : pending.since;
+}
+
 /** 그 달에서 무지출로 치는 날들. 달력의 표시와 합계가 같은 규칙을 쓰도록 여기 한 곳에서 정한다. */
 export function noSpendKeysInMonth(
   txns: readonly Transaction[],
   ym: string,
   today: Date,
-  pending: string | null = null,
+  pending: PendingDay = CONFIRMED,
 ): Set<string> {
   const keys = new Set<string>();
-  const first = firstRecordDate(txns);
+  const first = firstDay(txns, pending);
   if (first == null) return keys;
 
   const [y, m] = ym.split('-').map(Number);
@@ -70,7 +89,7 @@ export function noSpendDaysInMonth(
   txns: readonly Transaction[],
   ym: string,
   today: Date,
-  pending: string | null = null,
+  pending: PendingDay = CONFIRMED,
 ): number {
   return noSpendKeysInMonth(txns, ym, today, pending).size;
 }
@@ -82,9 +101,9 @@ export function noSpendDaysInMonth(
 export function currentStreak(
   txns: readonly Transaction[],
   today: Date,
-  pending: string | null = null,
+  pending: PendingDay = CONFIRMED,
 ): number {
-  const first = firstRecordDate(txns);
+  const first = firstDay(txns, pending);
   if (first == null) return 0;
 
   const cursor = new Date(today);
@@ -100,31 +119,43 @@ export function currentStreak(
   return streak;
 }
 
-/**
- * 가장 길었던 연속 무지출. 첫 기록부터 오늘까지만 본다 — 그 전은 앱을 쓰지 않은 날이다.
- * 지금 이어지는 스트릭보다 작을 수 없다.
- */
+/** 가장 길었던 연속 무지출. 첫 기록부터 오늘까지만 본다 — 그 전은 앱을 쓰지 않은 날이다. */
 export function longestStreak(
   txns: readonly Transaction[],
   today: Date,
-  pending: string | null = null,
+  pending: PendingDay = CONFIRMED,
 ): number {
-  const current = currentStreak(txns, today, pending);
-  const first = firstRecordDate(txns);
-  if (first == null) return current;
+  return bestNoSpend(txns, today, pending).streak;
+}
 
+/** 지금까지의 최고 기록. 한 번 이룬 것은 오늘 쓰거나 달이 바뀌어도 줄지 않는다. */
+export function bestNoSpend(
+  txns: readonly Transaction[],
+  today: Date,
+  pending: PendingDay = CONFIRMED,
+): { streak: number; month: number } {
+  const first = firstDay(txns, pending);
+  const best = { streak: 0, month: 0 };
+  if (first == null) return best;
+
+  const spent = new Set(txns.filter(isExpense).map((t) => t.date));
   const todayKey = toDateKey(today);
   const cursor = new Date(`${first}T00:00:00`);
-  let longest = 0;
   let run = 0;
+  let inMonth = 0;
 
-  for (let key = toDateKey(cursor); key <= todayKey; key = toDateKey(cursor)) {
-    run = isNoSpendDay(txns, key, pending) ? run + 1 : 0;
-    longest = Math.max(longest, run);
+  for (let key = first; key <= todayKey; key = toDateKey(cursor)) {
+    if (key.endsWith('-01')) inMonth = 0;
+
+    const quiet = !spent.has(key) && key !== pending.key;
+    run = quiet ? run + 1 : 0;
+    if (quiet) inMonth += 1;
+    best.streak = Math.max(best.streak, run);
+    best.month = Math.max(best.month, inMonth);
     cursor.setDate(cursor.getDate() + 1);
   }
 
-  return Math.max(longest, current);
+  return best;
 }
 
 /** 주간 미션 진행: 월~일 중 무지출인 날. */
@@ -132,10 +163,10 @@ export function weekProgress(
   txns: readonly Transaction[],
   weekStart: Date,
   today: Date,
-  pending: string | null = null,
+  pending: PendingDay = CONFIRMED,
 ): { done: boolean[]; spent: boolean[]; achieved: number } {
   const todayKey = toDateKey(today);
-  const first = firstRecordDate(txns);
+  const first = firstDay(txns, pending);
   const done: boolean[] = [];
   const spent: boolean[] = [];
 

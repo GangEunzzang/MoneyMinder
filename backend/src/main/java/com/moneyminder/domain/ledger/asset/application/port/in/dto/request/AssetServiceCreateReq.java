@@ -13,7 +13,8 @@ public record AssetServiceCreateReq(
         String name,
         BigInteger amount,
         LocalDate asOf,
-        AssetKind kind
+        AssetKind kind,
+        String clientKey
 ) {
 
     public Asset toDomain() {
@@ -22,6 +23,6 @@ public record AssetServiceCreateReq(
                 .amount(amount)
                 .asOf(asOf)
                 .kind(kind)
-                .build());
+                .build(), clientKey);
     }
 }

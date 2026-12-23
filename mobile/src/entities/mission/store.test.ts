@@ -8,7 +8,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 jest.mock('@/shared/lib/api', () => ({
   ...jest.requireActual('@/shared/lib/api'),
-  api: { missions: { start: jest.fn(), update: jest.fn(), stop: jest.fn() } },
+  api: {
+    missions: { start: jest.fn(), update: jest.fn(), stop: jest.fn() },
+    missionReminders: { save: jest.fn() },
+  },
 }));
 
 const missions = jest.mocked(api.missions);
@@ -26,7 +29,10 @@ describe('주 목표일과 무지출 미션의 목표는 같은 값이다', () =
     useMissions.getState().configure({ weeklyGoal: 6 });
 
     expect(useMissions.getState().active.find((m) => m.id === 'no-spend')?.target).toBe(6);
-    expect(missions.update).toHaveBeenCalledWith(7, 6, expect.anything());
+    expect(missions.update).toHaveBeenCalledWith(7, 6, 'FOREVER', [
+      expect.objectContaining({ target: 4 }),
+      expect.objectContaining({ target: 6 }),
+    ]);
   });
 
   it('무지출 미션의 목표를 바꾸면 주 목표일도 바뀐다', () => {

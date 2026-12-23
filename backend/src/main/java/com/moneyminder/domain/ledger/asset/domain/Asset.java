@@ -16,13 +16,15 @@ public class Asset {
 
     private final Long id;
     private final Long userId;
+    private final String clientKey;
     private String name;
     private BigInteger amount;
     private LocalDate asOf;
     private AssetKind kind;
 
     @Builder
-    private Asset(Long id, Long userId, String name, BigInteger amount, LocalDate asOf, AssetKind kind) {
+    private Asset(Long id, Long userId, String name, BigInteger amount, LocalDate asOf, AssetKind kind,
+            String clientKey) {
         Assert.notNull(userId, "userId must not be null");
         Assert.notNull(asOf, "asOf must not be null");
         Assert.notNull(kind, "kind must not be null");
@@ -33,15 +35,17 @@ public class Asset {
         this.amount = validateAmount(amount);
         this.asOf = asOf;
         this.kind = kind;
+        this.clientKey = clientKey;
     }
 
-    public static Asset create(Long userId, AssetChange change) {
+    public static Asset create(Long userId, AssetChange change, String clientKey) {
         return Asset.builder()
                 .userId(userId)
                 .name(change.name())
                 .amount(change.amount())
                 .asOf(change.asOf())
                 .kind(change.kind())
+                .clientKey(clientKey)
                 .build();
     }
 

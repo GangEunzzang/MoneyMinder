@@ -7,10 +7,11 @@ import lombok.Builder;
 @Builder
 public record ShareGroupServiceCreateReq(
         Long userId,
-        String name
+        String name,
+        String requestKey
 ) {
 
     public ShareGroup toDomain(LocalDateTime now) {
-        return ShareGroup.create(name, userId, now);
+        return ShareGroup.create(name, userId, requestKey, now);
     }
 }

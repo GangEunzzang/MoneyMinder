@@ -59,7 +59,7 @@ describe('결제 자동기록 · 오프라인', () => {
     expect(only(phone).paymentMethodId).toBe(methodNamed(phone, '국민카드').id);
   });
 
-  it.failing('저장 응답을 못 받은 자동기록을 지우면 다시 켜도 되살아나지 않는다 (#316)', async () => {
+  it('저장 응답을 못 받은 자동기록을 지우면 다시 켜도 되살아나지 않는다 (#316)', async () => {
     const phone = await opened();
     phone.network = (method, path) => (method === 'POST' && path === '/api/v1/account-books' ? 'lostReply' : null);
     await paste(phone, sms());
@@ -162,7 +162,7 @@ describe('결제 자동기록 · 오프라인', () => {
     expect((await savedOn(phone.guest()!)).records).toMatchObject([{ paymentMethodId: Number(card.id) }]);
   });
 
-  it.failing('첫 실행부터 오프라인이던 폰에서 확인함에 둔 결제를 연결된 뒤 넣어도 결제수단이 남는다 (#327)', async () => {
+  it('첫 실행부터 오프라인이던 폰에서 확인함에 둔 결제를 연결된 뒤 넣어도 결제수단이 남는다 (#327)', async () => {
     const phone = new Phone();
     phone.network = 'off';
     await phone.open();
@@ -231,7 +231,7 @@ describe('결제 자동기록 · 오프라인', () => {
     expect(phone.merchants).toEqual(['김밥천국', '스타벅스']);
   });
 
-  it.failing('내역이 늦게 읽히는 Android 를 오프라인으로 켜도 꺼져 있던 동안 뜬 결제 알림이 남는다 (#327)', async () => {
+  it('내역이 늦게 읽히는 Android 를 오프라인으로 켜도 꺼져 있던 동안 뜬 결제 알림이 남는다 (#327)', async () => {
     const phone = await androidOpened();
     await turnOnNotifications(phone);
     await appears(phone, sms({ shop: '김밥천국', amount: 7000 }));

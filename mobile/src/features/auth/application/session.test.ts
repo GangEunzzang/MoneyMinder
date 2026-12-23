@@ -46,6 +46,8 @@ function world(options: {
   stored?: StoredSession | null;
   device?: GuestCredential | null;
   localRecords?: number;
+  guestAssets?: number;
+  moveGroups?: AuthGateway['moveGroups'];
   /** 어느 계정에도 못 올린 기록 수. */
   unsent?: number;
   /** 로그인한 계정이 이 폰 기록의 주인이다. */
@@ -104,6 +106,8 @@ function world(options: {
     },
     withdraw: options.withdraw ?? (async (accessToken) => void calls.push(`withdraw:${accessToken}`)),
     withdrawGuest: async (credential) => void calls.push(`withdrawGuest:${idOf(credential)}`),
+    moveGroups: options.moveGroups ?? (async (credential, accessToken) => void calls.push(`move:${idOf(credential)}:${accessToken}`)),
+    guestAssetCount: async () => options.guestAssets ?? 0,
     recordCount: async (accessToken) => {
       calls.push(`count:${accessToken}`);
 
@@ -242,6 +246,7 @@ describe('signIn', () => {
       kind: 'conflict',
       accountRecords: 215,
       phoneRecords: 48,
+      phoneAssets: 0,
       pending: { accessToken: 'access-1', refreshToken: 'refresh-1', provider: 'kakao' },
     });
     expect(w.calls).toEqual(['ticket:g-1', 'exchange:code-1:verifier-1', 'count:access-1']);
@@ -257,7 +262,33 @@ describe('signIn', () => {
 
     expect(w.vault.value).toEqual({ refreshToken: 'refresh-1', provider: 'kakao' });
     expect(w.token.value).toBe('access-1');
-    expect(w.calls).toEqual(['forgetGuest']);
+    expect(w.calls).toEqual(['move:g-1:access-1', 'forgetGuest']);
+  });
+
+  it('게스트의 공유 그룹을 옮기지 못하면 로그인하지 않고 아무것도 바꾸지 않는다', async () => {
+    const moveGroups = async () => {
+      throw new Error('Network request failed');
+    };
+    const asked = world({ device: DEVICE, moveGroups });
+    const empty = world({ device: DEVICE, link: 'ACCOUNT_EXISTS', offline: true, moveGroups });
+
+    await expect(
+      adoptAccount({ accessToken: 'access-1', refreshToken: 'refresh-1', provider: 'kakao' }, asked.deps),
+    ).rejects.toThrow('Network request failed');
+    expect(await signIn('kakao', empty.deps)).toMatchObject({ kind: 'failed', offline: true });
+
+    for (const w of [asked, empty]) {
+      expect(w.vault.value).toBeNull();
+      expect(w.token.value).toBeNull();
+      expect(w.device.value).toEqual(DEVICE);
+    }
+  });
+
+  it('기록 없이 자산만 적은 게스트도 이미 있는 계정으로 들어가기 전에 묻는다', async () => {
+    const w = world({ device: DEVICE, link: 'ACCOUNT_EXISTS', guestAssets: 2 });
+
+    expect(await signIn('kakao', w.deps)).toMatchObject({ kind: 'conflict', phoneRecords: 0, phoneAssets: 2 });
+    expect(w.device.value).toEqual(DEVICE);
   });
 
   it('취소하면 받아 둔 로그인만 버리고 게스트로 남는다', async () => {
@@ -331,6 +362,7 @@ describe('signIn', () => {
     expect(w.calls).toEqual([
       'ticket:g-1',
       'exchange:code-1:verifier-1',
+      'move:g-1:access-1',
       'withdrawGuest:g-1',
       'forgetGuest',
     ]);
@@ -620,6 +652,7 @@ describe('signIn with apple', () => {
       kind: 'conflict',
       accountRecords: 9,
       phoneRecords: 5,
+      phoneAssets: 0,
       pending: { accessToken: 'access-a', refreshToken: 'refresh-a', provider: 'apple' },
     });
     expect(w.vault.value).toBeNull();

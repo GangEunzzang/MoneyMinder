@@ -85,7 +85,7 @@ describe('결제수단 · 경계', () => {
     expect(methodOf(phone, '신한체크').captureAlias).toBe(long(50));
   });
 
-  it.failing('결제 알림 이름을 51자 넘게 넣으면 받아 놓고 다시 켤 때 말없이 버리지 않는다 (#325)', async () => {
+  it('결제 알림 이름을 51자 넘게 넣으면 받아 놓고 다시 켤 때 말없이 버리지 않는다 (#325)', async () => {
     const phone = await guestPhone();
     methods(phone).linkAlias(methodOf(phone, '신한체크').id, long(51));
     await phone.quiet();

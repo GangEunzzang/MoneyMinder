@@ -59,6 +59,16 @@ public class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
     }
 
     @Override
+    public Optional<PaymentMethod> findByUserIdAndClientKey(Long userId, String clientKey) {
+        return jpaRepository.findByUserIdAndClientKey(userId, clientKey).map(PaymentMethodEntity::toDomain);
+    }
+
+    @Override
+    public boolean existsDeletedByUserIdAndClientKey(Long userId, String clientKey) {
+        return jpaRepository.countDeletedByUserIdAndClientKey(userId, clientKey) > 0;
+    }
+
+    @Override
     public void deleteAllByUserId(Long userId) {
         jpaRepository.deleteAllByUserId(userId);
     }

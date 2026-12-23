@@ -122,10 +122,10 @@ describe('기록하기 · 고치기 · 지우기', () => {
   it('지운 기록을 되돌리면 같은 내용으로 한 건만 있고, 그 뒤 고치고 지우는 것도 된다', async () => {
     const phone = await newPhone();
     await write(phone, { amount: 4500, category: '교육', method: '국민카드', merchant: '학원', memo: '교재', date: `${lastMonth}-20` });
-    const { id: _id, ...before } = recordOf(phone, '학원');
+    const { id: _id, captureKey: _key, ...before } = recordOf(phone, '학원');
     await eraseOnScreen(phone, '학원');
     await undo(phone);
-    const { id: _next, ...after } = recordOf(phone, '학원');
+    const { id: _next, captureKey: _nextKey, ...after } = recordOf(phone, '학원');
 
     expect(after).toEqual(before);
     await phone.open();
@@ -236,7 +236,7 @@ describe('내역', () => {
     expect(await filtered(phone, '전체')).toMatchObject({ button: '내역 7건 보기', shops, spend: '87,001원' });
   });
 
-  it.failing('지난달 내역을 보다가 필터를 열면 단추의 건수가 걸러진 뒤 보일 지난달 건수와 같다 (#324)', async () => {
+  it('지난달 내역을 보다가 필터를 열면 단추의 건수가 걸러진 뒤 보일 지난달 건수와 같다 (#324)', async () => {
     const phone = await filled();
     const history = await openPage(phone, '/history', { ym: lastMonth });
     await history.press('필터');

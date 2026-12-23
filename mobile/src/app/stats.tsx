@@ -17,9 +17,11 @@ import {
   categoryShares,
   changeSentence,
   firstRecordMonth,
+  isQuiet,
   monthAverage,
   monthBars,
   MonthBars,
+  quietSentence,
   type ShareRow,
   spentSentence,
   storeList,
@@ -176,7 +178,12 @@ export default function ReportScreen() {
           ) : null}
           {pace && pace.previous > 0 ? (
             <Text variant="label2" weight="medium" color={pace.saved >= 0 ? 'positive' : 'negative'}>
-              {`지난달 1~${new Date().getDate()}일보다 ${wonUnit(Math.abs(pace.saved))} ${pace.saved >= 0 ? '덜' : '더'} 썼어요`}
+              {`지난달 1~${pace.until}일보다 ${wonUnit(Math.abs(pace.saved))} ${pace.saved >= 0 ? '덜' : '더'} 썼어요`}
+            </Text>
+          ) : null}
+          {pace && isQuiet(pace) ? (
+            <Text variant="label2" color="inkMuted">
+              {quietSentence(pace.until)}
             </Text>
           ) : null}
         </Stack>

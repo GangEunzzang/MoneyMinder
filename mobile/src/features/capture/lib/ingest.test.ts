@@ -27,14 +27,14 @@ jest.mock('@/shared/lib/api', () => {
         remove: jest.fn(never),
         markReviewed: jest.fn(never),
       },
-      paymentMethods: { create: jest.fn(never), update: jest.fn(never), remove: jest.fn(never) },
+      paymentMethods: { create: jest.fn(never), patch: jest.fn(never), remove: jest.fn(never) },
     },
   };
 });
 
 const create = api.transactions.create as jest.Mock;
 const markReviewed = api.transactions.markReviewed as jest.Mock;
-const updateMethod = api.paymentMethods.update as jest.Mock;
+const patchMethod = api.paymentMethods.patch as jest.Mock;
 
 const SMS = '신한카드(1234)승인 홍*동 12,000원(일시불)12/06 14:30 스타벅스 누적1,234,567원';
 const at = new Date('2026-12-06T14:31:00');
@@ -237,6 +237,8 @@ describe('ingest', () => {
 });
 
 describe('결제수단 표시', () => {
+  const serverMethod = { paymentMethodId: 1, name: 'A', kind: 'CARD', color: 'violet', billingDay: null, sortOrder: 0, captureAlias: null };
+
   it('표시 하나는 수단 하나에만 붙는다', () => {
     usePaymentMethods.setState({
       methods: [
@@ -244,12 +246,12 @@ describe('결제수단 표시', () => {
         { id: '2', name: 'B', kind: 'card', color: 'mint', billingDay: null, captureAlias: null },
       ],
     });
-    updateMethod.mockResolvedValue({});
+    patchMethod.mockResolvedValue(serverMethod);
 
     usePaymentMethods.getState().linkAlias('2', '신한1234');
 
     expect(usePaymentMethods.getState().methods.map((m) => m.captureAlias)).toEqual([null, '신한1234']);
-    expect(updateMethod).toHaveBeenCalledWith(1, expect.objectContaining({ captureAlias: '' }));
+    expect(patchMethod).toHaveBeenCalledWith(1, { captureAlias: '' });
   });
 
   it('쥐고 있던 쪽을 서버에서 먼저 푼 뒤 붙인다', async () => {
@@ -259,12 +261,12 @@ describe('결제수단 표시', () => {
         { id: '2', name: 'B', kind: 'card', color: 'mint', billingDay: null, captureAlias: null },
       ],
     });
-    updateMethod.mockResolvedValue({});
+    patchMethod.mockResolvedValue(serverMethod);
 
     usePaymentMethods.getState().linkAlias('2', '신한 1234');
     await flush();
 
-    expect(updateMethod.mock.calls.map(([id, input]) => [id, input.captureAlias])).toEqual([
+    expect(patchMethod.mock.calls.map(([id, input]) => [id, input.captureAlias])).toEqual([
       [1, ''],
       [2, '신한 1234'],
     ]);
@@ -274,13 +276,13 @@ describe('결제수단 표시', () => {
     usePaymentMethods.setState({
       methods: [{ id: '1', name: 'A', kind: 'card', color: 'violet', billingDay: null, captureAlias: '신한 1234' }],
     });
-    updateMethod.mockResolvedValue({});
+    patchMethod.mockResolvedValue(serverMethod);
 
     usePaymentMethods.getState().linkAlias('1', null);
     await flush();
 
     expect(usePaymentMethods.getState().methods[0].captureAlias).toBeNull();
-    expect(updateMethod).toHaveBeenCalledWith(1, expect.objectContaining({ captureAlias: '' }));
+    expect(patchMethod).toHaveBeenCalledWith(1, { captureAlias: '' });
   });
 
   it('서버 응답의 표시를 읽고, 없으면 null 이다', () => {

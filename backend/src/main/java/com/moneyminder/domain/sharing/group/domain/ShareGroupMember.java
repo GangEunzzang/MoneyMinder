@@ -39,6 +39,10 @@ public class ShareGroupMember {
         return new ShareGroupMember(null, userId, ShareGroupRole.MEMBER, now);
     }
 
+    ShareGroupMember handedTo(Long userId) {
+        return new ShareGroupMember(null, userId, role, joinedAt);
+    }
+
     void promote() {
         this.role = ShareGroupRole.ADMIN;
     }

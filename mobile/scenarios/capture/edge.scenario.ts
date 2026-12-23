@@ -28,7 +28,7 @@ describe('결제 자동기록 · 경계', () => {
     expect((await savedOn(phone.guest()!)).records).toHaveLength(1);
   });
 
-  it.failing('같은 가게에서 2분 뒤 같은 금액을 또 결제하면 두 번째도 기록하거나 겹치는지 물어본다 (#316)', async () => {
+  it('같은 가게에서 2분 뒤 같은 금액을 또 결제하면 두 번째도 기록하거나 겹치는지 물어본다 (#316)', async () => {
     const phone = await opened();
     await paste(phone, sms({ ago: 5 }));
     await paste(phone, sms({ ago: 3 }));
@@ -136,7 +136,7 @@ describe('결제 자동기록 · 경계', () => {
     expect((await savedOn(phone.guest()!)).records).toHaveLength(2);
   });
 
-  it.failing('같은 가게에서 카드 두 장으로 똑같이 나눠 내면 두 건 다 기록하거나 겹치는지 물어본다 (#327)', async () => {
+  it('같은 가게에서 카드 두 장으로 똑같이 나눠 내면 두 건 다 기록하거나 겹치는지 물어본다 (#327)', async () => {
     const phone = await opened();
     await paste(phone, sms());
     await paste(phone, sms({ card: '삼성카드(5678)' }));

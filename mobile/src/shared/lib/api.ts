@@ -129,6 +129,7 @@ export type ServerCategory = {
   icon: string | null;
   color: string | null;
   isCustom: boolean;
+  clientKey?: string | null;
 };
 
 export type ServerTransaction = {
@@ -146,6 +147,7 @@ export type ServerTransaction = {
   source?: ServerRecordSource;
   occurredAt?: string | null;
   needsReview?: boolean;
+  captureKey?: string | null;
 };
 
 export type ServerRecordSource = 'MANUAL' | 'RECURRING' | 'NOTIFICATION' | 'PASTE' | 'SHORTCUT';
@@ -158,6 +160,7 @@ export type ServerPaymentMethod = {
   billingDay: number | null;
   sortOrder: number;
   captureAlias?: string | null;
+  clientKey?: string | null;
 };
 
 export type ServerRecurring = {
@@ -172,6 +175,9 @@ export type ServerRecurring = {
   nextBillingDate: string;
   daysUntilBilling: number;
   settledThisMonth: boolean;
+  /** 아래 둘은 빠진 달을 채우는 서버부터 온다(YYYY-MM). */
+  lastRecordedMonth?: string | null;
+  recordFrom?: string | null;
 };
 
 export type ServerMission = {
@@ -182,7 +188,10 @@ export type ServerMission = {
   startedOn: string;
   status: 'ACTIVE' | 'STOPPED';
   currentPeriodKey: string;
+  goals: { changedOn: string; target: number; period: 'WEEK' | 'MONTH' | 'FOREVER' }[];
 };
+
+export type ServerMissionMark = { kind: 'CONFIRMED_DAY' | 'CELEBRATION' | 'BADGE'; key: string };
 
 export type ServerBudget = {
   budgetId: number;
@@ -201,7 +210,8 @@ export type TransactionInput = {
   memo: string;
   merchant: string;
   paymentMethodId: number | null;
-  source?: Exclude<ServerRecordSource, 'RECURRING'>;
+  /** RECURRING 은 고정지출 회차 열쇠가 있을 때만 받는다. */
+  source?: ServerRecordSource;
   /** 같은 키로 다시 보내면 서버가 있는 행을 돌려준다. 지운 행의 키면 410 이다. */
   captureKey?: string;
   occurredAt?: string;
@@ -219,6 +229,8 @@ export type CategoryInput = {
   description: string;
   icon: string;
   color: string;
+  /** 같은 키로 다시 만들면 서버가 있는 행을 돌려준다. 지운 행의 키면 410 이다. 수정에서는 보지 않는다. */
+  clientKey?: string;
 };
 
 export type PaymentMethodInput = {
@@ -226,9 +238,12 @@ export type PaymentMethodInput = {
   kind: 'CARD' | 'CASH' | 'ACCOUNT';
   color: string | null;
   billingDay: number | null;
-  /** 수정에서 null 은 그대로 둔다. 연결을 끊으려면 빈 문자열을 보낸다. */
   captureAlias?: string | null;
+  clientKey?: string;
 };
+
+/** 보낸 칸만 바뀐다. 결제일은 0, 결제 알림 이름은 빈 문자열을 보내야 끊긴다. */
+export type PaymentMethodPatch = Partial<PaymentMethodInput>;
 
 export type RecurringInput = {
   name: string;
@@ -238,12 +253,19 @@ export type RecurringInput = {
   paymentMethodId: number | null;
   autoRecord: boolean;
   remindBeforeDays: number;
+  lastRecordedMonth?: string | null;
+  recordFrom?: string | null;
 };
+
+/** 보낸 칸만 바뀐다. 결제수단은 0 을 보내야 끊긴다. */
+export type RecurringPatch = Partial<RecurringInput>;
 
 export type MissionInput = {
   missionCode: string;
   target: number;
   period: 'WEEK' | 'MONTH' | 'FOREVER';
+  startedOn: string;
+  goals: ServerMission['goals'];
 };
 
 export type ServerSurplus = {
@@ -469,7 +491,7 @@ export type ServerAssetKind = 'BANK' | 'SAVINGS' | 'CASH';
 
 export type ServerAsset = { assetId: number; name: string; amount: number; asOf: string; kind: ServerAssetKind };
 
-export type AssetInput = { name: string; amount: number; asOf: string; kind: ServerAssetKind };
+export type AssetInput = { name: string; amount: number; asOf: string; kind: ServerAssetKind; clientKey?: string };
 
 export type ServerAssetShareState = { groupId: number; groupName: string; shared: boolean };
 
@@ -581,6 +603,8 @@ export const api = {
           ),
         )
       ).length,
+    assetCount: async (token: string) =>
+      (await request<{ assets: ServerAsset[] }>('/api/v1/assets', {}, { token })).assets.length,
     linkTicket: (token: string) =>
       request<{ ticket: string }>('/api/v1/auth/link-ticket', { method: 'POST' }, { token }),
     withdraw: (token: string) => request<void>('/api/v1/users/me', { method: 'DELETE' }, { token }),
@@ -639,9 +663,9 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(input),
       }),
-    update: (id: number, input: PaymentMethodInput) =>
+    patch: (id: number, input: PaymentMethodPatch) =>
       request<ServerPaymentMethod>(`/api/v1/payment-methods/${id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify(input),
       }),
     remove: (id: number) => request<void>(`/api/v1/payment-methods/${id}`, { method: 'DELETE' }),
@@ -654,14 +678,17 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(input),
       }),
-    update: (id: number, input: RecurringInput) =>
+    patch: (id: number, input: RecurringPatch) =>
       request<ServerRecurring>(`/api/v1/recurrings/${id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify(input),
       }),
     remove: (id: number) => request<void>(`/api/v1/recurrings/${id}`, { method: 'DELETE' }),
     runAutoRecord: () =>
-      request<ServerRecurring[]>('/api/v1/recurrings/auto-record', { method: 'POST' }),
+      request<ServerRecurring[]>('/api/v1/recurrings/auto-record', {
+        method: 'POST',
+        body: JSON.stringify({ includeMissed: true }),
+      }),
   },
 
   missions: {
@@ -671,12 +698,29 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(input),
       }),
-    update: (id: number, target: number, period: MissionInput['period']) =>
+    update: (id: number, target: number, period: MissionInput['period'], goals: ServerMission['goals']) =>
       request<ServerMission>(`/api/v1/missions/${id}`, {
         method: 'PUT',
-        body: JSON.stringify({ target, period }),
+        body: JSON.stringify({ target, period, goals }),
       }),
     stop: (id: number) => request<void>(`/api/v1/missions/${id}`, { method: 'DELETE' }),
+  },
+
+  missionMarks: {
+    list: () => request<ServerMissionMark[]>('/api/v1/mission-marks'),
+    add: (mark: ServerMissionMark) =>
+      request<void>('/api/v1/mission-marks', { method: 'POST', body: JSON.stringify(mark) }),
+    remove: ({ kind, key }: ServerMissionMark) =>
+      request<void>(`/api/v1/mission-marks?kind=${kind}&key=${encodeURIComponent(key)}`, { method: 'DELETE' }),
+  },
+
+  missionReminders: {
+    find: () => request<{ remindHour: number } | null>('/api/v1/mission-reminders'),
+    save: (remindHour: number) =>
+      request<{ remindHour: number }>('/api/v1/mission-reminders', {
+        method: 'PUT',
+        body: JSON.stringify({ remindHour }),
+      }),
   },
 
   deviceTokens: {
@@ -690,8 +734,8 @@ export const api = {
   },
 
   budgets: {
-    list: (year: number, month: number) =>
-      request<ServerBudget[]>(`/api/v1/budgets?year=${year}&month=${month}`),
+    /** 모든 달. 이번 달에 정한 것이 없으면 앞 달에 정한 것을 이어 쓴다. */
+    list: () => request<ServerBudget[]>('/api/v1/budgets'),
     create: (year: number, month: number, amount: number, categoryCode: string | null) =>
       request<ServerBudget>('/api/v1/budgets', {
         method: 'POST',
@@ -702,6 +746,7 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify({ amount }),
       }),
+    remove: (id: number) => request<void>(`/api/v1/budgets/${id}`, { method: 'DELETE' }),
   },
 
   monthSummary: (year: number, month: number) =>
@@ -710,6 +755,7 @@ export const api = {
     ),
 
   users: {
+    me: () => request<{ userId: number; nickname: string | null; guest: boolean }>('/api/v1/users/me'),
     changeNickname: (nickname: string) =>
       request<unknown>('/api/v1/users/me/nickname', {
         method: 'PUT',
@@ -719,11 +765,15 @@ export const api = {
 
   sharing: {
     groups: () => request<ServerMyShareGroup[]>('/api/v1/share-groups'),
-    create: (name: string) =>
+    /** requestKey 가 같으면 두 번 보내도 한 그룹이다. */
+    create: (name: string, requestKey?: string) =>
       request<ServerShareGroupSummary>('/api/v1/share-groups', {
         method: 'POST',
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, requestKey }),
       }),
+    /** 게스트가 받은 확인표를 새 계정의 토큰으로 낸다. */
+    transfer: (ticket: string, token: string) =>
+      request<void>('/api/v1/share-group-transfers', { method: 'POST', body: JSON.stringify({ ticket }) }, { token }),
     summary: (groupId: number) => request<ServerShareGroupSummary>(`/api/v1/share-groups/${groupId}`),
     members: (groupId: number) => request<ServerShareMember[]>(`/api/v1/share-groups/${groupId}/members`),
     leave: (groupId: number) =>
@@ -801,15 +851,17 @@ export const api = {
   invest: {
     surplus: (months = 3) => request<ServerSurplus>(`/api/v1/surpluses?months=${months}`),
     profile: () => request<ServerInvestProfile | null>('/api/v1/invest-profiles'),
-    saveProfile: (input: InvestProfileInput) =>
+    /** 보낸 칸만 바꾼다. */
+    patchProfile: (input: Partial<InvestProfileInput>) =>
       request<ServerInvestProfile>('/api/v1/invest-profiles', {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify(input),
       }),
     plan: () => request<ServerSavingsPlan>('/api/v1/savings-plans'),
-    savePlan: (input: ServerSavingsPlan) =>
+    /** 보낸 칸만 바꾼다. */
+    patchPlan: (input: Partial<ServerSavingsPlan>) =>
       request<ServerSavingsPlan>('/api/v1/savings-plans', {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify(input),
       }),
     products: () => request<ServerInvestProduct[]>('/api/v1/invest-products'),

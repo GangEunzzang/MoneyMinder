@@ -105,7 +105,7 @@ describe('예산 — 기본 흐름', () => {
       expect(await budgetsOn(person.account!)).toMatchObject({ DC006: 400_000 });
     });
 
-    it.failing('카테고리 예산을 0으로 지우면 서버에서도 지워진다 (#314)', async () => {
+    it('카테고리 예산을 0으로 지우면 서버에서도 지워진다 (#314)', async () => {
       const person = new Person();
       const phone = await signedInPhone(person);
       await setCategoryBudget(phone, 'food', 300_000);

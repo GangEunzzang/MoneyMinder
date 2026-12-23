@@ -14,6 +14,7 @@ import org.springframework.util.Assert;
 public class GroupBudget {
 
     private static final BigInteger HUNDRED = BigInteger.valueOf(100);
+    private static final BigDecimal MAX_PERCENT = BigDecimal.valueOf(Integer.MAX_VALUE);
 
     private final Long id;
     private final Long groupId;
@@ -54,6 +55,7 @@ public class GroupBudget {
     public int percentUsedBy(BigInteger spent) {
         return new BigDecimal(spent.multiply(HUNDRED))
                 .divide(new BigDecimal(amount), 0, RoundingMode.FLOOR)
+                .min(MAX_PERCENT)
                 .intValueExact();
     }
 

@@ -50,7 +50,7 @@ it('다른 폰에서 지운 자산의 금액을 고치면 못 했다고 말하�
   expect(await assetsOn(person.account!)).toEqual([]);
 });
 
-it.failing('다른 폰에서 지운 자산을 다시 열면 예전 금액이 아니라 삭제한 자산이라고 나온다 (#331)', async () => {
+it('다른 폰에서 지운 자산을 다시 열면 예전 금액이 아니라 삭제한 자산이라고 나온다 (#331)', async () => {
   const { first, second } = await twoPhones();
   const { assetId } = await assetsOf(first).create(asset());
   const id = { id: String(assetId) };

@@ -3,29 +3,33 @@ import { AppState } from 'react-native';
 
 import { type Category, SEED_CATEGORIES } from '@/entities/category/model';
 import { toAppCategory } from '@/entities/category/serverAdapter';
-import { findAppCategoryId, isDefaultCategory } from '@/entities/category/serverCode';
+import { findAppCategoryId, isDefaultCategory, toServerCategoryCode } from '@/entities/category/serverCode';
 import { useCategoryStore } from '@/entities/category/store';
+import { fromMarkIds, markIds, REMINDER_ID, toMarkId } from '@/entities/mission/marks';
 import { toAppMission } from '@/entities/mission/serverAdapter';
 import { SEED_MISSION_ID, useMissions } from '@/entities/mission/store';
 import { toAppPaymentMethod } from '@/entities/payment-method/serverAdapter';
 import { isSeedMethod, usePaymentMethods } from '@/entities/payment-method/store';
+import { recurringIdOf } from '@/entities/recurring/model';
 import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { isSeedRecurring, useRecurring } from '@/entities/recurring/store';
 import { enterAsGuest } from '@/entities/session/guestCredential';
-import { claimRecords, detachFromServer, hasServerRows, recordsHydrated } from '@/entities/session/records';
+import { claimRecords, detachFromServer, detachStrayMethods, hasServerRows, recordsHydrated } from '@/entities/session/records';
 import { useSession } from '@/entities/session/store';
 import type { Transaction } from '@/entities/transaction/model';
 import { mergeServerTransactions } from '@/entities/transaction/serverAdapter';
 import {
   budgetEditId,
+  budgetMonth,
   leftToServer,
   settlePendingShares,
   TOTAL_BUDGET_KEY,
   useLedger,
   withoutRemoved,
 } from '@/entities/transaction/store';
-import { era, hasEdit, isRemoved, keepsMine, moment, reconcile, useUnsent, wasTried } from '@/entities/unsent/store';
+import { era, hasEdit, isRemoved, isRemovedByKey, keepsMine, moment, reconcile, useUnsent, wasTried } from '@/entities/unsent/store';
 import { flushAll, waitingCount } from '@/features/sync/model/flush';
+import { matchNickname } from '@/features/sync/model/nickname';
 import { queueLeftovers, takeLegacyPending } from '@/features/sync/model/queue';
 import {
   api,
@@ -34,6 +38,7 @@ import {
   type ServerBudget,
   type ServerCategory,
   type ServerMission,
+  type ServerMissionMark,
   type ServerPaymentMethod,
   type ServerRecurring,
   type ServerTransaction,
@@ -122,6 +127,9 @@ export function useServerSync(
           detachFromServer();
           started = era();
         }
+        // 예전 앱이 다른 계정에서 받은 번호를 쥐고 있으면 서버가 그 기록을 거절한다.
+        if (newcomer && synced && !empty) detachStrayMethods(await api.paymentMethods.list());
+        if (over()) return;
         queueLeftovers({ seeds: legacy || empty, tried: legacy || !empty });
         // 목록을 받기 전에 보내야 서버 목록이 이 폰에서 고친 것까지 담는다.
         await flushAll();
@@ -140,6 +148,7 @@ export function useServerSync(
 
         applyBook(book, since, settled);
         void settlePendingShares();
+        void matchNickname();
 
         useSession.getState().setConnected(label, new Date().toISOString());
       } catch (error) {
@@ -187,26 +196,38 @@ type Book = {
   missions: ServerMission[];
   budgets: ServerBudget[];
   categories: ServerCategory[];
+  marks: ServerMissionMark[];
+  remindHour: number | null;
 };
 
 async function fetchBook(): Promise<Book> {
-  const now = new Date();
-  const [transactions, paymentMethods, recurrings, missions, budgets, categories] = await Promise.all([
+  const [transactions, paymentMethods, recurrings, missions, budgets, categories, marks, reminder] = await Promise.all([
     api.transactions.listAll(),
     api.paymentMethods.list(),
     api.recurrings.list(),
     api.missions.list(),
-    api.budgets.list(now.getFullYear(), now.getMonth() + 1),
+    api.budgets.list(),
     api.categories.list(),
+    api.missionMarks.list(),
+    api.missionReminders.find(),
   ]);
 
-  return { transactions, paymentMethods, recurrings, missions, budgets, categories };
+  return {
+    transactions,
+    paymentMethods,
+    recurrings,
+    missions,
+    budgets,
+    categories,
+    marks,
+    remindHour: reminder?.remindHour ?? null,
+  };
 }
 
 function isEmpty(book: Book): boolean {
-  const { categories, ...rest } = book;
+  const { categories, transactions, paymentMethods, recurrings, missions, budgets } = book;
 
-  return Object.values(rest).every((rows) => rows.length === 0) && !categories.some((c) => c.isCustom);
+  return [transactions, paymentMethods, recurrings, missions, budgets].every((rows) => rows.length === 0) && !categories.some((c) => c.isCustom);
 }
 
 /** 처음부터 있던 예시는 빈 계정에만 올린다. 이미 쓰던 계정에서는 서버에 없으면 지운 것이다. */
@@ -216,6 +237,7 @@ function applyBook(book: Book, since: number, settled: boolean): void {
 
   const thisMonth = monthKey(new Date());
   const local = useLedger.getState().transactions;
+  const recorded = new Set(book.transactions.map((t) => t.captureKey));
   const transactions = reconcile(
     'transaction',
     mergeServerTransactions(local, withoutRemoved(book.transactions)).map((t) =>
@@ -225,8 +247,8 @@ function applyBook(book: Book, since: number, settled: boolean): void {
     local,
     since,
     // 이번 달 고정지출은 방금 서버가 기록했다.
-    (t) => !settled || !leftToServer(t),
-    (a, b) => a.captureKey == null && sameRecord(a, b),
+    (t) => (!settled || !leftToServer(t)) && !(recurringIdOf(t.captureKey) && recorded.has(t.captureKey)),
+    sameRecord,
   );
   useLedger.setState({ transactions: [...transactions.extra, ...transactions.rows] });
 
@@ -251,6 +273,7 @@ function applyBook(book: Book, since: number, settled: boolean): void {
   useRecurring.setState({ items: [...recurrings.rows, ...recurrings.extra] });
 
   applyMissions(book.missions, since);
+  applyMarks(book.marks, book.remindHour, since);
   applyBudgets(book.budgets, thisMonth, since);
 }
 
@@ -283,6 +306,26 @@ function applyMissions(server: ServerMission[], since: number): void {
   }));
 }
 
+/** 확인 · 축하 · 배지 · 리마인더 시각. 못 올린 것은 기기 것을 지킨다. */
+function applyMarks(server: ServerMissionMark[], remindHour: number | null, since: number): void {
+  const mine = (id: string) => keepsMine('mark', id, since);
+
+  useMissions.setState((s) => {
+    const marks = fromMarkIds([
+      ...server.map(toMarkId).filter((id) => !mine(id)),
+      ...markIds(s).filter(mine),
+    ]);
+
+    return {
+      ...marks,
+      // 다른 폰에서 받은 배지는 거기서 축하했다.
+      seenBadges: [...new Set([...s.seenBadges, ...marks.badges.filter((id) => !s.badges.includes(id))])],
+      ...(remindHour == null || mine(REMINDER_ID) ? {} : { remindHour }),
+      marksSynced: true,
+    };
+  });
+}
+
 /**
  * 서버에 올라간 내 카테고리로 목록을 맞춘다. 기본 카테고리는 서버 기본 코드와 1:1 이라 기기의 것을 그대로 둔다.
  * 아직 못 올린 내 카테고리도 남긴다 — 지우면 그 카테고리의 기록이 기타로 보인다.
@@ -300,11 +343,17 @@ export function applyCategories(server: ServerCategory[], since = moment()): voi
   const categories: Category[] = defaults.length > 0 ? defaults : [...SEED_CATEGORIES];
   const next: Record<string, { id: number; code: string }> = {};
   // 답만 잃은 것은 서버에도 있다. 다음에 보낼 때 이을 수 있게 서버 것을 잠시 감춘다.
-  const unanswered = local.filter((c) => linked[c.id] == null && wasTried('category', c.id));
+  const unlinked = local.filter((c) => linked[c.id] == null);
+  const keys = new Set(unlinked.map((c) => c.clientKey));
+  const unanswered = unlinked.filter((c) => !c.clientKey && wasTried('category', c.id));
+  const removedHere = (c: ServerCategory) =>
+    isRemoved('category', String(c.categoryId)) || isRemovedByKey('category', c.clientKey);
 
-  for (const category of server.filter((c) => c.isCustom && !isRemoved('category', String(c.categoryId)))) {
+  for (const category of server.filter((c) => c.isCustom && !removedHere(c))) {
     // 이 기기에서 올린 것은 로컬 id 를 지킨다. 거래가 그 id 를 참조하고 있다.
     const known = idByCode.get(category.categoryCode);
+    if (!known && category.clientKey && keys.has(category.clientKey)) continue;
+
     const at = known
       ? -1
       : unanswered.findIndex(
@@ -340,22 +389,41 @@ const sameRecord = (a: Transaction, b: Transaction) =>
   a.merchant === b.merchant &&
   a.memo === b.memo;
 
-/** 카테고리 없는 행이 그 달 총액이고, 나머지가 카테고리별 한도다. */
+/**
+ * 카테고리 없는 행이 총액이고 나머지가 카테고리별 한도다. 이번 달에 정한 것이 없으면 앞 달 것을 이어 쓴다.
+ * 0 원은 그 달부터 없앤 것이다.
+ */
 function applyBudgets(budgets: ServerBudget[], ym: string, since: number): void {
-  if (budgets.length === 0) return;
+  const latest = new Map<string, ServerBudget>();
+  const ids: Record<string, number> = {};
 
-  const total = budgets.find((b) => b.categoryCode == null);
-  const keep = keepsMine('budget', budgetEditId(TOTAL_BUDGET_KEY, ym), since);
+  for (const row of budgets) {
+    const key = row.categoryCode == null ? TOTAL_BUDGET_KEY : findAppCategoryId(row.categoryCode);
+    if (!key || budgetMonth(row) > ym) continue;
+    // 앱에 짝이 없는 옛 기본 코드는 가까운 카테고리로 읽힌다. 그 예산까지 겹쳐 읽지 않는다.
+    if (row.categoryCode != null && toServerCategoryCode(key) !== row.categoryCode) continue;
 
+    const known = latest.get(key);
+
+    if (budgetMonth(row) === ym) ids[key] = row.budgetId;
+    if (!known || budgetMonth(known) < budgetMonth(row)) latest.set(key, row);
+  }
+
+  const waiting = new Set(
+    Object.keys(useUnsent.getState().edits)
+      .filter((edit) => edit.startsWith('budget:'))
+      .map((edit) => edit.slice('budget:YYYY-MM/'.length)),
+  );
+  const mine = (key: string) => waiting.has(key) || keepsMine('budget', budgetEditId(key, ym), since);
+  const total = latest.get(TOTAL_BUDGET_KEY);
+
+  latest.delete(TOTAL_BUDGET_KEY);
   useLedger.setState((s) => ({
-    budget: total && !keep ? total.amount : s.budget,
-    budgetIds: {
-      [ym]: Object.fromEntries(
-        budgets.map((b) => [
-          b.categoryCode == null ? TOTAL_BUDGET_KEY : (findAppCategoryId(b.categoryCode) ?? b.categoryCode),
-          b.budgetId,
-        ]),
-      ),
-    },
+    budget: total && !mine(TOTAL_BUDGET_KEY) ? total.amount : s.budget,
+    categoryBudgets: Object.fromEntries([
+      ...Object.entries(s.categoryBudgets).filter(([key]) => mine(key)),
+      ...[...latest].filter(([key, row]) => !mine(key) && row.amount > 0).map(([key, row]) => [key, row.amount]),
+    ]),
+    budgetIds: { [ym]: ids },
   }));
 }

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from "react-native";
 
 import {
   EMERGENCY_SLICE,
+  averageLabel,
   emergencyProgress,
   manwon,
   putSlice,
@@ -69,7 +70,7 @@ export default function InvestSetup() {
           <Stack gap="3xl">
             <Text variant="heading2" weight="bold">{`한 달 생활비가\n${won(expense)}원쯤 맞나요?`}</Text>
             <Text variant="label1Reading" color="inkSoft">
-              최근 3개월 가계부의 월평균 지출이에요. 비상금 목표가 이 금액으로 정해져요.
+              {`가계부의 ${surplus ? averageLabel(surplus) : "월 평균"} 지출이에요. 비상금 목표가 이 금액으로 정해져요.`}
             </Text>
             <Note>기록하지 않은 지출이 많다면 내역에 먼저 넣어 주세요. 숫자가 실제에 가까워져요.</Note>
           </Stack>

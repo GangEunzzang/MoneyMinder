@@ -25,6 +25,7 @@ public record AccountBookRes(
 
         boolean autoRecorded,
         RecordSource source,
+        String captureKey,
         LocalDateTime occurredAt,
         boolean needsReview,
 
@@ -53,6 +54,7 @@ public record AccountBookRes(
                 .merchant(accountBook.getMerchant())
                 .autoRecorded(accountBook.isAutoRecorded())
                 .source(accountBook.getSource())
+                .captureKey(accountBook.getCaptureKey())
                 .occurredAt(accountBook.getOccurredAt())
                 .needsReview(accountBook.isNeedsReview())
                 .categoryCode(category.categoryCode())

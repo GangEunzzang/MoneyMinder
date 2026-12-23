@@ -17,7 +17,7 @@ import {
 } from './helpers';
 
 describe('결제 자동기록 · 계정', () => {
-  it.failing('해외 결제를 원화로 넣지 않은 채 로그아웃하면 막아 주거나, 다시 로그인했을 때 그대로 있다 (#316)', async () => {
+  it('해외 결제를 원화로 넣지 않은 채 로그아웃하면 막아 주거나, 다시 로그인했을 때 그대로 있다 (#316)', async () => {
     const person = new Person();
     const phone = await signedIn(person);
     await paste(phone, sms().replace('12,000원', 'USD 42.50'));
@@ -104,7 +104,7 @@ describe('결제 자동기록 · 계정', () => {
     expect(phone.merchants).toEqual(['팀 회의']);
   });
 
-  it.failing('알림 자동기록을 켜 둔 사람은 로그아웃했다 다시 로그인해도 켜져 있다 (#316)', async () => {
+  it('알림 자동기록을 켜 둔 사람은 로그아웃했다 다시 로그인해도 켜져 있다 (#316)', async () => {
     const person = new Person();
     const phone = await signedIn(person);
     phone.app.capture.useCapture.getState().agree();
@@ -113,6 +113,20 @@ describe('결제 자동기록 · 계정', () => {
     await phone.login(person);
 
     expect(phone.app.capture.useCapture.getState().enabled).toBe(true);
+  });
+
+  it('알림 자동기록을 켜 둔 사람이 로그아웃하고 다른 사람이 들어오면 꺼져 있고, 다시 돌아와도 스스로 켜지지 않는다', async () => {
+    const person = new Person();
+    const phone = await signedIn(person);
+    capture(phone).agree();
+    capture(phone).setEnabled(true);
+    expect(await phone.logout()).toBe(0);
+    await phone.login(new Person());
+    expect(capture(phone)).toMatchObject({ enabled: false, disclosed: false, resume: null });
+    expect(await phone.logout()).toBe(0);
+    await phone.login(person);
+
+    expect(capture(phone).enabled).toBe(false);
   });
 
   it('게스트로 자동기록하던 사람이 새 소셜 계정을 연결하면 기록 · 확인함 · 카드 연결이 그대로 이어진다', async () => {
@@ -149,7 +163,8 @@ describe('결제 자동기록 · 계정', () => {
   it('로그아웃하고 다른 사람이 로그인하면 앞사람이 받은 결제 글 · 확인함 · 카드가 보이지 않는다', async () => {
     const phone = await signedIn(new Person());
     await shortcut(phone, sms({ card: '삼성카드(5678)' }));
-    await paste(phone, foreignSms());
+    await paste(phone, sms({ shop: '김밥천국', what: '승인취소' }));
+    expect(pendings(phone)).toHaveLength(1);
     expect(await phone.logout()).toBe(0);
     await phone.login(new Person());
     await phone.open();
@@ -202,7 +217,7 @@ describe('결제 자동기록 · 계정', () => {
     expect((await savedOn(phone.guest()!)).records).toEqual([]);
   });
 
-  it.failing('아직 연결하지 않은 카드는 로그아웃했다 돌아와도 연결할 카드로 남고, 연결하면 앞 기록에 채워진다 (#316)', async () => {
+  it('아직 연결하지 않은 카드는 로그아웃했다 돌아와도 연결할 카드로 남고, 연결하면 앞 기록에 채워진다 (#316)', async () => {
     const person = new Person();
     const phone = await signedIn(person);
     await paste(phone, sms({ card: '삼성카드(5678)' }));

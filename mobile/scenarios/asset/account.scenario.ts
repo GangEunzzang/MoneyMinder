@@ -40,7 +40,7 @@ it('폰 기록을 고르면 게스트 자산이 그대로 남고 계정의 자�
   expect(await assetsOn(person.account!)).toEqual(['계정통장 1']);
 });
 
-it.failing('기록 없이 자산만 적은 게스트도 이미 가입한 계정으로 들어갈 때 먼저 물어본다 (#331)', async () => {
+it('기록 없이 자산만 적은 게스트도 이미 가입한 계정으로 들어갈 때 먼저 물어본다 (#331)', async () => {
   const person = await Person.joined();
   const phone = await newPhone();
   await clearExamples(phone);
@@ -90,7 +90,7 @@ it('탈퇴하면 자산이 서버에서 사라지고, 같은 사람이 다시 �
   expect(await linesOf(phone, 'assets')).toContain('적어 둔 자산이 없어요');
 });
 
-it.failing('껐다 켠 폰에서 탈퇴하면 전체 탭에 앞사람 자산 금액이 남지 않는다 (#331)', async () => {
+it('껐다 켠 폰에서 탈퇴하면 전체 탭에 앞사람 자산 금액이 남지 않는다 (#331)', async () => {
   const phone = await newPhone(new Person());
   await assetsOf(phone).create(asset());
   await phone.open();
@@ -100,7 +100,7 @@ it.failing('껐다 켠 폰에서 탈퇴하면 전체 탭에 앞사람 자산 금
   expect(await linesOf(phone, 'settings')).not.toContain('1개 · 1,000,000원');
 });
 
-it.failing('껐다 켠 폰에서 탈퇴한 뒤 「로그인 없이 시작하기」를 고르면 앱을 다시 켜지 않아도 자산을 추가할 수 있다 (#331)', async () => {
+it('껐다 켠 폰에서 탈퇴한 뒤 「로그인 없이 시작하기」를 고르면 앱을 다시 켜지 않아도 자산을 추가할 수 있다 (#331)', async () => {
   const phone = await newPhone(new Person());
   await phone.open();
   await phone.withdraw();

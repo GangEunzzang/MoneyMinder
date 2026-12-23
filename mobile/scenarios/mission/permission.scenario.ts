@@ -1,3 +1,5 @@
+import { toDateKey } from '@/shared/lib/format';
+
 import { call, newAccount, savedOn, signInTo } from '../server';
 import { MISSIONS } from './helpers';
 
@@ -10,6 +12,8 @@ async function user() {
   return { account, ask: (method: string, path = '', body?: unknown) => call<Mission>(method, MISSIONS + path, body, accessToken) };
 }
 
+const MARKS = '/api/v1/mission-marks';
+const REMINDERS = '/api/v1/mission-reminders';
 const CAFE = { missionCode: 'cafe-diet', target: 5, period: 'WEEK' };
 
 describe('미션 권한과 잘못된 요청', () => {
@@ -83,6 +87,54 @@ describe('미션 권한과 잘못된 요청', () => {
 
     expect(got.map((a) => a.status)).toEqual([400, 400, 400]);
     expect((await ask('GET', path)).data).toMatchObject(CAFE);
+  });
+
+  it('시작한 날은 지난날로 적을 수 있고 앞날이면 400 이며, 안 적던 앱은 오늘로 시작한다', async () => {
+    const { account, ask } = await user();
+    const day = (n: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+
+      return toDateKey(d);
+    };
+    expect((await ask('POST', '', { ...CAFE, startedOn: day(2) })).status).toBe(400);
+    expect((await savedOn(account)).missions).toEqual([]);
+    expect((await ask('POST', '', { ...CAFE, startedOn: day(-10) })).data).toMatchObject({ startedOn: day(-10) });
+    expect((await ask('POST', '', { ...CAFE, missionCode: 'delivery-cut' })).data).toMatchObject({ startedOn: day(0) });
+  });
+
+  it('확인 · 축하 · 배지 · 리마인더 시간은 로그인해야 쓸 수 있고 남의 것은 보이지도 지워지지도 않는다', async () => {
+    const mark = { kind: 'CELEBRATION', key: 'cafe-diet:2026-03-02' };
+    const query = `?kind=${mark.kind}&key=${encodeURIComponent(mark.key)}`;
+    const [owner, stranger] = await Promise.all([1, 2].map(async () => (await signInTo(await newAccount()))!.accessToken));
+    const anonymous = await Promise.all([
+      call('GET', MARKS),
+      call('POST', MARKS, mark),
+      call('DELETE', MARKS + query),
+      call('GET', REMINDERS),
+      call('PUT', REMINDERS, { remindHour: 7 }),
+    ]);
+    expect(anonymous.map((a) => a.status)).toEqual([401, 401, 401, 401, 401]);
+
+    await call('POST', MARKS, mark, owner);
+    await call('PUT', REMINDERS, { remindHour: 7 }, owner);
+    await call('DELETE', MARKS + query, undefined, stranger);
+    expect((await call('GET', MARKS, undefined, stranger)).data).toEqual([]);
+    expect((await call('GET', REMINDERS, undefined, stranger)).data ?? null).toBeNull();
+    expect((await call('GET', MARKS, undefined, owner)).data).toEqual([mark]);
+    expect((await call('GET', REMINDERS, undefined, owner)).data).toEqual({ remindHour: 7 });
+  });
+
+  it('모르는 종류 · 없는 날짜 · 하루에 없는 시각은 400 이다', async () => {
+    const { accessToken } = (await signInTo(await newAccount()))!;
+    const got = await Promise.all([
+      call('POST', MARKS, { kind: 'TROPHY', key: 'a' }, accessToken),
+      call('POST', MARKS, { kind: 'CONFIRMED_DAY', key: '2026-02-30' }, accessToken),
+      call('POST', MARKS, { kind: 'BADGE', key: '' }, accessToken),
+      call('PUT', REMINDERS, { remindHour: 24 }, accessToken),
+    ]);
+
+    expect(got.map((g) => g.status)).toEqual([400, 400, 400, 400]);
   });
 
   it('진행 중인 미션을 또 시작하면 409 고 처음 목표가 남는다', async () => {

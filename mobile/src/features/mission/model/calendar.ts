@@ -1,6 +1,6 @@
 import { toDateKey, type Transaction } from '@/entities/transaction/model';
 
-import { firstRecordDate, isNoSpendDay, noSpendDaysInMonth } from './no-spend';
+import { firstDay, isNoSpendDay, noSpendDaysInMonth, type PendingDay } from './no-spend';
 
 export type CalendarDay = {
   /** YYYY-MM-DD */
@@ -48,13 +48,13 @@ export function noSpendCalendar(
   ym: string,
   today: Date,
   weeklyGoal: number,
-  pending: string | null = null,
+  pending?: PendingDay,
 ): NoSpendCalendar {
   const [y, m] = ym.split('-').map(Number);
   const firstOfMonth = new Date(y, m - 1, 1);
   const lastOfMonth = new Date(y, m, 0);
   const todayKey = toDateKey(today);
-  const first = firstRecordDate(txns);
+  const first = firstDay(txns, pending);
 
   const start = addDays(firstOfMonth, -((firstOfMonth.getDay() + 6) % 7));
   const weeks: NoSpendCalendar['weeks'] = [];

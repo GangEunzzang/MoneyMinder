@@ -126,25 +126,11 @@ export async function saveAllocation(phone: Phone, edits: Record<string, number>
   await savePlan({ allocation: rows.filter((s) => s.amount > 0 || s.id === 'emergency') });
 }
 
-function forget(phone: Phone): void {
-  const { useInvest } = loaded(phone);
-
-  useInvest.setState(useInvest.getInitialState(), true);
-}
-
 /** preferences.tsx 의 로그아웃. 올리지 못한 기록이 있으면 로그아웃하지 않는다. */
-export async function logout(phone: Phone): Promise<number> {
-  const left = await phone.logout();
-  if (left === 0) forget(phone);
-
-  return left;
-}
+export const logout = (phone: Phone): Promise<number> => phone.logout();
 
 /** data.tsx 의 탈퇴. */
-export async function withdraw(phone: Phone): Promise<void> {
-  await phone.withdraw();
-  forget(phone);
-}
+export const withdraw = (phone: Phone): Promise<void> => phone.withdraw();
 
 type SavedProfile = { birthYear: number; annualSalary: number; workType: string; homeless: boolean };
 type SavedPlan = {

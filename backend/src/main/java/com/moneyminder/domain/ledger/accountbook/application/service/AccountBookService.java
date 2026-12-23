@@ -86,6 +86,10 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Override
     @Transactional
     public void autoRecord(AccountBookServiceAutoRecordReq request) {
+        if (isRecordedOrDeleted(request.userId(), request.occurrenceKey())) {
+            return;
+        }
+
         AccountBook accountBook = accountBookRepository.save(
                 request.toDomain(categoryOf(request.categoryCode()).transactionType()));
         eventPublisher.publishEvent(AccountBookEvent.Recorded.from(accountBook));
@@ -280,7 +284,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         }
     }
 
-    /** 지운 자동기록은 같은 알림이 다시 올라와도 되살리지 않는다. 키는 지운 행에 남아 있다. */
+    /** 지운 기록은 같은 키로 다시 올라와도 되살리지 않는다. 키는 지운 행에 남아 있다. */
     private Optional<AccountBook> findCaptured(Long userId, String captureKey) {
         if (captureKey == null || captureKey.isBlank()) {
             return Optional.empty();
@@ -293,10 +297,14 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         return accountBookRepository.findByUserIdAndCaptureKey(userId, captureKey);
     }
 
+    private boolean isRecordedOrDeleted(Long userId, String captureKey) {
+        return accountBookRepository.existsDeletedByUserIdAndCaptureKey(userId, captureKey)
+                || accountBookRepository.findByUserIdAndCaptureKey(userId, captureKey).isPresent();
+    }
+
     private AccountBook findCancelTarget(AccountBookServiceCancelCaptureReq request) {
         if (request.hasCaptureKey()) {
             return accountBookRepository.findByUserIdAndCaptureKey(request.userId(), request.captureKey())
-                    .filter(AccountBook::isCaptured)
                     .orElseThrow(() -> new BaseException(ResultCode.ACCOUNT_BOOK_NOT_FOUND));
         }
 

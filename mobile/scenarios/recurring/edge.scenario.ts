@@ -1,7 +1,7 @@
-import { dueForReminder, nextBillingDate, type Recurring } from '@/entities/recurring/model';
+import { dueForReminder, nextBillingDate, paidFor, type Recurring } from '@/entities/recurring/model';
 import { pendingAutoRecords } from '@/features/recurring/model/auto-record';
 import { nextAutoCharge } from '@/features/recurring/model/upcoming';
-import { toDateKey } from '@/shared/lib/format';
+import { monthKey, toDateKey } from '@/shared/lib/format';
 
 import { Phone } from '../phone';
 import {
@@ -138,7 +138,7 @@ describe('고정지출 · 날짜와 값의 경계', () => {
     expect(inNextMonth('보험')).toEqual([]);
   });
 
-  it.failing('결제일 뒤로 앱을 켜지 않고 달을 넘겨도 지난달 결제가 내역에서 빠지지 않는다 (#325)', async () => {
+  it('결제일 뒤로 앱을 켜지 않고 달을 넘겨도 지난달 결제가 내역에서 빠지지 않는다 (#325)', async () => {
     const phone = phoneWithTabs();
     await phone.open();
     await addRecurring(phone, { name: '보험', cycleDay: 20 });
@@ -153,5 +153,44 @@ describe('고정지출 · 날짜와 값의 경계', () => {
     });
 
     expect(autosOf(phone, '보험').map((t) => t.date)).toContain(missed);
+  });
+
+  it('지난달부터 있던 고정지출은 앱을 켜지 않은 지난달 것까지 서버가 채우고, 그 회차를 지우면 다시 켜도 생기지 않는다', async () => {
+    const phone = await guestPhone();
+    const month = monthKey(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+    await addRecurring(phone, { name: '보험', cycleDay: 1, recordFrom: month });
+    await phone.open();
+    expect(autosOf(phone, '보험').map((t) => t.date).sort()).toEqual([`${month}-01`, `${thisMonth}-01`]);
+
+    const past = autosOf(phone, '보험').find((t) => t.date.startsWith(month))!;
+    phone.app.ledger.useLedger.getState().remove(past.id);
+    await phone.quiet();
+    await phone.open();
+    expect(autosOf(phone, '보험').map((t) => t.date)).toEqual([`${thisMonth}-01`]);
+  });
+
+  it('끊긴 채 기기가 적은 회차를 지우고 연결하면 서버가 그 회차를 다시 적지 않는다', async () => {
+    const phone = phoneWithTabs();
+    phone.network = 'off';
+    await phone.open();
+    await addRecurring(phone, { name: '보험', cycleDay: 1 });
+    await phone.open();
+    await showTabs(phone);
+    phone.app.ledger.useLedger.getState().remove(autosOf(phone, '보험')[0].id);
+    phone.network = 'on';
+    await phone.open();
+
+    expect(autosOf(phone, '보험')).toEqual([]);
+  });
+
+  it('이름을 고쳐도 그 전에 자동기록된 결제가 이 고정지출의 것으로 이어진다 (#325)', async () => {
+    const phone = await guestPhone();
+    await addRecurring(phone, { name: '보험', cycleDay: 1 });
+    await phone.open();
+    recurring(phone).update(recurringOf(phone, '보험').id, { name: '새 보험' });
+    await phone.quiet();
+    await phone.open();
+
+    expect(phone.records.filter((t) => paidFor(recurringOf(phone, '새 보험'), t)).map((t) => t.merchant)).toEqual(['보험']);
   });
 });

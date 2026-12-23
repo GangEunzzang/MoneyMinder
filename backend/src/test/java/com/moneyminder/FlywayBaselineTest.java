@@ -8,6 +8,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import org.flywaydb.core.Flyway;
@@ -128,6 +129,39 @@ class FlywayBaselineTest {
             assertThatThrownBy(() -> statement.execute("insert into apple_credential (user_id, refresh_token, "
                     + "create_time, update_time) values (11, 'r2', now(), now())"))
                     .isInstanceOf(SQLException.class);
+        }
+    }
+
+    @DisplayName("있던 고정지출은 지난달부터 세고, 있던 자동기록에는 어느 고정지출의 몇 월 것인지가 붙는다.")
+    @Test
+    void recurringOccurrenceLabelsExistingRows() throws Exception {
+        String url = "jdbc:h2:mem:flyway_occurrence;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").target("27").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.execute("insert into recurring (id, user_id, name, amount, cycle_day, auto_record, "
+                    + "remind_before_days, create_time, update_time) values "
+                    + "(5, 11, 'rent', 1000, 1, true, 3, '2020-01-01', now()), "
+                    + "(6, 11, 'twin', 1000, 1, true, 3, now(), now()), (7, 11, 'twin', 1000, 1, true, 3, now(), now())");
+            statement.execute("insert into account_book (user_id, memo, merchant, source, transaction_date, "
+                    + "auto_recorded, create_time, update_time) values "
+                    + "(11, 'a', 'rent', 'RECURRING', '2026-11-01', true, now(), now()), "
+                    + "(11, 'b', 'rent', 'RECURRING', '2026-11-01', true, now(), now()), "
+                    + "(11, 'c', 'rent', 'RECURRING', '2026-12-01', true, now(), now()), "
+                    + "(11, 'd', 'rent', 'MANUAL', '2026-12-01', false, now(), now()), "
+                    + "(11, 'e', 'twin', 'RECURRING', '2026-12-01', true, now(), now())");
+        }
+
+        Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            assertThat(rows(statement, "select memo, capture_key from account_book order by memo"))
+                    .containsExactly("a=r1.5.2026-11", "b=null", "c=r1.5.2026-12", "d=null", "e=null");
+            assertThat(rows(statement, "select name, record_from from recurring where id < 7 order by id"))
+                    .containsExactly("rent=" + YearMonth.now().minusMonths(1), "twin=" + YearMonth.now());
         }
     }
 

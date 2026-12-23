@@ -1,11 +1,19 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { era, isRefused } from "@/entities/unsent/store";
+import { ApiError } from "@/shared/lib/api";
 import { persistStorage } from "@/shared/lib/storage";
 
 import { type ContentDocument, resolveContent } from "../model/content";
 import type { Market } from "../model/market";
-import { EMPTY_PLAN, forYear, type Plan, restorePlan } from "../model/plan";
+import {
+  EMPTY_PLAN,
+  forYear,
+  isUntouched,
+  type Plan,
+  restorePlan,
+} from "../model/plan";
 import type { Policy } from "../model/policy";
 import type { InvestType, ProductSummary } from "../model/product";
 import type { Profile } from "../model/profile";
@@ -22,7 +30,55 @@ export type InvestPorts = {
   /** 서버 값을 받기 전에, 그리고 서버 값이 깨졌을 때 쓰는 앱에 담긴 값. */
   bundled: ContentDocument;
   today?: () => Date;
+  /** 지금 들어간 곳이 이 폰에서 만든 게스트가 아니라 로그인한 계정인가. */
+  joined?: () => boolean;
 };
+
+type Parts = { profile: Profile; plan: Plan };
+type Part = keyof Parts;
+type Changed = { [P in Part]: (keyof Parts[P])[] };
+
+const NOTHING_CHANGED: Changed = { profile: [], plan: [] };
+
+/** 넣은 해는 넣은 돈을 따라간다. */
+const FIELDS: Changed = {
+  profile: ["age", "salary", "work", "homeless"],
+  plan: [
+    "emergencyMonths",
+    "emergencySaved",
+    "portfolio",
+    "pensionPaid",
+    "allocation",
+  ],
+};
+
+/** 해가 바뀌면 지난해에 넣은 돈은 올릴 것이 아니다. */
+const withoutPension = (changed: Changed): Changed => ({
+  ...changed,
+  plan: changed.plan.filter((k) => k !== "pensionPaid"),
+});
+
+const isConflict = (error: unknown) =>
+  error instanceof ApiError && error.status === 409;
+
+const left = (changed: Changed) => ({
+  changed,
+  unsynced: changed.profile.length + changed.plan.length > 0,
+});
+
+function pick<T extends object>(from: T, keys: (keyof T)[]): Partial<T> {
+  return Object.fromEntries(keys.map((k) => [k, from[k]])) as Partial<T>;
+}
+
+function differing<T extends object>(before: T | null, after: T) {
+  return (Object.keys(after) as (keyof T)[]).filter(
+    (k) =>
+      k !== "pensionYear" &&
+      JSON.stringify(before?.[k]) !== JSON.stringify(after[k]),
+  );
+}
+
+export type RefundBand = "low" | "high";
 
 type State = {
   status: "idle" | "loading" | "ready";
@@ -39,8 +95,16 @@ type State = {
   kept: Kept;
   profile: Profile | null;
   plan: Plan;
+  /** 만 나이를 센 해. 해가 바뀐 뒤에 올려도 태어난 해가 밀리지 않는다. */
+  ageYear: number;
   /** 서버에 못 올린 내 조건 · 계획이 기기에 남아 있다. */
   unsynced: boolean;
+  /** 아직 못 올린 칸. 이 칸만 보내야 다른 폰에서 고친 칸을 덮지 않는다. */
+  changed: Changed;
+  /** 이 폰의 값을 계정과 한 번이라도 맞췄다. */
+  matched: boolean;
+  /** 내 조건 없이 환급 계산에서 고른 총급여 구간. */
+  refundBand: RefundBand | null;
 };
 
 type Actions = {
@@ -51,6 +115,11 @@ type Actions = {
   loadMarket: () => Promise<void>;
   saveProfile: (profile: Profile) => Promise<void>;
   savePlan: (patch: Partial<Plan>) => Promise<void>;
+  pickRefundBand: (band: RefundBand) => void;
+  /** 가계부가 바뀌었다. 서버에 다 올라가기 전이라 기기 가계부로 다시 센다. */
+  recount: () => Promise<void>;
+  /** 못 올린 내 조건 · 계획을 보낸다. */
+  flush: () => Promise<void>;
 };
 
 export function createInvestStore({
@@ -59,6 +128,7 @@ export function createInvestStore({
   account,
   bundled,
   today = () => new Date(),
+  joined = () => false,
 }: InvestPorts) {
   const year = () => today().getFullYear();
 
@@ -75,6 +145,7 @@ export function createInvestStore({
 
   let revision = 0;
   let upgraded = false;
+  let counted = 0;
   let queue: Promise<void> = Promise.resolve();
 
   return create<State & Actions>()(
@@ -130,41 +201,133 @@ export function createInvestStore({
           }));
         }
 
-        // 올리기는 한 줄로 세운다. 겹쳐서 나가면 늦게 끝난 옛 값이 서버에 남는다.
-        function push() {
-          const run = async () => {
-            // 앞 차례가 이미 올렸거나 계정이 바뀌어 비웠다.
-            if (!get().unsynced) return;
+        /** 이미 쓰던 계정에 처음 들어왔다. 계정에 값이 있으면 이 폰에서 고친 것은 버린다. */
+        async function yieldToAccount(born: number) {
+          const [profile, plan] = await Promise.all([
+            account.profile(),
+            account.plan(),
+          ]);
 
-            const mine = revision;
-            const { profile, plan } = get();
+          if (born !== era()) return;
 
-            try {
-              if (profile) await account.saveProfile(profile);
-              await account.savePlan(plan);
-              // 올리는 사이 또 고쳤으면 서버는 아직 옛 값이다.
-              if (mine === revision) set({ unsynced: false });
-            } catch {
-              // 다음에 열 때 다시 올린다.
+          set((s) => {
+            const taken = !isUntouched(plan);
+
+            return {
+              matched: true,
+              ...(profile ? { profile, ageYear: year() } : {}),
+              ...(taken ? { plan: forYear(plan, year()) } : {}),
+              ...left({
+                profile: profile ? [] : s.changed.profile,
+                plan: taken ? [] : s.changed.plan,
+              }),
+            };
+          });
+        }
+
+        async function send<P extends Part>(
+          part: P,
+          born: number,
+          save: () => Promise<Parts[P]>,
+        ) {
+          const fields = get().changed[part];
+          const sent = get()[part] as Parts[P] | null;
+
+          if (born !== era() || fields.length === 0 || !sent) return;
+
+          // 보내는 사이 또 고친 칸은 다시 보낸다.
+          const settle = (saved: Partial<Parts[P]>) =>
+            set((s) => {
+              const now = s[part] as Parts[P];
+              const rest = s.changed[part].filter(
+                (k) =>
+                  !fields.includes(k as never) ||
+                  now[k as keyof Parts[P]] !== sent[k as keyof Parts[P]],
+              );
+
+              return {
+                [part]: { ...now, ...saved, ...pick(now, rest as never) },
+                ...left({ ...s.changed, [part]: rest }),
+              };
+            });
+
+          try {
+            const saved = await save();
+
+            if (born === era()) settle(saved);
+          } catch (error) {
+            // 서버가 받지 않는 값은 다시 보내도 같다. 붙들고 있으면 뒤에 고친 것까지 막힌다.
+            if (born === era() && isRefused(error) && !isConflict(error)) {
+              settle({});
             }
-          };
+          }
+        }
 
+        async function pushNow() {
+          // 앞 차례가 이미 올렸거나 계정이 바뀌어 비웠다.
+          if (!get().unsynced) return;
+
+          const born = era();
+
+          if (!get().matched && joined()) {
+            try {
+              await yieldToAccount(born);
+            } catch {
+              return;
+            }
+          }
+
+          await send("profile", born, () => {
+            const { profile, changed, ageYear } = get();
+
+            return account.saveProfile(changed.profile, profile!, ageYear);
+          });
+          await send("plan", born, async () => {
+            const { plan, changed } = get();
+
+            return forYear(
+              await account.savePlan(changed.plan, plan),
+              year(),
+            );
+          });
+          if (born === era() && !get().unsynced) set({ matched: true });
+        }
+
+        // 올리기와 받기는 한 줄로 세운다. 겹치면 늦게 끝난 옛 값이 남는다.
+        function inLine(run: () => Promise<void>) {
           queue = queue.then(run, run);
 
           return queue;
         }
 
-        function edit(patch: Pick<State, "profile"> | Pick<State, "plan">) {
+        const push = () => inLine(pushNow);
+
+        function edit<P extends Part>(
+          part: P,
+          before: Parts[P] | null,
+          after: Parts[P],
+          extra: Partial<State> = {},
+        ) {
           revision += 1;
-          set({ ...patch, unsynced: true });
+          set((s) => ({
+            ...extra,
+            [part]: after,
+            ...left({
+              ...s.changed,
+              [part]: [
+                ...new Set([...s.changed[part], ...differing(before, after)]),
+              ],
+            }),
+          }));
 
           return push();
         }
 
-        async function syncAccount() {
-          if (get().unsynced) return push();
+        async function pullNow() {
+          await pushNow();
 
           const before = revision;
+          const born = era();
 
           try {
             const [profile, plan] = await Promise.all([
@@ -173,9 +336,24 @@ export function createInvestStore({
             ]);
 
             // 받아 오는 사이 고친 값이 있으면 그쪽이 새것이다.
-            if (before === revision) {
-              set({ profile, plan: forYear(plan, year()) });
-            }
+            if (before !== revision || born !== era()) return;
+
+            set((s) => {
+              const mine = s.changed.profile;
+
+              return {
+                profile:
+                  s.profile && mine.length > 0
+                    ? { ...s.profile, ...profile, ...pick(s.profile, mine) }
+                    : profile,
+                ageYear: mine.includes("age") ? s.ageYear : year(),
+                plan: {
+                  ...forYear(plan, year()),
+                  ...pick(s.plan, s.changed.plan),
+                },
+                matched: s.matched || !s.unsynced,
+              };
+            });
           } catch {
             // 기기에 있는 값으로 계속 간다.
           }
@@ -194,7 +372,11 @@ export function createInvestStore({
           kept: NOTHING_KEPT,
           profile: null,
           plan: EMPTY_PLAN,
+          ageYear: year(),
           unsynced: false,
+          changed: NOTHING_CHANGED,
+          matched: false,
+          refundBand: null,
 
           loadDevice: showDevice,
 
@@ -203,9 +385,10 @@ export function createInvestStore({
 
             await Promise.all([
               get().surplus ? undefined : showDevice(),
-              syncAccount(),
+              inLine(pullNow),
             ]);
 
+            const before = counted;
             const [surplus, products] = await Promise.all([
               prefer((r) => r.surplus()),
               prefer(
@@ -222,9 +405,11 @@ export function createInvestStore({
             }
             set({
               status: "ready",
-              source: surplus.source,
-              surplus: surplus.value,
               products: products.value,
+              // 받아 오는 사이 가계부가 바뀌었으면 서버가 센 값이 옛것이다.
+              ...(before === counted
+                ? { source: surplus.source, surplus: surplus.value }
+                : {}),
             });
           },
 
@@ -251,12 +436,41 @@ export function createInvestStore({
           },
 
           saveProfile: async (profile) => {
-            await edit({ profile });
+            const before = get().profile;
+
+            await edit(
+              "profile",
+              before,
+              profile,
+              before?.age === profile.age ? {} : { ageYear: year() },
+            );
             await refreshPolicy();
           },
 
-          savePlan: (patch) =>
-            edit({ plan: { ...forYear(get().plan, year()), ...patch } }),
+          savePlan: (patch) => {
+            const { plan, changed } = get();
+            const before = forYear(plan, year());
+
+            if (before !== plan) set(left(withoutPension(changed)));
+
+            return edit("plan", before, { ...before, ...patch });
+          },
+
+          pickRefundBand: (refundBand) => set({ refundBand }),
+
+          recount: async () => {
+            if (!get().surplus) return;
+
+            counted += 1;
+            const mine = counted;
+            const surplus = await device.surplus();
+
+            if (mine === counted && get().surplus) {
+              set({ surplus, source: "device" });
+            }
+          },
+
+          flush: push,
         };
       },
       {
@@ -265,18 +479,32 @@ export function createInvestStore({
         partialize: (s) => ({
           profile: s.profile,
           plan: s.plan,
+          ageYear: s.ageYear,
           unsynced: s.unsynced,
+          changed: s.changed,
+          matched: s.matched,
+          refundBand: s.refundBand,
           content: s.content,
           contentVersion: s.contentVersion,
           kept: s.kept,
         }),
         merge: (persisted, current) => {
           const stored = persisted as Partial<State> | undefined;
+          const plan = restorePlan(stored?.plan, year());
+          // 칸을 나눠 적지 않던 앱은 무엇을 못 올렸는지 모른다.
+          const changed =
+            stored?.changed ?? (stored?.unsynced ? FIELDS : NOTHING_CHANGED);
+          const turned = (stored?.plan?.pensionYear ?? year()) < year();
 
           return {
             ...current,
             ...stored,
-            plan: restorePlan(stored?.plan, year()),
+            plan,
+            ...left({
+              ...(turned ? withoutPension(changed) : changed),
+              ...(stored?.profile ? {} : { profile: [] }),
+            }),
+            matched: stored?.matched ?? stored != null,
             content: resolveContent(bundled, stored?.content),
             contentVersion:
               typeof stored?.contentVersion === "string"

@@ -41,7 +41,7 @@ export type SignInResult =
   | { kind: 'signedIn'; link: LinkOutcome }
   | { kind: 'cancelled' }
   /** 소셜 계정에도 기기에도 기록이 있다. 어느 쪽을 남길지 정해지기 전에는 아무것도 바꾸지 않는다. */
-  | { kind: 'conflict'; accountRecords: number; phoneRecords: number; pending: PendingSession }
+  | { kind: 'conflict'; accountRecords: number; phoneRecords: number; phoneAssets: number; pending: PendingSession }
   | { kind: 'failed'; reason: string; offline: boolean };
 
 export type Connection =
@@ -126,17 +126,21 @@ export async function signIn(provider: Provider, deps: AuthDeps): Promise<SignIn
     // 응답만 잃은 로그인을 다시 하면 이 계정이 벌써 폰의 주인이다.
     const mine = link === 'LINKED' || deps.records.belongsTo(accessToken);
     const phoneRecords = mine ? 0 : notCarried ? deps.records.count() : deps.records.unsentCount();
+    const phoneAssets = !mine && notCarried && guest ? await gateway.guestAssetCount(guest) : 0;
 
     // 계정이 비어 있어도 묻는다. 이 폰의 기록은 게스트 계정의 것으로 서버에 올라가 있어, 그냥 들어가면 다른 계정의 빈 목록에 덮여 사라진다.
-    if (phoneRecords > 0) {
+    if (phoneRecords > 0 || phoneAssets > 0) {
       return {
         kind: 'conflict',
         accountRecords: await gateway.recordCount(accessToken),
         phoneRecords,
+        phoneAssets,
         pending: { accessToken, refreshToken, provider },
       };
     }
 
+    // 옮기지 못했으면 로그인하지 않는다. 게스트를 잊고 나면 그 그룹에 다시 닿을 길이 없다.
+    if (guest && link !== 'LINKED') await gateway.moveGroups(guest, accessToken);
     await vault.save({ refreshToken, provider });
     if (link === 'LINKED') deps.records.carry();
     deps.records.claim(accessToken);
@@ -156,9 +160,12 @@ export async function signIn(provider: Provider, deps: AuthDeps): Promise<SignIn
 
 /**
  * 계정의 기록을 쓰기로 했다. 이 폰의 기록을 비우는 일은 부른 쪽이 한다.
- * 서버의 게스트 계정은 건드리지 않고 기기에서만 잊는다.
+ * 게스트가 들어가 있던 그룹만 계정으로 옮기고, 서버의 게스트 계정은 기기에서만 잊는다. 옮기지 못하면 던지고 아무것도 바꾸지 않는다.
  */
 export async function adoptAccount(pending: PendingSession, deps: AuthDeps): Promise<void> {
+  const guest = await deps.guest.stored();
+  if (guest) await deps.gateway.moveGroups(guest, pending.accessToken);
+
   await deps.vault.save({ refreshToken: pending.refreshToken, provider: pending.provider });
   deps.records.claim(pending.accessToken);
   deps.setAccessToken(pending.accessToken);

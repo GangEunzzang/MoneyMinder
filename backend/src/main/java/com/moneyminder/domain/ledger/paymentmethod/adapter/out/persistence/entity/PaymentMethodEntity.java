@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -26,6 +27,7 @@ import org.hibernate.annotations.SQLRestriction;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @SQLDelete(sql = "UPDATE payment_method SET is_deleted = TRUE, capture_alias = NULL WHERE id = ?")
 @SQLRestriction("is_deleted = false")
+@DynamicUpdate
 @Entity
 @Table(name = "payment_method", indexes = {
         @Index(name = "idx_payment_method_user_id", columnList = "user_id")

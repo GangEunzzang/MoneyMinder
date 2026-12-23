@@ -30,7 +30,8 @@ public class RepeatedFailureInterceptor implements HandlerInterceptor {
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler,
             Exception ex) {
         int status = response.getStatus();
-        if (status < 400 || status >= 500 || !(handler instanceof HandlerMethod)) {
+        if (status < 400 || status >= 500 || status == HttpServletResponse.SC_UNAUTHORIZED
+                || !(handler instanceof HandlerMethod)) {
             return;
         }
 

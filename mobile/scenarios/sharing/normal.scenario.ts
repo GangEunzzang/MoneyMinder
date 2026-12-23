@@ -480,7 +480,7 @@ describe('공유 · 기본 흐름', () => {
     await eventually(() => groupShops(b, groupId), ['점심']);
   });
 
-  it.failing('자동 공유 카드의 기록에서 공유를 끈 뒤 지웠다가 되돌려도 끈 채로 돌아온다 (#332)', async () => {
+  it('자동 공유 카드의 기록에서 공유를 끈 뒤 지웠다가 되돌려도 끈 채로 돌아온다 (#332)', async () => {
     const [a, b] = [await opened(withScreens(new Phone())), await opened()];
     const groupId = await groupOf(a, b);
     await a.open();
@@ -523,10 +523,7 @@ describe('공유 · 기본 흐름', () => {
     const members = await show(a, 'members', { id: String(groupId) });
     await members.press('공유 그룹 나가기');
     await members.see('2건 · 50,000원');
-    for (let press = 0; press < 5 && movedTo(a).length === 0; press += 1) {
-      if (press > 0) await members.press('공유 그룹 나가기');
-      await members.press('나가기');
-    }
+    await members.press('나가기');
 
     await eventually(() => groupShops(b, groupId), ['남는 것']);
     expect(await groupShops(b, groupId, LAST.getFullYear(), LAST.getMonth() + 1)).toEqual([]);

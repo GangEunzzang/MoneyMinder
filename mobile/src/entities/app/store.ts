@@ -17,6 +17,8 @@ type State = {
    * 이걸 남기지 않으면 홈에 들어올 때마다 같은 경고가 뜬다.
    */
   budgetAlerted: string[];
+  /** 완주를 이미 알린 회차(`미션id:회차키`). 축하 화면을 열기 전에는 완주가 계속 참이다. */
+  missionAlerted: string[];
   /** 프로필. 로그인이 붙기 전까지는 로컬에만 있다. */
   nickname: string;
   email: string;
@@ -43,6 +45,7 @@ type Actions = {
   complete: () => void;
   reset: () => void;
   alertBudget: (ym: string) => void;
+  alertMission: (key: string) => void;
   editProfile: (patch: Partial<Pick<State, 'nickname' | 'email' | 'bio'>>) => void;
   setNotify: (key: NotifyKey, on: boolean) => void;
   setAccent: (accent: Accent) => void;
@@ -56,6 +59,7 @@ export const useAppState = create<State & Actions>()(
       onboarded: false,
       hydrated: false,
       budgetAlerted: [],
+      missionAlerted: [],
       nickname: '머니',
       email: '',
       bio: '',
@@ -75,6 +79,8 @@ export const useAppState = create<State & Actions>()(
       reset: () => set({ onboarded: false }),
       alertBudget: (ym) =>
         set((s) => (s.budgetAlerted.includes(ym) ? s : { budgetAlerted: [...s.budgetAlerted, ym] })),
+      alertMission: (key) =>
+        set((s) => (s.missionAlerted.includes(key) ? s : { missionAlerted: [...s.missionAlerted, key] })),
 
       editProfile: (patch) => {
         set(patch);
@@ -90,10 +96,11 @@ export const useAppState = create<State & Actions>()(
     {
       name: 'moneyminder.app.v1',
       storage: persistStorage,
-      partialize: ({ onboarded, budgetAlerted, nickname, email, bio, notify, accent, scheme, recentColors }) => ({
+      partialize: ({ onboarded, budgetAlerted, missionAlerted, nickname, email, bio, notify, accent, scheme, recentColors }) => ({
         recentColors,
         onboarded,
         budgetAlerted,
+        missionAlerted,
         nickname,
         email,
         bio,

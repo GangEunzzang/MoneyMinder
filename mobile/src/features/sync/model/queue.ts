@@ -1,5 +1,6 @@
 import { isDefaultCategory } from '@/entities/category/serverCode';
 import { useCategoryStore } from '@/entities/category/store';
+import { markIds, REMINDER_ID } from '@/entities/mission/marks';
 import { SEED_MISSION_ID, useMissions } from '@/entities/mission/store';
 import { isSeedMethod, usePaymentMethods } from '@/entities/payment-method/store';
 import { isSeedRecurring, useRecurring } from '@/entities/recurring/store';
@@ -42,11 +43,22 @@ export function queueLeftovers({ seeds, tried }: Options = { seeds: false, tried
   active
     .filter((m) => !serverIds[m.id] && (seeds || m.id !== SEED_MISSION_ID))
     .forEach((m) => add('mission', m.id));
+  queueMarks((id) => add('mark', id));
 
   if (!seeds) return;
 
   if (budget > 0) add('budget', budgetEditId(TOTAL_BUDGET_KEY));
   Object.keys(categoryBudgets).forEach((id) => add('budget', budgetEditId(id)));
+}
+
+/** 서버에 두지 않던 앱에서 남긴 확인 · 축하 · 배지 · 리마인더 시각을 올린다. */
+function queueMarks(add: (id: string) => void): void {
+  const { marksSynced, seenBadges, badges, remindHour } = useMissions.getState();
+  if (marksSynced) return;
+
+  useMissions.setState({ badges: [...new Set([...badges, ...seenBadges])] });
+  markIds(useMissions.getState()).forEach(add);
+  if (remindHour !== useMissions.getInitialState().remindHour) add(REMINDER_ID);
 }
 
 /** 예전 앱이 올리다 만 폰인가. 그렇다면 옛 결제수단 id 를 서버 번호로 바꾸고 표시를 지운다. */

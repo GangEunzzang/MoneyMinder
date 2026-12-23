@@ -5,6 +5,7 @@ import { type Category, SEED_CATEGORIES } from '@/entities/category/model';
 import { toAppCategory } from '@/entities/category/serverAdapter';
 import { findAppCategoryId, isDefaultCategory } from '@/entities/category/serverCode';
 import { useCategoryStore } from '@/entities/category/store';
+import { fromMarkIds, markIds, REMINDER_ID, toMarkId } from '@/entities/mission/marks';
 import { toAppMission } from '@/entities/mission/serverAdapter';
 import { SEED_MISSION_ID, useMissions } from '@/entities/mission/store';
 import { toAppPaymentMethod } from '@/entities/payment-method/serverAdapter';
@@ -34,6 +35,7 @@ import {
   type ServerBudget,
   type ServerCategory,
   type ServerMission,
+  type ServerMissionMark,
   type ServerPaymentMethod,
   type ServerRecurring,
   type ServerTransaction,
@@ -187,26 +189,39 @@ type Book = {
   missions: ServerMission[];
   budgets: ServerBudget[];
   categories: ServerCategory[];
+  marks: ServerMissionMark[];
+  remindHour: number | null;
 };
 
 async function fetchBook(): Promise<Book> {
   const now = new Date();
-  const [transactions, paymentMethods, recurrings, missions, budgets, categories] = await Promise.all([
+  const [transactions, paymentMethods, recurrings, missions, budgets, categories, marks, reminder] = await Promise.all([
     api.transactions.listAll(),
     api.paymentMethods.list(),
     api.recurrings.list(),
     api.missions.list(),
     api.budgets.list(now.getFullYear(), now.getMonth() + 1),
     api.categories.list(),
+    api.missionMarks.list(),
+    api.missionReminders.find(),
   ]);
 
-  return { transactions, paymentMethods, recurrings, missions, budgets, categories };
+  return {
+    transactions,
+    paymentMethods,
+    recurrings,
+    missions,
+    budgets,
+    categories,
+    marks,
+    remindHour: reminder?.remindHour ?? null,
+  };
 }
 
 function isEmpty(book: Book): boolean {
-  const { categories, ...rest } = book;
+  const { categories, transactions, paymentMethods, recurrings, missions, budgets } = book;
 
-  return Object.values(rest).every((rows) => rows.length === 0) && !categories.some((c) => c.isCustom);
+  return [transactions, paymentMethods, recurrings, missions, budgets].every((rows) => rows.length === 0) && !categories.some((c) => c.isCustom);
 }
 
 /** 처음부터 있던 예시는 빈 계정에만 올린다. 이미 쓰던 계정에서는 서버에 없으면 지운 것이다. */
@@ -251,6 +266,7 @@ function applyBook(book: Book, since: number, settled: boolean): void {
   useRecurring.setState({ items: [...recurrings.rows, ...recurrings.extra] });
 
   applyMissions(book.missions, since);
+  applyMarks(book.marks, book.remindHour, since);
   applyBudgets(book.budgets, thisMonth, since);
 }
 
@@ -281,6 +297,26 @@ function applyMissions(server: ServerMission[], since: number): void {
     },
     ...(noSpend ? { weeklyGoal: noSpend.target } : {}),
   }));
+}
+
+/** 확인 · 축하 · 배지 · 리마인더 시각. 못 올린 것은 기기 것을 지킨다. */
+function applyMarks(server: ServerMissionMark[], remindHour: number | null, since: number): void {
+  const mine = (id: string) => keepsMine('mark', id, since);
+
+  useMissions.setState((s) => {
+    const marks = fromMarkIds([
+      ...server.map(toMarkId).filter((id) => !mine(id)),
+      ...markIds(s).filter(mine),
+    ]);
+
+    return {
+      ...marks,
+      // 다른 폰에서 받은 배지는 거기서 축하했다.
+      seenBadges: [...new Set([...s.seenBadges, ...marks.badges.filter((id) => !s.badges.includes(id))])],
+      ...(remindHour == null || mine(REMINDER_ID) ? {} : { remindHour }),
+      marksSynced: true,
+    };
+  });
 }
 
 /**

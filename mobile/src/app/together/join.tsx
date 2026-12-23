@@ -45,8 +45,14 @@ const SHOWN = [
 const HIDDEN = ['공유하지 않은 기록', '메모 · 결제수단 이름', '내 예산 · 공유하지 않은 자산'];
 
 export default function JoinGroup() {
-  const params = useLocalSearchParams<{ token?: string }>();
-  const [token, setToken] = useState(params.token ?? '');
+  const { token = '' } = useLocalSearchParams<{ token?: string }>();
+
+  // 떠 있는 화면에 새 링크가 오면 처음부터 다시 그린다.
+  return <Join key={token} linked={token} />;
+}
+
+function Join({ linked }: { linked: string }) {
+  const [token, setToken] = useState(linked);
 
   if (!token) return <PasteLink onToken={setToken} />;
 

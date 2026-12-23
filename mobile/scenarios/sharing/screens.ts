@@ -4,7 +4,7 @@ type Drawn = {
   props: Record<string, unknown>;
   findAll: (matches: (n: Drawn) => boolean) => Drawn[];
 };
-type Tree = { root: Drawn; toJSON: () => unknown; unmount: () => void };
+type Tree = { root: Drawn; toJSON: () => unknown; update: (element: unknown) => void; unmount: () => void };
 type Route = { params: Record<string, string>; moved: string[]; copied: string };
 
 const mockRoutes = new WeakMap<object, Route>();
@@ -134,6 +134,8 @@ export type Shown = {
   press: (label: string) => Promise<void>;
   type: (label: string, words: string) => Promise<void>;
   see: (words: string) => Promise<void>;
+  /** 떠 있는 화면에 새 주소가 온다. */
+  relink: (params: Record<string, string>) => Promise<void>;
   close: () => void;
 };
 
@@ -171,6 +173,11 @@ export async function show(phone: Phone, name: ScreenName, params: Record<string
       await phone.quiet();
     },
     see: (words) => until(() => text().includes(words), `「${words}」가 보인다\n${text()}`),
+    relink: async (next) => {
+      mockRouteOf(phone).params = next;
+      tree.update(React.createElement(screens[name].default));
+      await phone.quiet();
+    },
     close: () => {
       open.delete(tree);
       tree.unmount();

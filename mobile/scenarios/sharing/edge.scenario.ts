@@ -51,6 +51,18 @@ describe('공유 · 값과 날짜의 경계', () => {
     });
   });
 
+  it('초대 화면이 떠 있을 때 다른 초대 링크를 열면 새 초대가 보인다 (#353)', async () => {
+    const [a, b] = [await opened(), await opened(withScreens(new Phone()))];
+    const [first, second] = (await Promise.all(['첫 그룹', '둘째 그룹'].map((name) => sharing(a).create(name)))).map((g) => g.groupId);
+    const [one, two] = [await sharing(a).invite(first), await sharing(a).invite(second)];
+    const join = await show(b, 'join', { token: one.token });
+    await join.see('첫 그룹에 초대받았어요');
+    await join.relink({ token: two.token });
+
+    await join.see('둘째 그룹에 초대받았어요');
+    expect(join.text()).not.toContain('첫 그룹');
+  });
+
   it('참여한 그룹이 없으면 목록에 만들기 안내가 보인다', async () => {
     const a = await opened(withScreens(new Phone()));
     const list = await show(a, 'groups');

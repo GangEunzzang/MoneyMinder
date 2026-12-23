@@ -18,9 +18,9 @@ it('화면 하나가 그려지지 않으면 그 화면만 오류로 바뀌고, �
   await renderRouter({
     _layout: { default: () => <Stack />, unstable_settings: { screenErrorBoundary: ErrorScreen } },
     index: () => <Text>홈</Text>,
-    asset: Asset,
+    assets: Asset,
   });
-  await act(async () => router.push('/asset'));
+  await act(async () => router.push('/assets'));
   expect(screen.getByText('화면을 열지 못했어요')).toBeTruthy();
 
   broken = false;
@@ -29,7 +29,7 @@ it('화면 하나가 그려지지 않으면 그 화면만 오류로 바뀌고, �
 
   broken = true;
   await act(async () => router.back());
-  await act(async () => router.push('/asset'));
+  await act(async () => router.push('/assets'));
   await fireEvent.press(screen.getByLabelText('뒤로'));
   expect(screen.getByText('홈')).toBeTruthy();
 });

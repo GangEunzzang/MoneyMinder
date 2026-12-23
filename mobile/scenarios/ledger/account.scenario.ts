@@ -31,6 +31,24 @@ async function member(...merchants: string[]) {
 }
 
 describe('계정이 바뀔 때의 기록', () => {
+  it('서버가 받지 않는 기록이 있어도 사라진다는 말을 보고 고르면 로그아웃된다 (#302)', async () => {
+    const { phone, person } = await member('올린것');
+    phone.network = (method, path) => (method === 'POST' && path === BOOKS ? 400 : null);
+    await phone.record({ amount: 8000, merchant: '못올린것' });
+    const page = await openPage(phone, '/preferences');
+    await page.press('로그아웃');
+    await page.answer('로그아웃');
+    expect(page.texts).toContain('기록 1건을 계정에 올리지 못했어요');
+    expect(page.texts.join()).not.toContain('인터넷');
+    expect(phone.account.kind).toBe('social');
+    await page.answer('로그아웃');
+    page.close();
+
+    expect(phone.account.kind).toBe('signedOut');
+    expect(phone.records).toEqual([]);
+    expect(await savedMerchants(person)).toEqual(['올린것']);
+  });
+
   it('게스트로 적은 기록을 소셜 계정에 연결한 뒤 고치고 지우고 되돌려도 두 벌이 되지 않는다', async () => {
     const { phone, person } = await member('고칠것', '지울것', '되돌릴것');
     await edit(phone, '고칠것', { amount: 2500 });

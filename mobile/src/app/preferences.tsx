@@ -39,7 +39,7 @@ export default function PreferencesScreen() {
   const [stuck, setStuck] = useState(0);
 
   // 로그아웃한 기기는 게스트로 내려가지 않는다. 남은 기록이 다음 계정으로 올라가지 않게 비우고 로그인으로 보낸다.
-  // 비우기 전에 이 폰에만 있는 기록을 계정에 올린다. 못 올리면 로그인한 채로 둔다.
+  // 비우기 전에 이 폰에만 있는 기록을 계정에 올린다. 못 올린 것이 있으면 버려도 되는지 묻는다.
   const signOut = async () => {
     if (signingOut) return;
 
@@ -56,6 +56,12 @@ export default function PreferencesScreen() {
       return;
     }
 
+    await finishSignOut();
+  };
+
+  const finishSignOut = async () => {
+    setStuck(0);
+    setSigningOut(true);
     await signOutAccount();
     clearLocalRecords();
     useInvest.setState(useInvest.getInitialState(), true);
@@ -129,12 +135,11 @@ export default function PreferencesScreen() {
       <ConfirmDialog
         visible={stuck > 0}
         title={`기록 ${stuck}건을 계정에 올리지 못했어요`}
-        message={'이 기록은 로그아웃하면 사라져요.\n인터넷 연결을 확인하고 다시 시도해 주세요.'}
+        message={'지금 로그아웃하면 이 기록은 사라져요.\n남기려면 닫고 나중에 다시 로그아웃해 주세요.'}
         cancelLabel="닫기"
-        confirmLabel="다시 시도"
-        tone="primary"
+        confirmLabel="로그아웃"
         onCancel={() => setStuck(0)}
-        onConfirm={signOut}
+        onConfirm={finishSignOut}
       />
     </>
   );

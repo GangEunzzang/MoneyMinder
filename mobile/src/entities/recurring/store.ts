@@ -22,43 +22,8 @@ import { persistStorage } from '@/shared/lib/storage';
 import type { Recurring } from './model';
 import { toAppRecurring } from './serverAdapter';
 
-const SEED: Recurring[] = [
-  {
-    id: 'netflix',
-    name: '넷플릭스',
-    amount: 17_000,
-    cycleDay: 5,
-    categoryId: 'subscription',
-    paymentMethodId: 'shinhan',
-    autoRecord: true,
-    remindBeforeDays: 3,
-    lastRecordedMonth: null,
-  },
-  {
-    id: 'skt',
-    name: 'SKT 통신비',
-    amount: 55_000,
-    cycleDay: 25,
-    categoryId: 'telecom',
-    paymentMethodId: 'kb',
-    autoRecord: true,
-    remindBeforeDays: 3,
-    lastRecordedMonth: null,
-  },
-  {
-    id: 'gym',
-    name: '헬스장',
-    amount: 99_000,
-    cycleDay: 1,
-    categoryId: 'etc',
-    paymentMethodId: 'kakao',
-    autoRecord: false,
-    remindBeforeDays: 3,
-    lastRecordedMonth: null,
-  },
-];
-
-const SEED_IDS = new Set(SEED.map((r) => r.id));
+/** 예전 버전이 첫 실행에 넣어 두던 예시. 그 기기에서 사용자가 만든 것과 구분할 때만 쓴다. */
+const SEED_IDS = new Set(['netflix', 'skt', 'gym']);
 
 export const isSeedRecurring = (id: string) => SEED_IDS.has(id);
 
@@ -87,7 +52,7 @@ function toServerInput(r: Recurring) {
 export const useRecurring = create<State & Actions>()(
   persist(
     (set, get) => ({
-      items: SEED,
+      items: [],
 
       add: (r) => {
         set((s) => ({ items: [...s.items, r] }));

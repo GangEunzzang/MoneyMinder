@@ -97,6 +97,18 @@ describe('투자 — 여러 기기 · 동시', () => {
     expect(invest(first).plan.emergencyMonths).toBe(plan.emergencyMonths);
   });
 
+  it('여러 사람이 같은 순간에 조건과 계획을 처음 저장해도 거절되지 않고 모두 저장된다 (#322)', async () => {
+    const tokens = await Promise.all(
+      Array.from({ length: 8 }, async () => (await signInTo((await Person.joined()).account!))!.accessToken),
+    );
+    const saves = tokens.flatMap((token) => [
+      call('PATCH', '/api/v1/invest-profiles', { birthYear: 1995, annualSalary: 1, workType: 'SME', homeless: true }, token),
+      call('PATCH', '/api/v1/savings-plans', { allocations: [{ productCode: 'isa', label: 'ISA', amount: 1 }] }, token),
+    ]);
+
+    expect((await Promise.all(saves)).map((r) => r.status)).toEqual(saves.map(() => 200));
+  });
+
   it('배분이 다른 저장 여섯 개가 서버에 한꺼번에 와도 서버 오류가 없고 배분이 섞이지 않는다', async () => {
     const { account } = await Person.joined();
     const { accessToken } = (await signInTo(account!))!;

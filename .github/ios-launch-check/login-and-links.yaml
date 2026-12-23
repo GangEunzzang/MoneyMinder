@@ -4,27 +4,27 @@ appId: com.gangeunzzang.moneyminder
     stopApp: true
 - extendedWaitUntil:
     visible: '다음'
-    timeout: 60000
+    timeout: 180000
 - tapOn: '다음'
 - tapOn: '다음'
 - tapOn: '시작하기'
 - extendedWaitUntil:
     visible: '카카오 로그인'
-    timeout: 20000
+    timeout: 180000
 - takeScreenshot: 1-login
 - tapOn: '카카오 로그인'
 - extendedWaitUntil:
     visible: 'Continue|계속'
-    timeout: 20000
+    timeout: 180000
 - tapOn: 'Continue|계속'
 - extendedWaitUntil:
     visible: '한 달 예산을 정해볼까요.*'
-    timeout: 30000
+    timeout: 180000
 - takeScreenshot: 2-after-login
 - tapOn: '시작하기'
 - extendedWaitUntil:
     visible: '홈'
-    timeout: 20000
+    timeout: 180000
 - takeScreenshot: 3-home
 
 - stopApp
@@ -34,7 +34,7 @@ appId: com.gangeunzzang.moneyminder
     optional: true
 - extendedWaitUntil:
     visible: '.*group-cold.*'
-    timeout: 30000
+    timeout: 180000
 - takeScreenshot: 4-link-cold
 
 - openLink: moneyminder://together/join?token=warm
@@ -43,5 +43,5 @@ appId: com.gangeunzzang.moneyminder
     optional: true
 - extendedWaitUntil:
     visible: '.*group-warm.*'
-    timeout: 30000
+    timeout: 180000
 - takeScreenshot: 5-link-warm

@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ios-launch-check-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   EXPO_PUBLIC_API_URL: https://mm-api.piletech.kr
 
@@ -85,6 +89,8 @@ jobs:
       API_HOST: mm-api.piletech.kr
       MAESTRO_VERSION: 2.14.0
       MAESTRO_CLI_NO_ANALYTICS: '1'
+      # 러너가 느려 기본값(2분) 안에 못 켜진다.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '900000'
       DEVICE: ${{ matrix.device }}
     steps:
       - uses: actions/checkout@v4

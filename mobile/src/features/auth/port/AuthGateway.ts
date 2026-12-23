@@ -20,6 +20,10 @@ export interface AuthGateway {
   linkTicket(guest: GuestCredential): Promise<string | null>;
   withdraw(accessToken: string): Promise<void>;
   withdrawGuest(guest: GuestCredential): Promise<void>;
+  /** 게스트가 들어가 있던 공유 그룹을 로그인한 계정으로 옮긴다. */
+  moveGroups(guest: GuestCredential, accessToken: string): Promise<void>;
+  /** 게스트 계정에 적어 둔 자산 수. */
+  guestAssetCount(guest: GuestCredential): Promise<number>;
   /** 그 계정에 쌓인 거래 수. 기기 기록과 부딪히는지 가릴 때만 센다. */
   recordCount(accessToken: string): Promise<number>;
 }

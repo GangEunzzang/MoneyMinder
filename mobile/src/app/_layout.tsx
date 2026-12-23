@@ -16,7 +16,11 @@ import { useServerSync } from '@/features/sync';
 import { fontAssets, type Palette, useAccent, usePalette } from '@/shared/theme';
 import { DEMO } from '@/shared/lib/api';
 import { space } from '@/shared/theme';
-import { Splash, TAB_BAR_REACH, Toast } from '@/shared/ui';
+import { ErrorScreen, Splash, TAB_BAR_REACH, Toast } from '@/shared/ui';
+
+export { AppErrorScreen as ErrorBoundary } from '@/shared/ui';
+
+export const unstable_settings = { screenErrorBoundary: ErrorScreen };
 
 const FLASH_MS = 2500;
 const FLASH_ACTION_MS = 5000;

@@ -38,7 +38,7 @@ describe('계정이 바뀔 때의 기록', () => {
     const page = await openPage(phone, '/preferences');
     await page.press('로그아웃');
     await page.answer('로그아웃');
-    expect(page.texts).toContain('기록 1건을 계정에 올리지 못했어요');
+    expect(page.texts).toContain('기록 1건을 계정에 다 올리지 못했어요');
     expect(page.texts.join()).not.toContain('인터넷');
     expect(phone.account.kind).toBe('social');
     await page.answer('로그아웃');

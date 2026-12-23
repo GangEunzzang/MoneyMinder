@@ -1,7 +1,6 @@
 package com.moneyminder.domain.ledger.recurring.application.port.in.dto.request;
 
 import com.moneyminder.domain.ledger.recurring.domain.Recurring;
-import com.moneyminder.domain.ledger.recurring.domain.RecurringChange;
 import java.math.BigInteger;
 import java.time.YearMonth;
 import lombok.Builder;

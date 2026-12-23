@@ -35,6 +35,14 @@ const SEED_IDS = new Set(SEED.map((m) => m.id));
 
 export const isSeedMethod = (id: string) => SEED_IDS.has(id);
 
+/** 서버 번호를 받은 뒤에도 처음 그대로인 기본 결제수단인가. */
+export function isUntouchedSeed(m: PaymentMethod): boolean {
+  return (
+    !m.captureAlias &&
+    SEED.some((s) => s.name === m.name && s.kind === m.kind && s.color === m.color && s.billingDay === m.billingDay)
+  );
+}
+
 type State = { methods: PaymentMethod[] };
 type Actions = {
   add: (pm: PaymentMethod) => void;

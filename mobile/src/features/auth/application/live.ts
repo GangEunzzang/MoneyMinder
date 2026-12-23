@@ -1,7 +1,7 @@
 import { isDefaultCategory } from '@/entities/category/serverCode';
 import { useCategoryStore } from '@/entities/category/store';
 import { SEED_MISSION_ID, useMissions } from '@/entities/mission/store';
-import { isSeedMethod, usePaymentMethods } from '@/entities/payment-method/store';
+import { isUntouchedSeed, usePaymentMethods } from '@/entities/payment-method/store';
 import { useRecurring } from '@/entities/recurring/store';
 import { forgetGuest, guestToken, storedGuest } from '@/entities/session/guestCredential';
 import { claimRecords } from '@/entities/session/records';
@@ -45,7 +45,7 @@ function setupCount(): number {
     (budget === useLedger.getInitialState().budget ? 0 : 1) +
     Object.keys(categoryBudgets).length +
     useCategoryStore.getState().categories.filter((c) => !isDefaultCategory(c.id)).length +
-    usePaymentMethods.getState().methods.filter((m) => !isSeedMethod(m.id)).length +
+    usePaymentMethods.getState().methods.filter((m) => !isUntouchedSeed(m)).length +
     useMissions.getState().active.filter((m) => m.id !== SEED_MISSION_ID).length
   );
 }

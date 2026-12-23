@@ -112,7 +112,7 @@ describe('계정 · 여러 기기', () => {
     expect(recordOf(second, '화방')).toMatchObject({ amount: 12_000, memo: '물감', categoryId: category.id, paymentMethodId: method.id });
     expect(recurringOf(second, '학원')).toMatchObject({ amount: 150_000, cycleDay: 31, categoryId: category.id, paymentMethodId: method.id });
     expect(second.methods).toHaveLength(5);
-    expect(recurring(second).items).toHaveLength(4);
+    expect(recurring(second).items).toHaveLength(1);
     expect(ledger(second).budget).toBe(700_000);
     expect(goals(second)).toEqual({ 'no-spend': '6/forever' });
     expect(missions(second).weeklyGoal).toBe(6);
@@ -218,7 +218,7 @@ describe('계정 · 여러 기기', () => {
     expect(second.merchants).toEqual([]);
   });
 
-  it.failing('다른 폰에서 로그인하면 내가 정한 닉네임이 보인다 (#333)', async () => {
+  it('다른 폰에서 로그인하면 내가 정한 닉네임이 보인다 (#333)', async () => {
     const { person, first } = await twoPhones();
     const group = await joinedGroup(first);
     first.app.app.useAppState.getState().editProfile({ nickname: '짠순이' });

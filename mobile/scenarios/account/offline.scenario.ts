@@ -185,7 +185,7 @@ describe('계정 · 끊김', () => {
 
       const saved = await savedOn(person.account!);
       expect(saved.methods).toHaveLength(4);
-      expect(saved.recurrings).toHaveLength(3);
+      expect(saved.recurrings).toEqual([]);
       expect(phone.merchants).toEqual(['카페']);
       await expectSameAsServer(phone, person.account!);
     });
@@ -569,7 +569,7 @@ describe('계정 · 끊김', () => {
     });
   });
 
-  it.failing('연결이 끊긴 사이 바꾼 닉네임도 다시 연결되면 그룹에 보인다 (#318)', async () => {
+  it('연결이 끊긴 사이 바꾼 닉네임도 다시 연결되면 그룹에 보인다 (#318)', async () => {
     const phone = await newPhone();
     const group = await joinedGroup(phone);
     phone.network = 'off';

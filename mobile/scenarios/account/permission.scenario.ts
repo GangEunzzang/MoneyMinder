@@ -177,7 +177,7 @@ describe('계정 · 권한과 잘못된 요청', () => {
       expect(Object.entries(got).filter(([, status]) => status < 400 || status >= 500)).toEqual([]);
     });
 
-    it.failing('모르는 제공자로 로그인을 시작해도 서버 오류가 아니라 거절이다 (#333)', async () => {
+    it('모르는 제공자로 로그인을 시작해도 서버 오류가 아니라 거절이다 (#333)', async () => {
       const { status } = await start('facebook', app)();
 
       expect([400, 401, 404]).toContain(status);

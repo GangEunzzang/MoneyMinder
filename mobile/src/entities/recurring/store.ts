@@ -17,7 +17,7 @@ import {
   type SendContext,
   type Sent,
 } from '@/entities/unsent/store';
-import { api, type RecurringInput, type RecurringPatch, type ServerRecurring } from '@/shared/lib/api';
+import { api, type RecurringPatch, type ServerRecurring } from '@/shared/lib/api';
 import { monthKey } from '@/shared/lib/format';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';

@@ -25,7 +25,7 @@ export async function recordsHydrated(): Promise<void> {
 }
 
 /**
- * 가계부 기록만 비운다. 온보딩 · 알림 설정 같은 앱 상태는 남긴다.
+ * 기록과 투자 · 알림함을 비운다. 온보딩 · 알림 설정 같은 앱 상태는 남긴다.
  * 로그아웃하거나 계정의 기록을 쓰기로 했을 때 — 남겨 두면 다음 계정으로 올라가 섞인다.
  */
 export function clearLocalRecords(): void {
@@ -37,6 +37,7 @@ export function clearLocalRecords(): void {
   useMissions.setState(useMissions.getInitialState(), true);
   useCapture.setState(useCapture.getInitialState(), true);
   useFilter.setState(useFilter.getInitialState(), true);
+  accountReplaced();
   void persistStorage?.removeItem(LEGACY_PENDING_KEY);
 }
 
@@ -104,7 +105,7 @@ export function claimRecords(token: string | null, guest: boolean): void {
 
     if (carried) detachFromServer();
     else clearLocalRecords();
-    if (!carried || !owner.guest) accountReplaced();
+    if (carried && !owner.guest) accountReplaced();
     if (!owner.guest) forgetPerson();
   }
 

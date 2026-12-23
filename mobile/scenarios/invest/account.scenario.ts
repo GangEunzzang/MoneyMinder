@@ -83,6 +83,32 @@ describe('투자 — 계정 전환 · 남은 데이터', () => {
     expect(invest(phone).profile).toEqual(OTHER);
   });
 
+  it.each([
+    ['이미 쓰던 계정', '계정의 값이 남는다', true],
+    ['새로 만든 계정', '이 폰의 값이 이어진다', false],
+  ])('한 번도 연결된 적 없는 폰에서 조건 · 계획을 정하고 %s으로 로그인하면 %s (#322)', async (_, __, used) => {
+    const person = used ? await investor() : await Person.joined();
+    const phone = await investPhone('off');
+    await invest(phone).saveProfile(PROFILE);
+    await saveEmergency(phone, 6, 100_000, 50_000);
+    phone.network = 'on';
+    await loginTo(phone, person);
+
+    const { plan, profile } = await investOn(person.account!);
+    expect([profile!.annualSalary, plan.emergencyMonths]).toEqual(used ? [OTHER.salary, 12] : [PROFILE.salary, 6]);
+    expect(invest(phone)).toMatchObject({ profile: used ? OTHER : PROFILE, plan: { emergencyMonths: used ? 12 : 6 } });
+  });
+
+  it('올리지 못한 조건이 있으면 끊긴 채로는 로그아웃되지 않고 그대로 남는다 (#322)', async () => {
+    const phone = await investPhone();
+    await loginTo(phone, await investor());
+    phone.network = 'off';
+    await invest(phone).saveProfile(PROFILE);
+
+    expect(await logout(phone)).toBe(1);
+    expect(invest(phone).profile).toEqual(PROFILE);
+  });
+
   it('로그아웃하면 폰에서 투자 값이 지워지고, 같은 계정으로 돌아오면 모두 돌아온다', async () => {
     const person = await investor();
     const phone = await investPhone();
@@ -107,7 +133,7 @@ describe('투자 — 계정 전환 · 남은 데이터', () => {
     expect(await investOn(next.account!)).toMatchObject({ profile: null, plan: { emergencySaved: 0, allocations: [] } });
   });
 
-  it.failing('로그아웃한 폰에 다른 사람이 로그인하면 투자 준비의 생활비 · 빚 확인도 처음부터다 (#322)', async () => {
+  it('로그아웃한 폰에 다른 사람이 로그인하면 투자 준비의 생활비 · 빚 확인도 처음부터다 (#322)', async () => {
     const phone = await investPhone();
     await loginTo(phone, await investor());
     readiness(phone).checkExpense();
@@ -118,7 +144,7 @@ describe('투자 — 계정 전환 · 남은 데이터', () => {
     expect(readiness(phone)).toMatchObject({ expenseChecked: false, debt: null });
   });
 
-  it.failing('저장이 한 번 막혀 못 올린 조건 · 계획이 있어도, 연결된 뒤 로그아웃했다 돌아오면 남아 있다 (#322)', async () => {
+  it('저장이 한 번 막혀 못 올린 조건 · 계획이 있어도, 연결된 뒤 로그아웃했다 돌아오면 남아 있다 (#322)', async () => {
     const person = await investor();
     const phone = await investPhone();
     await loginTo(phone, person);
@@ -171,7 +197,7 @@ describe('투자 — 계정 전환 · 남은 데이터', () => {
     expect((await investOn(phone.guest()!)).profile).toBeNull();
   });
 
-  it.failing('탈퇴하고 다시 시작하면 투자 준비의 생활비 · 빚 확인도 처음부터다 (#69)', async () => {
+  it('탈퇴하고 다시 시작하면 투자 준비의 생활비 · 빚 확인도 처음부터다 (#69)', async () => {
     const phone = await investPhone();
     readiness(phone).checkExpense();
     readiness(phone).setDebt('has');

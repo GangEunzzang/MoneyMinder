@@ -1,15 +1,16 @@
 import { flushRemovals, useLedger } from '@/entities/transaction/store';
-import { flushUnsent, unsentCount } from '@/entities/unsent/store';
+import { flushUnsent, outboxCount, sendOutboxes, unsentCount } from '@/entities/unsent/store';
 import { queueLeftovers } from '@/features/sync/model/queue';
 
 /** 밀린 것을 모두 보낸다. 지운 것이 먼저다. 못 보낸 것은 그대로 남는다. */
 export async function flushAll(): Promise<void> {
   await flushRemovals();
   await flushUnsent();
+  await sendOutboxes();
 }
 
 export function waitingCount(): number {
-  return unsentCount() + useLedger.getState().removedIds.length;
+  return unsentCount() + useLedger.getState().removedIds.length + outboxCount();
 }
 
 /**

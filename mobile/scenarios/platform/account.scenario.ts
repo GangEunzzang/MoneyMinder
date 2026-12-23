@@ -98,7 +98,7 @@ describe('알림 · 앱 버전 · 테마 · 약관 · 계정', () => {
     expect(phone.settings.notify.bigSpend).toBe(false);
   });
 
-  it.failing('탈퇴하면 받은 알림 목록도 폰에서 지워진다 (#328)', async () => {
+  it('탈퇴하면 받은 알림 목록도 폰에서 지워진다 (#328)', async () => {
     const phone = await Handset.on();
     phone.settings.setNotify('bigSpend', true);
     await phone.spend(300_000);

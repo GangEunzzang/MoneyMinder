@@ -8,7 +8,6 @@ import { useMissions } from '@/entities/mission/store';
 import { useSession } from '@/entities/session/store';
 import { type LoginOption, PROVIDER_NAME, signOutAccount } from '@/features/auth';
 import { LEGAL_DOCUMENTS } from '@/features/legal';
-import { useInvest } from '@/features/invest';
 import { hourLabel } from '@/features/mission';
 import { useInbox } from '@/features/notification';
 import { clearLocalRecords, flushLocalRecords } from '@/features/sync';
@@ -58,7 +57,6 @@ export default function PreferencesScreen() {
 
     await signOutAccount();
     clearLocalRecords();
-    useInvest.setState(useInvest.getInitialState(), true);
     useInbox.setState(useInbox.getInitialState(), true);
     useSession.getState().setAccount({ kind: 'signedOut', provider: account.provider });
     setSigningOut(false);

@@ -56,7 +56,7 @@ describe('투자 — 여러 기기 · 동시', () => {
     expect([invest(first).surplus!.average, invest(second).surplus!.average]).toEqual([1_500_000, 1_500_000]);
   });
 
-  it.failing('다른 폰에서 고친 내 조건은, 먼저 켜 둔 폰에서 비상금만 고쳐도 옛 조건으로 돌아가지 않는다 (#322)', async () => {
+  it('다른 폰에서 고친 내 조건은, 먼저 켜 둔 폰에서 비상금만 고쳐도 옛 조건으로 돌아가지 않는다 (#322)', async () => {
     const { first, second, account } = await twoPhones();
     await invest(first).saveProfile(PROFILE);
     await openInvest(second);
@@ -68,7 +68,7 @@ describe('투자 — 여러 기기 · 동시', () => {
     expect(profile).toMatchObject({ annualSalary: 50_000_000, workType: 'EMPLOYEE' });
   });
 
-  it.failing('한 폰에서 올해 넣은 연금을, 먼저 켜 둔 폰에서 비상금을 고치면 둘 다 남는다 (#322)', async () => {
+  it('한 폰에서 올해 넣은 연금을, 먼저 켜 둔 폰에서 비상금을 고치면 둘 다 남는다 (#322)', async () => {
     const { first, second, account } = await twoPhones();
     await invest(first).savePlan({ pensionPaid: 6_000_000 });
     await saveEmergency(second, 6, 0, 100_000);

@@ -50,6 +50,7 @@ public class JwtProvider implements TokenUseCase {
     public static final String BEARER_PREFIX = "Bearer ";
     public static final String AUTHORITIES_KEY = "authority";
     public static final String REFRESH_TOKEN_SUBJECT = "RefreshToken";
+    public static final String LOGIN_ID_KEY = "login";
 
     private Key key;
 
@@ -62,9 +63,10 @@ public class JwtProvider implements TokenUseCase {
     @Override
     public TokenInfo generateToken(AuthUser user) {
         String newAccessToken = generateAccessToken(user);
-        String newRefreshToken = generateRefreshToken();
+        String loginId = UUID.randomUUID().toString();
+        String newRefreshToken = generateRefreshToken(loginId);
 
-        RefreshToken refreshToken = RefreshToken.create(user.id(), newRefreshToken);
+        RefreshToken refreshToken = RefreshToken.create(loginId, user.id(), newRefreshToken);
 
         refreshTokenRepository.save(refreshToken);
 
@@ -75,19 +77,35 @@ public class JwtProvider implements TokenUseCase {
     public TokenInfo reissueToken(String refreshToken) {
         validateToken(refreshToken);
 
-        RefreshToken currentRefreshToken = refreshTokenRepository.findByTokenValue(refreshToken)
+        RefreshToken login = findLogin(refreshToken)
                 .orElseThrow(() -> new BaseException(ResultCode.JWT_INVALID));
 
-        AuthUser user = userDirectory.findById(currentRefreshToken.getUserId())
+        AuthUser user = userDirectory.findById(login.getUserId())
                 .orElseThrow(() -> new BaseException(ResultCode.USER_NOT_FOUND));
 
-        String newAccessToken = generateAccessToken(user);
-        String newRefreshToken = generateRefreshToken();
+        String loginId = login.getLoginId();
+        String current = refreshTokenRepository.rotate(loginId, refreshToken, generateRefreshToken(loginId))
+                .orElseThrow(() -> {
+                    log.warn("이미 바뀐 리프레시 토큰이 다시 와서 로그인을 끝냈다. userId={}", user.id());
+                    return new BaseException(ResultCode.JWT_INVALID);
+                });
 
-        refreshTokenRepository.delete(currentRefreshToken);
-        refreshTokenRepository.save(RefreshToken.create(user.id(), newRefreshToken));
+        return TokenInfo.create(generateAccessToken(user), current);
+    }
 
-        return TokenInfo.create(newAccessToken, newRefreshToken);
+    private Optional<RefreshToken> findLogin(String refreshToken) {
+        Claims claims = parseClaims(refreshToken);
+        // 로그인 번호를 담기 전에 발급한 토큰은 제 jti 가 로그인 번호가 된다.
+        String loginId = Optional.ofNullable(claims.get(LOGIN_ID_KEY, String.class)).orElse(claims.getId());
+
+        if (loginId == null) {
+            return Optional.empty();
+        }
+
+        return refreshTokenRepository.findByLoginId(loginId).or(() -> {
+            refreshTokenRepository.adoptLegacy(loginId, refreshToken);
+            return refreshTokenRepository.findByLoginId(loginId);
+        });
     }
 
     @Override
@@ -119,9 +137,13 @@ public class JwtProvider implements TokenUseCase {
     }
 
     public void discardRefreshToken(Long userId, String refreshToken) {
-        refreshTokenRepository.findByTokenValue(refreshToken)
-                .filter(stored -> stored.belongsTo(userId))
-                .ifPresent(refreshTokenRepository::delete);
+        try {
+            findLogin(refreshToken)
+                    .filter(stored -> stored.belongsTo(userId))
+                    .ifPresent(refreshTokenRepository::delete);
+        } catch (BaseException e) {
+            log.debug("만료됐거나 읽을 수 없는 토큰이라 끝낼 로그인이 없다.");
+        }
     }
 
     @Override
@@ -196,10 +218,11 @@ public class JwtProvider implements TokenUseCase {
      * 그러면 쓴 토큰을 지워도 새 토큰이 같은 값이라 회전이 되지 않고,
      * 다른 사용자가 같은 초에 로그인하면 Redis 에서 서로의 항목을 덮어쓴다.
      */
-    private String generateRefreshToken() {
+    private String generateRefreshToken(String loginId) {
         return Jwts.builder()
                 .setId(UUID.randomUUID().toString())
                 .setSubject(REFRESH_TOKEN_SUBJECT)
+                .claim(LOGIN_ID_KEY, loginId)
                 .setExpiration(Date.from(Instant.now().plusMillis(tokenProperties.getRefreshTokenExpiry())))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();

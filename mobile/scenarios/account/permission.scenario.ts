@@ -247,17 +247,23 @@ describe('계정 · 권한과 잘못된 요청', () => {
       expect((await call('POST', `${V1}/auth/reissue`, { refreshToken })).status).toBe(200);
     });
 
-    it('이미 쓴 리프레시 토큰은 401 이고 새로 받은 것은 된다', async () => {
-      const { tokens } = await User.join();
-      const first = await call<Tokens>('POST', `${V1}/auth/reissue`, { refreshToken: tokens.refreshToken });
+    it('바로 전 리프레시 토큰은 새 토큰을 쓰기 전까지만 되고, 그 뒤에 다시 오면 그 로그인이 끝난다 (#311)', async () => {
+      const { tokens, account } = await User.join();
+      const other = (await signInTo(account))!;
+      const reissue = (refreshToken: string) => call<Tokens>('POST', `${V1}/auth/reissue`, { refreshToken });
+      const second = (await reissue(tokens.refreshToken)).data;
+      const again = (await reissue(tokens.refreshToken)).data;
+      expect(again.refreshToken).toBe(second.refreshToken);
+      const third = (await reissue(second.refreshToken)).data;
       const got = await answers({
-        옛것: () => call('POST', `${V1}/auth/reissue`, { refreshToken: tokens.refreshToken }),
-        새것: () => call('POST', `${V1}/auth/reissue`, { refreshToken: first.data.refreshToken }),
-        '새 액세스': () => call('GET', `${V1}/account-books`, null, first.data.accessToken),
-        '액세스를 리프레시로': () => call('POST', `${V1}/auth/reissue`, { refreshToken: first.data.accessToken }),
+        '새 액세스': () => call('GET', `${V1}/account-books`, null, third.accessToken),
+        '액세스를 리프레시로': () => reissue(third.accessToken),
       });
+      expect(got).toEqual({ '새 액세스': 200, '액세스를 리프레시로': 401 });
 
-      expect(got).toEqual({ 옛것: 401, 새것: 200, '새 액세스': 200, '액세스를 리프레시로': 401 });
+      expect((await reissue(tokens.refreshToken)).status).toBe(401);
+      expect((await reissue(third.refreshToken)).status).toBe(401);
+      expect((await reissue(other.refreshToken)).status).toBe(200);
     });
 
     it('가입할 때 이메일 모양이 아니거나 빈 칸이 있으면 400 이고 계정이 생기지 않는다', async () => {

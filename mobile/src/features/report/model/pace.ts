@@ -8,7 +8,20 @@ export type Pace = {
   previous: number;
   /** 지난달 같은 기간보다 덜 쓴 금액. 음수면 더 썼다는 뜻. */
   saved: number;
+  /** 지난달을 며칠까지 봤는지. 지난달에 없는 날짜면 말일이다. */
+  until: number;
+  /** 지난달 전체에 쓴 돈. */
+  previousMonth: number;
 };
+
+/** 지난달에 쓴 돈이 있는데 같은 기간에만 없다. */
+export function isQuiet(pace: Pace): boolean {
+  return pace.previous === 0 && pace.previousMonth > 0;
+}
+
+export function quietSentence(until: number): string {
+  return `지난달 ${until}일까지는 쓴 돈이 없어요`;
+}
 
 /**
  * 진행 중인 달을 지난달 "전체"와 비교하면 항상 덜 쓴 것처럼 보인다.
@@ -32,5 +45,5 @@ export function monthPace(txns: readonly Transaction[], ym: string, today: Date)
   const current = sum(ym, day);
   const previous = sum(prev, prevDay);
 
-  return { current, previous, saved: previous - current };
+  return { current, previous, saved: previous - current, until: prevDay, previousMonth: sum(prev, prevLast) };
 }

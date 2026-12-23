@@ -11,7 +11,7 @@ export {
   type TrendPoint,
   type TrendSpan,
 } from "./model/monthly";
-export { monthPace, type Pace } from "./model/pace";
+export { isQuiet, monthPace, type Pace, quietSentence } from "./model/pace";
 export { TrendChart } from "./ui/TrendChart";
 export {
   biggestChange,

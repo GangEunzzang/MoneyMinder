@@ -131,6 +131,26 @@ describe('headline', () => {
   });
 });
 
+describe('견줄 것이 없을 때', () => {
+  const TENTH = new Date(2026, 6, 10);
+  const line = (txns: Transaction[], today: Date) => headline(monthlyReport(txns, '2026-07', 4, today));
+
+  it('지난달에는 같은 기간 뒤에만 썼으면 며칠까지 비었는지 말한다', () => {
+    expect(line([spend('2026-07-01', 1000), spend('2026-06-20', 1000)], TENTH)).toBe('지난달 10일까지는 쓴 돈이 없어요');
+  });
+
+  it('바로 앞 달만 비었으면 첫 기록이라고 하지 않는다', () => {
+    expect(line([spend('2026-07-01', 1000), spend('2026-05-20', 1000)], TENTH)).toBe('지난달에는 쓴 돈이 없어요');
+  });
+
+  it('지난달 뒤쪽에만 쓴 카테고리는 처음이라고 하지 않는다', () => {
+    expect(categoryRows([spend('2026-07-01', 1000), spend('2026-06-20', 1000)], '2026-07', 4, TENTH)[0]).toMatchObject({
+      delta: null,
+      first: false,
+    });
+  });
+});
+
 describe('biggestJump', () => {
   it('가장 크게 늘어난 카테고리를 고른다', () => {
     expect(biggestJump(categoryRows(TXNS, '2026-07'))?.categoryId).toBe('cafe');

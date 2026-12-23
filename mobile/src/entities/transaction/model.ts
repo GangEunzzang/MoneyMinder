@@ -125,6 +125,11 @@ export function dayGroupIndex(groups: readonly DayGroup[], date: string): number
   return groups.findIndex((g) => g.date <= date);
 }
 
+/** 띄어쓰기 · 대소문자만 다른 이름은 같은 가게다. */
+export function storeKey(name: string): string {
+  return name.replace(/\s+/g, '').toLowerCase();
+}
+
 export function sumByCategory(txns: readonly Transaction[]): Map<string, number> {
   const map = new Map<string, number>();
 

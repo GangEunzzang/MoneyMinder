@@ -114,7 +114,7 @@ describe('홈 요약', () => {
     expect(home.filter((t) => t.endsWith('가게'))).toEqual(['마가게', '라가게', '다가게', '나가게']);
   });
 
-  it.failing('지난달 날짜로 방금 적은 기록이 오늘 기록보다 「최근 기록」 위에 오지 않는다 (#318)', async () => {
+  it('지난달 날짜로 방금 적은 기록이 오늘 기록보다 「최근 기록」 위에 오지 않는다 (#318)', async () => {
     on('2026-03-15');
     const phone = await emptyBook();
     await fill(phone, [['2026-03-15', 1_000, '오늘가게'], ['2026-02-01', 1_000, '지난달가게']]);
@@ -226,7 +226,7 @@ describe('리포트', () => {
     expect(await searchAfter(phone, '빵집')).toEqual({ count: '2건', found: '3월 검색 결과 2건' });
   });
 
-  it.failing('띄어쓰기가 다르게 적힌 가게도 줄을 누르면 리포트와 같은 건수가 나온다 (#331)', async () => {
+  it('띄어쓰기가 다르게 적힌 가게도 줄을 누르면 리포트와 같은 건수가 나온다 (#331)', async () => {
     on('2026-03-15');
     const phone = await emptyBook();
     await fill(phone, [['2026-03-01', 1_000, '동네빵집'], ['2026-03-02', 2_000, '동네빵집']]);
@@ -278,7 +278,7 @@ describe('월 결산', () => {
     expect(lines.at(-3)).toContain('카페·간식이 지난달보다 50% 늘었어요');
   });
 
-  it.failing('가장 크게 늘어난 카테고리 문장의 조사가 이름에 맞는다 (#331)', async () => {
+  it('가장 크게 늘어난 카테고리 문장의 조사가 이름에 맞는다 (#331)', async () => {
     on('2026-03-15');
     const phone = await emptyBook();
     await fill(phone, [['2026-01-10', 10_000], ['2026-02-10', 20_000]]);
@@ -301,7 +301,7 @@ describe('월 결산', () => {
     expect(amountOf(await linesOf(phone, 'report'))).toBe('30,000원');
   });
 
-  it.failing('진행 중인 달의 카테고리 전월 대비도 지난달 같은 기간과 견준다 (#331)', async () => {
+  it('진행 중인 달의 카테고리 전월 대비도 지난달 같은 기간과 견준다 (#331)', async () => {
     on('2026-03-10');
     const phone = await emptyBook();
     await fill(phone, [['2026-02-05', 50_000], ['2026-02-25', 150_000], ['2026-03-05', 100_000]]);
@@ -340,7 +340,7 @@ describe('결산 공유 카드', () => {
     expect(shown.join()).not.toContain('비밀가게');
   });
 
-  it.failing('지난달보다 더 쓴 달의 카드는 이번 달 지출 앞에 「지난달보다」를 붙이지 않는다 (#331)', async () => {
+  it('지난달보다 더 쓴 달의 카드는 이번 달 지출 앞에 「지난달보다」를 붙이지 않는다 (#331)', async () => {
     on('2026-03-10');
     const phone = await emptyBook();
     await fill(phone, [['2026-02-05', 20_000], ['2026-03-08', 50_000]]);

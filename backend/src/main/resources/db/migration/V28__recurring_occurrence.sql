@@ -4,8 +4,8 @@ alter table recurring
     add column record_from varchar(7) null comment '자동기록을 시작한 달 (yyyy-MM). 이보다 앞선 달은 만들지 않는다';
 
 update recurring
-set record_from = greatest(substring(cast(timestampadd(month, -1, current_date) as char(10)), 1, 7),
-                           substring(cast(create_time as char(10)), 1, 7));
+set record_from = greatest(substring(cast(timestampadd(month, -1, current_date) as char(30)), 1, 7),
+                           substring(cast(create_time as char(30)), 1, 7));
 
 -- 이미 자동기록된 거래에도 회차 열쇠(r1.고정지출 번호.달)를 붙인다. 이름이 겹치는 고정지출은 어느 것인지 알 수 없어 두고 간다.
 update account_book

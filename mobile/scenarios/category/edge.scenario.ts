@@ -130,7 +130,7 @@ describe('카테고리 — 값 경계', () => {
       expect(await pay(phone, '한빛상회')).toBe('기타');
     });
 
-    it.failing('이마트를 「생활」로 적던 사람도 편의점 이마트24 결제는 「식비」로 들어간다 (#326)', async () => {
+    it('이마트를 「생활」로 적던 사람도 편의점 이마트24 결제는 「식비」로 들어간다 (#326)', async () => {
       const phone = keywordPhone();
       await phone.open();
       await phone.record({ amount: 80_000, merchant: '이마트', categoryId: 'living' });
@@ -138,7 +138,7 @@ describe('카테고리 — 값 경계', () => {
       expect(await pay(phone, '이마트24 역삼점')).toBe('식비');
     });
 
-    it.failing('쿠팡이츠로 배달을 시켜 본 사람도 쿠팡 결제는 「식비」가 아니라 「쇼핑」으로 들어간다 (#326)', async () => {
+    it('쿠팡이츠로 배달을 시켜 본 사람도 쿠팡 결제는 「식비」가 아니라 「쇼핑」으로 들어간다 (#326)', async () => {
       const phone = keywordPhone();
       await phone.open();
       expect(await pay(phone, '쿠팡이츠')).toBe('식비');

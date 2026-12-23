@@ -28,6 +28,23 @@ function mostUsed(records: readonly PastRecord[]): string | null {
   return ranked[0]?.[0] ?? null;
 }
 
+/** 가장 긴 낱말이 이긴다 — 「이마트24」는 「이마트」보다, 「스타벅스」는 그 안의 「벅스」보다 먼저다. */
+function longestWord(
+  merchant: string,
+  keywords: readonly KeywordGroup[],
+): { word: string; group: KeywordGroup } | null {
+  const upper = merchant.toUpperCase();
+  let best: { word: string; group: KeywordGroup } | null = null;
+
+  for (const group of keywords) {
+    for (const word of group.words) {
+      if (word.length > (best?.word.length ?? 0) && upper.includes(word.toUpperCase())) best = { word, group };
+    }
+  }
+
+  return best;
+}
+
 /**
  * 카테고리를 짐작한다. 내가 같은 곳에 전에 붙인 카테고리가 먼저고, 없으면 이름의 낱말로 본다.
  * 못 정하면 null — 아무 카테고리나 붙이지 않는다.
@@ -47,24 +64,20 @@ export function guessCategory(
   const same = mostUsed(spent.filter((t) => normalizeMerchant(t.merchant) === name));
   if (same) return same;
 
+  const best = longestWord(merchant, keywords);
   const near = mostUsed(
     spent.filter((t) => {
       const past = normalizeMerchant(t.merchant);
+      if (past.length < 3 || (!name.includes(past) && !past.includes(name))) return false;
 
-      return past.length >= 3 && (name.includes(past) || past.includes(name));
+      // 「이마트」와 「이마트24」는 이름이 겹쳐도 다른 가게다.
+      const word = longestWord(t.merchant, keywords)?.word;
+
+      return !word || !best || word === best.word;
     }),
   );
   if (near) return near;
 
-  const upper = merchant.toUpperCase();
-  let best: { word: string; group: KeywordGroup } | null = null;
-
-  // 가장 긴 낱말이 이긴다 — 「이마트24」는 「이마트」보다, 「스타벅스」는 그 안의 「벅스」보다 먼저다.
-  for (const group of keywords) {
-    for (const word of group.words) {
-      if (word.length > (best?.word.length ?? 0) && upper.includes(word.toUpperCase())) best = { word, group };
-    }
-  }
   if (!best) return null;
 
   const { categoryId, labels } = best.group;

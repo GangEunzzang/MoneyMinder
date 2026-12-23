@@ -2,7 +2,7 @@
 
 같이 쓰는 공유 가계부 · 무지출 미션 · iOS · Android
 
-### [▶ 웹 데모](https://gangeunzzang.github.io/MoneyMinder/prototype/)
+### [▶ 웹 데모](https://gangeunzzang.github.io/MoneyMinder/prototype/?from=github)
 
 - 실제 앱 웹 빌드 (서버 없음, 브라우저 저장)
 - 오늘 기준 3개월치 데모 데이터

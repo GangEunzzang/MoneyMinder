@@ -237,6 +237,24 @@ describe('예산 — 값 · 날짜 경계', () => {
       expect(ledger(phone).budget).toBe(800_000);
     });
 
+    it('앞 달에 정한 카테고리 예산을 새 달에 없애면 다시 깔아도 없고, 앞 달 것은 남는다 (#314)', async () => {
+      const phone = await signedInPhone(new Person());
+      await setCategoryBudget(phone, 'food', 300_000);
+
+      await inNextMonth(async () => {
+        await phone.open();
+        await setCategoryBudget(phone, 'food', 0);
+        phone.reinstall();
+        await phone.open();
+
+        expect(ledger(phone).categoryBudgets).toEqual({});
+      });
+      phone.reinstall();
+      await phone.open();
+
+      expect(ledger(phone).categoryBudgets).toEqual({ food: 300_000 });
+    });
+
     it('달이 바뀐 뒤 예산을 정한 카테고리를 지워도 그 금액이 총예산 자리로 가지 않는다', async () => {
       const person = new Person();
       const phone = await signedInPhone(person);

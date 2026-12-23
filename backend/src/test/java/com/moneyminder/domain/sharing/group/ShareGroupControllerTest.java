@@ -17,6 +17,7 @@ import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -392,6 +393,24 @@ class ShareGroupControllerTest extends ControllerTest {
         assertThat(옮기기(stranger, 확인표(admin)).statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(요청(admin).when().get(GROUPS + "/" + groupId).then().extract().jsonPath()
                 .getString("data.myRole")).isEqualTo("ADMIN");
+    }
+
+    @DisplayName("게스트의 확인표만 있고 새 계정의 토큰이 없으면 옮기지 못하고, 확인표도 그대로 남는다.")
+    @Test
+    void whenNoAccountToken_thenGroupsStay() {
+        Long guest = 가입("device-3@moneyminder.local");
+        long founded = 그룹_만들기(guest, "여행").jsonPath().getLong("data.groupId");
+        String ticket = 확인표(guest);
+
+        for (Map<String, String> headers : List.of(Map.<String, String>of(), Map.of("Authorization", "Bearer nope"))) {
+            assertThat(RestAssured.given().headers(headers).contentType(ContentType.JSON)
+                    .body(Map.of("ticket", ticket)).when().post("/api/v1/share-group-transfers").statusCode())
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        }
+
+        assertThat(요청(guest).when().get(GROUPS + "/" + founded).then().extract().jsonPath()
+                .getString("data.myRole")).isEqualTo("ADMIN");
+        assertThat(옮기기(stranger, ticket).statusCode()).isEqualTo(HttpStatus.OK.value());
     }
 
     private String 확인표(Long userId) {

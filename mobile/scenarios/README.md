@@ -9,6 +9,7 @@ scenarios/run.sh scenarios/ledger/          # 도메인 하나
 scenarios/run.sh scenarios/ledger/offline   # 관점 하나
 scenarios/run.sh scenarios/account/ -t 로그아웃
 scenarios/run.sh down            # 서버 끄기
+SCENARIO_ID=1 scenarios/run.sh … # 다른 워크트리와 함께 돌릴 때 (서버 · DB 를 따로 켠다)
 ```
 
 Docker 가 필요하다. 처음 한 번은 서버를 빌드하느라 1분쯤 걸린다. 운영 서버에는 닿지 않는다.

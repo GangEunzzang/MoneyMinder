@@ -264,7 +264,7 @@ export function sql(query: string): string[] {
     'docker',
     [
       'exec',
-      'mm-scenario-mysql',
+      process.env.SCENARIO_MYSQL ?? 'mm-scenario-mysql-0',
       'sh',
       '-c',
       'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql --default-character-set=utf8mb4 -uroot -N moneyminder -e "$1"',

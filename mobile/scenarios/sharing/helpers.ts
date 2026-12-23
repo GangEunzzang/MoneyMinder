@@ -152,7 +152,7 @@ export async function statusOf(request: Promise<unknown>): Promise<number> {
 export function expireInvite(inviteId: number): void {
   execFileSync('docker', [
     'exec',
-    'mm-scenario-mysql',
+    process.env.SCENARIO_MYSQL ?? 'mm-scenario-mysql-0',
     'sh',
     '-c',
     `MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot moneyminder -e "update share_group_invite set expires_at = date_sub(expires_at, interval 5 day) where id = ${Number(inviteId)}"`,

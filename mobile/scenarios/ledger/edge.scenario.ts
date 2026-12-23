@@ -63,7 +63,7 @@ describe('금액과 글자의 끝', () => {
     await expectRows(phone, [`|4500|${today}|`]);
   });
 
-  it.failing('서버가 담지 못하는 1,001자 메모를 붙여넣어도 기록이 폰에 갇혀 로그아웃이 막히지 않는다 (#302)', async () => {
+  it('서버가 담지 못하는 1,001자 메모를 붙여넣어도 기록이 폰에 갇혀 로그아웃이 막히지 않는다 (#302)', async () => {
     const phone = await newPhone();
     await phone.login(new Person());
     await write(phone, { amount: 4500, merchant: '점심', memo: '가'.repeat(1001) });
@@ -228,7 +228,7 @@ describe('순서와 개수', () => {
     page.close();
   });
 
-  it.failing('같은 날 같은 가게에 두 번 갔을 때 기록 번호가 99에서 100으로 넘어가도 나중 것을 이번으로 본다 (#324)', () => {
+  it('같은 날 같은 가게에 두 번 갔을 때 기록 번호가 99에서 100으로 넘어가도 나중 것을 이번으로 본다 (#324)', () => {
     const [before, now] = [row('99', '2026-03-02', 4000, { merchant: '김밥집' }), row('100', '2026-03-02', 9000, { merchant: '김밥집' })];
 
     expect(shopHistory([now, before], now)).toMatchObject({ usual: 4000, daysSinceLast: 0 });

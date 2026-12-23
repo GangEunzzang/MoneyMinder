@@ -89,6 +89,32 @@ describe('결제수단 · 끊김', () => {
       methods: [...SEEDS].sort(),
     }));
 
+  it('추가하자마자 지운 결제수단은 추가의 응답을 잃어도 되살아나지 않는다 (#313)', async () => {
+    const phone = await usedPhone(new Phone());
+    phone.network = on('lostReply', isWrite);
+    add(phone, '하나카드');
+    methods(phone).remove(methodOf(phone, '하나카드').id);
+    await phone.quiet();
+    phone.network = 'on';
+    await phone.open();
+
+    await expectSame(phone, { methods: [...SEEDS].sort() });
+  });
+
+  it('추가의 응답을 잃은 뒤 이름을 고친 결제수단은 고친 이름 하나만 남는다 (#313)', async () => {
+    const phone = await usedPhone(new Phone());
+    phone.network = on('lostReply', isWrite);
+    add(phone, '하나카드');
+    await phone.quiet();
+    phone.network = 'off';
+    methods(phone).update(methodOf(phone, '하나카드').id, { name: '새하나카드' });
+    await phone.quiet();
+    phone.network = 'on';
+    await phone.open();
+
+    await expectSame(phone, { methods: [...SEEDS, '새하나카드|'].sort() });
+  });
+
   it('추가한 결제수단의 답이 오기 전에 그 수단으로 적은 기록은 결제수단을 잃지 않는다 (#312)', () =>
     beforeReply(
       `POST ${PATH}`,

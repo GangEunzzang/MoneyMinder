@@ -43,7 +43,7 @@ describe('공유 · 끊김', () => {
     await eventually(() => groupShops(b, groupId), ['같이 점심']);
   });
 
-  it.failing('공유하는 순간 서버가 잠깐 멈췄으면(503) 다시 켰을 때 공유된다 (#316)', async () => {
+  it('공유하는 순간 서버가 잠깐 멈췄으면(503) 다시 켰을 때 공유된다 (#316)', async () => {
     const [a, b] = [await opened(), await opened()];
     const groupId = await groupOf(a, b);
     a.network = (_, path) => (path.endsWith('/share') ? 503 : null);

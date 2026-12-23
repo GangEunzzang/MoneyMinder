@@ -119,7 +119,7 @@ describe('예산 — 값 · 날짜 경계', () => {
         expect(await statusAt(899_999)).toBe('여유 있어요');
       }));
 
-    it.failing('조금 남았을 때 위에서는 남았다고 하고 아래에서는 남은 예산이 없다고 하지 않는다 (#326)', () =>
+    it('조금 남았을 때 위에서는 남았다고 하고 아래에서는 남은 예산이 없다고 하지 않는다 (#326)', () =>
       phoneOn(at(2044, 6, 11), 900_000, async (phone) => {
         await phone.record({ amount: 898_500, merchant: '큰 지출', date: '2044-06-02' });
         const view = budgetScreen(phone);
@@ -128,7 +128,16 @@ describe('예산 — 값 · 날짜 경계', () => {
         expect(view.allowance).not.toContain('남은 예산이 없어요');
       }));
 
-    it.failing('월초에 「계획보다 빨라요」라고 하면서 바로 아래에 「계획만큼 썼어요」라고 하지 않는다 (#326)', () =>
+    it('오늘 하루에 예산을 넘기면 「하루 N원까지」를 함께 보여 주지 않는다 (#326)', () =>
+      phoneOn(at(2044, 6, 11), 900_000, async (phone) => {
+        await phone.record({ amount: 950_000, merchant: '큰 지출' });
+        const view = budgetScreen(phone);
+
+        expect(view.headline).toBe('예산보다 50,000원 더 썼어요');
+        expect(view.allowance).toBe('남은 예산이 없어요 · 20일 남음');
+      }));
+
+    it('월초에 「계획보다 빨라요」라고 하면서 바로 아래에 「계획만큼 썼어요」라고 하지 않는다 (#326)', () =>
       phoneOn(at(2044, 6, 1), 1_200_000, async (phone) => {
         await phone.record({ amount: 48_000, merchant: '첫날 장보기' });
         const view = budgetScreen(phone);
@@ -218,7 +227,7 @@ describe('예산 — 값 · 날짜 경계', () => {
       expect((await lastMonthBudgets(me)).map((b) => b.amount)).toEqual([800_000]);
     });
 
-    it.failing('달이 바뀐 뒤 앱을 지웠다 깔아도 정해 둔 예산이 기본값으로 돌아가지 않는다 (#314)', async () => {
+    it('달이 바뀐 뒤 앱을 지웠다 깔아도 정해 둔 예산이 기본값으로 돌아가지 않는다 (#314)', async () => {
       const { phone } = await monthTurned();
       const shown = ledger(phone).budget;
       phone.reinstall();
@@ -226,6 +235,24 @@ describe('예산 — 값 · 날짜 경계', () => {
 
       expect(shown).toBe(800_000);
       expect(ledger(phone).budget).toBe(800_000);
+    });
+
+    it('앞 달에 정한 카테고리 예산을 새 달에 없애면 다시 깔아도 없고, 앞 달 것은 남는다 (#314)', async () => {
+      const phone = await signedInPhone(new Person());
+      await setCategoryBudget(phone, 'food', 300_000);
+
+      await inNextMonth(async () => {
+        await phone.open();
+        await setCategoryBudget(phone, 'food', 0);
+        phone.reinstall();
+        await phone.open();
+
+        expect(ledger(phone).categoryBudgets).toEqual({});
+      });
+      phone.reinstall();
+      await phone.open();
+
+      expect(ledger(phone).categoryBudgets).toEqual({ food: 300_000 });
     });
 
     it('달이 바뀐 뒤 예산을 정한 카테고리를 지워도 그 금액이 총예산 자리로 가지 않는다', async () => {

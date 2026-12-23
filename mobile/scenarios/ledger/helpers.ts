@@ -111,6 +111,13 @@ export class Page {
     for (const name of names) await this.use(name, 'onPress');
   }
 
+  /** 떠 있는 확인 창의 단추. 같은 이름의 줄이 화면에 있어도 창의 것을 누른다. */
+  async answer(label: string): Promise<void> {
+    const [dialog] = this.tree.root.findAll((n) => n.props.visible === true && n.props.confirmLabel === label);
+    (dialog.props.onConfirm as () => void)();
+    await this.phone.quiet();
+  }
+
   type(name: string, text: string): Promise<void> {
     return this.use(name, 'onChangeText', text);
   }
@@ -159,6 +166,7 @@ export function withScreens<T extends Phone>(phone: T): T {
       '/add': require('@/app/add').default,
       '/transaction/:id': require('@/app/transaction/[id]').default,
       '/transaction/history': require('@/app/transaction/history').default,
+      '/preferences': require('@/app/preferences').default,
     },
   });
   /* eslint-enable @typescript-eslint/no-require-imports */

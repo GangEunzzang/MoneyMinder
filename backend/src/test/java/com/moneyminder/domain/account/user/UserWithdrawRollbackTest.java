@@ -69,7 +69,7 @@ class UserWithdrawRollbackTest {
         databaseCleanup.execute();
         leaver = userRepository.save(User.normalCreate("leaver@moneyminder.com", "나감", "hashed")).getId();
         Long paymentMethodId = paymentMethodRepository
-                .save(PaymentMethod.create(leaver, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234"))
+                .save(PaymentMethod.create(leaver, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234", null))
                 .getId();
         accountBookRepository.save(AccountBook.autoRecordOf(leaver, "FOOD", TransactionType.EXPENSE,
                 BigInteger.valueOf(4_500), LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId, null));

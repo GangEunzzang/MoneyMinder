@@ -203,7 +203,7 @@ export default function HistoryScreen() {
       <IconButton
         label="필터"
         active={filters > 0}
-        onPress={() => router.push('/history/filter')}
+        onPress={() => router.push({ pathname: '/history/filter', params: { ym } })}
       >
         <IconFilter size={22} color={filters > 0 ? c.brand : c.ink} />
       </IconButton>

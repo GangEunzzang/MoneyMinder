@@ -17,11 +17,13 @@ public record CategoryServiceCreateReq(
 
         String icon,
 
-        String color
+        String color,
+
+        String clientKey
 
 ) {
 
     public Category toDomain() {
-        return Category.create(categoryName, categoryType, description, userId, icon, color);
+        return Category.create(categoryName, categoryType, description, userId, icon, color, clientKey);
     }
 }

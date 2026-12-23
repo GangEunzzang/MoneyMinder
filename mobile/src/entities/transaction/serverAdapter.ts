@@ -65,6 +65,7 @@ export function toTransactionInput(t: Transaction, methodId: number | null): Tra
     memo: t.memo,
     merchant: t.merchant,
     paymentMethodId: methodId,
+    ...(t.captureKey ? { captureKey: t.captureKey } : {}),
   };
 
   if (t.source === 'recurring' && toServerId(recurringIdOf(t.captureKey) ?? '') != null) {
@@ -76,7 +77,6 @@ export function toTransactionInput(t: Transaction, methodId: number | null): Tra
     ...input,
     source: t.source.toUpperCase() as TransactionInput['source'],
     needsReview: t.needsReview,
-    ...(t.captureKey ? { captureKey: t.captureKey } : {}),
     ...(t.occurredAt ? { occurredAt: t.occurredAt } : {}),
   };
 }

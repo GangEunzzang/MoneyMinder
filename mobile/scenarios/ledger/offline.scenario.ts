@@ -513,7 +513,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     beforeReply(`POST ${RECORDS}`, (p) => void addRecord(p, '점심'), then, { records: [HOBBY_RECORD, TO_REVIEW, ...rows].sort() }),
   );
 
-  it.failing('추가하자마자 지운 기록은 추가의 응답을 잃어도 되살아나지 않는다 (#313)', async () => {
+  it('추가하자마자 지운 기록은 추가의 응답을 잃어도 되살아나지 않는다 (#313)', async () => {
     const phone = await usedPhone(new Phone());
     phone.network = on('lostReply', isWrite);
     ledger(phone).remove(addRecord(phone, '점심'));
@@ -633,7 +633,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     await expectRows(phone, [`먼저|1|${today()}|`, ...['하나', '둘', '셋'].map((m) => `${m}|8000|${today()}|`)]);
   });
 
-  it.failing('방금 적은 기록을 고치는 화면에 있는 동안 저장 답이 와도, 고친 값 한 건만 남는다 (#324)', async () => {
+  it('방금 적은 기록을 고치는 화면에 있는 동안 저장 답이 와도, 고친 값 한 건만 남는다 (#324)', async () => {
     const phone = await emptyPhone();
     phone.hold = (method, path) => `${method} ${path}` === `POST ${RECORDS}`;
     addRecord(phone, '점심');
@@ -647,7 +647,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     await expectRows(phone, [`점심|5000|${today()}|`]);
   });
 
-  it.failing('방금 적은 기록의 상세를 보는 동안 저장 답이 와도 「삭제된 거래예요」로 바뀌지 않는다 (#324)', async () => {
+  it('방금 적은 기록의 상세를 보는 동안 저장 답이 와도 「삭제된 거래예요」로 바뀌지 않는다 (#324)', async () => {
     const phone = await emptyPhone();
     phone.hold = (method, path) => `${method} ${path}` === `POST ${RECORDS}`;
     addRecord(phone, '점심');
@@ -661,7 +661,7 @@ describe('끊긴 채 적고 고치고 지운 기록', () => {
     expect(texts).not.toContain('삭제된 거래예요');
   });
 
-  it.failing('저장 답이 늦는 사이 바로 로그아웃해도 계정에 두 건이 되지 않는다 (#313)', async () => {
+  it('저장 답이 늦는 사이 바로 로그아웃해도 계정에 두 건이 되지 않는다 (#313)', async () => {
     const phone = await emptyPhone();
     const person = new Person();
     await phone.login(person);

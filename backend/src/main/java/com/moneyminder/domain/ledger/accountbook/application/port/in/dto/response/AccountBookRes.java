@@ -28,6 +28,7 @@ public record AccountBookRes(
         String captureKey,
         LocalDateTime occurredAt,
         boolean needsReview,
+        String captureKey,
 
         String categoryCode,
 
@@ -57,6 +58,7 @@ public record AccountBookRes(
                 .captureKey(accountBook.getCaptureKey())
                 .occurredAt(accountBook.getOccurredAt())
                 .needsReview(accountBook.isNeedsReview())
+                .captureKey(accountBook.getCaptureKey())
                 .categoryCode(category.categoryCode())
                 .categoryName(category.categoryName())
                 .categoryType(accountBook.getTransactionType())

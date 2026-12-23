@@ -75,6 +75,13 @@ describe('guessCategory', () => {
     expect(guessCategory('스타벅스', history, CATEGORIES)).toBe('food');
   });
 
+  it('기타로 남은 기록은 낱말로 정할 수 없을 때만 따른다', () => {
+    const history = ['스타벅스', '한빛상회'].map((merchant) => txn({ merchant, categoryId: 'etc' }));
+
+    expect(guessCategory('스타벅스', history, CATEGORIES)).toBe('cafe');
+    expect(guessCategory('한빛상회', history, CATEGORIES)).toBe('etc');
+  });
+
   it('지점 이름이 붙어도 같은 곳으로 본다', () => {
     const history = [txn({ merchant: '한빛상회', categoryId: 'shopping' })];
 

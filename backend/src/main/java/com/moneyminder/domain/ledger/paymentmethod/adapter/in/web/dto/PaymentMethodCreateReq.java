@@ -25,7 +25,10 @@ public record PaymentMethodCreateReq(
         Integer billingDay,
 
         @Size(max = 50)
-        String captureAlias
+        String captureAlias,
+
+        @Size(max = 100)
+        String clientKey
 ) {
 
     public PaymentMethodServiceCreateReq toService(Long userId) {
@@ -36,6 +39,7 @@ public record PaymentMethodCreateReq(
                 .color(color)
                 .billingDay(billingDay)
                 .captureAlias(captureAlias)
+                .clientKey(clientKey)
                 .build();
     }
 }

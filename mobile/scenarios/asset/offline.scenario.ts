@@ -48,7 +48,7 @@ it.each<[string, Fault]>([['연결이 끊겨', 'drop'], ['서버가 500 으로 �
   },
 );
 
-it.failing('저장 응답을 잃어 다시 저장해도 자산이 두 개가 되지 않는다 (#313)', async () => {
+it('저장 응답을 잃어 다시 저장해도 자산이 두 개가 되지 않는다 (#313)', async () => {
   const phone = await newPhone();
   const screen = await fillNew(phone, '적금', 10_000);
   break_(phone, 'POST', 'lostReply');

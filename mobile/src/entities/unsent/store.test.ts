@@ -9,9 +9,11 @@ import {
   reconcile,
   registerSender,
   removed,
+  removedUnsaved,
   renamed,
   resetUnsent,
   type SendContext,
+  stopWaitingForCreates,
   unsentCount,
 } from './store';
 
@@ -21,6 +23,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 const send = jest.fn<Promise<{ partial?: boolean } | void>, [string, SendContext]>();
 const remove = jest.fn<Promise<void>, [number]>();
+const removeByKey = jest.fn<Promise<void>, [string]>();
 const offline = new Error('network');
 const row = (id: string, name = id) => ({ id, name });
 const byName = (a: { name: string }, b: { name: string }) => a.name === b.name;
@@ -29,7 +32,9 @@ beforeEach(() => {
   resetUnsent();
   send.mockReset().mockResolvedValue(undefined);
   remove.mockReset().mockResolvedValue(undefined);
+  removeByKey.mockReset().mockResolvedValue(undefined);
   registerSender('recurring', { send, remove });
+  registerSender('method', { send, remove, removeByKey });
 });
 
 describe('보내기', () => {
@@ -68,6 +73,37 @@ describe('보내기', () => {
     expect(send.mock.calls.map(([, context]) => context.tried)).toEqual([false, false]);
   });
 
+  it('답을 잃은 뒤 고쳤으면 만든 것을 받은 다음 고친 값을 이어서 보낸다', async () => {
+    const changed: boolean[] = [];
+    send.mockImplementation(async (_, context) => void changed.push(context.changed()));
+    send.mockRejectedValueOnce(offline);
+    await edited('method', 'local');
+    await edited('method', 'local');
+
+    expect(changed).toEqual([true, false]);
+    expect(unsentCount()).toBe(0);
+  });
+
+  it('답이 늦는 만들기를 놓아주면 다시 보내고, 늦게 온 앞 답은 버린다', async () => {
+    let late: () => void = () => undefined;
+    let first: SendContext | undefined;
+    send.mockImplementationOnce((_, context) => {
+      first = context;
+
+      return new Promise<void>((resolve) => (late = resolve));
+    });
+    const job = edited('method', 'local');
+    await stopWaitingForCreates(0);
+    await flushUnsent();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(unsentCount()).toBe(0);
+
+    late();
+    await job;
+    expect(first?.stale()).toBe(true);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
   it('서버 번호를 받으면 그 사이 고친 것이 새 번호로 간다', async () => {
     send.mockImplementationOnce(async () => {
       await Promise.resolve();
@@ -104,7 +140,41 @@ describe('지우기', () => {
   });
 });
 
+describe('번호를 받기 전에 지우기', () => {
+  it('보낸 적이 없으면 서버를 부르지 않는다', async () => {
+    removedUnsaved('method', 'local', 'k');
+    await flushUnsent();
+
+    expect(removeByKey).not.toHaveBeenCalled();
+  });
+
+  it('답을 잃었으면 키로 지우고, 닿지 못하면 남겨 두며 그 키의 서버 행을 감춘다', async () => {
+    send.mockRejectedValueOnce(offline);
+    await edited('method', 'local');
+    removeByKey.mockRejectedValueOnce(offline);
+    removedUnsaved('method', 'local', 'k');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const { rows } = reconcile('method', [{ ...row('9'), clientKey: 'k' }], [], moment(), () => true, byName);
+    expect(rows).toEqual([]);
+
+    await flushUnsent();
+    expect(removeByKey).toHaveBeenLastCalledWith('k');
+    expect(unsentCount()).toBe(0);
+  });
+});
+
 describe('서버 목록과 맞추기', () => {
+  it('키가 있는 행은 내용이 같아도 키가 같을 때만 같은 것으로 본다', async () => {
+    const mine = { ...row('local', '커피'), clientKey: 'a' };
+    const { rows } = reconcile(
+      'method',
+      [{ ...row('8', '커피'), clientKey: 'a' }, { ...row('9', '커피'), clientKey: 'b' }],
+      [mine], moment(), () => true, byName,
+    );
+
+    expect(rows.map((r) => r.id)).toEqual(['9']);
+  });
+
   it('못 보낸 것 · 목록을 부른 뒤 고친 것은 기기 것을, 나머지는 서버 것을 쓴다', async () => {
     send.mockRejectedValueOnce(offline);
     await edited('recurring', '1');

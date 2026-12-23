@@ -25,7 +25,7 @@ export const transactionSchema = z.object({
   /** 고정지출에서 자동 생성된 건지 — 내역에 "자동기록"으로 표시. */
   autoRecorded: z.boolean().default(false),
   source: transactionSourceSchema.default('manual'),
-  /** 같은 결제 알림을 두 번 넣지 않기 위한 키. 서버는 이 키를 돌려주지 않아 기기에만 남는다. */
+  /** 같은 기록을 두 번 넣지 않기 위한 키. 결제 알림은 문구에서, 나머지는 앱이 만든다. */
   captureKey: z.string().max(100).nullable().default(null),
   /** 결제 시각 YYYY-MM-DDTHH:mm:ss. 손으로 넣은 기록에는 없다. */
   occurredAt: z.string().nullable().default(null),

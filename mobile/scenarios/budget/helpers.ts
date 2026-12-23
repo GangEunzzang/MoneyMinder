@@ -22,7 +22,7 @@ import {
   urgentCategory,
   weeklyBudget,
 } from '@/features/budget/model/budgetView';
-import { dailyAllowance, daysLeftInMonth } from '@/features/report/model/allowance';
+import { allowanceAhead, daysLeftInMonth } from '@/features/report/model/allowance';
 import { monthKey, toDateKey } from '@/shared/lib/format';
 
 import { type Fault, Person, Phone, until } from '../phone';
@@ -151,7 +151,7 @@ export function budgetScreen(phone: Phone, ym = monthKey(new Date())) {
   const daysLeft = daysLeftInMonth(today);
   const month = Number(ym.slice(5));
   const urgent = urgentCategory(rows);
-  const perDay = dailyAllowance({ budget, spent, spentToday, today }) ?? 0;
+  const perDay = allowanceAhead({ budget, spent, spentToday, today }) ?? 0;
 
   return {
     headline: headlineText(budget, spent, past ? month : undefined),

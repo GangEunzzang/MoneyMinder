@@ -12,7 +12,8 @@ public record CategoryRes(
         String description,
         String icon,
         String color,
-        Boolean isCustom
+        Boolean isCustom,
+        String clientKey
 ) {
 
     public static CategoryRes from(Category category) {
@@ -25,6 +26,7 @@ public record CategoryRes(
                 .icon(category.getIcon())
                 .color(category.getColor())
                 .isCustom(category.isCustom())
+                .clientKey(category.getClientKey())
                 .build();
     }
 

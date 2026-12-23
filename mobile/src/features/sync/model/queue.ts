@@ -46,7 +46,7 @@ export function queueLeftovers({ seeds, tried }: Options = { seeds: false, tried
   const { categories, server } = useCategoryStore.getState();
   const { active, serverIds } = useMissions.getState();
   keyLegacyOccurrences();
-  const { transactions, budget, categoryBudgets } = useLedger.getState();
+  const { transactions, budget, categoryBudgets, budgetsToSend } = useLedger.getState();
   const local = (row: { id: string }) => toServerId(row.id) == null;
 
   categories.filter((c) => !isDefaultCategory(c.id) && !server[c.id]).forEach((c) => add('category', c.id));
@@ -67,10 +67,9 @@ export function queueLeftovers({ seeds, tried }: Options = { seeds: false, tried
     .forEach((m) => add('mission', m.id));
   queueMarks((id) => add('mark', id));
 
-  if (!seeds) return;
-
-  if (budget > 0) add('budget', budgetEditId(TOTAL_BUDGET_KEY));
-  Object.keys(categoryBudgets).forEach((id) => add('budget', budgetEditId(id)));
+  if (seeds || budgetsToSend) Object.keys(categoryBudgets).forEach((id) => add('budget', budgetEditId(id)));
+  if (budgetsToSend) useLedger.setState({ budgetsToSend: false });
+  if (seeds && budget > 0) add('budget', budgetEditId(TOTAL_BUDGET_KEY));
 }
 
 /** 서버에 두지 않던 앱에서 남긴 확인 · 축하 · 배지 · 리마인더 시각을 올린다. */

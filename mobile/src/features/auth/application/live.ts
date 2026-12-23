@@ -1,3 +1,7 @@
+import { isDefaultCategory } from '@/entities/category/serverCode';
+import { useCategoryStore } from '@/entities/category/store';
+import { SEED_MISSION_ID, useMissions } from '@/entities/mission/store';
+import { isSeedMethod, usePaymentMethods } from '@/entities/payment-method/store';
 import { useRecurring } from '@/entities/recurring/store';
 import { forgetGuest, guestToken, storedGuest } from '@/entities/session/guestCredential';
 import { claimRecords } from '@/entities/session/records';
@@ -33,8 +37,21 @@ const guestBook: GuestBook = {
   forget: () => forgetGuest(),
 };
 
+/** 적은 기록이 없어도 직접 정해 둔 것이 있으면 묻는다. */
+function setupCount(): number {
+  const { budget, categoryBudgets } = useLedger.getState();
+
+  return (
+    (budget === useLedger.getInitialState().budget ? 0 : 1) +
+    Object.keys(categoryBudgets).length +
+    useCategoryStore.getState().categories.filter((c) => !isDefaultCategory(c.id)).length +
+    usePaymentMethods.getState().methods.filter((m) => !isSeedMethod(m.id)).length +
+    useMissions.getState().active.filter((m) => m.id !== SEED_MISSION_ID).length
+  );
+}
+
 const records: RecordBook = {
-  count: () => useLedger.getState().transactions.length + useRecurring.getState().items.length,
+  count: () => useLedger.getState().transactions.length + useRecurring.getState().items.length || setupCount(),
   unsentCount,
   belongsTo: (token) => useUnsent.getState().owner?.carry === true || isOwner(token),
   carry: carryToNext,

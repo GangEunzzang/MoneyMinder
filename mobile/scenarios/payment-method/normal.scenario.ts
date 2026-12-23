@@ -46,7 +46,7 @@ describe('결제수단 · 기본 흐름', () => {
     methods(phone).update(id, { name: '출장카드', kind: 'card', color: 'mint', billingDay: 25 });
     await phone.open();
 
-    expect(methodOf(phone, '출장카드')).toEqual({ id, name: '출장카드', kind: 'card', color: 'mint', billingDay: 25, captureAlias: '신한 1234' });
+    expect(methodOf(phone, '출장카드')).toMatchObject({ id, name: '출장카드', kind: 'card', color: 'mint', billingDay: 25, captureAlias: '신한 1234' });
     expect(methodOf(phone, '여행카드')).toBeUndefined();
   });
 

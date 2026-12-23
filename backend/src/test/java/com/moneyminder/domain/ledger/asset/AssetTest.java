@@ -19,7 +19,7 @@ class AssetTest {
     @DisplayName("이름 · 금액 · 기준일 · 종류로 자산을 만들고, 고치면 네 값이 모두 바뀐다.")
     @Test
     void whenCreateAndUpdate_thenValuesChange() {
-        Asset asset = Asset.create(1L, change("내 파킹통장", 1_240_000, DEC_1, AssetKind.BANK));
+        Asset asset = Asset.create(1L, change("내 파킹통장", 1_240_000, DEC_1, AssetKind.BANK), null);
 
         asset.update(change("청년도약계좌", 8_400_000, DEC_1.plusDays(9), AssetKind.SAVINGS));
 
@@ -33,10 +33,10 @@ class AssetTest {
     @DisplayName("금액은 0원이어도 되지만 음수는 거부한다.")
     @Test
     void whenNegativeAmount_thenRejected() {
-        Asset empty = Asset.create(1L, change("비상금", 0, DEC_1, AssetKind.CASH));
+        Asset empty = Asset.create(1L, change("비상금", 0, DEC_1, AssetKind.CASH), null);
 
         assertThat(empty.getAmount()).isZero();
-        assertThatThrownBy(() -> Asset.create(1L, change("비상금", -1, DEC_1, AssetKind.CASH)))
+        assertThatThrownBy(() -> Asset.create(1L, change("비상금", -1, DEC_1, AssetKind.CASH), null))
                 .extracting("resultCode").isEqualTo(ResultCode.ASSET_INVALID_AMOUNT);
         assertThatThrownBy(() -> empty.update(change("비상금", -1, DEC_1, AssetKind.CASH)))
                 .extracting("resultCode").isEqualTo(ResultCode.ASSET_INVALID_AMOUNT);
@@ -46,16 +46,16 @@ class AssetTest {
     @DisplayName("이름이 비었거나 20자를 넘으면 거부한다.")
     @Test
     void whenBadName_thenRejected() {
-        assertThatThrownBy(() -> Asset.create(1L, change(" ", 1_000, DEC_1, AssetKind.BANK)))
+        assertThatThrownBy(() -> Asset.create(1L, change(" ", 1_000, DEC_1, AssetKind.BANK), null))
                 .extracting("resultCode").isEqualTo(ResultCode.INVALID_INPUT_VALUE);
-        assertThatThrownBy(() -> Asset.create(1L, change("가".repeat(21), 1_000, DEC_1, AssetKind.BANK)))
+        assertThatThrownBy(() -> Asset.create(1L, change("가".repeat(21), 1_000, DEC_1, AssetKind.BANK), null))
                 .extracting("resultCode").isEqualTo(ResultCode.INVALID_INPUT_VALUE);
     }
 
     @DisplayName("주인이 아니면 접근을 거부한다.")
     @Test
     void whenNotOwner_thenForbidden() {
-        Asset asset = Asset.create(1L, change("내 파킹통장", 1_000, DEC_1, AssetKind.BANK));
+        Asset asset = Asset.create(1L, change("내 파킹통장", 1_000, DEC_1, AssetKind.BANK), null);
 
         assertThat(asset.isOwnedBy(1L)).isTrue();
         assertThatThrownBy(() -> asset.validateOwner(2L))

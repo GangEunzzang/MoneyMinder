@@ -22,5 +22,9 @@ public interface PaymentMethodRepository {
 
     Optional<PaymentMethod> findByUserIdAndCaptureAlias(Long userId, String captureAlias);
 
+    Optional<PaymentMethod> findByUserIdAndClientKey(Long userId, String clientKey);
+
+    boolean existsDeletedByUserIdAndClientKey(Long userId, String clientKey);
+
     void deleteAllByUserId(Long userId);
 }

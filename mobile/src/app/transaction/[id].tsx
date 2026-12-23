@@ -16,6 +16,7 @@ import { paidFor } from '@/entities/recurring/model';
 import { useRecurring } from '@/entities/recurring/store';
 import { useSession } from '@/entities/session/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
+import { useLatestId } from '@/entities/unsent/store';
 import { confirmReview } from '@/features/capture';
 import { GroupGlyph, GroupPickerSheet, useRemote, useShareGroups } from '@/features/together';
 import { api, ApiError } from '@/shared/lib/api';
@@ -93,9 +94,10 @@ function RelatedRow({
 type InfoRow = { label: string; value: string; onPressValue?: () => void };
 
 export default function TransactionDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: openedId } = useLocalSearchParams<{ id: string }>();
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
+  const id = useLatestId('transaction', openedId);
   const remove = useLedger((s) => s.remove);
   const add = useLedger((s) => s.add);
   const categories = useCategories();

@@ -17,6 +17,7 @@ public enum ResultCode {
     APP_PLATFORM_INVALID(400, HttpStatus.BAD_REQUEST, "플랫폼은 ios 또는 android 여야 합니다."),
     APP_VERSION_INVALID(400, HttpStatus.BAD_REQUEST, "앱 버전 형식이 올바르지 않습니다."),
     DUPLICATED_REQUEST(409, HttpStatus.CONFLICT, "같은 요청이 동시에 들어왔습니다. 다시 시도해 주세요."),
+    CLIENT_KEY_DELETED(410, HttpStatus.GONE, "이미 지운 항목입니다."),
 
     //user
     USER_NOT_FOUND(404, HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),

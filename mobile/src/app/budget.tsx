@@ -27,7 +27,7 @@ import {
   weekLine,
   weeklyBudget,
 } from '@/features/budget';
-import { dailyAllowance, daysLeftInMonth } from '@/features/report';
+import { allowanceAhead, daysLeftInMonth } from '@/features/report';
 import { toDateKey, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -87,7 +87,7 @@ export default function BudgetScreen() {
       ym,
     );
     const spentToday = daily[today.getDate() - 1] ?? 0;
-    const perDay = past ? null : dailyAllowance({ budget, spent, spentToday, today });
+    const perDay = past ? null : allowanceAhead({ budget, spent, spentToday, today });
     const daysLeft = daysLeftInMonth(today);
 
     return {

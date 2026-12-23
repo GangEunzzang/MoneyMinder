@@ -270,10 +270,10 @@ class UserWithdrawControllerTest extends ControllerTest {
         가입(email);
         Long userId = jdbcTemplate.queryForObject("select id from users where email = ?", Long.class, email);
         String categoryCode = categoryRepository
-                .save(Category.create("내 카테고리", CategoryType.EXPENSE, "설명", userId, null, null))
+                .save(Category.create("내 카테고리", CategoryType.EXPENSE, "설명", userId, null, null, null))
                 .getCategoryCode();
         Long paymentMethodId = paymentMethodRepository
-                .save(PaymentMethod.create(userId, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234"))
+                .save(PaymentMethod.create(userId, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234", null))
                 .getId();
         Long accountId = accountBookRepository.save(지출(userId, categoryCode, paymentMethodId)).getAccountId();
         accountBookRepository.delete(accountBookRepository.save(지출(userId, categoryCode, paymentMethodId)));

@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { api, type ServerCategory } from '@/shared/lib/api';
+import { api, ApiError, type ServerCategory } from '@/shared/lib/api';
+import { createWithKey, newClientKey } from '@/shared/lib/clientKey';
 import { persistStorage } from '@/shared/lib/storage';
 import {
   edited,
@@ -10,6 +11,7 @@ import {
   push,
   registerSender,
   removed,
+  removedUnsaved,
   retryPartial,
   type SendContext,
   type Sent,
@@ -36,6 +38,15 @@ type Actions = {
 
 const SEED_IDS = new Set(SEED_CATEGORIES.map((c) => c.id));
 
+const removeListeners: ((id: string) => void)[] = [];
+
+export function onCategoryRemoved(listener: (id: string) => void): void {
+  removeListeners.push(listener);
+}
+
+/** 서버에서 지운 카테고리를 같은 키로 다시 만들려 했다. */
+const GONE = 410;
+
 let seq = 0;
 
 function nextId(): string {
@@ -51,7 +62,7 @@ export const useCategoryStore = create<State & Actions>()(
       server: {},
 
       add: (c) => {
-        const local = { ...c, id: nextId() };
+        const local = { ...c, id: nextId(), clientKey: newClientKey() };
         set((s) => ({ categories: [...s.categories, local] }));
 
         void edited('category', local.id);
@@ -70,6 +81,7 @@ export const useCategoryStore = create<State & Actions>()(
 
       remove: (id) => {
         const ref = get().server[id];
+        const clientKey = get().categories.find((c) => c.id === id)?.clientKey;
 
         set((s) => {
           const server = { ...s.server };
@@ -79,7 +91,8 @@ export const useCategoryStore = create<State & Actions>()(
         });
 
         if (ref) void removed('category', ref.id, id);
-        else forget('category', id);
+        else removedUnsaved('category', id, clientKey);
+        removeListeners.forEach((listener) => listener(id));
       },
 
       linkServer: (map) => set((s) => ({ server: { ...s.server, ...map } })),
@@ -111,11 +124,29 @@ async function send(id: string, context: SendContext): Promise<Sent> {
     return;
   }
 
-  const saved = (context.tried ? await adopt(wanted) : null) ?? (await api.categories.create(toCategoryInput(wanted)));
+  let saved = context.tried && !wanted.clientKey ? await adopt(wanted) : null;
+  if (context.stale()) return;
+
+  if (!saved) {
+    const keyed = wanted.clientKey ? wanted : { ...wanted, clientKey: newClientKey() };
+
+    if (keyed !== wanted) replaceCategory(id, (c) => ({ ...c, clientKey: keyed.clientKey }));
+    try {
+      saved = await createWithKey(() => api.categories.create(toCategoryInput(keyed)));
+    } catch (error) {
+      if (!context.stale() && error instanceof ApiError && error.status === GONE) {
+        dropLocally(id);
+
+        return;
+      }
+
+      throw error;
+    }
+  }
   if (context.stale()) return;
 
   if (!useCategoryStore.getState().categories.some((c) => c.id === id)) {
-    void removed('category', saved.categoryId, id);
+    void removed('category', saved.categoryId, id, saved.clientKey);
 
     return;
   }
@@ -124,13 +155,18 @@ async function send(id: string, context: SendContext): Promise<Sent> {
   setTimeout(retryPartial, 0);
 }
 
-/** 답만 못 받고 서버에는 들어간 것이 있으면 그것과 잇는다. */
+function replaceCategory(id: string, change: (c: Category) => Category): void {
+  useCategoryStore.setState((s) => ({ categories: s.categories.map((c) => (c.id === id ? change(c) : c)) }));
+}
+
+/** 키 없이 만들던 앱이 답을 잃은 것을 서버에서 찾아 잇는다. */
 async function adopt(category: Category): Promise<ServerCategory | null> {
   const input = toCategoryInput(category);
   const taken = new Set(Object.values(useCategoryStore.getState().server).map((ref) => ref.id));
   const found = (await api.categories.list()).find(
     (c) =>
       c.isCustom &&
+      !c.clientKey &&
       !taken.has(c.categoryId) &&
       c.categoryType === input.categoryType &&
       c.categoryName.trim() === input.categoryName.trim(),
@@ -142,6 +178,11 @@ async function adopt(category: Category): Promise<ServerCategory | null> {
 registerSender('category', {
   send,
   remove: (serverId) => api.categories.remove(serverId),
+  removeByKey: async (clientKey) => {
+    const found = (await api.categories.list()).find((c) => c.clientKey === clientKey);
+
+    if (found) await api.categories.remove(found.categoryId);
+  },
   exists: (id) => useCategoryStore.getState().server[id] != null,
 });
 
@@ -173,18 +214,23 @@ export function isIncomeCategory(categoryId: string): boolean | null {
   return found ? found.income === true : null;
 }
 
-/** 다른 기기에서 지운 카테고리면 이 기기에서도 없앤다. 그 카테고리의 기록은 기타로 간다. */
-export async function dropIfDeleted(id: string): Promise<boolean> {
-  const ref = useCategoryStore.getState().server[id];
-  if (!ref || SEED_IDS.has(id)) return false;
-  if ((await api.categories.list()).some((c) => c.categoryId === ref.id)) return false;
-
+function dropLocally(id: string): void {
   forget('category', id);
   useCategoryStore.setState((s) => {
     const { [id]: _gone, ...server } = s.server;
 
     return { categories: s.categories.filter((c) => c.id !== id), server };
   });
+  removeListeners.forEach((listener) => listener(id));
+}
+
+/** 다른 기기에서 지운 카테고리면 이 기기에서도 없앤다. 그 카테고리의 기록은 기타로 간다. */
+export async function dropIfDeleted(id: string): Promise<boolean> {
+  const ref = useCategoryStore.getState().server[id];
+  if (!ref || SEED_IDS.has(id)) return false;
+  if ((await api.categories.list()).some((c) => c.categoryId === ref.id)) return false;
+
+  dropLocally(id);
 
   return true;
 }

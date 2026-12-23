@@ -13,6 +13,7 @@ import com.moneyminder.domain.ledger.paymentmethod.domain.event.PaymentMethodEve
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,6 +31,11 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
     @Override
     @Transactional
     public PaymentMethodRes create(PaymentMethodServiceCreateReq request) {
+        Optional<PaymentMethod> already = findCreated(request.userId(), request.clientKey());
+        if (already.isPresent()) {
+            return PaymentMethodRes.from(already.get());
+        }
+
         PaymentMethod created = request.toDomain(nextSortOrder(request.userId()));
 
         validateAliasFree(created);
@@ -128,6 +134,19 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
         if (takenByAnother) {
             throw new BaseException(ResultCode.PAYMENT_METHOD_ALIAS_DUPLICATED);
         }
+    }
+
+    /** 답을 못 받은 기기가 같은 키로 다시 올린다. 그사이 지운 것은 되살리지 않는다. */
+    private Optional<PaymentMethod> findCreated(Long userId, String clientKey) {
+        if (clientKey == null) {
+            return Optional.empty();
+        }
+
+        if (paymentMethodRepository.existsDeletedByUserIdAndClientKey(userId, clientKey)) {
+            throw new BaseException(ResultCode.CLIENT_KEY_DELETED);
+        }
+
+        return paymentMethodRepository.findByUserIdAndClientKey(userId, clientKey);
     }
 
     @Transactional

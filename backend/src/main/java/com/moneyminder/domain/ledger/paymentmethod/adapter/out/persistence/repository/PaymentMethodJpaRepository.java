@@ -16,6 +16,12 @@ public interface PaymentMethodJpaRepository extends JpaRepository<PaymentMethodE
 
     Optional<PaymentMethodEntity> findByUserIdAndCaptureAlias(Long userId, String captureAlias);
 
+    Optional<PaymentMethodEntity> findByUserIdAndClientKey(Long userId, String clientKey);
+
+    @Query(value = "select count(*) from payment_method where user_id = :userId and client_key = :clientKey"
+            + " and is_deleted = true", nativeQuery = true)
+    long countDeletedByUserIdAndClientKey(@Param("userId") Long userId, @Param("clientKey") String clientKey);
+
     // 소프트 삭제 행까지 지운다. 엔티티 삭제는 is_deleted 만 바꾼다
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "delete from payment_method where user_id = :userId", nativeQuery = true)

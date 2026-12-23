@@ -97,6 +97,16 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     }
 
     @Override
+    public Optional<Category> findByUserIdAndClientKey(Long userId, String clientKey) {
+        return jpaRepository.findByUserIdAndClientKey(userId, clientKey).map(CategoryEntity::toDomain);
+    }
+
+    @Override
+    public boolean existsDeletedByUserIdAndClientKey(Long userId, String clientKey) {
+        return jpaRepository.countDeletedByUserIdAndClientKey(userId, clientKey) > 0;
+    }
+
+    @Override
     public void deleteAllByUserId(Long userId) {
         jpaRepository.deleteAllByUserId(userId);
     }

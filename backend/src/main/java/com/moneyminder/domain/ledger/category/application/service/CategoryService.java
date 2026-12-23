@@ -12,6 +12,7 @@ import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +29,9 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
     @Override
     @Transactional
     public CategoryRes create(CategoryServiceCreateReq request) {
-        Category category = categoryRepository.save(request.toDomain());
+        Category category = findCreated(request.userId(), request.clientKey())
+                .orElseGet(() -> categoryRepository.save(request.toDomain()));
+
         return CategoryRes.from(category);
     }
 
@@ -114,6 +117,19 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
         return categoryRepository.findByCategoryCodes(categoryCodes).stream()
                 .map(CategoryRes::from)
                 .toList();
+    }
+
+    /** 답을 못 받은 기기가 같은 키로 다시 올린다. 그사이 지운 것은 되살리지 않는다. */
+    private Optional<Category> findCreated(Long userId, String clientKey) {
+        if (clientKey == null) {
+            return Optional.empty();
+        }
+
+        if (categoryRepository.existsDeletedByUserIdAndClientKey(userId, clientKey)) {
+            throw new BaseException(ResultCode.CLIENT_KEY_DELETED);
+        }
+
+        return categoryRepository.findByUserIdAndClientKey(userId, clientKey);
     }
 
     @Transactional

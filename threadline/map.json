@@ -1127,7 +1127,7 @@
                 "「전체」 탭 › 「고정 지출」 → `/recurring`.",
                 "줄 → `/recurring/<id>`(자동기록 스위치 · 「삭제」). 「추가」 → `/recurring/new`. 홈의 「다음 자동기록」 줄.",
                 "`doctor` 가 OK.",
-                "처음 고정 지출: 헬스장(1일 · 99,000원 · 자동기록 끔), 넷플릭스(5일 · 17,000원 · 켬), SKT 통신비(25일 · 55,000원).",
+                "새로 설치하면 고정 지출이 0건이다. 확인할 고정 지출은 먼저 추가한다.",
                 "오늘이 5일 뒤다. 5일 전이면 `auto-record` 는 건너뜀이 된다.",
                 "쓰기 허용: `POST /api/v1/recurrings`, `PUT · DELETE /api/v1/recurrings/<id>`. 앱을 켤 때 나가는 `POST /api/v1/recurrings/auto-record` 는 `app.mjs` 의 `launchWrites`.",
                 "목록. 합계 = 줄 금액의 합. 결제일이 지난 것은 「이번 달 완료」.",

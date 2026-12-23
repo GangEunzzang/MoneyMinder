@@ -59,7 +59,7 @@ describe('결제 자동기록 · 오프라인', () => {
     expect(only(phone).paymentMethodId).toBe(methodNamed(phone, '국민카드').id);
   });
 
-  it.failing('저장 응답을 못 받은 자동기록을 지우면 다시 켜도 되살아나지 않는다 (#316)', async () => {
+  it('저장 응답을 못 받은 자동기록을 지우면 다시 켜도 되살아나지 않는다 (#316)', async () => {
     const phone = await opened();
     phone.network = (method, path) => (method === 'POST' && path === '/api/v1/account-books' ? 'lostReply' : null);
     await paste(phone, sms());

@@ -8,6 +8,7 @@ import { aliasHolder, describe, KIND_LABEL } from '@/entities/payment-method/mod
 import { CardFace } from '@/entities/payment-method/CardFace';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
+import { useLatestId } from '@/entities/unsent/store';
 import { linkCard } from '@/features/capture';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
@@ -34,8 +35,9 @@ import {
 } from '@/shared/ui';
 
 export default function PaymentMethodDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: openedId } = useLocalSearchParams<{ id: string }>();
   const methods = usePaymentMethods((s) => s.methods);
+  const id = useLatestId('method', openedId);
   const method = methods.find((m) => m.id === id);
   const remove = usePaymentMethods((s) => s.remove);
   const transactions = useLedger((s) => s.transactions);

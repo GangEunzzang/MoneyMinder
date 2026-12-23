@@ -107,7 +107,7 @@ describe('카테고리 — 기본 흐름', () => {
       expect(CATEGORY_ICONS.filter((icon) => categoryOf(phone, `아이콘 ${icon}`).icon !== icon)).toEqual([]);
     });
 
-    it.failing('색 고르기에서 고른 카테고리 색이 앱을 다시 켜도 그대로다 (#315)', async () => {
+    it('색 고르기에서 고른 카테고리 색이 앱을 다시 켜도 그대로다 (#315)', async () => {
       const phone = await signedInPhone(new Person());
       categories(phone).add({ label: '취미', icon: 'book', tint: 'hueGreen', tintSoft: 'hueGreenSoft' });
       await phone.quiet();
@@ -156,7 +156,7 @@ describe('카테고리 — 기본 흐름', () => {
       }
     });
 
-    it.failing('카테고리를 지운 직후에도 지출 분석에 「기타」가 두 줄로 나오지 않는다 (#326)', async () => {
+    it('카테고리를 지운 직후에도 지출 분석에 「기타」가 두 줄로 나오지 않는다 (#326)', async () => {
       const phone = await newPhone();
       const hobby = await addCategory(phone, '취미');
       await phone.record({ amount: 1000, merchant: '화방', categoryId: hobby });

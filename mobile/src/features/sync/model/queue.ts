@@ -23,7 +23,7 @@ export function queueLeftovers({ seeds, tried }: Options = { seeds: false, tried
   };
   const { categories, server } = useCategoryStore.getState();
   const { active, serverIds } = useMissions.getState();
-  const { transactions, budget, categoryBudgets } = useLedger.getState();
+  const { transactions, budget, categoryBudgets, budgetsToSend } = useLedger.getState();
   const local = (row: { id: string }) => toServerId(row.id) == null;
 
   categories.filter((c) => !isDefaultCategory(c.id) && !server[c.id]).forEach((c) => add('category', c.id));
@@ -43,10 +43,9 @@ export function queueLeftovers({ seeds, tried }: Options = { seeds: false, tried
     .filter((m) => !serverIds[m.id] && (seeds || m.id !== SEED_MISSION_ID))
     .forEach((m) => add('mission', m.id));
 
-  if (!seeds) return;
-
-  if (budget > 0) add('budget', budgetEditId(TOTAL_BUDGET_KEY));
-  Object.keys(categoryBudgets).forEach((id) => add('budget', budgetEditId(id)));
+  if (seeds || budgetsToSend) Object.keys(categoryBudgets).forEach((id) => add('budget', budgetEditId(id)));
+  if (budgetsToSend) useLedger.setState({ budgetsToSend: false });
+  if (seeds && budget > 0) add('budget', budgetEditId(TOTAL_BUDGET_KEY));
 }
 
 /** 예전 앱이 올리다 만 폰인가. 그렇다면 옛 결제수단 id 를 서버 번호로 바꾸고 표시를 지운다. */

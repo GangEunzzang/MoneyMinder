@@ -129,7 +129,7 @@ describe('예산 — 계정 전환 · 남은 데이터', () => {
     expect(await budgetsOn(person.account!)).toEqual({ 총액: 650_000 });
   });
 
-  it.failing('카테고리 예산도 같은 계정으로 돌아오면 돌아온다 (#314)', async () => {
+  it('카테고리 예산도 같은 계정으로 돌아오면 돌아온다 (#314)', async () => {
     const phone = await newPhone();
     const person = new Person();
     phone.app.ledger.useLedger.getState().setCategoryBudget('food', 300_000);
@@ -183,7 +183,7 @@ describe('예산 — 계정 전환 · 남은 데이터', () => {
     expect((await savedOn(me.account!)).budgets.map((b) => b.amount)).toEqual([900_000]);
   });
 
-  it.failing('앱을 지웠다 깔면 카테고리별 예산도 돌아오고, 고치면 서버에도 남는다 (#314)', async () => {
+  it('앱을 지웠다 깔면 카테고리별 예산도 돌아오고, 고치면 서버에도 남는다 (#314)', async () => {
     const phone = await livedIn();
     ledger(phone).setCategoryBudget('food', 300_000);
     await phone.quiet();

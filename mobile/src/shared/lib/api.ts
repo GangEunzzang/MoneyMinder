@@ -129,6 +129,7 @@ export type ServerCategory = {
   icon: string | null;
   color: string | null;
   isCustom: boolean;
+  clientKey?: string | null;
 };
 
 export type ServerTransaction = {
@@ -146,6 +147,7 @@ export type ServerTransaction = {
   source?: ServerRecordSource;
   occurredAt?: string | null;
   needsReview?: boolean;
+  captureKey?: string | null;
 };
 
 export type ServerRecordSource = 'MANUAL' | 'RECURRING' | 'NOTIFICATION' | 'PASTE' | 'SHORTCUT';
@@ -158,6 +160,7 @@ export type ServerPaymentMethod = {
   billingDay: number | null;
   sortOrder: number;
   captureAlias?: string | null;
+  clientKey?: string | null;
 };
 
 export type ServerRecurring = {
@@ -219,6 +222,8 @@ export type CategoryInput = {
   description: string;
   icon: string;
   color: string;
+  /** 같은 키로 다시 만들면 서버가 있는 행을 돌려준다. 지운 행의 키면 410 이다. 수정에서는 보지 않는다. */
+  clientKey?: string;
 };
 
 export type PaymentMethodInput = {
@@ -228,6 +233,7 @@ export type PaymentMethodInput = {
   billingDay: number | null;
   /** 수정에서 null 은 그대로 둔다. 연결을 끊으려면 빈 문자열을 보낸다. */
   captureAlias?: string | null;
+  clientKey?: string;
 };
 
 export type RecurringInput = {
@@ -469,7 +475,7 @@ export type ServerAssetKind = 'BANK' | 'SAVINGS' | 'CASH';
 
 export type ServerAsset = { assetId: number; name: string; amount: number; asOf: string; kind: ServerAssetKind };
 
-export type AssetInput = { name: string; amount: number; asOf: string; kind: ServerAssetKind };
+export type AssetInput = { name: string; amount: number; asOf: string; kind: ServerAssetKind; clientKey?: string };
 
 export type ServerAssetShareState = { groupId: number; groupName: string; shared: boolean };
 
@@ -690,8 +696,8 @@ export const api = {
   },
 
   budgets: {
-    list: (year: number, month: number) =>
-      request<ServerBudget[]>(`/api/v1/budgets?year=${year}&month=${month}`),
+    /** 모든 달. 이번 달에 정한 것이 없으면 앞 달에 정한 것을 이어 쓴다. */
+    list: () => request<ServerBudget[]>('/api/v1/budgets'),
     create: (year: number, month: number, amount: number, categoryCode: string | null) =>
       request<ServerBudget>('/api/v1/budgets', {
         method: 'POST',
@@ -702,6 +708,7 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify({ amount }),
       }),
+    remove: (id: number) => request<void>(`/api/v1/budgets/${id}`, { method: 'DELETE' }),
   },
 
   monthSummary: (year: number, month: number) =>

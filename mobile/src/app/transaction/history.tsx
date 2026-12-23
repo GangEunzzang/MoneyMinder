@@ -9,13 +9,15 @@ import { type Transaction, txnMeta, txnTitle } from '@/entities/transaction/mode
 import { categoryMonth, shopHistory, shopName } from '@/entities/transaction/shopHistory';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
+import { useLatestId } from '@/entities/unsent/store';
 import { dateHeading, signedWon, won } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import { EmptyState, IconReceipt, ListRow, ScreenHeader, SectionHeader } from '@/shared/ui';
 
 /** 거래 상세의 가게 구역이 센 기록 전부. 같은 계산을 쓰니 건수가 구역과 어긋나지 않는다. */
 export default function ShopEntries() {
-  const { of } = useLocalSearchParams<{ of: string }>();
+  const params = useLocalSearchParams<{ of: string }>();
+  const of = useLatestId('transaction', params.of);
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();

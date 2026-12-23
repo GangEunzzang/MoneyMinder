@@ -23,6 +23,8 @@ export type PaymentMethod = Omit<z.infer<typeof paymentMethodSchema>, 'color' | 
   color: ColorName;
   /** 옛 저장분에는 칸이 없다. */
   captureAlias?: string | null;
+  /** 답을 잃고 다시 올려도 하나만 생기게 하는 키. */
+  clientKey?: string | null;
 };
 
 export const KIND_LABEL: Record<PaymentKind, string> = {

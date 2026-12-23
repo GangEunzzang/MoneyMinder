@@ -8,12 +8,15 @@ import {
   edit,
   expectSame,
   guestPhone,
+  livedIn,
   methodOf,
   METHODS,
   methods,
   mixedUp,
   recordOf,
+  signedInAs,
   signedInPhone,
+  writeOnServer,
 } from './helpers';
 
 const SEEDS = ['국민카드', '신한체크', '카카오뱅크', '현금'].sort();
@@ -127,6 +130,23 @@ describe('결제수단 · 계정', () => {
 
     expect(saved.records.map((r) => r.merchant).sort()).toEqual(['내기록', '새카페']);
     expect(saved.methods.map((m) => m.paymentMethodId)).toContain(saved.records.find((r) => r.merchant === '새카페')!.paymentMethodId);
+  });
+
+  it('다른 계정의 번호를 물고 있던 못 올린 기록은 그 결제수단을 새로 올려 이어서 저장된다 (#302)', async () => {
+    const old = await livedIn();
+    old.network = 'off';
+    await old.record({ amount: 8000, merchant: '못올린것', paymentMethodId: methodOf(old, '신한체크').id });
+    const phone = diskOf(old);
+    phone.disk.delete('moneyminder.unsent.v1');
+    const me = await Person.joined();
+    await writeOnServer(me, '내기록');
+    await signedInAs(phone, me);
+    await phone.open();
+    const saved = await savedOn(me.account!);
+    const method = saved.methods.find((m) => m.paymentMethodId === saved.records.find((r) => r.merchant === '못올린것')?.paymentMethodId);
+
+    expect(method?.name).toBe('신한체크');
+    expect(phone.methods.find((m) => m.id === recordOf(phone, '못올린것').paymentMethodId)?.name).toBe('신한체크');
   });
 
   it('다른 계정의 번호가 남은 폰에서 기록에 결제수단을 골라 고치면 고친 금액이 저장된다', async () => {

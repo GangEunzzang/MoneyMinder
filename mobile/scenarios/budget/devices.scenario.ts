@@ -32,7 +32,7 @@ describe('예산 — 여러 기기 · 동시', () => {
     expect(await budgetsOn(person.account!)).toEqual({ 총액: 650_000 });
   });
 
-  it.failing('카테고리별 예산을 정하면 다른 폰에서도 보인다 (#314)', async () => {
+  it('카테고리별 예산을 정하면 다른 폰에서도 보인다 (#314)', async () => {
     const { first, second } = await twoPhones();
     const hobby = await addCategory(first, '취미');
     await setCategoryBudget(first, 'food', 300_000);
@@ -54,7 +54,7 @@ describe('예산 — 여러 기기 · 동시', () => {
     expect(ledger(second).budget).toBe(900_000);
   });
 
-  it.failing('달이 바뀐 뒤 새 폰에서 로그인해도 정해 둔 총예산이 보인다 (#314)', async () => {
+  it('달이 바뀐 뒤 새 폰에서 로그인해도 정해 둔 총예산이 보인다 (#314)', async () => {
     const person = new Person();
     const first = await signedInPhone(person);
     await setBudget(first, 700_000);

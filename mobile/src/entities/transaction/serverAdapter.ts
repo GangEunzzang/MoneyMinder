@@ -23,16 +23,13 @@ export function toAppTransaction(server: ServerTransaction): Transaction {
     date: server.transactionDate,
     autoRecorded: server.autoRecorded,
     source: (server.source && SOURCE[server.source]) ?? (server.autoRecorded ? 'recurring' : 'manual'),
-    captureKey: null,
+    captureKey: server.captureKey ?? null,
     occurredAt: server.occurredAt ?? null,
     needsReview: server.needsReview ?? false,
     pendingShareGroupId: null,
   };
 }
 
-/**
- * 서버는 captureKey 를 돌려주지 않는다. 이 기기가 알고 있던 키를 같은 id 의 행에 다시 붙인다.
- */
 export function mergeServerTransactions(
   local: readonly Transaction[],
   server: readonly ServerTransaction[],
@@ -49,7 +46,7 @@ export function mergeServerTransactions(
   return server.map((row) => {
     const next = toAppTransaction(row);
 
-    return { ...next, captureKey: known.get(next.id) ?? null, pendingShareGroupId: pending.get(next.id) ?? null };
+    return { ...next, captureKey: known.get(next.id) ?? next.captureKey, pendingShareGroupId: pending.get(next.id) ?? null };
   });
 }
 
@@ -64,6 +61,7 @@ export function toTransactionInput(t: Transaction, methodId: number | null): Tra
     memo: t.memo,
     merchant: t.merchant,
     paymentMethodId: methodId,
+    ...(t.captureKey ? { captureKey: t.captureKey } : {}),
   };
 
   if (!isCaptured(t)) return input;
@@ -72,7 +70,6 @@ export function toTransactionInput(t: Transaction, methodId: number | null): Tra
     ...input,
     source: t.source.toUpperCase() as TransactionInput['source'],
     needsReview: t.needsReview,
-    ...(t.captureKey ? { captureKey: t.captureKey } : {}),
     ...(t.occurredAt ? { occurredAt: t.occurredAt } : {}),
   };
 }

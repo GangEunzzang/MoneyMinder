@@ -16,5 +16,6 @@ export function toAppPaymentMethod(server: ServerPaymentMethod): PaymentMethod {
     color: (server.color as ColorName) ?? KIND_COLOR[server.kind] ?? 'violet',
     billingDay: server.billingDay,
     captureAlias: server.captureAlias ?? null,
+    ...(server.clientKey ? { clientKey: server.clientKey } : {}),
   };
 }

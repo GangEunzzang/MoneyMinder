@@ -83,6 +83,29 @@ export function detachFromServer(): void {
   }));
 }
 
+/** 이 계정에 없는 결제수단 번호를 못 올린 기록이 쥐고 있으면 그 결제수단을 새로 올릴 것으로 되돌린다. */
+export function detachStrayMethods(server: readonly { paymentMethodId: number }[]): void {
+  const mine = new Set(server.map((m) => String(m.paymentMethodId)));
+  const waiting = useLedger.getState().transactions.filter((t) => toServerId(t.id) == null);
+  const strays = new Set(
+    usePaymentMethods
+      .getState()
+      .methods.map((m) => m.id)
+      .filter((id) => toServerId(id) != null && !mine.has(id) && waiting.some((t) => t.paymentMethodId === id)),
+  );
+  if (strays.size === 0) return;
+
+  const next = (id: string) => (strays.has(id) ? localId(id) : id);
+  const relink = <T extends { paymentMethodId: string | null }>(row: T): T => ({
+    ...row,
+    paymentMethodId: row.paymentMethodId == null ? null : next(row.paymentMethodId),
+  });
+
+  usePaymentMethods.setState((s) => ({ methods: s.methods.map((m) => ({ ...m, id: next(m.id) })) }));
+  useLedger.setState((s) => ({ transactions: s.transactions.map(relink) }));
+  useRecurring.setState((s) => ({ items: s.items.map(relink) }));
+}
+
 function forgetPerson(): void {
   const { nickname, email, bio, budgetAlerted } = useAppState.getInitialState();
 

@@ -9,12 +9,14 @@ import {
   push,
   registerSender,
   removed,
+  removedUnsaved,
   renamed,
   retryPartial,
   type SendContext,
   type Sent,
 } from '@/entities/unsent/store';
-import { api, type ServerPaymentMethod } from '@/shared/lib/api';
+import { api, ApiError, type ServerPaymentMethod } from '@/shared/lib/api';
+import { createWithKey, newClientKey } from '@/shared/lib/clientKey';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
@@ -59,6 +61,7 @@ function toServerInput(pm: PaymentMethod) {
     // 결제일은 카드만 가질 수 있다. 서버가 다른 종류의 결제일을 거부한다.
     billingDay: pm.kind === 'card' ? pm.billingDay : null,
     captureAlias: pm.captureAlias ?? null,
+    ...(pm.clientKey ? { clientKey: pm.clientKey } : {}),
   };
 }
 
@@ -68,7 +71,7 @@ export const usePaymentMethods = create<State & Actions>()(
       methods: SEED,
 
       add: (pm) => {
-        set((s) => ({ methods: [...s.methods, pm] }));
+        set((s) => ({ methods: [...s.methods, { ...pm, clientKey: newClientKey() }] }));
 
         void edited('method', pm.id);
       },
@@ -100,11 +103,12 @@ export const usePaymentMethods = create<State & Actions>()(
       },
 
       remove: (id) => {
+        const clientKey = methodOf(id)?.clientKey;
         set((s) => ({ methods: s.methods.filter((m) => m.id !== id) }));
 
         const serverId = toServerId(id);
         if (serverId) void removed('method', serverId);
-        else forget('method', id);
+        else removedUnsaved('method', id, clientKey);
       },
     }),
     { name: 'moneyminder.payment-methods.v1', storage: persistStorage },
@@ -127,6 +131,9 @@ export function sendMethod(id: string): Promise<unknown> {
   return hasEdit('method', id) ? push('method', id) : edited('method', id);
 }
 
+/** 서버에서 지운 결제수단을 같은 키로 다시 만들려 했다. */
+const GONE = 410;
+
 async function send(id: string, context: SendContext): Promise<Sent> {
   const others = usePaymentMethods.getState().methods.filter((m) => m.id !== id && !m.captureAlias && hasEdit('method', m.id));
   if (methodOf(id)?.captureAlias && others.length > 0) {
@@ -147,12 +154,34 @@ async function send(id: string, context: SendContext): Promise<Sent> {
     return;
   }
 
-  const saved = (context.tried ? await adopt(wanted) : null) ?? (await api.paymentMethods.create(toServerInput(wanted)));
+  let saved = context.tried && !wanted.clientKey ? await adopt(wanted) : null;
+  if (context.stale()) return;
+
+  if (!saved) {
+    const keyed = wanted.clientKey ? wanted : { ...wanted, clientKey: newClientKey() };
+
+    if (keyed !== wanted) {
+      usePaymentMethods.setState((s) => ({
+        methods: s.methods.map((m) => (m.id === id ? { ...m, clientKey: keyed.clientKey } : m)),
+      }));
+    }
+    try {
+      saved = await createWithKey(() => api.paymentMethods.create(toServerInput(keyed)));
+    } catch (error) {
+      if (!context.stale() && error instanceof ApiError && error.status === GONE) {
+        usePaymentMethods.setState((s) => ({ methods: s.methods.filter((m) => m.id !== id) }));
+
+        return;
+      }
+
+      throw error;
+    }
+  }
   if (context.stale()) return;
 
   const current = methodOf(id);
   if (!current) {
-    void removed('method', saved.paymentMethodId, id);
+    void removed('method', saved.paymentMethodId, id, saved.clientKey);
 
     return;
   }
@@ -160,8 +189,8 @@ async function send(id: string, context: SendContext): Promise<Sent> {
   const newId = String(saved.paymentMethodId);
   const next = context.changed() ? { ...current, id: newId } : toAppPaymentMethod(saved);
 
-  usePaymentMethods.setState((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
   renamed('method', id, newId);
+  usePaymentMethods.setState((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
   setTimeout(retryPartial, 0);
 }
 
@@ -169,17 +198,25 @@ function update(serverId: number, m: PaymentMethod): Promise<ServerPaymentMethod
   return api.paymentMethods.update(serverId, { ...toServerInput(m), captureAlias: aliasForUpdate(m) });
 }
 
-/** 답만 못 받고 서버에는 들어간 것이 있으면 그것과 잇는다. */
+/** 키 없이 만들던 앱이 답을 잃은 것을 서버에서 찾아 잇는다. */
 async function adopt(method: PaymentMethod): Promise<ServerPaymentMethod | null> {
   const input = toServerInput(method);
   const found = (await api.paymentMethods.list()).find(
-    (m) => m.kind === input.kind && m.name.trim() === input.name.trim() && !methodOf(String(m.paymentMethodId)),
+    (m) => !m.clientKey && m.kind === input.kind && m.name.trim() === input.name.trim() && !methodOf(String(m.paymentMethodId)),
   );
 
   return found ? update(found.paymentMethodId, method) : null;
 }
 
-registerSender('method', { send, remove: (serverId) => api.paymentMethods.remove(serverId) });
+registerSender('method', {
+  send,
+  remove: (serverId) => api.paymentMethods.remove(serverId),
+  removeByKey: async (clientKey) => {
+    const found = (await api.paymentMethods.list()).find((m) => m.clientKey === clientKey);
+
+    if (found) await api.paymentMethods.remove(found.paymentMethodId);
+  },
+});
 
 /** 다른 기기에서 지운 결제수단이면 이 기기에서도 없앤다. */
 export async function dropMethodIfDeleted(id: string | null): Promise<boolean> {

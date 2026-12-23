@@ -145,8 +145,8 @@ class JwtProviderTest {
 
             // then
             assertNotEquals(currentTokenInfo.refreshToken(), reissueTokenInfo.refreshToken());
-            assertThat(refreshTokenRepository.findByTokenValue(currentTokenInfo.refreshToken())).isEmpty();
-            assertThat(refreshTokenRepository.findByTokenValue(reissueTokenInfo.refreshToken())).isPresent();
+            assertThat(refreshTokenRedisRepository.findAll()).singleElement()
+                    .satisfies(stored -> assertThat(stored.getCurrentToken()).isEqualTo(reissueTokenInfo.refreshToken()));
         }
 
         @DisplayName("토큰에서 사용자 권한을 추출한다")

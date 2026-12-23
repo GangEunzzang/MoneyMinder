@@ -457,7 +457,7 @@ describe('계정 · 끊김', () => {
       expect(await merchantsOn(person.account!)).toEqual(['끊긴사이', '카페']);
     });
 
-    it.failing('새 토큰 응답만 잃은 폰도 다음에 켤 때 로그인이 이어진다 (#311)', async () => {
+    it('새 토큰 응답만 잃은 폰도 다음에 켤 때 로그인이 이어진다 (#311)', async () => {
       const phone = await newPhone('카페');
       const person = new Person();
       await phone.login(person);
@@ -503,7 +503,7 @@ describe('계정 · 끊김', () => {
       );
     });
 
-    it.failing('켤 때 재발급 응답을 한 번 잃어도 로그인이 풀리지 않는다 (#311)', async () => {
+    it('켤 때 재발급 응답을 한 번 잃어도 로그인이 풀리지 않는다 (#311)', async () => {
       const { phone } = await loggedIn();
       phone.network = on('lostReply', (_, path) => path === REISSUE);
       await phone.open();

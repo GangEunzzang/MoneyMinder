@@ -238,11 +238,14 @@ describe('계정 · 여러 기기', () => {
       expect(await signInTo(guest)).not.toBeNull();
     });
 
-    it.failing('같은 리프레시 토큰을 동시에 여러 번 써도 한 번만 된다 (#307)', async () => {
+    it('같은 리프레시 토큰을 동시에 여러 번 써도 모두 같은 새 토큰을 받는다 (#311)', async () => {
       const { tokens } = await User.join();
-      const got = statuses(await together(8, () => call('POST', `${V1}/auth/reissue`, { refreshToken: tokens.refreshToken })));
+      const got = await together(8, () =>
+        call<{ refreshToken: string }>('POST', `${V1}/auth/reissue`, { refreshToken: tokens.refreshToken }),
+      );
 
-      expect(got).toEqual([200, ...Array(7).fill(401)]);
+      expect(statuses(got)).toEqual(Array(8).fill(200));
+      expect(new Set(got.map((a) => a.data.refreshToken)).size).toBe(1);
     });
 
     it('동시에 두 번 탈퇴해도 서버 오류가 나지 않는다', async () => {

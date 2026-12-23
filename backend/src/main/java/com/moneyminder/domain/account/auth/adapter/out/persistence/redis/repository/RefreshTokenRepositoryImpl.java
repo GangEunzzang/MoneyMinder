@@ -24,7 +24,8 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
             local current = redis.call('HGET', KEYS[1], 'currentToken')
             if not current then return false end
             if current == ARGV[1] then
-              redis.call('HSET', KEYS[1], 'previousToken', current, 'currentToken', ARGV[2])
+              redis.call('HSET', KEYS[1], 'previousToken', current)
+              redis.call('HSET', KEYS[1], 'currentToken', ARGV[2])
               redis.call('PEXPIRE', KEYS[1], ARGV[3])
               return ARGV[2]
             end

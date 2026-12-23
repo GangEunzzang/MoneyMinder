@@ -296,7 +296,7 @@ class UserWithdrawControllerTest extends ControllerTest {
 
     private AccountBook 지출(Long userId, String categoryCode, Long paymentMethodId) {
         return AccountBook.autoRecordOf(userId, categoryCode, TransactionType.EXPENSE, BigInteger.valueOf(4_500),
-                LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId);
+                LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId, null);
     }
 
     private List<String> 소유_테이블() {

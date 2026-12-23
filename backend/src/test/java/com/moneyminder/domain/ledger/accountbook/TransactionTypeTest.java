@@ -279,9 +279,9 @@ class TransactionTypeTest {
     @Test
     void whenAutoRecord_thenTypeFromCategoryOrEtc() {
         accountBookUseCase.autoRecord(new AccountBookServiceAutoRecordReq(USER_ID, expenseCategory.categoryCode(),
-                AMOUNT, DATE, "넷플릭스", null));
+                AMOUNT, DATE, "넷플릭스", null, "r1.1.2026-07"));
         accountBookUseCase.autoRecord(new AccountBookServiceAutoRecordReq(USER_ID, "없는카테고리", AMOUNT, DATE,
-                "넷플릭스", null));
+                "넷플릭스", null, "r1.2.2026-07"));
 
         assertThat(accountBookRepository.findByUserId(USER_ID))
                 .extracting("transactionType")

@@ -72,7 +72,7 @@ class UserWithdrawRollbackTest {
                 .save(PaymentMethod.create(leaver, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234"))
                 .getId();
         accountBookRepository.save(AccountBook.autoRecordOf(leaver, "FOOD", TransactionType.EXPENSE,
-                BigInteger.valueOf(4_500), LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId));
+                BigInteger.valueOf(4_500), LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId, null));
         missionRepository.save(Mission.start(leaver, "NO_SPEND", 3, MissionPeriod.values()[0],
                 LocalDate.of(2026, 12, 1)));
     }

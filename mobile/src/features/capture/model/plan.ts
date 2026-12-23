@@ -1,7 +1,7 @@
 import type { CaptureSource, PendingCapture, ReviewReason } from '@/entities/capture/model';
 import type { NewTransaction, Transaction } from '@/entities/transaction/model';
 
-import { findCancelTarget, findOverlap } from './dedupe';
+import { alreadyAsked, alreadyCancelled, findCancelTarget, findOverlap } from './dedupe';
 import { guessCategory, matchMethod } from './guess';
 import type { KeywordGroup } from './keywords';
 import type { ParsedPayment } from './parse';
@@ -11,7 +11,7 @@ export type CaptureContext = {
   methods: readonly { id: string; name: string; kind: string; captureAlias?: string | null }[];
   categories: readonly { id: string; label?: string; income?: boolean }[];
   seenKeys: readonly string[];
-  pendingKeys: readonly string[];
+  pending: readonly PendingCapture[];
   keywords?: readonly KeywordGroup[];
 };
 
@@ -56,9 +56,11 @@ function reviewReasonOf(
  * 짝 없는 취소)만 내역 밖에 둔다.
  */
 export function planCapture(payment: ParsedPayment, source: CaptureSource, ctx: CaptureContext): CapturePlan {
-  if (ctx.seenKeys.includes(payment.captureKey) || ctx.pendingKeys.includes(payment.captureKey)) {
+  if (ctx.seenKeys.includes(payment.captureKey) || ctx.pending.some((p) => p.captureKey === payment.captureKey)) {
     return { action: 'skip', reason: 'seen' };
   }
+
+  if (alreadyAsked({ ...payment, source }, ctx.pending)) return { action: 'skip', reason: 'seen' };
 
   const guessed = guessCategory(payment.merchant, ctx.transactions, ctx.categories, ctx.keywords);
   const categoryId = guessed ?? fallbackCategory(ctx.categories);
@@ -84,12 +86,14 @@ export function planCapture(payment: ParsedPayment, source: CaptureSource, ctx: 
 
   if (payment.amount == null) return pending(payment.kind === 'cancel' ? 'cancel-unmatched' : 'foreign');
 
-  const incoming = { ...payment, amount: payment.amount };
+  const incoming = { ...payment, amount: payment.amount, source };
 
   if (payment.kind === 'cancel') {
     const targetId = findCancelTarget({ ...incoming, paymentMethodId: method.methodId }, ctx.transactions);
 
-    return targetId ? { action: 'cancel', targetId } : pending('cancel-unmatched');
+    if (targetId) return { action: 'cancel', targetId };
+
+    return alreadyCancelled(incoming, ctx.seenKeys) ? { action: 'skip', reason: 'seen' } : pending('cancel-unmatched');
   }
 
   const overlap = findOverlap(incoming, ctx.transactions);

@@ -245,6 +245,7 @@ describe('카테고리 — 기본 흐름', () => {
       const meeting = await addCategory(phone, '회의비');
       await phone.record({ amount: 5000, merchant: '스타벅스', categoryId: meeting });
       await removeCategory(phone, meeting);
+      await phone.open();
 
       expect(await pay(phone, '스타벅스')).toBe('카페·간식');
     });

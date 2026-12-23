@@ -63,6 +63,17 @@ export function manwon(n: number) {
   return `${Math.round(n / 10000).toLocaleString("ko-KR")}만원`;
 }
 
+/** 가정한 손익의 범위. 손해면 -, 이익이면 + 를 붙인다. */
+export function profitRange(low: number, high: number) {
+  const signed = (n: number) => {
+    const man = Math.round(n / 10000);
+
+    return `${man > 0 ? "+" : ""}${(man || 0).toLocaleString("ko-KR")}`;
+  };
+
+  return `${signed(low)}~${signed(high)}만원`;
+}
+
 export type RefundRules = {
   totalLimit: number;
   incomeLine: number;

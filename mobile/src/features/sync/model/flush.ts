@@ -1,6 +1,7 @@
-import { flushRemovals, useLedger } from '@/entities/transaction/store';
+import { flushRemovals, settlePendingShares, useLedger } from '@/entities/transaction/store';
 import { flushUnsent, unsentCount } from '@/entities/unsent/store';
 import { queueLeftovers } from '@/features/sync/model/queue';
+import { toServerId } from '@/shared/lib/serverId';
 
 /** 밀린 것을 모두 보낸다. 지운 것이 먼저다. 못 보낸 것은 그대로 남는다. */
 export async function flushAll(): Promise<void> {
@@ -19,6 +20,12 @@ export function waitingCount(): number {
 export async function flushLocalRecords(): Promise<number> {
   queueLeftovers();
   await flushAll();
+  await settlePendingShares();
 
-  return waitingCount();
+  return waitingCount() + unsharedCount();
+}
+
+/** 올라갔지만 그룹에 거는 일이 남은 기록 수. */
+function unsharedCount(): number {
+  return useLedger.getState().transactions.filter((t) => t.pendingShareGroupId && toServerId(t.id) != null).length;
 }

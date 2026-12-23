@@ -2,8 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { countsToward, findMission, type MissionPeriod, PERIOD_LABEL, targetLabel } from '@/entities/mission/model';
-import { firstRecordDate, isNoSpendDay, MissionIcon, startOfWeek } from '@/features/mission';
+import { countedPeriod, countsToward, defaultPeriod, findMission, type MissionPeriod, PERIOD_LABEL, periodMatters, questionFor, targetLabel } from '@/entities/mission/model';
+import { firstDay, isNoSpendDay, MissionIcon, startOfWeek, usePendingDay } from '@/features/mission';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { useMissions } from '@/entities/mission/store';
@@ -44,10 +44,11 @@ export default function MissionSetup() {
   // 진행 중인 미션이면 목표만 바꾼다. 다시 시작하면 지금까지의 진행이 사라진다.
   const running = useMissions((s) => s.active.find((m) => m.id === id));
   const transactions = useLedger((s) => s.transactions);
+  const pending = usePendingDay();
   const categories = useCategories();
 
   const [target, setTarget] = useState(running?.target ?? spec?.defaultTarget ?? 0);
-  const [period, setPeriod] = useState<MissionPeriod>(running?.period ?? 'week');
+  const [period, setPeriod] = useState<MissionPeriod>(running?.period ?? (spec ? defaultPeriod(spec) : 'week'));
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
 
@@ -56,7 +57,7 @@ export default function MissionSetup() {
     const today = new Date();
     const thisWeek = startOfWeek(today);
     const todayKey = toDateKey(today);
-    const first = firstRecordDate(transactions);
+    const first = firstDay(transactions, pending);
     const labels = ['3주 전', '2주 전', '지난주', '이번 주'];
 
     return labels.map((label, i) => {
@@ -70,13 +71,13 @@ export default function MissionSetup() {
       }).filter((k) => k <= todayKey);
       const inWeek = transactions.filter((t) => isExpense(t) && keys.includes(t.date));
       let value: number;
-      if (spec.unit === 'day') value = keys.filter((k) => first != null && k >= first && isNoSpendDay(transactions, k)).length;
+      if (spec.unit === 'day') value = keys.filter((k) => first != null && k >= first && isNoSpendDay(transactions, k, pending)).length;
       else if (spec.unit === 'won') value = inWeek.reduce((sum, t) => sum + t.amount, 0);
       else value = inWeek.filter((t) => countsToward(spec, t)).length;
 
       return { label, value };
     });
-  }, [transactions, spec]);
+  }, [transactions, spec, pending]);
 
   if (!spec) {
     return (
@@ -93,7 +94,10 @@ export default function MissionSetup() {
     );
   }
 
-  const weeklyTarget = period === 'month' ? Math.round(target / 4) : target;
+  const counted = countedPeriod(spec, period);
+  const question = questionFor(spec, period);
+  const weeklyTarget =
+    counted === 'month' ? Math.round(target / 4) : counted === 'day' ? target * 7 : target;
   const avg = weeks ? weeks.slice(0, 3).reduce((sum, w) => sum + w.value, 0) / 3 : 0;
   const peak = weeks ? Math.max(1, weeklyTarget, ...weeks.map((w) => w.value)) : 1;
   const catLabel = spec.countedLabel ?? (spec.categoryId ? findCategory(categories, spec.categoryId).label : '');
@@ -101,9 +105,15 @@ export default function MissionSetup() {
     spec.unit === 'day'
       ? '그날 지출이 0원이면 무지출 · 오늘은 「오늘 무지출 확인」을 눌러야 세요'
       : spec.unit === 'won'
-        ? '이 기간 지출 합계로 세요'
+        ? counted === 'day'
+          ? '그날 지출 합계로 세요'
+          : '이 기간 지출 합계로 세요'
         : `${catLabel} 결제 1건을 1${spec.unitLabel}로 세요 · 한 번에 여러 개를 사도 결제 한 건이면 1${spec.unitLabel}`,
-    period === 'week' ? '매주 월요일에 새로 시작해요' : period === 'month' ? '매달 1일에 새로 시작해요' : '그만둘 때까지 이어서 세요',
+    counted === 'day'
+      ? '매일 0원부터 새로 시작해요'
+      : counted === 'week'
+        ? '매주 월요일에 새로 시작해요'
+        : '매달 1일에 새로 시작해요',
     '목표를 못 지켜도 다른 미션과 연속 기록엔 영향이 없어요',
   ];
 
@@ -142,7 +152,7 @@ export default function MissionSetup() {
 
         <Stack gap="5xl">
           <FormField
-            label={spec.question}
+            label={question}
             trailing={
               <NumText variant="label1" weight="bold" color="brand">
                 {spec.unit === 'won' ? target.toLocaleString('ko-KR') : target}
@@ -172,9 +182,11 @@ export default function MissionSetup() {
             </Row>
           </FormField>
 
-          <FormField label="기간">
-            <Segmented items={PERIODS} value={period} onChange={setPeriod} />
-          </FormField>
+          {periodMatters(spec) ? (
+            <FormField label="기간">
+              <Segmented items={PERIODS} value={period} onChange={setPeriod} />
+            </FormField>
+          ) : null}
         </Stack>
 
         {weeks ? (
@@ -244,7 +256,7 @@ export default function MissionSetup() {
         <Button label={running ? '목표 저장' : '미션 시작하기'} onPress={onStart} />
       </ActionArea>
 
-      <BottomSheet visible={typing} title={spec.question} onClose={() => setTyping(false)}>
+      <BottomSheet visible={typing} title={question} onClose={() => setTyping(false)}>
         <Stack style={styles.sheetAmount}>
           <AmountText
             value={Number(draft) > 0 ? won(Number(draft)) : '0'}

@@ -1,15 +1,19 @@
-import { type ActiveMission, countsToward, type MissionPeriod, type MissionSpec } from '@/entities/mission/model';
+import { type ActiveMission, countsToward, goalOn, type MissionPeriod, type MissionSpec } from '@/entities/mission/model';
 import { isExpense, type Transaction } from '@/entities/transaction/model';
 import { monthKey, toDateKey } from '@/shared/lib/format';
 
 import { startOfWeek } from './no-spend';
 import { missionProgress } from './progress';
 
+/** 끝이 있는 기간. */
+export type ClosedPeriod = Exclude<MissionPeriod, 'forever'>;
+
 /**
  * 끝난 회차 하나. "이번 주 잘하고 있어요"(progress)와 달리 이건 이미 닫힌 성적표라
  * 다시 계산해도 값이 바뀌지 않는다.
  */
 export type Completion = {
+  period: ClosedPeriod;
   /** 주간은 그 주 월요일(YYYY-MM-DD), 월간은 YYYY-MM. 축하를 한 번만 하기 위한 키. */
   periodKey: string;
   done: number;
@@ -46,7 +50,7 @@ export function periodKeyOf(period: MissionPeriod, day: Date): string | null {
 }
 
 /** 그 날짜가 속한 회차의 첫날. */
-function periodStart(period: MissionPeriod, day: Date): Date {
+function periodStart(period: ClosedPeriod, day: Date): Date {
   return period === 'week' ? startOfWeek(day) : new Date(day.getFullYear(), day.getMonth(), 1);
 }
 
@@ -59,41 +63,50 @@ export function lastClosedDay(period: MissionPeriod, today: Date): Date | null {
 }
 
 /** 한 회차 앞의 마지막 날. */
-function previousClosedDay(period: MissionPeriod, end: Date): Date {
+function previousClosedDay(period: ClosedPeriod, end: Date): Date {
   return period === 'week' ? shiftDays(end, -7) : new Date(end.getFullYear(), end.getMonth(), 0);
 }
 
-/** 미션이 시작되기 전에 열린 회차는 성적표로 치지 않는다 — 미션이 없던 날들이 섞인다. */
-function withinMission(active: ActiveMission, period: MissionPeriod, end: Date): boolean {
-  return toDateKey(periodStart(period, end)) >= active.startedOn;
-}
-
-function achievedOn(
+/**
+ * 그 회차의 성적. 미션이 시작되기 전에 열렸거나, 끝날 때 다른 기간으로 바뀌어 있었거나 아무것도 적지 않은 회차는 성적이 없다 —
+ * 적지 않은 것은 아낀 것이 아니라 앱을 쓰지 않은 것이다.
+ */
+function resultOf(
   spec: MissionSpec,
   active: ActiveMission,
   txns: readonly Transaction[],
+  period: ClosedPeriod,
   end: Date,
-): { done: number; achieved: boolean } {
-  const { done, achieved } = missionProgress(spec, active, txns, end);
+  confirmedDays: readonly string[],
+): { done: number; target: number; achieved: boolean } | null {
+  const [from, to] = [toDateKey(periodStart(period, end)), toDateKey(end)];
+  const goal = goalOn(active, to);
+  const used = (day: string) => day >= from && day <= to;
 
-  return { done, achieved };
+  if (from < active.startedOn || goal.period !== period) return null;
+  if (!txns.some((t) => used(t.date)) && !confirmedDays.some(used)) return null;
+
+  const { done, target, achieved } = missionProgress(spec, goal, txns, end);
+
+  return { done, target, achieved };
 }
 
-/** 이번 회차를 포함해 연속으로 몇 번 완주했는지. 실패한 회차나 미션 시작 이전에서 멈춘다. */
+/** 이번 회차를 포함해 연속으로 몇 번 완주했는지. 실패했거나 성적이 없는 회차에서 멈춘다. */
 export function completionStreak(
   spec: MissionSpec,
   active: ActiveMission,
   txns: readonly Transaction[],
+  period: ClosedPeriod,
   end: Date,
+  confirmedDays: readonly string[] = [],
 ): number {
   let cursor = end;
   let streak = 0;
 
   for (let i = 0; i < MAX_LOOKBACK; i += 1) {
-    if (!withinMission(active, active.period, cursor)) break;
-    if (!achievedOn(spec, active, txns, cursor).achieved) break;
+    if (!resultOf(spec, active, txns, period, cursor, confirmedDays)?.achieved) break;
     streak += 1;
-    cursor = previousClosedDay(active.period, cursor);
+    cursor = previousClosedDay(period, cursor);
   }
 
   return streak;
@@ -149,33 +162,34 @@ export function completion(
   active: ActiveMission,
   txns: readonly Transaction[],
   today: Date,
+  confirmedDays: readonly string[] = [],
 ): Completion | null {
   // 상한이 없는 미션(무지출 4일 이상)은 "덜 썼다"는 성적표를 낼 수 없다.
   if (spec.unit === 'day' || spec.id === 'daily-budget') return null;
-  // 진행률이 재는 구간과 회차가 어긋나면(횟수는 주 단위, 금액은 달 단위) 성적표가 거짓말을 한다.
-  if (active.period !== (spec.unit === 'count' ? 'week' : 'month')) return null;
 
-  const end = lastClosedDay(active.period, today);
-  if (end == null || !withinMission(active, active.period, end)) return null;
+  // 기간을 바꾼 직후에는 바꾸기 전 기간으로 끝난 회차가 가장 최근 것이다.
+  const periods: ClosedPeriod[] = active.period === 'month' ? ['month', 'week'] : ['week', 'month'];
 
-  const key = periodKeyOf(active.period, end);
-  if (key == null) return null;
+  for (const period of periods) {
+    const end = lastClosedDay(period, today);
+    const key = end && periodKeyOf(period, end);
+    const result = end && resultOf(spec, active, txns, period, end, confirmedDays);
+    if (!end || !key || !result) continue;
+    if (!result.achieved) return null;
 
-  const { done, achieved } = achievedOn(spec, active, txns, end);
-  if (!achieved) return null;
+    const before = resultOf(spec, active, txns, period, previousClosedDay(period, end), confirmedDays);
 
-  const before = previousClosedDay(active.period, end);
-  const previousDone = withinMission(active, active.period, before)
-    ? achievedOn(spec, active, txns, before).done
-    : null;
+    return {
+      period,
+      periodKey: key,
+      done: result.done,
+      target: result.target,
+      previousDone: before?.done ?? null,
+      saved: savedByMission(spec, result.target, result.done, txns, end),
+      streak: completionStreak(spec, active, txns, period, end, confirmedDays),
+      nextTarget: nextTarget(spec, active.target),
+    };
+  }
 
-  return {
-    periodKey: key,
-    done,
-    target: active.target,
-    previousDone,
-    saved: savedByMission(spec, active.target, done, txns, end),
-    streak: completionStreak(spec, active, txns, end),
-    nextTarget: nextTarget(spec, active.target),
-  };
+  return null;
 }

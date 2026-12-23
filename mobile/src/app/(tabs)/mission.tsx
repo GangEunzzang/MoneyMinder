@@ -50,6 +50,7 @@ export default function MissionScreen() {
   const active = useMissions((s) => s.active);
   const weeklyGoal = useMissions((s) => s.weeklyGoal);
   const celebrated = useMissions((s) => s.celebrated);
+  const received = useMissions((s) => s.badges);
   const seenBadges = useMissions((s) => s.seenBadges);
   const seeBadges = useMissions((s) => s.seeBadges);
   const confirmDay = useMissions((s) => s.confirmDay);
@@ -82,15 +83,15 @@ export default function MissionScreen() {
   }, [transactions, pending, active]);
 
   const badges = useMemo(
-    () => badgeStates(transactions, monthKey(new Date()), new Date(), celebrated.length, pending),
-    [transactions, pending, celebrated],
+    () => badgeStates(transactions, monthKey(new Date()), new Date(), celebrated, pending, received),
+    [transactions, pending, celebrated, received],
   );
 
 
   const fresh = badges.filter((b) => b.earned && !seenBadges.includes(b.id));
   const newest = fresh[fresh.length - 1] ?? null;
   const reached = view.achieved >= weeklyGoal;
-  const awaiting = !view.spentToday && pending != null;
+  const awaiting = !view.spentToday && pending.key != null;
 
   return (
     <>

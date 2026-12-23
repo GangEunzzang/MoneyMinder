@@ -1,8 +1,8 @@
-import { type ActiveMission, countsToward, type MissionSpec } from '@/entities/mission/model';
+import { type ActiveMission, countedPeriod, countsToward, type MissionPeriod, type MissionSpec } from '@/entities/mission/model';
 import { filterMonth, isExpense, sumExpense, type Transaction } from '@/entities/transaction/model';
 import { monthKey, toDateKey } from '@/shared/lib/format';
 
-import { startOfWeek, weekProgress } from './no-spend';
+import { type PendingDay, startOfWeek, weekProgress } from './no-spend';
 
 export type Progress = {
   /** 지금까지의 값. 단위는 spec.unit 을 따른다. */
@@ -25,8 +25,22 @@ function weekTxns(txns: readonly Transaction[], today: Date): Transaction[] {
   return txns.filter((t) => t.date >= from && t.date <= to);
 }
 
-function countIn(txns: readonly Transaction[], spec: MissionSpec): number {
-  return txns.filter((t) => isExpense(t) && countsToward(spec, t)).length;
+/** 지금 구간에서 미션이 세는 지출. 진행 숫자와 화면의 목록이 같은 것을 센다. */
+export function countedTxns(
+  spec: MissionSpec,
+  period: MissionPeriod,
+  txns: readonly Transaction[],
+  today: Date,
+): Transaction[] {
+  const counted = countedPeriod(spec, period);
+  const scope =
+    counted === 'day'
+      ? txns.filter((t) => t.date === toDateKey(today))
+      : counted === 'month'
+        ? filterMonth(txns, monthKey(today))
+        : weekTxns(txns, today);
+
+  return scope.filter((t) => isExpense(t) && countsToward(spec, t));
 }
 
 function clamp(value: number): number {
@@ -35,10 +49,10 @@ function clamp(value: number): number {
 
 export function missionProgress(
   spec: MissionSpec,
-  active: Pick<ActiveMission, 'target'>,
+  active: Pick<ActiveMission, 'target' | 'period'>,
   txns: readonly Transaction[],
   today: Date,
-  pending: string | null = null,
+  pending?: PendingDay,
 ): Progress {
   const target = active.target;
 
@@ -48,23 +62,8 @@ export function missionProgress(
     return { done, target, ratio: clamp(done / target), ceiling: false, achieved: done >= target };
   }
 
-  if (spec.id === 'daily-budget') {
-    const done = sumExpense(txns.filter((t) => t.date === toDateKey(today)));
-
-    return { done, target, ratio: clamp(done / target), ceiling: true, achieved: done <= target };
-  }
-
-  if (spec.unit === 'won') {
-    const scope = filterMonth(txns, monthKey(today));
-    const done =
-      spec.categoryId == null
-        ? sumExpense(scope)
-        : sumExpense(scope.filter((t) => t.categoryId === spec.categoryId));
-
-    return { done, target, ratio: clamp(done / target), ceiling: true, achieved: done <= target };
-  }
-
-  const done = countIn(weekTxns(txns, today), spec);
+  const counted = countedTxns(spec, active.period, txns, today);
+  const done = spec.unit === 'won' ? sumExpense(counted) : counted.length;
 
   return { done, target, ratio: clamp(done / target), ceiling: true, achieved: done <= target };
 }

@@ -49,6 +49,9 @@ jobs:
         run: |
           cp -R docs _site
           cp -R mobile/dist _site/prototype/app
+          # Pages 는 동적 경로를 풀지 못해 예시 그룹(id 1) 화면을 실제 파일로 둔다
+          cp '_site/prototype/app/together/[id].html' _site/prototype/app/together/1.html
+          cp -R '_site/prototype/app/together/[id]' _site/prototype/app/together/1
           sed -i "s/__BUILD__/${GITHUB_SHA::7}/" _site/prototype/index.html
           echo "${GITHUB_SHA::7}" > _site/prototype/build.txt
 

@@ -1,6 +1,9 @@
 (() => {
   const SEEDED = 'moneyminder.demo.seeded';
   const KEYS = /^moneyminder\./;
+  // 예시 데이터를 바꾸면 올린다. 전에 왔던 브라우저도 새 예시로 다시 채운다.
+  const VERSION = '2';
+  const KEEP_DAYS = 7;
 
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -104,12 +107,18 @@
     Object.keys(localStorage).filter((k) => KEYS.test(k)).forEach((k) => localStorage.removeItem(k));
   }
 
+  function fresh() {
+    const [version, date] = (localStorage.getItem(SEEDED) ?? '').split('|');
+
+    return version === VERSION && (Date.now() - new Date(date).getTime()) / 86_400_000 < KEEP_DAYS;
+  }
+
   function seed(force) {
     try {
-      if (!force && localStorage.getItem(SEEDED)) return;
+      if (!force && fresh()) return;
       clear();
       Object.entries(build(new Date())).forEach(([k, v]) => localStorage.setItem(k, v));
-      localStorage.setItem(SEEDED, ymd(new Date()));
+      localStorage.setItem(SEEDED, `${VERSION}|${ymd(new Date())}`);
     } catch {
       // 저장소가 막힌 브라우저에서는 빈 가계부로 시작한다.
     }

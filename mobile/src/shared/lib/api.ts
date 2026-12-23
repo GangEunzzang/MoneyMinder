@@ -3,9 +3,11 @@
  * 화면이 깨지지 않게 실패는 호출한 쪽이 삼킬 수 있는 형태로 던진다.
  */
 
+import { DEMO_USER_ID, demoAnswer } from './demoServer';
+
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
-/** 서버 없이 기기 데이터로만 도는 웹 데모 빌드. 요청은 보내지 않고 오프라인처럼 실패한다. */
+/** 서버 없이 도는 웹 데모 빌드. 요청은 보내지 않는다. 예시가 있는 조회만 답하고 나머지는 오프라인처럼 실패한다. */
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
 export class ApiError extends Error {
@@ -50,7 +52,12 @@ export function setSessionRefresher(next: SessionRefresher | null): void {
 type RequestOptions = { token?: string | null };
 
 async function send<T>(path: string, init: RequestInit, token: string | null): Promise<T> {
-  if (DEMO) throw new Error('데모에서는 서버에 연결하지 않아요');
+  if (DEMO) {
+    const answer = demoAnswer(init.method ?? 'GET', path);
+    if (answer === undefined) throw new Error('데모에서는 서버에 연결하지 않아요');
+
+    return answer as T;
+  }
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -468,6 +475,8 @@ export type ServerAssetShareState = { groupId: number; groupName: string; shared
 
 /** 액세스 토큰의 sub 가 서버 사용자 id 다. 그룹 멤버 중 누가 나인지 여기로 안다. */
 export function tokenUserId(token: string | null = accessToken): number | null {
+  if (DEMO) return DEMO_USER_ID;
+
   const payload = token?.split('.')[1];
   if (!payload) return null;
 

@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { resetWithAccount } from '@/entities/unsent/store';
+import { onRecordsCleared, resetWithAccount } from '@/entities/unsent/store';
 import { DEMO } from '@/shared/lib/api';
-import { type NotificationRoute } from '@/shared/lib/notifications';
+import { dismissPresented, type NotificationRoute } from '@/shared/lib/notifications';
 import { persistStorage } from '@/shared/lib/storage';
 
 export type InboxItem = {
@@ -41,6 +41,10 @@ export const useInbox = create<State>()(
 );
 
 resetWithAccount(useInbox);
+onRecordsCleared(() => {
+  useInbox.setState(useInbox.getInitialState(), true);
+  dismissPresented().catch(() => undefined);
+});
 
 export const useUnread = () => useInbox((s) => s.items.some((i) => !i.read));
 

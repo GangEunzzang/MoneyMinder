@@ -23,6 +23,15 @@ export async function hasPermission(): Promise<boolean> {
   return granted;
 }
 
+const grantListeners = new Set<() => void>();
+
+/** 앱에서 알림을 허용한 순간. */
+export function onPermissionGranted(listener: () => void): { remove: () => void } {
+  grantListeners.add(listener);
+
+  return { remove: () => void grantListeners.delete(listener) };
+}
+
 /**
  * iOS 는 한 번 거절하면 앱에서 다시 물을 수 없다 ([[DECISIONS#BD14]]).
  * 그래서 앱을 열자마자가 아니라 값을 보여준 뒤에 부른다.
@@ -37,6 +46,7 @@ export async function requestPermission(): Promise<boolean> {
   const { granted } = await Notifications.requestPermissionsAsync({
     ios: { allowAlert: true, allowBadge: true, allowSound: true },
   });
+  if (granted) grantListeners.forEach((listener) => listener());
 
   return granted;
 }
@@ -92,11 +102,13 @@ export async function scheduleAt(date: Date, content: Content): Promise<void> {
   });
 }
 
-/** 기록하는 순간 판정되는 것들. 예약이 아니라 바로 띄운다. */
-export async function notifyNow(content: Content): Promise<void> {
-  if (!(await hasPermission())) return;
+/** 기록하는 순간 판정되는 것들. 예약이 아니라 바로 띄운다. 기기에서 막혀 있으면 false. */
+export async function notifyNow(content: Content): Promise<boolean> {
+  if (!(await hasPermission())) return false;
 
   await Notifications.scheduleNotificationAsync({ content: toContent(content), trigger: null });
+
+  return true;
 }
 
 /**
@@ -126,6 +138,11 @@ function toReceived(n: Notifications.Notification): Received {
 
 export function onNotificationReceived(handler: (n: Received) => void) {
   return Notifications.addNotificationReceivedListener((n) => handler(toReceived(n)));
+}
+
+/** 알림 센터에 떠 있는 것을 모두 치운다. */
+export async function dismissPresented(): Promise<void> {
+  await Notifications.dismissAllNotificationsAsync();
 }
 
 /** 앱이 꺼져 있을 때 울린 알림은 받은 이벤트가 오지 않는다. 알림 센터에 남은 것을 읽어 온다. */

@@ -9,7 +9,8 @@ import { useAppState } from '@/entities/app/store';
 import { useSession } from '@/entities/session/store';
 import { AppUpdateGate, useSyncAllowed } from '@/features/app-update';
 import { useKeywordSync, usePaymentCapture, useShortcutInbox } from '@/features/capture';
-import { useNotifications } from '@/features/notification';
+import { useAwards } from '@/features/mission';
+import { notifyBadges, notifyMissionDone, useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
 import { connectAccount } from '@/features/auth';
 import { useServerSync } from '@/features/sync';
@@ -20,6 +21,7 @@ import { Splash, TAB_BAR_REACH, Toast } from '@/shared/ui';
 
 const FLASH_MS = 2500;
 const FLASH_ACTION_MS = 5000;
+const AWARDS = { missionDone: notifyMissionDone, badges: notifyBadges };
 
 // 안드로이드는 창 크기 조절 방식을 바꾸지 않도록 iOS 에서만 켠다.
 const KeyboardRoot = Platform.OS === 'ios' ? KeyboardProvider : Fragment;
@@ -59,6 +61,7 @@ export default function RootLayout() {
   useServerSync(syncAllowed, connectAccount);
   useInvestSync(syncAllowed);
   useNotifications();
+  useAwards(AWARDS);
   usePaymentCapture(syncAllowed);
   useShortcutInbox(syncAllowed);
   useKeywordSync(syncAllowed);

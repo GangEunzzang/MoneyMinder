@@ -41,7 +41,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 
-type Shown = { text: () => string; press: (label: string) => void };
+type Shown = { text: () => string; press: (label: string) => void; pick: (value: string) => void };
 type Node = { props: Record<string, unknown>; children: (Node | string)[] };
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -82,6 +82,8 @@ function withScreen(phone: Phone, name: keyof typeof SCREENS): void {
 
       return {
         text: () => read(tree.root),
+        pick: (value) =>
+          acting(() => (tree.root.findAll((n) => Array.isArray(n.props.items) && !!n.props.onChange)[0].props.onChange as (v: string) => void)(value)),
         press: (label) =>
           acting(() => (tree.root.findAll((n) => n.props.label === label && !!n.props.onPress)[0].props.onPress as () => void)()),
       };
@@ -123,7 +125,7 @@ describe('투자 — 기본 흐름', () => {
       expect(invest(phone).surplus!.average).toBe(2_500_000);
     });
 
-    it.failing('지난달 기록을 더하면 앱을 다시 켜지 않아도 남는 돈이 바뀐다 (#322)', async () => {
+    it('지난달 기록을 더하면 앱을 다시 켜지 않아도 남는 돈이 바뀐다 (#322)', async () => {
       const phone = await phoneWithSurplus();
       withScreen(phone, 'tab');
       await openInvest(phone);
@@ -134,7 +136,7 @@ describe('투자 — 기본 흐름', () => {
       expect(invest(phone).surplus!.average).toBe(1_700_000);
     });
 
-    it.failing('두 달만 기록했으면 생활비 확인 줄도 최근 3개월이 아니라 기록이 있는 2개월 평균이라고 쓴다 (#318)', async () => {
+    it('두 달만 기록했으면 생활비 확인 줄도 최근 3개월이 아니라 기록이 있는 2개월 평균이라고 쓴다 (#318)', async () => {
       const phone = await phoneWithSurplus();
       withScreen(phone, 'tab');
       await openInvest(phone);
@@ -294,7 +296,7 @@ describe('투자 — 기본 흐름', () => {
       expect(show(phone, 'compare').text()).toContain('올해 넣은 돈 600만원 · 돌려받을 돈 99만원');
     });
 
-    it.failing('환급 저장 안내가 약속한 남은 한도가 절세 계좌 비교에 있다 (#318)', async () => {
+    it('환급 저장 안내가 약속한 남은 한도가 절세 계좌 비교에 있다 (#318)', async () => {
       const phone = withInvest(new Phone());
       withScreen(phone, 'refund');
       withScreen(phone, 'compare');
@@ -309,6 +311,20 @@ describe('투자 — 기본 흐름', () => {
         promised: true,
         shown: false,
       });
+    });
+
+    it('내 조건 없이 「초과」 구간을 고르면 절세 계좌 비교도 13.2%로 계산하고, 다시 켜도 그대로다 (#322)', async () => {
+      const phone = withInvest(new Phone());
+      withScreen(phone, 'refund');
+      withScreen(phone, 'compare');
+      await openInvest(phone);
+      await invest(phone).savePlan({ pensionPaid: 6_000_000 });
+      show(phone, 'refund').pick('high');
+      await openInvest(phone);
+      const compared = show(phone, 'compare').text();
+
+      expect(compared).toContain('돌려받을 돈 79만원');
+      expect(compared).toMatch(/올해 남은 한도\s+300만원/);
     });
   });
 

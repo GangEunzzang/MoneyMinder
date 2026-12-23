@@ -4,10 +4,9 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
-import { daysUntilBilling, isSettledThisMonth, nextBillingDate } from '@/entities/recurring/model';
+import { daysUntilBilling, isSettledThisMonth, nextBillingDate, paidFor } from '@/entities/recurring/model';
 import { useRecurring } from '@/entities/recurring/store';
 import { usePaymentMethod } from '@/entities/payment-method/store';
-import { isExpense } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { signedWon, withParticle, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
@@ -51,7 +50,7 @@ export default function RecurringDetail() {
     () =>
       item
         ? transactions
-            .filter((t) => isExpense(t) && t.merchant === item.name)
+            .filter((t) => paidFor(item, t))
             .sort((a, b) => (a.date < b.date ? 1 : -1))
         : [],
     [transactions, item],
@@ -76,11 +75,11 @@ export default function RecurringDetail() {
   const settled = isSettledThisMonth(item, today);
   const days = daysUntilBilling(item, today);
   const next = nextBillingDate(item, today);
-  const nextLabel = `${next.getMonth() + 1}월 ${item.cycleDay}일`;
+  const nextLabel = `${next.getMonth() + 1}월 ${next.getDate()}일`;
   const yearTotal = history.filter((t) => t.date.startsWith(String(today.getFullYear()))).reduce((s, t) => s + t.amount, 0);
   const months = new Set(history.map((t) => t.date.slice(0, 7))).size;
   const edit = () => router.push(`/recurring/new?id=${item.id}`);
-  const seeAll = () => router.push(`/transaction/history?of=${history[0]?.id ?? ''}`);
+  const seeAll = () => router.push(`/transaction/history?recurring=${item.id}`);
   const meta = `매월 ${item.cycleDay}일 · ${cat.label}${method ? ` · ${method.name}` : ''}`;
 
   const settings = (

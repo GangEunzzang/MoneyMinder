@@ -12,6 +12,7 @@ import {
   shopName,
 } from '@/entities/transaction/shopHistory';
 import { useLedger } from '@/entities/transaction/store';
+import { paidFor } from '@/entities/recurring/model';
 import { useRecurring } from '@/entities/recurring/store';
 import { useSession } from '@/entities/session/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
@@ -137,7 +138,7 @@ export default function TransactionDetail() {
   const income = txn.type === 'income';
   const signed = (t: Transaction) => signedWon(t.type === 'income' ? t.amount : -t.amount);
   const edit = () => router.push(`/add?id=${txn.id}`);
-  const linked = recurrings.find((r) => r.name === txn.merchant);
+  const linked = recurrings.find((r) => paidFor(r, txn));
   const registerFixed = () =>
     router.push({
       pathname: '/recurring/new',

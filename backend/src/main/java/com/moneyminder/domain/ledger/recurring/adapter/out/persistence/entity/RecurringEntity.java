@@ -17,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -24,6 +25,7 @@ import org.hibernate.annotations.SQLRestriction;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @SQLDelete(sql = "UPDATE recurring SET is_deleted = TRUE WHERE id = ?")
 @SQLRestriction("is_deleted = false")
+@DynamicUpdate
 @Entity
 @Table(name = "recurring", indexes = {
         @Index(name = "idx_recurring_user_id", columnList = "user_id")
@@ -68,6 +70,10 @@ public class RecurringEntity extends BaseTimeEntity {
     @Comment("마지막으로 자동기록된 달 (yyyy-MM). 중복 기록을 막는다")
     private String lastRecordedMonth;
 
+    @Column(length = 7)
+    @Comment("자동기록을 시작한 달 (yyyy-MM). 이보다 앞선 달은 만들지 않는다")
+    private String recordFrom;
+
     @Comment("삭제 여부")
     @ColumnDefault("false")
     private Boolean isDeleted = Boolean.FALSE;
@@ -75,7 +81,7 @@ public class RecurringEntity extends BaseTimeEntity {
     @Builder
     private RecurringEntity(Long id, Long userId, String name, BigInteger amount, int cycleDay,
             String categoryCode, Long paymentMethodId, boolean autoRecord, int remindBeforeDays,
-            String lastRecordedMonth, boolean isDeleted) {
+            String lastRecordedMonth, String recordFrom, boolean isDeleted) {
         this.id = id;
         this.userId = userId;
         this.name = name;
@@ -86,6 +92,7 @@ public class RecurringEntity extends BaseTimeEntity {
         this.autoRecord = autoRecord;
         this.remindBeforeDays = remindBeforeDays;
         this.lastRecordedMonth = lastRecordedMonth;
+        this.recordFrom = recordFrom;
         this.isDeleted = isDeleted;
     }
 
@@ -100,9 +107,8 @@ public class RecurringEntity extends BaseTimeEntity {
                 .paymentMethodId(recurring.getPaymentMethodId())
                 .autoRecord(recurring.isAutoRecord())
                 .remindBeforeDays(recurring.getRemindBeforeDays())
-                .lastRecordedMonth(recurring.getLastRecordedMonth() == null
-                        ? null
-                        : recurring.getLastRecordedMonth().toString())
+                .lastRecordedMonth(textOf(recurring.getLastRecordedMonth()))
+                .recordFrom(textOf(recurring.getRecordFrom()))
                 .build();
     }
 
@@ -117,7 +123,16 @@ public class RecurringEntity extends BaseTimeEntity {
                 .paymentMethodId(paymentMethodId)
                 .autoRecord(autoRecord)
                 .remindBeforeDays(remindBeforeDays)
-                .lastRecordedMonth(lastRecordedMonth == null ? null : YearMonth.parse(lastRecordedMonth))
+                .lastRecordedMonth(monthOf(lastRecordedMonth))
+                .recordFrom(monthOf(recordFrom))
                 .build();
+    }
+
+    private static String textOf(YearMonth month) {
+        return month == null ? null : month.toString();
+    }
+
+    private static YearMonth monthOf(String text) {
+        return text == null ? null : YearMonth.parse(text);
     }
 }

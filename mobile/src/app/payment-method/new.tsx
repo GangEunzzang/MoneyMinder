@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { aliasHolder, KIND_LABEL, type PaymentKind } from '@/entities/payment-method/model';
+import { aliasHolder, CAPTURE_ALIAS_MAX, KIND_LABEL, type PaymentKind } from '@/entities/payment-method/model';
 import { TINT_NAME } from '@/entities/category/model';
 import { useAppState } from '@/entities/app/store';
 import { CardFace } from '@/entities/payment-method/CardFace';
@@ -130,6 +130,7 @@ export default function PaymentMethodForm() {
                   placeholder="신한 1234"
                   accessibilityLabel="결제 알림에 적히는 이름"
                   autoCorrect={false}
+                  maxLength={CAPTURE_ALIAS_MAX}
                 />
               </FormField>
             )}

@@ -95,6 +95,47 @@ class RecurringTest {
     }
 
     @Nested
+    class 빠진_달 {
+
+        private final YearMonth 삼월 = YearMonth.of(2026, 3);
+
+        @DisplayName("시작한 달부터 결제일이 지난 달만, 이미 기록한 달 다음부터 센다.")
+        @Test
+        void whenMonthsMissed_thenListThemInOrder() {
+            Recurring recurring = 매월(20);
+            recurring.startRecording(YearMonth.of(2026, 1), 삼월);
+
+            assertThat(recurring.unrecordedMonths(LocalDate.of(2026, 3, 6)))
+                    .containsExactly(YearMonth.of(2026, 1), YearMonth.of(2026, 2));
+
+            recurring.markRecorded(YearMonth.of(2026, 1));
+            assertThat(recurring.unrecordedMonths(LocalDate.of(2026, 3, 20)))
+                    .containsExactly(YearMonth.of(2026, 2), 삼월);
+        }
+
+        @DisplayName("시작한 달을 모르면 이번 달만 본다.")
+        @Test
+        void whenStartUnknown_thenThisMonthOnly() {
+            assertThat(매월(1).unrecordedMonths(LocalDate.of(2026, 3, 6))).containsExactly(삼월);
+        }
+
+        @DisplayName("앞으로 올 달 · 지난 표시로는 되돌리지 않고, 1년보다 앞선 시작은 1년 전으로 당긴다.")
+        @Test
+        void whenMonthsOutOfRange_thenBound() {
+            Recurring recurring = 매월(1);
+            recurring.acceptRecordedMonth(YearMonth.of(2026, 4), 삼월);
+            assertThat(recurring.getLastRecordedMonth()).isNull();
+
+            recurring.acceptRecordedMonth(삼월, 삼월);
+            recurring.acceptRecordedMonth(YearMonth.of(2026, 2), 삼월);
+            assertThat(recurring.getLastRecordedMonth()).isEqualTo(삼월);
+
+            recurring.startRecording(YearMonth.of(1, 1), 삼월);
+            assertThat(recurring.getRecordFrom()).isEqualTo(YearMonth.of(2025, 3));
+        }
+    }
+
+    @Nested
     class 알림 {
 
         @DisplayName("결제 3일 전부터 알린다.")

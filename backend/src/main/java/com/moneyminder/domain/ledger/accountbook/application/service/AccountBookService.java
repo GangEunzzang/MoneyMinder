@@ -86,6 +86,10 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Override
     @Transactional
     public void autoRecord(AccountBookServiceAutoRecordReq request) {
+        if (isRecordedOrDeleted(request.userId(), request.occurrenceKey())) {
+            return;
+        }
+
         AccountBook accountBook = accountBookRepository.save(
                 request.toDomain(categoryOf(request.categoryCode()).transactionType()));
         eventPublisher.publishEvent(AccountBookEvent.Recorded.from(accountBook));
@@ -291,6 +295,11 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         }
 
         return accountBookRepository.findByUserIdAndCaptureKey(userId, captureKey);
+    }
+
+    private boolean isRecordedOrDeleted(Long userId, String captureKey) {
+        return accountBookRepository.existsDeletedByUserIdAndCaptureKey(userId, captureKey)
+                || accountBookRepository.findByUserIdAndCaptureKey(userId, captureKey).isPresent();
     }
 
     private AccountBook findCancelTarget(AccountBookServiceCancelCaptureReq request) {

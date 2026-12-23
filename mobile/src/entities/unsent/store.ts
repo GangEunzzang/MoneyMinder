@@ -22,6 +22,8 @@ export type Kind = (typeof KINDS)[number];
 
 type Edit = {
   rev: number;
+  /** 고친 칸. 없으면 전부다. */
+  fields?: string[];
   /** 보냈는데 답을 못 받았다. 서버에 이미 있을 수 있어 다시 만들기 전에 찾아본다. */
   tried?: boolean;
   /** 서버가 받지 않았거나 일부만 받았다. 다시 보내 보되 로그아웃을 막지는 않는다. */
@@ -40,6 +42,8 @@ type State = {
 
 export type SendContext = {
   tried: boolean;
+  /** 고친 칸. 없으면 전부 보낸다. */
+  fields?: readonly string[];
   /** 보내는 사이 또 고쳤다. */
   changed: () => boolean;
   /** 보내는 사이 기기를 비웠거나 계정이 바뀌었다. 그 뒤에는 아무것도 하지 않는다. */
@@ -134,18 +138,22 @@ export function wasTried(kind: Kind, id: string): boolean {
 }
 
 /** 고친 것을 적어 두고 바로 보낸다. 못 보내면 남아 있다가 다음에 간다. */
-export function edited(kind: Kind, id: string): Promise<Outcome> {
-  mark(kind, id);
+export function edited(kind: Kind, id: string, fields?: readonly string[]): Promise<Outcome> {
+  mark(kind, id, undefined, fields);
 
   return push(kind, id);
 }
 
 /** 적어만 둔다. */
-export function mark(kind: Kind, id: string, tried?: boolean): void {
+export function mark(kind: Kind, id: string, tried?: boolean, fields?: readonly string[]): void {
   const key = keyOf(kind, id);
   const before = useUnsent.getState().edits[key];
 
-  put(key, { rev: (before?.rev ?? 0) + 1, soft: false, ...(tried ? { tried } : {}) });
+  const changed = before
+    ? before.fields && fields && [...new Set([...before.fields, ...fields])]
+    : fields && [...fields];
+
+  put(key, { rev: (before?.rev ?? 0) + 1, soft: false, fields: changed, ...(tried ? { tried } : {}) });
   touch(key);
 }
 
@@ -285,6 +293,7 @@ async function drain(start: string): Promise<Outcome> {
     try {
       sent = await sender.send(id, {
         tried: edit.tried ?? false,
+        fields: edit.fields,
         changed: () => {
           follow();
 

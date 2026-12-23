@@ -146,6 +146,7 @@ export type ServerTransaction = {
   source?: ServerRecordSource;
   occurredAt?: string | null;
   needsReview?: boolean;
+  captureKey?: string | null;
 };
 
 export type ServerRecordSource = 'MANUAL' | 'RECURRING' | 'NOTIFICATION' | 'PASTE' | 'SHORTCUT';
@@ -172,6 +173,9 @@ export type ServerRecurring = {
   nextBillingDate: string;
   daysUntilBilling: number;
   settledThisMonth: boolean;
+  /** 아래 둘은 빠진 달을 채우는 서버부터 온다(YYYY-MM). */
+  lastRecordedMonth?: string | null;
+  recordFrom?: string | null;
 };
 
 export type ServerMission = {
@@ -204,7 +208,8 @@ export type TransactionInput = {
   memo: string;
   merchant: string;
   paymentMethodId: number | null;
-  source?: Exclude<ServerRecordSource, 'RECURRING'>;
+  /** RECURRING 은 고정지출 회차 열쇠가 있을 때만 받는다. */
+  source?: ServerRecordSource;
   /** 같은 키로 다시 보내면 서버가 있는 행을 돌려준다. 지운 행의 키면 410 이다. */
   captureKey?: string;
   occurredAt?: string;
@@ -229,9 +234,11 @@ export type PaymentMethodInput = {
   kind: 'CARD' | 'CASH' | 'ACCOUNT';
   color: string | null;
   billingDay: number | null;
-  /** 수정에서 null 은 그대로 둔다. 연결을 끊으려면 빈 문자열을 보낸다. */
   captureAlias?: string | null;
 };
+
+/** 보낸 칸만 바뀐다. 결제일은 0, 결제 알림 이름은 빈 문자열을 보내야 끊긴다. */
+export type PaymentMethodPatch = Partial<PaymentMethodInput>;
 
 export type RecurringInput = {
   name: string;
@@ -241,7 +248,12 @@ export type RecurringInput = {
   paymentMethodId: number | null;
   autoRecord: boolean;
   remindBeforeDays: number;
+  lastRecordedMonth?: string | null;
+  recordFrom?: string | null;
 };
+
+/** 보낸 칸만 바뀐다. 결제수단은 0 을 보내야 끊긴다. */
+export type RecurringPatch = Partial<RecurringInput>;
 
 export type MissionInput = {
   missionCode: string;
@@ -646,9 +658,9 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(input),
       }),
-    update: (id: number, input: PaymentMethodInput) =>
+    patch: (id: number, input: PaymentMethodPatch) =>
       request<ServerPaymentMethod>(`/api/v1/payment-methods/${id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify(input),
       }),
     remove: (id: number) => request<void>(`/api/v1/payment-methods/${id}`, { method: 'DELETE' }),
@@ -661,14 +673,17 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(input),
       }),
-    update: (id: number, input: RecurringInput) =>
+    patch: (id: number, input: RecurringPatch) =>
       request<ServerRecurring>(`/api/v1/recurrings/${id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify(input),
       }),
     remove: (id: number) => request<void>(`/api/v1/recurrings/${id}`, { method: 'DELETE' }),
     runAutoRecord: () =>
-      request<ServerRecurring[]>('/api/v1/recurrings/auto-record', { method: 'POST' }),
+      request<ServerRecurring[]>('/api/v1/recurrings/auto-record', {
+        method: 'POST',
+        body: JSON.stringify({ includeMissed: true }),
+      }),
   },
 
   missions: {

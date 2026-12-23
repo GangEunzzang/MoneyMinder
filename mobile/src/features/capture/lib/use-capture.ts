@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useCapture } from '@/entities/capture/store';
@@ -21,9 +21,13 @@ function drain(): void {
  */
 export function usePaymentCapture(allowed = true): void {
   const enabled = useCapture((s) => s.enabled);
+  const [ready, setReady] = useState(storesHydrated);
+
+  useEffect(() => onStoresHydrated(() => setReady(storesHydrated())), []);
 
   useEffect(() => {
-    if (!notificationCapture.supported) return undefined;
+    // 저장된 설정을 읽기 전의 enabled 는 꺼짐이다. 그대로 넘기면 켜 둔 알림 읽기가 꺼진다.
+    if (!notificationCapture.supported || !ready) return undefined;
 
     notificationCapture.setAllowedPackages(ALLOWED_PACKAGES);
     notificationCapture.setEnabled(enabled);
@@ -41,7 +45,7 @@ export function usePaymentCapture(allowed = true): void {
       captured.remove();
       resumed.remove();
     };
-  }, [enabled, allowed]);
+  }, [enabled, allowed, ready]);
 }
 
 /**

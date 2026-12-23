@@ -14,11 +14,11 @@ import {
   type SendContext,
   type Sent,
 } from '@/entities/unsent/store';
-import { api, type ServerPaymentMethod } from '@/shared/lib/api';
+import { api, type PaymentMethodPatch, type ServerPaymentMethod } from '@/shared/lib/api';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
-import { sameAlias, type PaymentMethod } from './model';
+import { CAPTURE_ALIAS_MAX, sameAlias, type PaymentMethod } from './model';
 import { toAppPaymentMethod } from './serverAdapter';
 
 /** 첫 실행 시드. 빈 목록으로 시작하면 기록 화면에서 고를 게 없다. */
@@ -46,11 +46,6 @@ type Actions = {
   linkAlias: (id: string, alias: string | null) => void;
 };
 
-/** 수정에서 null 은 "그대로 둔다"로 읽힌다. 끊을 때는 빈 문자열을 보내야 한다. */
-function aliasForUpdate(pm: PaymentMethod): string {
-  return pm.captureAlias ?? '';
-}
-
 function toServerInput(pm: PaymentMethod) {
   return {
     name: pm.name,
@@ -60,6 +55,23 @@ function toServerInput(pm: PaymentMethod) {
     billingDay: pm.kind === 'card' ? pm.billingDay : null,
     captureAlias: pm.captureAlias ?? null,
   };
+}
+
+const FIELDS = ['name', 'kind', 'color', 'billingDay', 'captureAlias'] as const;
+
+/** 고친 칸만 보낸다. */
+function toServerPatch(pm: PaymentMethod, fields?: readonly string[]): PaymentMethodPatch {
+  const input = toServerInput(pm);
+  const patch: PaymentMethodPatch = { ...input, billingDay: input.billingDay ?? 0, captureAlias: input.captureAlias ?? '' };
+
+  for (const field of FIELDS) if (fields && !fields.includes(field)) delete patch[field];
+
+  return patch;
+}
+
+/** 현금에는 결제 알림이 오지 않는다. 카드 이름을 쥐고 있으면 다른 결제수단에 붙일 수 없다. */
+function withoutCashAlias(pm: PaymentMethod): PaymentMethod {
+  return pm.kind === 'cash' && pm.captureAlias ? { ...pm, captureAlias: null } : pm;
 }
 
 export const usePaymentMethods = create<State & Actions>()(
@@ -74,14 +86,18 @@ export const usePaymentMethods = create<State & Actions>()(
       },
 
       update: (id, patch) => {
-        const next = { ...get().methods.find((m) => m.id === id), ...patch } as PaymentMethod;
+        const before = get().methods.find((m) => m.id === id);
+        const next = withoutCashAlias({ ...before, ...patch } as PaymentMethod);
+        const fields = FIELDS.filter((key) => next[key] !== before?.[key]);
+        if (fields.length === 0) return;
+
         set((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
 
-        void edited('method', id);
+        void edited('method', id, fields);
       },
 
       linkAlias: (id, alias) => {
-        const value = alias?.trim() || null;
+        const value = alias?.trim().slice(0, CAPTURE_ALIAS_MAX) || null;
         const holders = value
           ? get().methods.filter((m) => m.id !== id && sameAlias(m.captureAlias, value))
           : [];
@@ -95,7 +111,7 @@ export const usePaymentMethods = create<State & Actions>()(
         }));
 
         // 서버는 한 사람 안에서 표시가 겹치면 거절한다. 쥐고 있던 쪽을 먼저 풀고 나서 붙인다.
-        [...holders.map((h) => h.id), id].forEach((m) => mark('method', m));
+        [...holders.map((h) => h.id), id].forEach((m) => mark('method', m, undefined, ['captureAlias']));
         void push('method', id);
       },
 
@@ -142,7 +158,9 @@ async function send(id: string, context: SendContext): Promise<Sent> {
 
   const serverId = toServerId(id);
   if (serverId) {
-    await update(serverId, wanted);
+    const saved = await api.paymentMethods.patch(serverId, toServerPatch(wanted, context.fields));
+
+    if (!context.stale() && !context.changed()) replace(id, toAppPaymentMethod(saved));
 
     return;
   }
@@ -160,13 +178,13 @@ async function send(id: string, context: SendContext): Promise<Sent> {
   const newId = String(saved.paymentMethodId);
   const next = context.changed() ? { ...current, id: newId } : toAppPaymentMethod(saved);
 
-  usePaymentMethods.setState((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
+  replace(id, next);
   renamed('method', id, newId);
   setTimeout(retryPartial, 0);
 }
 
-function update(serverId: number, m: PaymentMethod): Promise<ServerPaymentMethod> {
-  return api.paymentMethods.update(serverId, { ...toServerInput(m), captureAlias: aliasForUpdate(m) });
+function replace(id: string, next: PaymentMethod): void {
+  usePaymentMethods.setState((s) => ({ methods: s.methods.map((m) => (m.id === id ? next : m)) }));
 }
 
 /** 답만 못 받고 서버에는 들어간 것이 있으면 그것과 잇는다. */
@@ -176,7 +194,7 @@ async function adopt(method: PaymentMethod): Promise<ServerPaymentMethod | null>
     (m) => m.kind === input.kind && m.name.trim() === input.name.trim() && !methodOf(String(m.paymentMethodId)),
   );
 
-  return found ? update(found.paymentMethodId, method) : null;
+  return found ? api.paymentMethods.patch(found.paymentMethodId, toServerPatch(method)) : null;
 }
 
 registerSender('method', { send, remove: (serverId) => api.paymentMethods.remove(serverId) });

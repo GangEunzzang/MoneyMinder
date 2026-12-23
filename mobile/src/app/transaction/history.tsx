@@ -5,6 +5,8 @@ import { FlatList, StyleSheet } from 'react-native';
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { paidFor } from '@/entities/recurring/model';
+import { useRecurring } from '@/entities/recurring/store';
 import { type Transaction, txnMeta, txnTitle } from '@/entities/transaction/model';
 import { categoryMonth, shopHistory, shopName } from '@/entities/transaction/shopHistory';
 import { useLedger } from '@/entities/transaction/store';
@@ -13,15 +15,23 @@ import { dateHeading, signedWon, won } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import { EmptyState, IconReceipt, ListRow, ScreenHeader, SectionHeader } from '@/shared/ui';
 
-/** 거래 상세의 가게 구역이 센 기록 전부. 같은 계산을 쓰니 건수가 구역과 어긋나지 않는다. */
+/** 고정 지출이 낸 돈 전부, 또는 거래 상세의 가게 구역이 센 기록 전부. 같은 계산을 쓰니 건수가 구역과 어긋나지 않는다. */
 export default function ShopEntries() {
-  const { of } = useLocalSearchParams<{ of: string }>();
+  const { of, recurring: recurringId } = useLocalSearchParams<{ of?: string; recurring?: string }>();
   const c = useColors();
   const transactions = useLedger((s) => s.transactions);
   const categories = useCategories();
   const methods = usePaymentMethods((s) => s.methods);
 
+  const recurring = useRecurring((s) => s.items.find((r) => r.id === recurringId));
+
   const view = useMemo(() => {
+    if (recurring) {
+      const rows = transactions.filter((t) => paidFor(recurring, t)).sort((a, b) => b.date.localeCompare(a.date));
+
+      return { title: recurring.name, rows, total: rows.reduce((sum, t) => sum + t.amount, 0), income: false };
+    }
+
     const txn = transactions.find((t) => t.id === of);
     if (!txn) return null;
 
@@ -34,7 +44,7 @@ export default function ShopEntries() {
       total: rows.reduce((sum, t) => sum + t.amount, 0),
       income: txn.type === 'income',
     };
-  }, [transactions, categories, of]);
+  }, [transactions, categories, of, recurring]);
 
   const methodName = useMemo(() => new Map(methods.map((m) => [m.id, m.name])), [methods]);
 

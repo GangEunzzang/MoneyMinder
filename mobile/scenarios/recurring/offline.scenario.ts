@@ -39,7 +39,9 @@ const CHANGES = {
   '고정지출 자동기록 켜기': { act: (p) => update(p, '월세', { autoRecord: true }), look: 'recurrings', want: replaced('월세', '월세|500000|자동') },
 } satisfies Record<string, Change>;
 
-const SEEDS = ['SKT 통신비|55000|자동', '넷플릭스|17000|자동', '월세|500000|수동', '헬스장|99000|수동'];
+const BEFORE = ['월세|500000|수동'];
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** 첫 수정 요청이 길에서 늦어져 다음 요청보다 나중에 서버에 닿는 폰. */
 class LatePhone extends Phone {
@@ -47,13 +49,14 @@ class LatePhone extends Phone {
   private passed: () => void = () => undefined;
 
   override async request(method: string, path: string, init?: RequestInit): Promise<Response> {
-    if (method !== 'PUT') {
+    if (method !== 'PATCH' && method !== 'PUT') {
       if (this.late) await this.late;
 
       return super.request(method, path, init);
     }
     if (!this.late) {
-      this.late = new Promise<void>((go) => (this.passed = go));
+      // 앞 요청의 답을 기다렸다 보내는 앱에서는 다음 요청이 먼저 오지 않는다.
+      this.late = Promise.race([new Promise<void>((go) => (this.passed = go)), pause(300)]);
       await this.late;
 
       return super.request(method, path, init);
@@ -85,12 +88,12 @@ describe('고정지출 · 끊김', () => {
 
   it('추가한 고정지출을 답이 오기 전에 고치면 고친 금액으로 남는다 (#312)', () =>
     beforeReply(`POST ${PATH}`, (p) => add(p, '보험'), (p) => update(p, '보험', { amount: 70_000 }), {
-      recurrings: [...SEEDS, '보험|70000|수동'].sort(),
+      recurrings: [...BEFORE, '보험|70000|수동'].sort(),
     }));
 
   it('추가한 고정지출을 답이 오기 전에 지우면 되살아나지 않는다 (#312)', () =>
     beforeReply(`POST ${PATH}`, (p) => add(p, '보험'), (p) => recurring(p).remove(recurringOf(p, '보험').id), {
-      recurrings: [...SEEDS].sort(),
+      recurrings: BEFORE,
     }));
 
   /** 한 번도 연결되지 않은 채 결제일이 지난 고정지출을 만든 폰. */
@@ -173,7 +176,7 @@ describe('고정지출 · 끊김', () => {
     expect(autosOf(phone, '월세')).toHaveLength(1);
   });
 
-  it.failing('결제일 당일 서버가 기록한 뒤 연결 없이 다시 켜도 같은 결제가 두 건으로 보이지 않는다 (#325)', async () => {
+  it('결제일 당일 서버가 기록한 뒤 연결 없이 다시 켜도 같은 결제가 두 건으로 보이지 않는다 (#325)', async () => {
     const phone = await usedPhone(phoneWithTabs());
     await change(phone, '월세', { autoRecord: true, cycleDay: today.getDate() });
     await phone.open();
@@ -199,7 +202,7 @@ describe('고정지출 · 끊김', () => {
     expect(autosOf(phone, '월세')).toHaveLength(1);
   });
 
-  it.failing('자동기록과 알림 스위치를 잇달아 누르면 앞 요청이 늦게 닿아도 둘 다 고른 대로 저장된다 (#325)', async () => {
+  it('자동기록과 알림 스위치를 잇달아 누르면 앞 요청이 늦게 닿아도 둘 다 고른 대로 저장된다 (#325)', async () => {
     const phone = await usedPhone(new LatePhone());
     update(phone, '월세', { autoRecord: true });
     update(phone, '월세', { remindBeforeDays: 0 });

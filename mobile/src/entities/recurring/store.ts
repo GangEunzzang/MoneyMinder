@@ -7,15 +7,18 @@ import { dropMethodIfDeleted, methodUnsent, sendMethod } from '@/entities/paymen
 import {
   edited,
   forget,
+  hasEdit,
   isRefused,
   onRenamed,
+  push,
   registerSender,
   removed,
   renamed,
   type SendContext,
   type Sent,
 } from '@/entities/unsent/store';
-import { api, type RecurringInput, type ServerRecurring } from '@/shared/lib/api';
+import { api, type RecurringPatch, type ServerRecurring } from '@/shared/lib/api';
+import { monthKey } from '@/shared/lib/format';
 import { toServerId } from '@/shared/lib/serverId';
 import { persistStorage } from '@/shared/lib/storage';
 
@@ -46,7 +49,29 @@ function toServerInput(r: Recurring) {
     paymentMethodId: r.paymentMethodId == null ? null : toServerId(r.paymentMethodId),
     autoRecord: r.autoRecord,
     remindBeforeDays: r.remindBeforeDays,
+    lastRecordedMonth: r.lastRecordedMonth,
+    recordFrom: r.recordFrom ?? null,
   };
+}
+
+/** 고친 칸만 보낸다. 아직 서버 번호가 없는 카테고리 · 결제수단은 번호가 생긴 뒤에 보낸다. */
+function toServerPatch(r: Recurring, fields?: readonly string[]): RecurringPatch {
+  const input = toServerInput(r);
+  const patch: RecurringPatch = { ...input, paymentMethodId: input.paymentMethodId ?? 0 };
+  const sends = (field: keyof Recurring) => !fields || fields.includes(field);
+
+  if (!sends('categoryId') || categoryUnsent(r.categoryId)) delete patch.categoryCode;
+  if (!sends('paymentMethodId') || methodUnsent(r.paymentMethodId)) delete patch.paymentMethodId;
+  for (const field of ['name', 'amount', 'cycleDay', 'autoRecord', 'remindBeforeDays', 'lastRecordedMonth', 'recordFrom'] as const) {
+    if (!sends(field)) delete patch[field];
+  }
+
+  return patch;
+}
+
+/** 꺼 두었던 달은 만들지 않는다. 켠 달부터 센다. */
+function startedNow(before: Recurring | undefined, patch: Partial<Recurring>): Partial<Recurring> {
+  return patch.autoRecord && !before?.autoRecord ? { recordFrom: monthKey(new Date()) } : {};
 }
 
 export const useRecurring = create<State & Actions>()(
@@ -55,16 +80,20 @@ export const useRecurring = create<State & Actions>()(
       items: [],
 
       add: (r) => {
-        set((s) => ({ items: [...s.items, r] }));
+        set((s) => ({ items: [...s.items, { ...r, recordFrom: r.recordFrom ?? monthKey(new Date()) }] }));
 
         void edited('recurring', r.id);
       },
 
       update: (id, patch) => {
-        const next = { ...get().items.find((r) => r.id === id), ...patch } as Recurring;
+        const before = get().items.find((r) => r.id === id);
+        const next = { ...before, ...patch, ...startedNow(before, patch) } as Recurring;
+        const fields = (Object.keys(next) as (keyof Recurring)[]).filter((key) => next[key] !== before?.[key]);
+        if (fields.length === 0) return;
+
         set((s) => ({ items: s.items.map((r) => (r.id === id ? next : r)) }));
 
-        void edited('recurring', id);
+        void edited('recurring', id, fields);
       },
 
       remove: (id) => {
@@ -75,14 +104,7 @@ export const useRecurring = create<State & Actions>()(
         else forget('recurring', id);
       },
 
-      /**
-       * 자동기록 도장은 서버가 찍는다. 여기서는 화면만 맞춰두고,
-       * 다음 동기화에서 서버 값이 진실이 된다.
-       */
-      markRecorded: (id, ym) =>
-        set((s) => ({
-          items: s.items.map((r) => (r.id === id ? { ...r, lastRecordedMonth: ym } : r)),
-        })),
+      markRecorded: (id, ym) => get().update(id, { lastRecordedMonth: ym }),
     }),
     { name: 'moneyminder.recurring.v1', storage: persistStorage },
   ),
@@ -91,6 +113,10 @@ export const useRecurring = create<State & Actions>()(
 const itemOf = (id: string) => useRecurring.getState().items.find((r) => r.id === id);
 const missesRef = (r: Recurring) => categoryUnsent(r.categoryId) || methodUnsent(r.paymentMethodId);
 
+function replace(id: string, next: Recurring): void {
+  useRecurring.setState((s) => ({ items: s.items.map((r) => (r.id === id ? next : r)) }));
+}
+
 function refsAfter(partial: boolean, id: string): Sent {
   const item = itemOf(id);
 
@@ -98,9 +124,9 @@ function refsAfter(partial: boolean, id: string): Sent {
 }
 
 /** 다른 기기에서 지운 카테고리 · 결제수단을 물고 가면 서버가 거절한다. 그것만 떼고 다시 보낸다. */
-async function deliver(r: Recurring, call: (input: RecurringInput) => Promise<ServerRecurring>): Promise<ServerRecurring> {
+async function deliver(r: Recurring, call: (r: Recurring) => Promise<ServerRecurring>): Promise<ServerRecurring> {
   try {
-    return await call(toServerInput(r));
+    return await call(r);
   } catch (error) {
     if (!isRefused(error)) throw error;
 
@@ -108,9 +134,11 @@ async function deliver(r: Recurring, call: (input: RecurringInput) => Promise<Se
     const method = await dropMethodIfDeleted(r.paymentMethodId);
     if (!category && !method) throw error;
 
-    return call(toServerInput(method ? { ...r, paymentMethodId: null } : r));
+    return call(method ? { ...r, paymentMethodId: null } : r);
   }
 }
+
+const createOnServer = (r: Recurring) => api.recurrings.create(toServerInput(r));
 
 async function send(id: string, context: SendContext): Promise<Sent> {
   const wanted = itemOf(id);
@@ -127,12 +155,14 @@ async function send(id: string, context: SendContext): Promise<Sent> {
   const serverId = toServerId(id);
 
   if (serverId) {
-    await deliver(sent, (input) => api.recurrings.update(serverId, input));
+    const saved = await deliver(sent, (r) => api.recurrings.patch(serverId, toServerPatch(r, context.fields)));
+
+    if (!partial && !context.stale() && !context.changed()) replace(id, toAppRecurring(saved));
 
     return refsAfter(partial, id);
   }
 
-  const saved = (context.tried ? await adopt(sent) : null) ?? (await deliver(sent, api.recurrings.create));
+  const saved = (context.tried ? await adopt(sent) : null) ?? (await deliver(sent, createOnServer));
   if (context.stale()) return undefined;
 
   const current = itemOf(id);
@@ -145,7 +175,7 @@ async function send(id: string, context: SendContext): Promise<Sent> {
   const newId = String(saved.recurringId);
   const next = context.changed() || partial ? { ...current, id: newId } : toAppRecurring(saved);
 
-  useRecurring.setState((s) => ({ items: s.items.map((r) => (r.id === id ? next : r)) }));
+  replace(id, next);
   renamed('recurring', id, newId);
 
   return refsAfter(partial, newId);
@@ -161,7 +191,12 @@ async function adopt(item: Recurring): Promise<ServerRecurring | null> {
       !itemOf(String(r.recurringId)),
   );
 
-  return found ? api.recurrings.update(found.recurringId, toServerInput(item)) : null;
+  return found ? api.recurrings.patch(found.recurringId, toServerPatch(item)) : null;
+}
+
+/** 회차 열쇠가 이 고정지출의 번호를 물고 간다. 거래보다 먼저 올린다. */
+export async function sendRecurring(id: string): Promise<'done' | 'refused' | 'offline'> {
+  return hasEdit('recurring', id) ? push('recurring', id) : edited('recurring', id);
 }
 
 registerSender('recurring', { send, remove: (serverId) => api.recurrings.remove(serverId) });
@@ -175,5 +210,5 @@ onRenamed((kind, from, to) => {
   useRecurring.setState((s) => ({
     items: s.items.map((r) => (r.paymentMethodId === from ? { ...r, paymentMethodId: to } : r)),
   }));
-  holding.filter((r) => toServerId(r.id)).forEach((r) => void edited('recurring', r.id));
+  holding.filter((r) => toServerId(r.id)).forEach((r) => void edited('recurring', r.id, ['paymentMethodId']));
 });

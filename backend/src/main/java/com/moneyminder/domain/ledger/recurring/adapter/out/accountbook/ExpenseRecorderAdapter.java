@@ -23,6 +23,7 @@ public class ExpenseRecorderAdapter implements ExpenseRecorder {
                 .transactionDate(recurring.billingDateOf(month))
                 .merchant(recurring.getName())
                 .paymentMethodId(recurring.getPaymentMethodId())
+                .occurrenceKey(recurring.occurrenceKeyOf(month))
                 .build());
     }
 }

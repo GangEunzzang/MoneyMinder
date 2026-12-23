@@ -4,6 +4,7 @@ import { useCategoryStore } from '@/entities/category/store';
 import { useFilter } from '@/entities/filter/store';
 import { useMissions } from '@/entities/mission/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
+import { recurringIdOf } from '@/entities/recurring/model';
 import { useRecurring } from '@/entities/recurring/store';
 import { useLedger } from '@/entities/transaction/store';
 import { accountReplaced, recordsCleared, resetUnsent, setOwner, useUnsent } from '@/entities/unsent/store';
@@ -35,7 +36,7 @@ export function clearLocalRecords(): void {
   usePaymentMethods.setState(usePaymentMethods.getInitialState(), true);
   useRecurring.setState(useRecurring.getInitialState(), true);
   useMissions.setState(useMissions.getInitialState(), true);
-  useCapture.setState(useCapture.getInitialState(), true);
+  useCapture.getState().leave(useUnsent.getState().owner?.id ?? null);
   useFilter.setState(useFilter.getInitialState(), true);
   const { budgetAlerted, missionAlerted } = useAppState.getInitialState();
   useAppState.setState({ budgetAlerted, missionAlerted });
@@ -58,6 +59,11 @@ export function hasServerRows(): boolean {
 }
 
 const localId = (id: string) => (toServerId(id) == null ? id : `l${id}`);
+const localOccurrence = (key: string | null) => {
+  const id = recurringIdOf(key);
+
+  return id ? key!.replace(id, localId(id)) : key;
+};
 const localRef = (id: string | null) => (id == null ? null : localId(id));
 
 /** 서버 번호를 떼어 이 기기에만 있는 기록으로 되돌린다. 새 계정에 처음부터 다시 올린다. */
@@ -68,6 +74,7 @@ export function detachFromServer(): void {
       ...t,
       id: localId(t.id),
       paymentMethodId: localRef(t.paymentMethodId),
+      captureKey: localOccurrence(t.captureKey),
     })),
     budgetIds: {},
     removedIds: [],
@@ -112,5 +119,6 @@ export function claimRecords(token: string | null, guest: boolean): void {
     if (!owner.guest) forgetPerson();
   }
 
+  useCapture.getState().enter(id);
   setOwner({ id, guest });
 }

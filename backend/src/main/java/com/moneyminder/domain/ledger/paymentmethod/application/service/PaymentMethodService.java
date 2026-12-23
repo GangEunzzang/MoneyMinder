@@ -3,6 +3,7 @@ package com.moneyminder.domain.ledger.paymentmethod.application.service;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodQuery;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceCreateReq;
+import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServicePatchReq;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceUpdateReq;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.request.PaymentMethodServiceWithdrawReq;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.dto.response.PaymentMethodRes;
@@ -44,6 +45,21 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
         PaymentMethod paymentMethod = paymentMethodRepository.getById(request.paymentMethodId());
 
         paymentMethod.validateOwner(request.userId());
+
+        return applyUpdate(paymentMethod, request);
+    }
+
+    @Override
+    @Transactional
+    public PaymentMethodRes patch(PaymentMethodServicePatchReq request) {
+        PaymentMethod paymentMethod = paymentMethodRepository.getById(request.paymentMethodId());
+
+        paymentMethod.validateOwner(request.userId());
+
+        return applyUpdate(paymentMethod, request.fillFrom(paymentMethod));
+    }
+
+    private PaymentMethodRes applyUpdate(PaymentMethod paymentMethod, PaymentMethodServiceUpdateReq request) {
         paymentMethod.update(request.toChange());
         paymentMethod.changeCaptureAlias(request.captureAlias());
 

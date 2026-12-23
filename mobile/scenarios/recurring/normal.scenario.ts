@@ -5,6 +5,7 @@ import { toDateKey } from '@/shared/lib/format';
 import { savedOn } from '../server';
 import {
   addRecurring,
+  addSamples,
   autosOf,
   board,
   change,
@@ -106,6 +107,7 @@ describe('고정지출 · 기본 흐름', () => {
 
   it('목록의 전체 스위치로 자동기록과 알림을 끄고 켜면 모든 고정지출에 저장된다', async () => {
     const phone = await guestPhone();
+    await addSamples(phone);
     const each = () => recurring(phone).items.map((r) => [r.autoRecord, r.remindBeforeDays]);
     for (const [on, days] of [[false, 0], [true, 3]] as const) {
       recurring(phone).items.forEach((r) => recurring(phone).update(r.id, { autoRecord: on }));
@@ -149,6 +151,7 @@ describe('고정지출 · 기본 흐름', () => {
 
   it('곧 결제와 이번 달 완료를 결제일로 나누고, 남은 돈은 곧 결제의 합이며 가까운 순서로 보인다', async () => {
     const phone = await guestPhone();
+    await addSamples(phone);
     await addRecurring(phone, { name: '보험', amount: 30_000, cycleDay: 15, autoRecord: false });
     const { items } = recurring(phone);
 
@@ -162,6 +165,7 @@ describe('고정지출 · 기본 흐름', () => {
 
   it('홈의 다음 자동기록은 자동기록을 켠 것 가운데 가장 가까운 것이고, 모두 끄면 없다', async () => {
     const phone = await guestPhone();
+    await addSamples(phone);
     const on = (month: number, day: number) => nextAutoCharge(recurring(phone).items, new Date(2026, month, day));
 
     expect(on(5, 30)).toMatchObject({ recurring: { name: '넷플릭스' }, date: '2026-07-05', daysLeft: 5 });

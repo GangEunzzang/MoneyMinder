@@ -4,6 +4,7 @@ import { Person, type Phone } from '../phone';
 import { savedOn } from '../server';
 import {
   addRecurring,
+  addSamples,
   autosOf,
   change,
   drop,
@@ -27,11 +28,19 @@ import {
   user,
 } from './helpers';
 
+async function twoPhonesWithSamples() {
+  const both = await twoPhones();
+  await addSamples(both.first);
+  await both.second.open();
+
+  return both;
+}
+
 const names = (phone: Phone) => recurring(phone).items.map((r) => r.name).sort();
 
 describe('고정지출 · 여러 기기', () => {
   it('더하고 고치고 지운 것이 다른 폰에 그대로 보인다', async () => {
-    const { first, second } = await twoPhones();
+    const { first, second } = await twoPhonesWithSamples();
     await addRecurring(first, { name: '정수기', amount: 32_000, cycleDay: 31, autoRecord: false, paymentMethodId: methodOf(first, '국민카드').id });
     await second.open();
     expect(recurringOf(second, '정수기')).toMatchObject({
@@ -48,7 +57,7 @@ describe('고정지출 · 여러 기기', () => {
   });
 
   it('고정지출을 전부 지우면 다른 폰에서도 전부 사라진다 (#315)', async () => {
-    const { person, first, second } = await twoPhones();
+    const { person, first, second } = await twoPhonesWithSamples();
     for (const { id } of recurring(first).items) recurring(first).remove(id);
     await first.quiet();
     expect((await savedOn(person.account!)).recurrings).toEqual([]);
@@ -60,6 +69,7 @@ describe('고정지출 · 여러 기기', () => {
   it('고정지출과 결제수단을 전부 지운 계정으로 새 폰에서 로그인하면 예시가 내 것처럼 나타나지 않는다 (#315)', async () => {
     const person = new Person();
     const first = await signedInPhone(person);
+    await addSamples(first);
     for (const { id } of recurring(first).items) recurring(first).remove(id);
     for (const { id } of first.methods) methods(first).remove(id);
     await first.quiet();
@@ -105,7 +115,7 @@ describe('고정지출 · 여러 기기', () => {
     expect((await savedOn(person.account!)).autoRecords.filter((r) => r.merchant === '지난 결제')).toEqual([]);
   });
 
-  it.failing('이미 적은 거래를 고정지출로 등록하면 이번 달 기록이 하나 더 생기지 않는다 (#313)', async () => {
+  it('이미 적은 거래를 고정지출로 등록하면 이번 달 기록이 하나 더 생기지 않는다 (#313)', async () => {
     const person = new Person();
     const phone = await signedInPhone(person);
     await phone.record({ amount: 32_000, merchant: '정수기' });
@@ -149,8 +159,8 @@ describe('고정지출 · 여러 기기', () => {
     expect(await savedNamed(person.account!, '월세')).toEqual([]);
   });
 
-  it.failing('한 폰에서 고친 금액은 다른 폰이 모르고 알림 스위치를 눌러도 옛 금액으로 돌아가지 않는다 (#325)', async () => {
-    const { first, second } = await twoPhones();
+  it('한 폰에서 고친 금액은 다른 폰이 모르고 알림 스위치를 눌러도 옛 금액으로 돌아가지 않는다 (#325)', async () => {
+    const { first, second } = await twoPhonesWithSamples();
     await change(first, '넷플릭스', { amount: 13_500 });
     await change(second, '넷플릭스', { remindBeforeDays: 0 });
     await first.open();

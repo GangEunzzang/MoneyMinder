@@ -29,6 +29,7 @@ export {
 } from './adapter/server';
 export { useCategoryResolver } from './model/category';
 export { failureStatus, type Remote, type RemoteStatus, useRemote } from './model/remote';
+export { createGroup } from './model/createGroup';
 export { useGroupSummary, useShareGroups, useShareGroupsSync } from './model/groups';
 export { useLeavePreview } from './model/leavePreview';
 export {

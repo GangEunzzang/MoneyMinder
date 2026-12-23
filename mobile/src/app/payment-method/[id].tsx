@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
-import { aliasHolder, describe, KIND_LABEL } from '@/entities/payment-method/model';
+import { aliasHolder, CAPTURE_ALIAS_MAX, describe, KIND_LABEL } from '@/entities/payment-method/model';
 import { CardFace } from '@/entities/payment-method/CardFace';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { filterMonth, monthKey } from '@/entities/transaction/model';
@@ -83,6 +83,7 @@ export default function PaymentMethodDetail() {
   };
 
   const detail = describe(method);
+  const showsAlias = method.kind !== 'cash' || !!method.captureAlias;
   const ruleGroup =
     rule.data?.enabled && rule.data.groupId != null
       ? { id: String(rule.data.groupId), name: rule.data.groupName ?? '' }
@@ -200,7 +201,7 @@ export default function PaymentMethodDetail() {
               onPress={() => setPickingGroup(true)}
             />
           ) : null}
-          {method.kind === 'cash' ? null : (
+          {showsAlias ? (
             <SettingRow
               label="결제 알림에 적히는 이름"
               value={method.captureAlias ?? '없음'}
@@ -209,11 +210,11 @@ export default function PaymentMethodDetail() {
                 setAliasOpen(true);
               }}
             />
-          )}
+          ) : null}
           <SettingRow
             label="결제수단 삭제"
             danger
-            divider={method.kind !== 'cash'}
+            divider={showsAlias}
             onPress={() => setConfirming(true)}
           />
         </Stack>
@@ -227,6 +228,7 @@ export default function PaymentMethodDetail() {
             placeholder="신한 1234"
             accessibilityLabel="결제 알림에 적히는 이름"
             autoCorrect={false}
+            maxLength={CAPTURE_ALIAS_MAX}
             autoFocus
           />
           <Button label={alias.trim() ? '저장' : '연결 끊기'} onPress={saveAlias} />

@@ -5,6 +5,7 @@ import { savedOn } from '../server';
 import {
   addMethod,
   addRecurring,
+  addSamples,
   edit,
   guestPhone,
   livedIn,
@@ -63,7 +64,7 @@ describe('결제수단 · 기본 흐름', () => {
     expect(phone.refused).toEqual([]);
   });
 
-  it.failing('결제 알림 이름을 이은 카드를 현금으로 바꾸면 알림 연결도 끊긴다 (#325)', async () => {
+  it('결제 알림 이름을 이은 카드를 현금으로 바꾸면 알림 연결도 끊긴다 (#325)', async () => {
     const phone = await guestPhone();
     const id = await addMethod(phone, { name: '바꿀 카드', captureAlias: '신한 1234' });
     methods(phone).update(id, { name: '바꿀 카드', kind: 'cash', color: 'violet', billingDay: null });
@@ -200,6 +201,7 @@ describe('결제수단 · 기본 흐름', () => {
 
   it('결제수단을 지운 뒤 그 결제수단으로 나가던 고정지출을 고쳐도 고친 금액이 남는다', async () => {
     const phone = await livedIn();
+    await addSamples(phone);
     methods(phone).remove(methodOf(phone, '신한체크').id);
     await phone.quiet();
     recurring(phone).update(recurringOf(phone, '넷플릭스').id, { amount: 13_500 });

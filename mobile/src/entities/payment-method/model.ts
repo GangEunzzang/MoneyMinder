@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 import type { ColorName } from '@/shared/theme';
 
+/** 결제 알림에 적히는 이름의 길이. 서버가 더 긴 것을 받지 않는다. */
+export const CAPTURE_ALIAS_MAX = 50;
+
 export const paymentKindSchema = z.enum(['card', 'cash', 'account']);
 export type PaymentKind = z.infer<typeof paymentKindSchema>;
 
@@ -16,7 +19,7 @@ export const paymentMethodSchema = z.object({
   /**
    * 결제 알림에 이 수단이 어떻게 적혀 오는가. `신한 1234`. 자동기록이 이 값으로 결제수단을 찾는다.
    */
-  captureAlias: z.string().max(50).nullable().default(null),
+  captureAlias: z.string().max(CAPTURE_ALIAS_MAX).nullable().default(null),
 });
 
 export type PaymentMethod = Omit<z.infer<typeof paymentMethodSchema>, 'color' | 'captureAlias'> & {

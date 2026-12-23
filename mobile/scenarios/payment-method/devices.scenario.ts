@@ -104,7 +104,7 @@ describe('결제수단 · 여러 기기', () => {
     expect(holders(second)).toEqual(holders(first));
   });
 
-  it.failing('한 폰에서 바꾼 카드 이름은 다른 폰이 모르고 카드 표시를 이어도 옛 이름으로 돌아가지 않는다 (#325)', async () => {
+  it('한 폰에서 바꾼 카드 이름은 다른 폰이 모르고 카드 표시를 이어도 옛 이름으로 돌아가지 않는다 (#325)', async () => {
     const { first, second } = await twoPhones();
     methods(first).update(methodOf(first, '국민카드').id, { name: '생활비카드' });
     await first.quiet();

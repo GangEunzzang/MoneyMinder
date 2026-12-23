@@ -6,6 +6,7 @@ export {
   PORTFOLIO_LABEL,
   type PortfolioKind,
   portfolioParts,
+  profitRange,
   project,
   refund,
 } from "./model/calc";

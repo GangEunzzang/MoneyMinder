@@ -1,0 +1,73 @@
+appId: com.gangeunzzang.moneyminder
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: '다음'
+    timeout: 180000
+- tapOn: '다음'
+- tapOn: '다음'
+- tapOn: '시작하기'
+- extendedWaitUntil:
+    visible: '카카오 로그인'
+    timeout: 180000
+- takeScreenshot: 1-login
+- tapOn: '카카오 로그인'
+- extendedWaitUntil:
+    visible: 'Continue|계속'
+    timeout: 180000
+- tapOn: 'Continue|계속'
+- extendedWaitUntil:
+    visible: '한 달 예산을 정해볼까요.*'
+    timeout: 180000
+- takeScreenshot: 2-after-login
+- tapOn: '시작하기'
+- extendedWaitUntil:
+    visible: '홈'
+    timeout: 180000
+- takeScreenshot: 3-home
+
+- stopApp
+- openLink: moneyminder://together/join?token=cold
+- extendedWaitUntil:
+    visible: 'Open|열기'
+    timeout: 120000
+    optional: true
+# 창이 뜨는 중에 누르면 무시돼서 사라질 때까지 누른다.
+- repeat:
+    times: 5
+    while:
+      visible: 'Open|열기'
+    commands:
+      - tapOn:
+          text: 'Open|열기'
+          optional: true
+- extendedWaitUntil:
+    visible: '.*group-cold.*'
+    timeout: 180000
+- takeScreenshot: 4-link-cold
+
+# 앱이 켜져 있고 홈에 있을 때 여는 링크.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: '홈'
+    timeout: 180000
+- openLink: moneyminder://together/join?token=warm
+- extendedWaitUntil:
+    visible: 'Open|열기'
+    timeout: 120000
+    optional: true
+# 창이 뜨는 중에 누르면 무시돼서 사라질 때까지 누른다.
+- repeat:
+    times: 5
+    while:
+      visible: 'Open|열기'
+    commands:
+      - tapOn:
+          text: 'Open|열기'
+          optional: true
+- extendedWaitUntil:
+    visible: '.*group-warm.*'
+    timeout: 180000
+- takeScreenshot: 5-link-warm

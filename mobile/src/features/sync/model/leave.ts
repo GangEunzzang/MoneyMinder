@@ -1,4 +1,5 @@
 import { useAppState } from '@/entities/app/store';
+import { useCapture } from '@/entities/capture/store';
 import { useSession } from '@/entities/session/store';
 import { clearLocalRecords } from '@/entities/session/records';
 import { setOwner } from '@/entities/unsent/store';
@@ -54,6 +55,7 @@ export async function deleteServerAccount(
 
 function wipeLocal(): void {
   clearLocalRecords();
+  useCapture.getState().wipe();
   setOwner(null);
   useAppState.setState({ ...useAppState.getInitialState(), hydrated: true }, true);
   useSession.setState(useSession.getInitialState(), true);

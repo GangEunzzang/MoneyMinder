@@ -11,7 +11,7 @@ import { LEGAL_DOCUMENTS } from '@/features/legal';
 import { useInvest } from '@/features/invest';
 import { hourLabel } from '@/features/mission';
 import { useInbox } from '@/features/notification';
-import { clearLocalRecords, flushLocalRecords } from '@/features/sync';
+import { clearLocalRecords, flushLocalRecords, foreignCount } from '@/features/sync';
 import { openLegal } from '@/shared/lib/legal';
 import { ACCENTS, screenPadding, space } from '@/shared/theme';
 import {
@@ -37,6 +37,7 @@ export default function PreferencesScreen() {
   const [leaving, setLeaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [stuck, setStuck] = useState(0);
+  const [foreign, setForeign] = useState(0);
 
   // 로그아웃한 기기는 게스트로 내려가지 않는다. 남은 기록이 다음 계정으로 올라가지 않게 비우고 로그인으로 보낸다.
   // 비우기 전에 이 폰에만 있는 기록을 계정에 올린다. 못 올리면 로그인한 채로 둔다.
@@ -50,8 +51,11 @@ export default function PreferencesScreen() {
     const left = await flushLocalRecords();
 
     if (left > 0) {
+      const waiting = foreignCount();
+
       setSigningOut(false);
-      setStuck(left);
+      if (left > waiting) setStuck(left - waiting);
+      else setForeign(waiting);
 
       return;
     }
@@ -135,6 +139,20 @@ export default function PreferencesScreen() {
         tone="primary"
         onCancel={() => setStuck(0)}
         onConfirm={signOut}
+      />
+
+      <ConfirmDialog
+        visible={foreign > 0}
+        title={`원화 금액을 적을 결제가 ${foreign}건 있어요`}
+        message={'이 결제는 로그아웃하면 사라져요.\n확인함에서 금액을 적거나 지워 주세요.'}
+        cancelLabel="닫기"
+        confirmLabel="확인함 보기"
+        tone="primary"
+        onCancel={() => setForeign(0)}
+        onConfirm={() => {
+          setForeign(0);
+          router.push('/capture/inbox');
+        }}
       />
     </>
   );

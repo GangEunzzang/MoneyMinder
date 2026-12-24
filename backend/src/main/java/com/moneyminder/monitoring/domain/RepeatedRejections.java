@@ -10,6 +10,7 @@ public class RepeatedRejections {
 
     private static final int THRESHOLD = 5;
     private static final Duration WINDOW = Duration.ofHours(1);
+    static final String CRITERIA = WINDOW.toHours() + "시간 내 " + THRESHOLD + "회";
     private static final Duration QUIET = Duration.ofDays(1);
     private static final int MAX_KEYS = 10_000;
 

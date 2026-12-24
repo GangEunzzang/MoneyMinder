@@ -43,8 +43,8 @@ public class SlackAlertSender implements AlertSender, DisposableBean {
             return;
         }
 
-        String text = SlackText.of(alert);
-        executor.execute(() -> post(text));
+        Map<String, Object> message = SlackMessage.of(alert);
+        executor.execute(() -> post(message));
     }
 
     @Override
@@ -55,12 +55,12 @@ public class SlackAlertSender implements AlertSender, DisposableBean {
         }
     }
 
-    private void post(String text) {
+    private void post(Map<String, Object> message) {
         try {
             restClient.post()
                     .uri(webhookUrl)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("text", text))
+                    .body(message)
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException | IllegalArgumentException e) {

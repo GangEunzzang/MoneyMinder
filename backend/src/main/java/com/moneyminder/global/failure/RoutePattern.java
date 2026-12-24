@@ -5,7 +5,7 @@ import org.springframework.web.servlet.HandlerMapping;
 
 public final class RoutePattern {
 
-    private static final String UNKNOWN = "알 수 없는 주소";
+    private static final String UNKNOWN = "(경로 미확인)";
 
     private RoutePattern() {
     }

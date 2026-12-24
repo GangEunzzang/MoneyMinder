@@ -34,10 +34,10 @@ public class RequestFailureInterceptor implements HandlerInterceptor {
     private String user() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
-            return "로그인 전";
+            return "비로그인";
         }
 
-        return "사용자 " + authentication.getName();
+        return authentication.getName();
     }
 
     private String reason(HttpServletRequest request) {

@@ -7,37 +7,43 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-public record Alert(Level level, String title, List<String> details, Instant occurredAt) {
+/** target 은 실패한 요청이나 작업, fields 는 원인을 찾는 단서다. */
+public record Alert(Level level, String title, Field target, List<Field> fields, Instant occurredAt) {
 
     public enum Level {
         WARNING, ERROR
     }
 
+    public record Field(String label, String value) {
+
+    }
+
     public static Alert of(RequestCrashed crash, int missed, Instant now) {
-        return crashed("서버 오류가 났습니다", crash.method() + " " + crash.path(),
+        return crashed("서버 오류", new Field("요청", crash.method() + " " + crash.path()),
                 crash.errorType(), crash.thrownAt(), crash.traceId(), missed, now);
     }
 
     public static Alert of(TaskCrashed crash, int missed, Instant now) {
-        return crashed("뒤에서 도는 작업이 실패했습니다", crash.task(),
+        return crashed("백그라운드 작업 실패", new Field("작업", crash.task()),
                 crash.errorType(), crash.thrownAt(), crash.traceId(), missed, now);
     }
 
-    private static Alert crashed(String title, String place, String errorType, String thrownAt, String traceId,
-            int missed, Instant now) {
-        List<String> details = new ArrayList<>(List.of(
-                place, errorType + " · " + thrownAt, "추적 번호 " + traceId));
-        if (missed > 0) {
-            details.add("지난 알림 뒤로 " + missed + "번 더 났습니다");
-        }
-
-        return new Alert(Level.ERROR, title, List.copyOf(details), now);
+    public static Alert of(RequestRejected rejection, Instant now) {
+        return new Alert(Level.WARNING, "요청 반복 실패",
+                new Field("요청", rejection.method() + " " + rejection.path()),
+                List.of(new Field("응답", (rejection.status() + " " + rejection.reason()).strip()),
+                        new Field("사용자", rejection.user()),
+                        new Field("발생", RepeatedRejections.CRITERIA)), now);
     }
 
-    public static Alert of(RequestRejected rejection, Instant now) {
-        return new Alert(Level.WARNING, "같은 요청이 계속 실패합니다", List.of(
-                rejection.method() + " " + rejection.path(),
-                (rejection.status() + " " + rejection.reason()).strip(),
-                rejection.user()), now);
+    private static Alert crashed(String title, Field target, String errorType, String thrownAt, String traceId,
+            int missed, Instant now) {
+        List<Field> fields = new ArrayList<>(List.of(
+                new Field("오류", errorType), new Field("위치", thrownAt), new Field("추적 번호", traceId)));
+        if (missed > 0) {
+            fields.add(new Field("추가 발생", "직전 알림 이후 " + missed + "건"));
+        }
+
+        return new Alert(Level.ERROR, title, target, List.copyOf(fields), now);
     }
 }

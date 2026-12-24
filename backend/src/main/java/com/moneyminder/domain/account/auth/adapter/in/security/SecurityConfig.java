@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
@@ -57,6 +58,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 .oauth2Login(oauth2 -> oauth2
+                        .withObjectPostProcessor(reportingLoginStartFailure())
                         .tokenEndpoint(token -> token.accessTokenResponseClient(OAuth2HttpClients.token()))
                         .userInfoEndpoint(userInfo -> userInfo.userService(oAuth2UserService))
                         .successHandler(oauth2SuccessHandler)
@@ -75,6 +77,20 @@ public class SecurityConfig {
         return http.build();
     }
 
+
+    /** 기본 구현은 로그인 시작에서 난 예외를 삼키고 빈 500 만 보낸다. */
+    private ObjectPostProcessor<OAuth2AuthorizationRequestRedirectFilter> reportingLoginStartFailure() {
+        return new ObjectPostProcessor<>() {
+            @Override
+            public <O extends OAuth2AuthorizationRequestRedirectFilter> O postProcess(O filter) {
+                filter.setAuthenticationFailureHandler((request, response, exception) ->
+                        handlerExceptionResolver.resolveException(
+                                request, response, null, (Exception) exception.getCause()));
+
+                return filter;
+            }
+        };
+    }
 
     @Bean
     public WebSecurityCustomizer webSecurityCustomizer() {

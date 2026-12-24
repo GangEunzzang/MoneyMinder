@@ -47,12 +47,14 @@ public class AccountBookShareListener {
     private static RecordShareServiceRuleReq ruleRequestOf(AccountBookEvent.Recorded event) {
         return RecordShareServiceRuleReq.builder()
                 .accountId(event.accountId())
+                .paymentMethodId(event.paymentMethodId())
                 .build();
     }
 
     private static RecordShareServiceRuleReq ruleRequestOf(AccountBookEvent.Reviewed event) {
         return RecordShareServiceRuleReq.builder()
                 .accountId(event.accountId())
+                .paymentMethodId(event.paymentMethodId())
                 .build();
     }
 

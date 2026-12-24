@@ -91,6 +91,10 @@ public class RecordShareService implements RecordShareUseCase, RecordShareQuery 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void shareByRule(RecordShareServiceRuleReq request) {
+        if (!request.hasPaymentMethod()) {
+            return;
+        }
+
         ledgerReader.find(request.accountId())
                 .filter(ShareableRecord::isRuleShareable)
                 .ifPresent(this::shareByRule);

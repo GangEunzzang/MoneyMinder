@@ -275,9 +275,9 @@ class TransactionTypeTest {
         assertThat(month.monthTotalExpense()).isEqualTo(BigInteger.ZERO);
     }
 
-    @DisplayName("자동기록은 카테고리 유형을 따르고, 카테고리가 없으면 기타로 남는다.")
+    @DisplayName("자동기록은 카테고리 유형을 따르고, 카테고리가 없어도 지출로 남는다.")
     @Test
-    void whenAutoRecord_thenTypeFromCategoryOrEtc() {
+    void whenAutoRecord_thenTypeFromCategoryOrExpense() {
         accountBookUseCase.autoRecord(new AccountBookServiceAutoRecordReq(USER_ID, expenseCategory.categoryCode(),
                 AMOUNT, DATE, "넷플릭스", null, "r1.1.2026-07"));
         accountBookUseCase.autoRecord(new AccountBookServiceAutoRecordReq(USER_ID, "없는카테고리", AMOUNT, DATE,
@@ -285,7 +285,7 @@ class TransactionTypeTest {
 
         assertThat(accountBookRepository.findByUserId(USER_ID))
                 .extracting("transactionType")
-                .containsExactlyInAnyOrder(TransactionType.EXPENSE, TransactionType.ETC);
+                .containsExactly(TransactionType.EXPENSE, TransactionType.EXPENSE);
     }
 
     @DisplayName("목록은 카테고리 이름을 담고, 카테고리는 요청 한 번에 한 번만 묻는다.")

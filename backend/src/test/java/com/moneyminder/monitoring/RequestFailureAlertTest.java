@@ -4,16 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.GlobalRestExceptionHandler;
 import com.moneyminder.global.exception.ResultCode;
+import com.moneyminder.global.failure.FilterCrashFilter;
 import com.moneyminder.global.failure.RequestFailureInterceptor;
-import com.moneyminder.monitoring.adapter.in.event.RequestFailureListener;
+import com.moneyminder.monitoring.adapter.in.event.FailureListener;
 import com.moneyminder.monitoring.application.port.out.AlertSender;
 import com.moneyminder.monitoring.application.service.FailureAlertService;
 import com.moneyminder.monitoring.domain.Alert;
+import jakarta.servlet.Filter;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +28,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.support.StaticApplicationContext;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,6 +37,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver;
 
 class RequestFailureAlertTest {
 
@@ -48,7 +54,7 @@ class RequestFailureAlertTest {
         context = new AnnotationConfigApplicationContext();
         context.registerBean(Clock.class, () -> clock);
         context.registerBean(AlertSender.class, () -> alert -> sender.send(alert));
-        context.register(FailureAlertService.class, RequestFailureListener.class);
+        context.register(FailureAlertService.class, FailureListener.class);
         context.refresh();
         mockMvc = MockMvcBuilders.standaloneSetup(new FailingController())
                 .setControllerAdvice(new GlobalRestExceptionHandler(context))
@@ -156,6 +162,21 @@ class RequestFailureAlertTest {
             assertThat(alerts.get(1).details()).contains("지난 알림 뒤로 99번 더 났습니다");
         }
 
+        @DisplayName("컨트롤러 앞 필터에서 난 오류도 같은 응답을 주고 알린다.")
+        @Test
+        void whenFilterCrashes_thenAlertsToo() throws Exception {
+            MockMvc filtered = mockMvcWith((request, response, chain) -> {
+                throw new IllegalStateException("비밀");
+            });
+
+            filtered.perform(post("/records/1"))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.message").value(ResultCode.INTERNAL_ERROR.getMessage()));
+
+            assertThat(alerts).singleElement().satisfies(alert ->
+                    assertThat(alert.details().get(1)).startsWith("IllegalStateException · RequestFailureAlertTest"));
+        }
+
         @DisplayName("알림을 보내다 실패해도 사용자가 받는 오류 응답은 그대로다.")
         @Test
         void whenSenderFails_thenResponseUnchanged() throws Exception {
@@ -165,6 +186,19 @@ class RequestFailureAlertTest {
 
             mockMvc.perform(post("/crash/1")).andExpect(status().isInternalServerError());
         }
+    }
+
+    private MockMvc mockMvcWith(Filter failing) {
+        ExceptionHandlerExceptionResolver resolver = new ExceptionHandlerExceptionResolver();
+        StaticApplicationContext advice = new StaticApplicationContext();
+        advice.registerBean(GlobalRestExceptionHandler.class, () -> new GlobalRestExceptionHandler(context));
+        resolver.setApplicationContext(advice);
+        resolver.setMessageConverters(List.of(new MappingJackson2HttpMessageConverter()));
+        resolver.afterPropertiesSet();
+
+        return MockMvcBuilders.standaloneSetup(new FailingController())
+                .addFilters(new FilterCrashFilter(resolver), failing)
+                .build();
     }
 
     private void loginAs(String userId) {

@@ -2,6 +2,7 @@ package com.moneyminder.monitoring.application.service;
 
 import com.moneyminder.global.failure.RequestCrashed;
 import com.moneyminder.global.failure.RequestRejected;
+import com.moneyminder.global.failure.TaskCrashed;
 import com.moneyminder.monitoring.application.port.in.FailureAlertUseCase;
 import com.moneyminder.monitoring.application.port.out.AlertSender;
 import com.moneyminder.monitoring.domain.Alert;
@@ -40,6 +41,13 @@ public class FailureAlertService implements FailureAlertUseCase {
 
         log.warn("같은 요청이 계속 실패한다: {}", rejection);
         send(Alert.of(rejection, now));
+    }
+
+    @Override
+    public void report(TaskCrashed crash) {
+        Instant now = clock.instant();
+
+        crashes.record(crash, now).ifPresent(missed -> send(Alert.of(crash, missed, now)));
     }
 
     private void send(Alert alert) {

@@ -2,6 +2,7 @@ package com.moneyminder.monitoring.adapter.in.event;
 
 import com.moneyminder.global.failure.RequestCrashed;
 import com.moneyminder.global.failure.RequestRejected;
+import com.moneyminder.global.failure.TaskCrashed;
 import com.moneyminder.monitoring.application.port.in.FailureAlertUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RequestFailureListener {
+public class FailureListener {
 
     private final FailureAlertUseCase failureAlertUseCase;
 
@@ -27,6 +28,11 @@ public class RequestFailureListener {
     @EventListener
     public void on(RequestRejected rejection) {
         quietly(() -> failureAlertUseCase.report(rejection));
+    }
+
+    @EventListener
+    public void on(TaskCrashed crash) {
+        quietly(() -> failureAlertUseCase.report(crash));
     }
 
     private void quietly(Runnable report) {

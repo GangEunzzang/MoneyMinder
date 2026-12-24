@@ -125,6 +125,8 @@ spotless {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // 기본값 512m 은 캐시된 스프링 컨텍스트 여럿을 담지 못해 가끔 OutOfMemoryError 로 끝난다
+    maxHeapSize = '2g'
 }
 
 // QueryDSL 설정

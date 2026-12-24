@@ -55,7 +55,7 @@ public class SavingsPlan {
                 .build();
     }
 
-    public void replace(SavingsPlanChange change) {
+    private void replace(SavingsPlanChange change) {
         Assert.notNull(change.portfolioType(), "portfolioType must not be null");
         Assert.notNull(change.allocations(), "allocations must not be null");
 
@@ -67,9 +67,11 @@ public class SavingsPlan {
         this.allocations = validateAllocations(change.allocations());
     }
 
-    /** 지난해에 넣은 돈은 올해 적어 둔 돈을 덮지 않는다. */
-    public void patch(SavingsPlanPatch patch) {
-        int year = patch.pensionYear() != null ? patch.pensionYear() : pensionYear;
+    /** 지난해에 넣은 돈은 올해 적어 둔 돈을 덮지 않는다. 시계가 앞선 기기의 연도는 올해로 당긴다. */
+    public void patch(SavingsPlanPatch patch, int currentYear) {
+        rollOverTo(currentYear);
+
+        int year = Math.min(patch.pensionYear() != null ? patch.pensionYear() : pensionYear, currentYear);
         boolean paid = patch.pensionPaid() != null && year >= pensionYear;
 
         replace(SavingsPlanChange.builder()
@@ -86,8 +88,9 @@ public class SavingsPlan {
     public void rollOverTo(int currentYear) {
         if (pensionYear < currentYear) {
             this.pensionPaid = 0;
-            this.pensionYear = currentYear;
         }
+
+        this.pensionYear = currentYear;
     }
 
     private static int validateEmergencyMonths(int emergencyMonths) {

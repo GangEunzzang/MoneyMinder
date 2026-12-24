@@ -1,7 +1,7 @@
 package com.moneyminder.domain.sharing.home.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.home.application.port.out.HomeAsset;
-import com.moneyminder.domain.sharing.home.application.port.out.HomeGroup;
+import com.moneyminder.domain.sharing.home.domain.HomeAsset;
+import com.moneyminder.domain.sharing.home.domain.HomeGroup;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import lombok.Builder;

@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -80,25 +81,13 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
         return CategoryRes.from(category);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public CategoryRes getCategoryByCode(String categoryCode) {
-        Category category = categoryRepository.getByCategoryCode(categoryCode);
-
-        return CategoryRes.from(category);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<CategoryRes> getDefaultCategories() {
+    private List<CategoryRes> getDefaultCategories() {
         return categoryRepository.findByDefaultCategory().stream()
                 .map(CategoryRes::from)
                 .toList();
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<CategoryRes> getCategoriesByUserId(Long userId) {
+    private List<CategoryRes> getCategoriesByUserId(Long userId) {
         return categoryRepository.findByUserId(userId).stream()
                 .map(CategoryRes::from)
                 .toList();
@@ -121,7 +110,7 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
 
     /** 답을 못 받은 기기가 같은 키로 다시 올린다. 그사이 지운 것은 되살리지 않는다. */
     private Optional<Category> findCreated(Long userId, String clientKey) {
-        if (clientKey == null) {
+        if (!StringUtils.hasText(clientKey)) {
             return Optional.empty();
         }
 

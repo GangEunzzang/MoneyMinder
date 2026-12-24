@@ -1,6 +1,6 @@
 package com.moneyminder.domain.sharing.group.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.group.application.port.out.MyShareGroupRow;
+import com.moneyminder.domain.sharing.group.domain.MyShareGroupRow;
 import com.moneyminder.domain.sharing.group.domain.type.ShareGroupRole;
 import lombok.Builder;
 

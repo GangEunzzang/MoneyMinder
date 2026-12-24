@@ -7,6 +7,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.moneyminder.domain.account.user.adapter.out.persistence.repository.UserJpaRepository;
 import com.moneyminder.domain.account.user.application.port.in.dto.request.UserServiceSignupReq;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.application.service.UserService;
@@ -35,6 +36,9 @@ class WelcomeMailDeliveryTest {
     private UserRepository userRepository;
 
     @Autowired
+    private UserJpaRepository userJpaRepository;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @MockBean
@@ -42,7 +46,7 @@ class WelcomeMailDeliveryTest {
 
     @BeforeEach
     void setUp() {
-        userRepository.deleteAllInBatch();
+        userJpaRepository.deleteAllInBatch();
         jdbcTemplate.update("delete from event_publication");
         when(mailSender.createMimeMessage()).thenReturn(new MimeMessage(Session.getInstance(new Properties())));
     }

@@ -102,7 +102,7 @@ public enum ResultCode {
     INVEST_PROFILE_INVALID_SALARY(400, HttpStatus.BAD_REQUEST, "연 소득은 0원에서 100억원 사이여야 합니다."),
 
     // savingsPlan
-    SAVINGS_PLAN_INVALID_EMERGENCY_MONTHS(400, HttpStatus.BAD_REQUEST, "비상금 목표는 3개월에서 6개월 사이여야 합니다."),
+    SAVINGS_PLAN_INVALID_EMERGENCY_MONTHS(400, HttpStatus.BAD_REQUEST, "비상금 목표는 1개월에서 12개월 사이여야 합니다."),
     SAVINGS_PLAN_INVALID_EMERGENCY_SAVED(400, HttpStatus.BAD_REQUEST, "모아 둔 비상금은 0원 이상이어야 합니다."),
     SAVINGS_PLAN_INVALID_PENSION_PAID(400, HttpStatus.BAD_REQUEST, "연금 납입액은 0원에서 1,800만원 사이여야 합니다."),
     SAVINGS_PLAN_INVALID_ALLOCATION(400, HttpStatus.BAD_REQUEST, "배분 항목의 상품 코드·이름은 40자 이하, 금액은 0원 이상이어야 합니다."),

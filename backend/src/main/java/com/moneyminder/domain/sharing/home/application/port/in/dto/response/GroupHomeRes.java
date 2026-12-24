@@ -1,10 +1,10 @@
 package com.moneyminder.domain.sharing.home.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.home.application.port.out.HomeAsset;
-import com.moneyminder.domain.sharing.home.application.port.out.HomeBudget;
-import com.moneyminder.domain.sharing.home.application.port.out.HomeCard;
-import com.moneyminder.domain.sharing.home.application.port.out.HomeGroup;
-import com.moneyminder.domain.sharing.home.application.port.out.HomeRecord;
+import com.moneyminder.domain.sharing.home.domain.HomeAsset;
+import com.moneyminder.domain.sharing.home.domain.HomeBudget;
+import com.moneyminder.domain.sharing.home.domain.HomeCard;
+import com.moneyminder.domain.sharing.home.domain.HomeGroup;
+import com.moneyminder.domain.sharing.home.domain.HomeRecord;
 import java.time.YearMonth;
 import java.util.List;
 import lombok.Builder;

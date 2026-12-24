@@ -10,4 +10,8 @@ public record MyAssetShareRes(
     public MyAssetShareRes {
         groupIds = List.copyOf(groupIds);
     }
+
+    public static MyAssetShareRes of(Long assetId, List<Long> groupIds) {
+        return new MyAssetShareRes(assetId, groupIds.stream().sorted().toList());
+    }
 }

@@ -2,11 +2,13 @@ package com.moneyminder.domain.sharing.share.adapter.out.persistence.repository;
 
 import com.moneyminder.domain.sharing.share.adapter.out.persistence.entity.RecordShareEntity;
 import com.moneyminder.domain.sharing.share.domain.type.RecordShareState;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,6 +16,10 @@ import org.springframework.data.repository.query.Param;
 public interface RecordShareJpaRepository extends JpaRepository<RecordShareEntity, Long> {
 
     Optional<RecordShareEntity> findByAccountBookId(Long accountBookId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from RecordShareEntity s where s.accountBookId = :accountBookId")
+    Optional<RecordShareEntity> findByAccountBookIdForUpdate(@Param("accountBookId") Long accountBookId);
 
     boolean existsByAccountBookId(Long accountBookId);
 

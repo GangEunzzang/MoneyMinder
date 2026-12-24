@@ -8,17 +8,13 @@ public interface MissionRepository {
 
     Mission save(Mission mission);
 
-    void delete(Mission mission);
-
-    void deleteAllInBatch();
-
     Mission getById(Long id);
 
-    Optional<Mission> findById(Long id);
+    Mission getByIdForUpdate(Long id);
 
     List<Mission> findByUserId(Long userId);
 
-    Optional<Mission> findByUserIdAndMissionCode(Long userId, String missionCode);
+    Optional<Mission> findByUserIdAndMissionCodeForUpdate(Long userId, String missionCode);
 
     void deleteAllByUserId(Long userId);
 }

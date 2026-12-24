@@ -52,14 +52,14 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     @Override
     @Transactional
     public AccountBookRes create(AccountBookServiceCreateReq request) {
-        validateCategory(request.categoryCode(), request.userId());
-        AccountBookServiceCreateReq createRequest = keepOwnedPaymentMethod(request);
-
-        Optional<AccountBook> captured = findCaptured(createRequest.userId(), createRequest.captureKey());
+        Optional<AccountBook> captured = findCaptured(request.userId(), request.captureKey());
         if (captured.isPresent()) {
             return AccountBookRes.from(captured.get(), categoryOf(captured.get().getCategoryCode()));
         }
 
+        validateCategory(request.categoryCode(), request.userId());
+
+        AccountBookServiceCreateReq createRequest = keepOwnedPaymentMethod(request);
         AccountBookCategory category = categoryOf(createRequest.categoryCode());
         AccountBook accountBook = accountBookRepository.save(createRequest.toDomain(category.transactionType()));
         eventPublisher.publishEvent(AccountBookEvent.Recorded.from(accountBook));
@@ -91,7 +91,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         }
 
         AccountBook accountBook = accountBookRepository.save(
-                request.toDomain(categoryOf(request.categoryCode()).transactionType()));
+                request.toDomain(recurringTypeOf(request.categoryCode())));
         eventPublisher.publishEvent(AccountBookEvent.Recorded.from(accountBook));
     }
 
@@ -186,7 +186,7 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
         Map<AccountBookCategory, BigInteger> totalByCategory = new LinkedHashMap<>();
         for (AccountBook accountBook : accountBooks) {
             AccountBookCategory category = categories.getOrDefault(accountBook.getCategoryCode(),
-                    AccountBookCategory.unclassified());
+                    AccountBookCategory.unclassified()).withTypeOf(accountBook);
 
             totalByCategory.merge(category, accountBook.getAmount(), BigInteger::add);
         }
@@ -242,6 +242,13 @@ public class AccountBookService implements AccountBookUseCase, AccountBookQuery 
     private AccountBookCategory categoryOf(String categoryCode) {
         return categoryReader.findByCodes(List.of(categoryCode))
                 .getOrDefault(categoryCode, AccountBookCategory.unclassified());
+    }
+
+    /** 카테고리가 지워져도 고정지출은 지출이다. */
+    private TransactionType recurringTypeOf(String categoryCode) {
+        AccountBookCategory category = categoryReader.findByCodes(List.of(categoryCode)).get(categoryCode);
+
+        return category == null ? TransactionType.EXPENSE : category.transactionType();
     }
 
     /** 기기에 다른 계정의 결제수단 번호가 남아 있을 수 있다. 거절하면 기록이 영영 올라오지 못한다. */

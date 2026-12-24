@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.mission.challenge.domain.Mission;
+import com.moneyminder.domain.mission.challenge.domain.MissionChange;
 import com.moneyminder.domain.mission.challenge.domain.MissionGoal;
 import com.moneyminder.domain.mission.challenge.domain.type.MissionPeriod;
 import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +18,11 @@ import org.junit.jupiter.api.Test;
 class MissionTest {
 
     private Mission 무지출(MissionPeriod period) {
-        return Mission.start(1L, "no-spend", 4, period, LocalDate.of(2026, 3, 1));
+        return Mission.start(1L, "no-spend", 바꿈(4, period), LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 1));
+    }
+
+    private static MissionChange 바꿈(int target, MissionPeriod period, MissionGoal... history) {
+        return new MissionChange(target, period, List.of(history));
     }
 
     @Nested
@@ -75,17 +81,28 @@ class MissionTest {
             mission.stop();
             assertThat(mission.isActive()).isFalse();
 
-            mission.restart(3, MissionPeriod.WEEK, LocalDate.of(2026, 4, 6));
+            mission.restart(바꿈(3, MissionPeriod.WEEK), null, LocalDate.of(2026, 4, 6));
             assertThat(mission.isActive()).isTrue();
             assertThat(mission.getStartedOn()).isEqualTo(LocalDate.of(2026, 4, 6));
             assertThat(mission.getGoals())
                     .containsExactly(new MissionGoal(LocalDate.of(2026, 4, 6), 3, MissionPeriod.WEEK));
         }
 
+        @DisplayName("하고 있는 미션은 다시 시작할 수 없고, 시작일은 오늘보다 뒤일 수 없다.")
+        @Test
+        void whenActiveOrFuture_thenRejected() {
+            LocalDate today = LocalDate.of(2026, 4, 6);
+
+            assertThatThrownBy(() -> 무지출(MissionPeriod.WEEK).restart(바꿈(3, MissionPeriod.WEEK), null, today))
+                    .hasFieldOrPropertyWithValue("resultCode", ResultCode.MISSION_ALREADY_STARTED);
+            assertThatThrownBy(() -> Mission.start(1L, "no-spend", 바꿈(3, MissionPeriod.WEEK), today.plusDays(1), today))
+                    .hasFieldOrPropertyWithValue("resultCode", ResultCode.MISSION_INVALID_STARTED_ON);
+        }
+
         @DisplayName("목표가 0 이하면 만들 수 없다.")
         @Test
         void whenTargetNotPositive_thenThrow() {
-            assertThatThrownBy(() -> Mission.start(1L, "no-spend", 0, MissionPeriod.WEEK, LocalDate.now()))
+            assertThatThrownBy(() -> Mission.start(1L, "no-spend", 바꿈(0, MissionPeriod.WEEK), null, LocalDate.now()))
                     .isInstanceOf(BaseException.class);
         }
     }
@@ -104,7 +121,7 @@ class MissionTest {
         void whenChangedWithoutHistory_thenOldGoalKept() {
             Mission mission = 무지출(MissionPeriod.WEEK);
 
-            mission.changeGoal(6, MissionPeriod.WEEK, List.of(), TODAY);
+            mission.changeGoal(바꿈(6, MissionPeriod.WEEK), TODAY);
 
             assertThat(mission.getGoals()).containsExactly(목표(1, 4), 목표(11, 6));
         }
@@ -114,7 +131,7 @@ class MissionTest {
         void whenHistoryGiven_thenKeptByChangedDay() {
             Mission mission = 무지출(MissionPeriod.WEEK);
 
-            mission.changeGoal(6, MissionPeriod.WEEK, List.of(목표(1, 4), 목표(3, 5), 목표(8, 6)), TODAY);
+            mission.changeGoal(바꿈(6, MissionPeriod.WEEK, 목표(1, 4), 목표(3, 5), 목표(8, 6)), TODAY);
 
             assertThat(mission.getGoals()).containsExactly(목표(1, 4), 목표(3, 5), 목표(8, 6));
         }
@@ -124,8 +141,8 @@ class MissionTest {
         void whenHistoryOutOfRange_thenTrimmed() {
             Mission mission = 무지출(MissionPeriod.WEEK);
 
-            mission.changeGoal(6, MissionPeriod.WEEK,
-                    List.of(new MissionGoal(LocalDate.of(2026, 2, 1), 7, MissionPeriod.WEEK), 목표(12, 6)), TODAY);
+            mission.changeGoal(바꿈(6, MissionPeriod.WEEK,
+                    new MissionGoal(LocalDate.of(2026, 2, 1), 7, MissionPeriod.WEEK), 목표(12, 6)), TODAY);
 
             assertThat(mission.getGoals()).containsExactly(목표(1, 4), 목표(11, 6));
         }

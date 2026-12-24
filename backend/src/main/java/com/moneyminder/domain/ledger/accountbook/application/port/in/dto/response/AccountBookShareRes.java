@@ -17,7 +17,8 @@ public record AccountBookShareRes(
         String categoryName,
         String categoryType,
         boolean defaultCategory,
-        boolean needsReview
+        boolean needsReview,
+        Long paymentMethodId
 ) {
 
     public static AccountBookShareRes from(AccountBook accountBook, AccountBookCategory category) {
@@ -32,6 +33,7 @@ public record AccountBookShareRes(
                 .categoryType(accountBook.getTransactionType().name())
                 .defaultCategory(category.defaultCategory())
                 .needsReview(accountBook.isNeedsReview())
+                .paymentMethodId(accountBook.getPaymentMethodId())
                 .build();
     }
 }

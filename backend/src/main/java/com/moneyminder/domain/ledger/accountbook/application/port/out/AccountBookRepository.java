@@ -15,8 +15,6 @@ public interface AccountBookRepository {
 
     void delete(AccountBook accountBook);
 
-    void deleteAllInBatch();
-
     AccountBook getById(Long id);
 
     Optional<AccountBook> findById(Long id);

@@ -45,6 +45,16 @@ public class InvestProfile {
                 .build();
     }
 
+    /** 저장한 것이 없으면 채워 넣을 옛 값이 없다. 네 칸을 다 보낸 때만 새로 만든다. */
+    public static InvestProfile createFrom(Long userId, InvestProfilePatch patch, int currentYear) {
+        if (!patch.isComplete()) {
+            throw new BaseException(ResultCode.INVEST_PROFILE_NOT_FOUND);
+        }
+
+        return create(userId, patch.birthYear(), patch.annualSalary(), patch.workType(), patch.homeless(),
+                currentYear);
+    }
+
     public void update(InvestProfileChange change, int currentYear) {
         Assert.notNull(change.workType(), "workType must not be null");
 

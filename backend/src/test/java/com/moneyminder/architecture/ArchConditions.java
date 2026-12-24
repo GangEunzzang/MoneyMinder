@@ -2,11 +2,15 @@ package com.moneyminder.architecture;
 
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.transaction.annotation.Transactional;
 
 final class ArchConditions {
@@ -39,6 +43,29 @@ final class ArchConditions {
                                 item.getOwner().getSimpleName(),
                                 item.getName(),
                                 annotation.isEmpty() ? "@Transactional 이 없다" : "readOnly 가 아니다")));
+            }
+        };
+    }
+
+    static ArchCondition<JavaMethod> flushBeforeClear() {
+        return new ArchCondition<>("clearAutomatically 와 flushAutomatically 를 함께 켠다") {
+            @Override
+            public void check(JavaMethod item, ConditionEvents events) {
+                Modifying modifying = item.getAnnotationOfType(Modifying.class);
+
+                events.add(new SimpleConditionEvent(item, !modifying.clearAutomatically() || modifying.flushAutomatically(),
+                        "%s 가 내려쓰지 않고 비운다".formatted(item.getFullName())));
+            }
+        };
+    }
+
+    static ArchCondition<JavaField> beStoredByName() {
+        return new ArchCondition<>("EnumType.STRING 으로 저장한다") {
+            @Override
+            public void check(JavaField item, ConditionEvents events) {
+                events.add(new SimpleConditionEvent(item,
+                        item.getAnnotationOfType(Enumerated.class).value() == EnumType.STRING,
+                        "%s 가 순서로 저장된다".formatted(item.getFullName())));
             }
         };
     }

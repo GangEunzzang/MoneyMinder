@@ -1,7 +1,7 @@
 package com.moneyminder.domain.sharing.share.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.share.application.port.out.SharingGroup;
 import com.moneyminder.domain.sharing.share.domain.AutoShareRule;
+import com.moneyminder.domain.sharing.share.domain.SharingGroup;
 import java.util.Optional;
 import lombok.Builder;
 

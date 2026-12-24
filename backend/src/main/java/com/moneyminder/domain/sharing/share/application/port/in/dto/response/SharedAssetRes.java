@@ -1,6 +1,6 @@
 package com.moneyminder.domain.sharing.share.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.share.application.port.out.SharedAssetView;
+import com.moneyminder.domain.sharing.share.domain.SharedAssetView;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import lombok.Builder;

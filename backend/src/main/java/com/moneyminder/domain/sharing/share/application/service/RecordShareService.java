@@ -19,12 +19,14 @@ import com.moneyminder.domain.sharing.share.application.port.in.dto.response.Sha
 import com.moneyminder.domain.sharing.share.application.port.out.AutoShareRuleRepository;
 import com.moneyminder.domain.sharing.share.application.port.out.LedgerRecordReader;
 import com.moneyminder.domain.sharing.share.application.port.out.RecordShareRepository;
-import com.moneyminder.domain.sharing.share.application.port.out.SharedRecordView;
-import com.moneyminder.domain.sharing.share.application.port.out.SharingGroup;
 import com.moneyminder.domain.sharing.share.application.port.out.SharingGroupReader;
 import com.moneyminder.domain.sharing.share.domain.AutoShareRule;
 import com.moneyminder.domain.sharing.share.domain.RecordShare;
 import com.moneyminder.domain.sharing.share.domain.ShareableRecord;
+import com.moneyminder.domain.sharing.share.domain.SharedRecordView;
+import com.moneyminder.domain.sharing.share.domain.SharingGroup;
+import com.moneyminder.global.exception.BaseException;
+import com.moneyminder.global.exception.ResultCode;
 import java.math.BigInteger;
 import java.util.Collection;
 import java.util.Comparator;
@@ -37,6 +39,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -54,80 +57,91 @@ public class RecordShareService implements RecordShareUseCase, RecordShareQuery 
     private final SharingGroupReader groupReader;
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public RecordShareRes share(RecordShareServiceShareReq request) {
         ShareableRecord record = ledgerReader.getOwned(request.accountId(), request.userId());
         record.requireReviewed();
         SharingGroup group = groupReader.getAsMember(request.groupId(), request.userId());
 
-        RecordShare share = recordShareRepository.findByAccountBookId(record.accountId())
-                .orElseGet(() -> RecordShare.manual(record, group.groupId()));
+        RecordShare share = lockOrInsert(RecordShare.manual(record, group.groupId()));
         share.shareManually(group.groupId());
-        share.changeDate(record.transactionDate());
 
-        return RecordShareRes.of(recordShareRepository.save(share), Optional.of(group));
+        return RecordShareRes.of(followLedger(share), Optional.of(group));
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void optOut(RecordShareServiceRecordReq request) {
         ShareableRecord record = ledgerReader.getOwned(request.accountId(), request.userId());
 
-        Optional<RecordShare> share = recordShareRepository.findByAccountBookId(request.accountId());
-        if (share.isEmpty()) {
-            optOutBeforeRule(record);
-            return;
-        }
-
-        share.get().optOut();
-        recordShareRepository.save(share.get());
+        recordShareRepository.findByAccountBookIdForUpdate(request.accountId())
+                .or(() -> insertOptOutBeforeRule(record))
+                .ifPresent(share -> {
+                    share.optOut();
+                    recordShareRepository.save(share);
+                });
     }
 
     // 자동 공유는 기록이 저장된 뒤에 따로 온다. 먼저 끈 것을 남겨 두지 않으면 뒤늦게 공유된다
-    private void optOutBeforeRule(ShareableRecord record) {
-        if (record.paymentMethodId() == null) {
-            return;
-        }
-
-        ruleRepository.findByPaymentMethodId(record.paymentMethodId())
-                .filter(rule -> rule.isOwnedBy(record.userId()))
-                .ifPresent(rule -> recordShareRepository.save(RecordShare.optedOutOf(rule, record)));
+    private Optional<RecordShare> insertOptOutBeforeRule(ShareableRecord record) {
+        return ruleOf(record).map(rule -> lockOrInsert(RecordShare.optedOutOf(rule, record)));
     }
 
     // 이벤트는 커밋 뒤에 따로 오므로, 그 사이 지워졌거나 바뀐 기록은 가계부에서 다시 읽어 판단한다
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void shareByRule(RecordShareServiceRuleReq request) {
-        if (request.needsReview() || request.paymentMethodId() == null) {
-            return;
-        }
-
-        Optional<AutoShareRule> rule = ruleRepository.findByPaymentMethodId(request.paymentMethodId())
-                .filter(found -> found.isOwnedBy(request.userId()));
-        if (rule.isEmpty() || recordShareRepository.existsByAccountBookId(request.accountId())) {
-            return;
-        }
-
-        Long groupId = rule.get().getGroupId();
-        if (!groupReader.isMember(groupId, request.userId())) {
+        if (!request.hasPaymentMethod()) {
             return;
         }
 
         ledgerReader.find(request.accountId())
                 .filter(ShareableRecord::isRuleShareable)
-                .ifPresent(record -> recordShareRepository.save(RecordShare.byRule(record, groupId)));
+                .ifPresent(this::shareByRule);
+    }
+
+    private void shareByRule(ShareableRecord record) {
+        ruleOf(record)
+                .filter(rule -> groupReader.isMember(rule.getGroupId(), record.userId()))
+                .map(rule -> RecordShare.byRule(record, rule.getGroupId()))
+                .filter(recordShareRepository::insertIfAbsent)
+                .flatMap(share -> recordShareRepository.findByAccountBookIdForUpdate(share.getAccountBookId()))
+                .ifPresent(this::followLedger);
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void changeDate(RecordShareServiceDateReq request) {
-        Optional<RecordShare> share = recordShareRepository.findByAccountBookId(request.accountId());
-        if (share.isEmpty()) {
-            return;
+        recordShareRepository.findByAccountBookIdForUpdate(request.accountId()).ifPresent(this::followLedger);
+    }
+
+    /** 행을 잠근 뒤에 읽은 가계부가 최신이다. 잠그기 전에 읽은 날짜를 쓰면 동시에 고친 날짜를 되돌린다. */
+    private RecordShare followLedger(RecordShare share) {
+        Optional<ShareableRecord> record = ledgerReader.find(share.getAccountBookId());
+        if (record.isEmpty()) {
+            recordShareRepository.deleteByAccountBookId(share.getAccountBookId());
+            return share;
         }
 
-        share.get().changeDate(request.transactionDate());
-        recordShareRepository.save(share.get());
+        share.changeDate(record.get().transactionDate());
+
+        return recordShareRepository.save(share);
+    }
+
+    private RecordShare lockOrInsert(RecordShare initial) {
+        Long accountId = initial.getAccountBookId();
+
+        return recordShareRepository.findByAccountBookIdForUpdate(accountId).orElseGet(() -> {
+            recordShareRepository.insertIfAbsent(initial);
+            return recordShareRepository.findByAccountBookIdForUpdate(accountId)
+                    .orElseThrow(() -> new BaseException(ResultCode.ACCOUNT_BOOK_NOT_FOUND));
+        });
+    }
+
+    private Optional<AutoShareRule> ruleOf(ShareableRecord record) {
+        return Optional.ofNullable(record.paymentMethodId())
+                .flatMap(ruleRepository::findByPaymentMethodId)
+                .filter(rule -> rule.isOwnedBy(record.userId()));
     }
 
     @Override
@@ -196,7 +210,7 @@ public class RecordShareService implements RecordShareUseCase, RecordShareQuery 
         }
 
         return members.keySet().stream()
-                .map(groupId -> new GroupSpentRes(groupId, spent.getOrDefault(groupId, BigInteger.ZERO)))
+                .map(groupId -> GroupSpentRes.of(groupId, spent.getOrDefault(groupId, BigInteger.ZERO)))
                 .toList();
     }
 
@@ -208,9 +222,7 @@ public class RecordShareService implements RecordShareUseCase, RecordShareQuery 
                 .filter(SharedRecordView::isExpense)
                 .toList();
 
-        return new MemberExpenseRes(expenses.size(), expenses.stream()
-                .map(SharedRecordView::amount)
-                .reduce(BigInteger.ZERO, BigInteger::add));
+        return MemberExpenseRes.from(expenses);
     }
 
     private Map<Long, SharedRecordView> viewsOf(Collection<RecordShare> shares) {

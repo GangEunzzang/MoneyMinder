@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
+import com.moneyminder.domain.account.user.adapter.out.persistence.repository.UserJpaRepository;
 import com.moneyminder.domain.account.user.application.port.in.UserWithdrawUseCase;
 import com.moneyminder.domain.account.user.application.port.in.dto.request.UserServiceSignupReq;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
@@ -41,11 +42,14 @@ class UserServiceTest {
     private UserRepository userRepository;
 
     @Autowired
+    private UserJpaRepository userJpaRepository;
+
+    @Autowired
     private ApplicationEvents events;
 
     @BeforeEach
     void setUp() {
-        userRepository.deleteAllInBatch();
+        userJpaRepository.deleteAllInBatch();
     }
 
     private void 가입해둔다() {

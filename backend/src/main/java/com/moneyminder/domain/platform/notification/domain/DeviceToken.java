@@ -40,18 +40,12 @@ public class DeviceToken {
     }
 
     /**
-     * 같은 기기가 앱을 지웠다 깔면 토큰은 같다. 행을 새로 만들면 같은 기기에 두 번 보내게 된다.
-     */
-    public void refresh(DevicePlatform platform) {
-        this.platform = platform;
-    }
-
-    /**
-     * 한 기기를 다른 사람이 쓰기 시작한 경우. 행을 지우고 새로 만들면
+     * 같은 기기가 앱을 지웠다 깔거나 다른 사람이 쓰기 시작해도 토큰은 같다. 행을 지우고 새로 만들면
      * JPA 가 insert 를 delete 보다 먼저 흘려보내 unique 제약에 걸린다.
      */
-    public void transferTo(Long userId, DevicePlatform platform) {
+    public void claimBy(Long userId, DevicePlatform platform) {
         Assert.notNull(userId, "userId must not be null");
+        Assert.notNull(platform, "platform must not be null");
 
         this.userId = userId;
         this.platform = platform;

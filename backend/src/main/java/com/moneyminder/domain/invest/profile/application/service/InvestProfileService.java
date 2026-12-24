@@ -25,12 +25,13 @@ public class InvestProfileService implements InvestProfileUseCase, InvestProfile
     private final InvestProfileRepository investProfileRepository;
     private final Clock clock;
 
+    // 기본 격리에서는 없는 행을 잠글 때 그 자리 전체가 잠겨, 처음 저장하는 다른 사람과 교착에 빠진다
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public InvestProfileRes save(InvestProfileServiceSaveReq request) {
         int currentYear = currentYear();
 
-        InvestProfile profile = investProfileRepository.findByUserId(request.userId())
+        InvestProfile profile = investProfileRepository.findByUserIdForUpdate(request.userId())
                 .map(found -> {
                     found.update(request.toChange(), currentYear);
                     return found;
@@ -41,7 +42,6 @@ public class InvestProfileService implements InvestProfileUseCase, InvestProfile
     }
 
     @Override
-    // 기본 격리에서는 없는 행을 잠글 때 그 자리 전체가 잠겨, 처음 저장하는 다른 사람과 교착에 빠진다
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public InvestProfileRes patch(InvestProfileServicePatchReq request) {
         int currentYear = currentYear();
@@ -51,7 +51,7 @@ public class InvestProfileService implements InvestProfileUseCase, InvestProfile
 
                     return found;
                 })
-                .orElseGet(() -> request.toDomain(currentYear));
+                .orElseGet(() -> InvestProfile.createFrom(request.userId(), request.toPatch(), currentYear));
 
         return InvestProfileRes.from(investProfileRepository.save(profile), currentYear);
     }

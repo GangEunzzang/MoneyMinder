@@ -21,6 +21,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -28,6 +29,7 @@ import org.hibernate.annotations.SQLRestriction;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @SQLDelete(sql = "UPDATE asset SET is_deleted = TRUE WHERE id = ?")
 @SQLRestriction("is_deleted = false")
+@DynamicUpdate
 @Entity
 @Table(name = "asset", indexes = {
         @Index(name = "idx_asset_user_id", columnList = "user_id")

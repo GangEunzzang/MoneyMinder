@@ -5,9 +5,9 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.request.Shar
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberIdsRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupMemberRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;
-import com.moneyminder.domain.sharing.share.application.port.out.MyGroup;
-import com.moneyminder.domain.sharing.share.application.port.out.SharingGroup;
 import com.moneyminder.domain.sharing.share.application.port.out.SharingGroupReader;
+import com.moneyminder.domain.sharing.share.domain.MyGroup;
+import com.moneyminder.domain.sharing.share.domain.SharingGroup;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

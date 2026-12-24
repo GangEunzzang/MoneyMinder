@@ -7,6 +7,7 @@ import com.moneyminder.global.util.SnowflakeIdUtil;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.util.Assert;
+import org.springframework.util.StringUtils;
 
 @Getter
 public class Category {
@@ -46,7 +47,7 @@ public class Category {
         this.description = description;
         this.icon = icon;
         this.color = color;
-        this.clientKey = clientKey;
+        this.clientKey = StringUtils.hasText(clientKey) ? clientKey : null;
     }
 
     public static String generateCategoryCode() {
@@ -109,13 +110,5 @@ public class Category {
      */
     public boolean isDefault() {
         return !isCustom;
-    }
-
-    public boolean isExpense() {
-        return CategoryType.EXPENSE.equals(categoryType);
-    }
-
-    public boolean isIncome() {
-        return CategoryType.INCOME.equals(categoryType);
     }
 }

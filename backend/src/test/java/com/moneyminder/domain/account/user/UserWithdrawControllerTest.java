@@ -29,6 +29,7 @@ import com.moneyminder.domain.ledger.recurring.application.port.out.RecurringRep
 import com.moneyminder.domain.ledger.recurring.domain.Recurring;
 import com.moneyminder.domain.mission.challenge.application.port.out.MissionRepository;
 import com.moneyminder.domain.mission.challenge.domain.Mission;
+import com.moneyminder.domain.mission.challenge.domain.MissionChange;
 import com.moneyminder.domain.mission.challenge.domain.type.MissionPeriod;
 import com.moneyminder.domain.mission.mark.application.port.out.MissionMarkRepository;
 import com.moneyminder.domain.mission.mark.domain.MissionMark;
@@ -281,7 +282,8 @@ class UserWithdrawControllerTest extends ControllerTest {
                 .amount(BigInteger.valueOf(300_000)).build());
         recurringRepository.save(Recurring.create(userId, "월세", BigInteger.valueOf(500_000), 25, categoryCode,
                 paymentMethodId, true, 3));
-        missionRepository.save(Mission.start(userId, "NO_SPEND", 3, MissionPeriod.values()[0],
+        missionRepository.save(Mission.start(userId, "NO_SPEND",
+                new MissionChange(3, MissionPeriod.values()[0], List.of()), LocalDate.of(2026, 12, 1),
                 LocalDate.of(2026, 12, 1)));
         missionMarkRepository.save(MissionMark.create(userId, MarkKind.BADGE, "first"));
         missionReminderRepository.save(MissionReminder.create(userId, 20));

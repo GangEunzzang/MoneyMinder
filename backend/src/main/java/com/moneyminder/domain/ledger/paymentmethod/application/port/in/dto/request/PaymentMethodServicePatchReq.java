@@ -35,6 +35,6 @@ public record PaymentMethodServicePatchReq(
             return billingDay == 0 ? null : billingDay;
         }
 
-        return PaymentKind.CARD.equals(kindAfter) ? paymentMethod.getBillingDay() : null;
+        return paymentMethod.billingDayFor(kindAfter);
     }
 }

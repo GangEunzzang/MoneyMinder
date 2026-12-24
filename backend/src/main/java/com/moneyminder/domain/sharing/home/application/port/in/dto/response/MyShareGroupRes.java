@@ -1,6 +1,6 @@
 package com.moneyminder.domain.sharing.home.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.home.application.port.out.MyHomeGroup;
+import com.moneyminder.domain.sharing.home.domain.MyHomeGroup;
 import java.math.BigInteger;
 import lombok.Builder;
 

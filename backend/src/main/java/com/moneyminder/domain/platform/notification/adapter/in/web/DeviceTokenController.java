@@ -25,7 +25,7 @@ public class DeviceTokenController {
     @PostMapping
     public DataResponse<Void> register(@CurrentUserId Long userId,
             @Valid @RequestBody DeviceTokenRegisterReq request) {
-        deviceTokenUseCase.register(userId, request.token(), request.platform());
+        deviceTokenUseCase.register(request.toService(userId));
 
         return DataResponse.empty();
     }

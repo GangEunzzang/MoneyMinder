@@ -4,6 +4,8 @@ import com.moneyminder.domain.sharing.share.adapter.out.persistence.entity.Recor
 import com.moneyminder.domain.sharing.share.application.port.out.RecordShareRepository;
 import com.moneyminder.domain.sharing.share.domain.RecordShare;
 import com.moneyminder.domain.sharing.share.domain.type.RecordShareState;
+import jakarta.persistence.EntityManager;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.HashSet;
@@ -11,13 +13,23 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @RequiredArgsConstructor
 @Repository
 public class RecordShareRepositoryImpl implements RecordShareRepository {
 
+    private static final String INSERT = """
+            insert into record_share
+                (account_book_id, group_id, user_id, state, via, transaction_date, create_time, update_time)
+            values (?, ?, ?, ?, ?, ?, ?, ?)
+            """;
+
     private final RecordShareJpaRepository jpaRepository;
+    private final EntityManager entityManager;
+    private final JdbcTemplate jdbcTemplate;
 
     @Override
     public RecordShare save(RecordShare share) {
@@ -31,9 +43,26 @@ public class RecordShareRepositoryImpl implements RecordShareRepository {
         return entity.toDomain();
     }
 
+    // JPA 로 넣다 고유키에 걸리면 세션과 트랜잭션을 버려야 한다
     @Override
-    public void saveAll(Collection<RecordShare> shares) {
-        jpaRepository.saveAll(shares.stream().map(RecordShareEntity::from).toList());
+    public boolean insertIfAbsent(RecordShare share) {
+        LocalDateTime now = LocalDateTime.now();
+        try {
+            jdbcTemplate.update(INSERT, share.getAccountBookId(), share.getGroupId(), share.getUserId(),
+                    share.getState().name(), share.getVia().name(), share.getTransactionDate(), now, now);
+            return true;
+        } catch (DuplicateKeyException e) {
+            return false;
+        }
+    }
+
+    @Override
+    public Optional<RecordShare> findByAccountBookIdForUpdate(Long accountBookId) {
+        // 기다리는 동안 바뀐 가계부를 다시 읽게 한다. 세션에 남은 기록은 새로 읽어도 옛 값이다
+        entityManager.flush();
+        entityManager.clear();
+
+        return jpaRepository.findByAccountBookIdForUpdate(accountBookId).map(RecordShareEntity::toDomain);
     }
 
     @Override

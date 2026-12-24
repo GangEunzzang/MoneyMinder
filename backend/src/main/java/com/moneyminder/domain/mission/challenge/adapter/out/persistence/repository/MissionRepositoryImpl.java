@@ -22,23 +22,13 @@ public class MissionRepositoryImpl implements MissionRepository {
     }
 
     @Override
-    public void delete(Mission mission) {
-        jpaRepository.delete(MissionEntity.from(mission));
-    }
-
-    @Override
-    public void deleteAllInBatch() {
-        jpaRepository.deleteAllInBatch();
-    }
-
-    @Override
     public Mission getById(Long id) {
-        return findById(id).orElseThrow(() -> new BaseException(ResultCode.MISSION_NOT_FOUND));
+        return found(jpaRepository.findById(id));
     }
 
     @Override
-    public Optional<Mission> findById(Long id) {
-        return jpaRepository.findById(id).map(MissionEntity::toDomain);
+    public Mission getByIdForUpdate(Long id) {
+        return found(jpaRepository.findByIdForUpdate(id));
     }
 
     @Override
@@ -49,12 +39,17 @@ public class MissionRepositoryImpl implements MissionRepository {
     }
 
     @Override
-    public Optional<Mission> findByUserIdAndMissionCode(Long userId, String missionCode) {
-        return jpaRepository.findByUserIdAndMissionCode(userId, missionCode).map(MissionEntity::toDomain);
+    public Optional<Mission> findByUserIdAndMissionCodeForUpdate(Long userId, String missionCode) {
+        return jpaRepository.findByUserIdAndMissionCodeForUpdate(userId, missionCode).map(MissionEntity::toDomain);
     }
 
     @Override
     public void deleteAllByUserId(Long userId) {
         jpaRepository.deleteAllByUserId(userId);
+    }
+
+    private Mission found(Optional<MissionEntity> entity) {
+        return entity.map(MissionEntity::toDomain)
+                .orElseThrow(() -> new BaseException(ResultCode.MISSION_NOT_FOUND));
     }
 }

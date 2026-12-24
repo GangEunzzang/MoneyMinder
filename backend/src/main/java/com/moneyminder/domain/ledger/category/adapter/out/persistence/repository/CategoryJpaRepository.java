@@ -11,8 +11,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface CategoryJpaRepository extends JpaRepository<CategoryEntity, Long> {
 
-    boolean existsByCategoryName(String categoryName);
-
     Optional<CategoryEntity> findByCategoryCode(String categoryCode);
 
     boolean existsByCategoryCode(String categoryCode);

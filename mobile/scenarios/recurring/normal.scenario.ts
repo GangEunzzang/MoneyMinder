@@ -134,6 +134,7 @@ describe('고정지출 · 기본 흐름', () => {
 
     expect(autosOf(phone, '펫보험')).toHaveLength(1);
     expect(autosOf(phone, '월세')).toHaveLength(1);
+    expect(await savedNamed(phone.guest()!, '펫보험')).toMatchObject([{ categoryType: 'EXPENSE' }]);
   });
 
   it('1일부터 31일까지 어느 결제일이든 앱과 서버가 같은 다음 결제일 · 남은 날 · 완료를 말한다', async () => {

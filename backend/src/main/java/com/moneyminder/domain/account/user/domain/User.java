@@ -4,10 +4,10 @@ import com.moneyminder.domain.account.user.domain.type.SocialType;
 import com.moneyminder.domain.account.user.domain.type.UserRole;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
-import io.jsonwebtoken.lang.Assert;
 import java.util.function.BiPredicate;
 import lombok.Builder;
 import lombok.Getter;
+import org.springframework.util.Assert;
 
 @Getter
 public class User {

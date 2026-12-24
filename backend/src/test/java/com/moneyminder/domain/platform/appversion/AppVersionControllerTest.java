@@ -3,9 +3,8 @@ package com.moneyminder.domain.platform.appversion;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.moneyminder.ControllerTest;
-import com.moneyminder.domain.platform.appversion.application.port.out.AppVersionPolicyRepository;
-import com.moneyminder.domain.platform.appversion.domain.AppVersion;
-import com.moneyminder.domain.platform.appversion.domain.AppVersionPolicy;
+import com.moneyminder.domain.platform.appversion.adapter.out.persistence.entity.AppVersionPolicyEntity;
+import com.moneyminder.domain.platform.appversion.adapter.out.persistence.repository.AppVersionPolicyJpaRepository;
 import com.moneyminder.domain.platform.appversion.domain.type.AppPlatform;
 import io.restassured.RestAssured;
 import io.restassured.response.ExtractableResponse;
@@ -21,7 +20,7 @@ class AppVersionControllerTest extends ControllerTest {
     private static final String STORE = "https://apps.apple.com/app/id000";
 
     @Autowired
-    private AppVersionPolicyRepository appVersionPolicyRepository;
+    private AppVersionPolicyJpaRepository appVersionPolicyRepository;
 
     @DisplayName("로그인 없이 물을 수 있고, 최소 지원 버전보다 낮으면 강제다.")
     @Test
@@ -72,6 +71,17 @@ class AppVersionControllerTest extends ControllerTest {
         assertThat(response.jsonPath().getString("data.storeUrl")).isNull();
     }
 
+    @DisplayName("운영자가 버전을 잘못 적은 행은 없는 것으로 보고 막지 않는다.")
+    @Test
+    void whenPolicyRowIsBroken_thenOk() {
+        정책(AppPlatform.IOS, "1.x", "1.5.0");
+
+        ExtractableResponse<Response> response = 확인("ios", "1.0.0");
+
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
+        assertThat(response.jsonPath().getString("data.status")).isEqualTo("OK");
+    }
+
     @DisplayName("모르는 플랫폼, 읽을 수 없는 버전, 빠진 값은 400 이다.")
     @Test
     void whenBadInput_thenBadRequest() {
@@ -94,10 +104,10 @@ class AppVersionControllerTest extends ControllerTest {
     }
 
     private void 정책(AppPlatform platform, String min, String latest) {
-        appVersionPolicyRepository.save(AppVersionPolicy.builder()
+        appVersionPolicyRepository.save(AppVersionPolicyEntity.builder()
                 .platform(platform)
-                .minSupportedVersion(AppVersion.parse(min))
-                .latestVersion(AppVersion.parse(latest))
+                .minSupportedVersion(min)
+                .latestVersion(latest)
                 .storeUrl(STORE)
                 .forceMessage("강제 문구")
                 .recommendMessage("권고 문구")

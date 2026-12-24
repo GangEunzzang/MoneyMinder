@@ -23,13 +23,6 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     }
 
     @Override
-    public List<Category> findAll() {
-        return jpaRepository.findAll().stream()
-                .map(CategoryEntity::toDomain)
-                .toList();
-    }
-
-    @Override
     public Optional<Category> findById(Long id) {
         return jpaRepository.findById(id)
                 .map(CategoryEntity::toDomain);
@@ -63,11 +56,6 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     }
 
     @Override
-    public boolean existsByCategoryName(String categoryName) {
-        return jpaRepository.existsByCategoryName(categoryName);
-    }
-
-    @Override
     public boolean existsByCategoryCode(String categoryCode) {
         return jpaRepository.existsByCategoryCode(categoryCode);
     }
@@ -89,11 +77,6 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     @Override
     public void delete(Category category) {
         jpaRepository.delete(CategoryEntity.from(category));
-    }
-
-    @Override
-    public void deleteAllInBatch() {
-        jpaRepository.deleteAllInBatch();
     }
 
     @Override

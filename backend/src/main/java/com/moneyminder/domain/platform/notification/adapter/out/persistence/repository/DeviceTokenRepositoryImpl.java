@@ -3,7 +3,6 @@ package com.moneyminder.domain.platform.notification.adapter.out.persistence.rep
 import com.moneyminder.domain.platform.notification.adapter.out.persistence.entity.DeviceTokenEntity;
 import com.moneyminder.domain.platform.notification.application.port.out.DeviceTokenRepository;
 import com.moneyminder.domain.platform.notification.domain.DeviceToken;
-import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -25,20 +24,8 @@ public class DeviceTokenRepositoryImpl implements DeviceTokenRepository {
     }
 
     @Override
-    public void deleteAllInBatch() {
-        jpaRepository.deleteAllInBatch();
-    }
-
-    @Override
     public Optional<DeviceToken> findByToken(String token) {
         return jpaRepository.findByToken(token).map(DeviceTokenEntity::toDomain);
-    }
-
-    @Override
-    public List<DeviceToken> findByUserId(Long userId) {
-        return jpaRepository.findByUserId(userId).stream()
-                .map(DeviceTokenEntity::toDomain)
-                .toList();
     }
 
     @Override

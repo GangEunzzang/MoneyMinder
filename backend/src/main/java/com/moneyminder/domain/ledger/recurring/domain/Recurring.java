@@ -36,7 +36,7 @@ public class Recurring {
             YearMonth recordFrom) {
         Assert.notNull(userId, "userId must not be null");
         Assert.hasText(name, "name must not be empty");
-        Assert.notNull(amount, "amount must not be null");
+        Assert.isTrue(amount != null && amount.signum() > 0, "amount must be positive");
         Assert.hasText(categoryCode, "categoryCode must not be empty");
 
         this.id = id;
@@ -66,10 +66,14 @@ public class Recurring {
                 .build();
     }
 
-    public void update(RecurringChange change) {
+    public void update(RecurringChange change, YearMonth requestedFrom, YearMonth thisMonth) {
         Assert.hasText(change.name(), "name must not be empty");
-        Assert.notNull(change.amount(), "amount must not be null");
+        Assert.isTrue(change.amount() != null && change.amount().signum() > 0, "amount must be positive");
         Assert.hasText(change.categoryCode(), "categoryCode must not be empty");
+
+        if (!autoRecord && change.autoRecord()) {
+            startRecording(requestedFrom, thisMonth);
+        }
 
         this.name = change.name();
         this.amount = change.amount();

@@ -17,10 +17,10 @@ import com.moneyminder.domain.sharing.share.application.port.in.dto.response.Aut
 import com.moneyminder.domain.sharing.share.application.port.out.AutoShareRuleRepository;
 import com.moneyminder.domain.sharing.share.application.port.out.LedgerRecordReader;
 import com.moneyminder.domain.sharing.share.application.port.out.RecordShareRepository;
-import com.moneyminder.domain.sharing.share.application.port.out.ShareCard;
 import com.moneyminder.domain.sharing.share.application.port.out.SharingGroupReader;
 import com.moneyminder.domain.sharing.share.domain.AutoShareRule;
 import com.moneyminder.domain.sharing.share.domain.RecordShare;
+import com.moneyminder.domain.sharing.share.domain.ShareCard;
 import com.moneyminder.domain.sharing.share.domain.ShareableRecord;
 import java.time.Clock;
 import java.time.YearMonth;
@@ -57,12 +57,12 @@ public class AutoShareRuleService implements AutoShareRuleUseCase, AutoShareRule
             return AutoShareRuleRes.of(saved, 0);
         }
 
-        List<ShareableRecord> records = thisMonthUnshared(saved);
-        recordShareRepository.saveAll(records.stream()
+        long shared = thisMonthUnshared(saved).stream()
                 .map(record -> RecordShare.byRule(record, saved.getGroupId()))
-                .toList());
+                .filter(recordShareRepository::insertIfAbsent)
+                .count();
 
-        return AutoShareRuleRes.of(saved, records.size());
+        return AutoShareRuleRes.of(saved, Math.toIntExact(shared));
     }
 
     @Override

@@ -5,9 +5,10 @@ import lombok.Builder;
 @Builder
 public record RecordShareServiceRuleReq(
         Long accountId,
-        Long userId,
-        Long paymentMethodId,
-        boolean needsReview
+        Long paymentMethodId
 ) {
 
+    public boolean hasPaymentMethod() {
+        return paymentMethodId != null;
+    }
 }

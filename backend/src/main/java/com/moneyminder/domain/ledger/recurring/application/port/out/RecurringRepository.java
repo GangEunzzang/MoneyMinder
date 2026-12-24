@@ -11,8 +11,6 @@ public interface RecurringRepository {
 
     void delete(Recurring recurring);
 
-    void deleteAllInBatch();
-
     Recurring getById(Long id);
 
     Optional<Recurring> findById(Long id);

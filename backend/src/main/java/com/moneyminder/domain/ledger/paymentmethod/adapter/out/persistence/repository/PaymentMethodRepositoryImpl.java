@@ -27,11 +27,6 @@ public class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
     }
 
     @Override
-    public void deleteAllInBatch() {
-        jpaRepository.deleteAllInBatch();
-    }
-
-    @Override
     public PaymentMethod getById(Long id) {
         return findById(id).orElseThrow(() -> new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND));
     }

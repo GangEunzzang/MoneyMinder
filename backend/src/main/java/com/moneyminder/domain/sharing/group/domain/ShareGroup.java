@@ -32,6 +32,8 @@ public class ShareGroup {
     private ShareGroup(Long id, String name, Long createdBy, String requestKey, boolean deleted,
             List<ShareGroupMember> members) {
         Assert.hasText(name, "name must not be empty");
+        Assert.isTrue(name.trim().length() <= MAX_NAME_LENGTH, "name is too long");
+        Assert.isTrue(requestKey == null || requestKey.length() <= MAX_REQUEST_KEY_LENGTH, "requestKey is too long");
         Assert.notNull(createdBy, "createdBy must not be null");
         Assert.notNull(members, "members must not be null");
         Assert.isTrue(members.isEmpty() || members.stream().filter(ShareGroupMember::isAdmin).count() == 1,
@@ -127,6 +129,15 @@ public class ShareGroup {
         return member;
     }
 
+    /** 관리자가 빠지면 남은 멤버 중 가장 먼저 들어온 사람이 이어받는다. */
+    public Optional<ShareGroupMember> nextAdminAfter(Long userId) {
+        if (findMember(userId).filter(ShareGroupMember::isAdmin).isEmpty()) {
+            return Optional.empty();
+        }
+
+        return members.stream().filter(member -> !member.is(userId)).findFirst();
+    }
+
     public Optional<ShareGroupMember> findMember(Long userId) {
         return members.stream().filter(member -> member.is(userId)).findFirst();
     }
@@ -155,16 +166,12 @@ public class ShareGroup {
     }
 
     private void remove(ShareGroupMember member) {
+        nextAdminAfter(member.getUserId()).ifPresent(ShareGroupMember::promote);
         members.remove(member);
         forgetRequestKeyOf(member);
 
         if (members.isEmpty()) {
             deleted = true;
-            return;
-        }
-
-        if (member.isAdmin()) {
-            members.get(0).promote();
         }
     }
 

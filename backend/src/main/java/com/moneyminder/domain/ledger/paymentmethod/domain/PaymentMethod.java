@@ -6,6 +6,7 @@ import com.moneyminder.global.exception.ResultCode;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.util.Assert;
+import org.springframework.util.StringUtils;
 
 @Getter
 public class PaymentMethod {
@@ -19,7 +20,7 @@ public class PaymentMethod {
     private PaymentKind kind;
     private String color;
     private Integer billingDay;
-    private int sortOrder;
+    private final int sortOrder;
     private String captureAlias;
 
     @Builder
@@ -37,7 +38,7 @@ public class PaymentMethod {
         this.billingDay = validateBillingDay(kind, billingDay);
         this.sortOrder = sortOrder;
         this.captureAlias = normalizeAlias(captureAlias);
-        this.clientKey = clientKey;
+        this.clientKey = StringUtils.hasText(clientKey) ? clientKey : null;
     }
 
     public static PaymentMethod create(Long userId, String name, PaymentKind kind, String color,
@@ -88,10 +89,6 @@ public class PaymentMethod {
         return trimmed;
     }
 
-    public void changeSortOrder(int sortOrder) {
-        this.sortOrder = sortOrder;
-    }
-
     public boolean isOwnedBy(Long userId) {
         return this.userId.equals(userId);
     }
@@ -114,6 +111,11 @@ public class PaymentMethod {
      */
     public boolean hasBillingDay() {
         return billingDay != null;
+    }
+
+    /** 카드가 아닌 것으로 바꾸면 결제일은 따라가지 않는다. */
+    public Integer billingDayFor(PaymentKind kind) {
+        return PaymentKind.CARD.equals(kind) ? billingDay : null;
     }
 
     /**

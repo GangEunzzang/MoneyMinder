@@ -92,7 +92,7 @@ class ShareGroupRecordQueryCountTest {
                 .amount(record.amount())
                 .transactionDate(record.transactionDate())
                 .build(), groupId)));
-        recordShareRepository.saveAll(shares);
+        shares.forEach(recordShareRepository::save);
     }
 
     @DisplayName("멤버 10명 · 600건인 그룹의 한 달 내역도 기록 수와 상관없이 정해진 몇 번의 쿼리로 읽는다.")

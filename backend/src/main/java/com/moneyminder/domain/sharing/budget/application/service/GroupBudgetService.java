@@ -11,10 +11,10 @@ import com.moneyminder.domain.sharing.budget.application.port.in.dto.response.Bu
 import com.moneyminder.domain.sharing.budget.application.port.in.dto.response.GroupBudgetRemainingRes;
 import com.moneyminder.domain.sharing.budget.application.port.in.dto.response.GroupBudgetRes;
 import com.moneyminder.domain.sharing.budget.application.port.in.dto.response.GroupBudgetUsageRes;
-import com.moneyminder.domain.sharing.budget.application.port.out.BudgetGroup;
 import com.moneyminder.domain.sharing.budget.application.port.out.BudgetGroupReader;
 import com.moneyminder.domain.sharing.budget.application.port.out.GroupBudgetRepository;
 import com.moneyminder.domain.sharing.budget.application.port.out.SharedRecordReader;
+import com.moneyminder.domain.sharing.budget.domain.BudgetGroup;
 import com.moneyminder.domain.sharing.budget.domain.BudgetStatus;
 import com.moneyminder.domain.sharing.budget.domain.GroupBudget;
 import com.moneyminder.domain.sharing.budget.domain.MonthSpending;
@@ -78,8 +78,7 @@ public class GroupBudgetService implements GroupBudgetUseCase, GroupBudgetQuery 
     @Transactional(readOnly = true)
     public List<GroupBudgetRemainingRes> getRemainings(GroupBudgetServiceRemainingReq request) {
         return budgetRepository.findAll(request.spentByGroup().keySet(), request.month()).stream()
-                .map(budget -> new GroupBudgetRemainingRes(budget.getGroupId(),
-                        budget.remainingAfter(request.spentOf(budget.getGroupId()))))
+                .map(budget -> GroupBudgetRemainingRes.of(budget, request.spentOf(budget.getGroupId())))
                 .toList();
     }
 

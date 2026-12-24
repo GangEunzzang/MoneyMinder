@@ -11,7 +11,10 @@ public interface RecordShareRepository {
 
     RecordShare save(RecordShare share);
 
-    void saveAll(Collection<RecordShare> shares);
+    /** 이 기록의 행이 이미 있으면 넣지 않고 false. 같은 순간에 넣는 쪽이 있으면 그쪽이 끝날 때까지 기다린다. */
+    boolean insertIfAbsent(RecordShare share);
+
+    Optional<RecordShare> findByAccountBookIdForUpdate(Long accountBookId);
 
     Optional<RecordShare> findByAccountBookId(Long accountBookId);
 

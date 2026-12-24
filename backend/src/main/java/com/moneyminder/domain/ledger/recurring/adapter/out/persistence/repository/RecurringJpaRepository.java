@@ -12,7 +12,7 @@ public interface RecurringJpaRepository extends JpaRepository<RecurringEntity, L
 
     List<RecurringEntity> findByUserIdOrderByCycleDayAscIdAsc(Long userId);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update RecurringEntity r
             set r.lastRecordedMonth = :month, r.updateTime = :now

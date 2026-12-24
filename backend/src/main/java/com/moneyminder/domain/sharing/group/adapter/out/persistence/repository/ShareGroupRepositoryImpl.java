@@ -2,8 +2,8 @@ package com.moneyminder.domain.sharing.group.adapter.out.persistence.repository;
 
 import com.moneyminder.domain.sharing.group.adapter.out.persistence.entity.ShareGroupEntity;
 import com.moneyminder.domain.sharing.group.adapter.out.persistence.entity.ShareGroupMemberEntity;
-import com.moneyminder.domain.sharing.group.application.port.out.MyShareGroupRow;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupRepository;
+import com.moneyminder.domain.sharing.group.domain.MyShareGroupRow;
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
 import com.moneyminder.global.exception.BaseException;
@@ -62,6 +62,16 @@ public class ShareGroupRepositoryImpl implements ShareGroupRepository {
     public Optional<ShareGroup> findForUpdate(Long groupId) {
         return groupJpaRepository.findByIdForUpdate(groupId)
                 .map(group -> group.toDomain(toDomain(memberJpaRepository.findByGroupIdForUpdate(groupId))));
+    }
+
+    @Override
+    public ShareGroup get(Long groupId) {
+        return find(groupId).orElseThrow(() -> new BaseException(ResultCode.SHARE_GROUP_NOT_FOUND));
+    }
+
+    @Override
+    public ShareGroup getForUpdate(Long groupId) {
+        return findForUpdate(groupId).orElseThrow(() -> new BaseException(ResultCode.SHARE_GROUP_NOT_FOUND));
     }
 
     @Override

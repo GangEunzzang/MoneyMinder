@@ -45,9 +45,9 @@ class TaskFailureAlertTest {
             context.getBean(Mailer.class).send("비밀@example.com");
 
             Alert alert = sentAlert();
-            assertThat(alert.details().get(0)).isEqualTo("Mailer.send");
-            assertThat(alert.details().get(1)).startsWith("IllegalStateException · TaskFailureAlertTest.java:");
-            assertThat(alert.details().get(2)).matches("추적 번호 [0-9a-f]{8}");
+            assertThat(alert.target().value()).isEqualTo("Mailer.send");
+            assertThat(alert.fields().get(1).value()).startsWith("TaskFailureAlertTest.java:");
+            assertThat(alert.fields().get(2).value()).matches("[0-9a-f]{8}");
             assertThat(alert.toString()).doesNotContain("비밀");
             assertThat(context.getBean(Mailer.class).thread()).startsWith("task-");
         });
@@ -61,7 +61,7 @@ class TaskFailureAlertTest {
                 throw new IllegalStateException("비밀");
             }, Instant.now());
 
-            assertThat(sentAlert().details().get(0)).isEqualTo("예약 작업");
+            assertThat(sentAlert().target().value()).isEqualTo("예약 작업");
         });
     }
 

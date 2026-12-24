@@ -3,6 +3,7 @@ package com.moneyminder.monitoring;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moneyminder.monitoring.adapter.out.slack.SlackAlertSender;
 import com.moneyminder.monitoring.domain.Alert;
@@ -24,10 +25,10 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 @ExtendWith(OutputCaptureExtension.class)
 class SlackAlertSenderTest {
 
-    private static final Alert ALERT = new Alert(Alert.Level.ERROR, "서버 오류가 났습니다",
-            List.of("POST /api/v1/accounts", "<!channel> & 추적 번호 1a2b3c4d"), Instant.parse("2026-12-24T03:00:00Z"));
+    private static final Alert ALERT = new Alert(Alert.Level.ERROR, "서버 오류",
+            new Alert.Field("요청", "POST /api/v1/accounts"), List.of(new Alert.Field("오류", "<!channel> & 1a2b3c4d")), Instant.parse("2026-12-24T03:00:00Z"));
 
-    private final List<String> received = new CopyOnWriteArrayList<>();
+    private final List<JsonNode> received = new CopyOnWriteArrayList<>();
     private volatile String contentLength;
     private int status = 200;
     private HttpServer slack;
@@ -37,7 +38,7 @@ class SlackAlertSenderTest {
         slack = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         slack.createContext("/", exchange -> {
             contentLength = exchange.getRequestHeaders().getFirst("Content-Length");
-            received.add(new ObjectMapper().readTree(exchange.getRequestBody()).get("text").asText());
+            received.add(new ObjectMapper().readTree(exchange.getRequestBody()));
             exchange.sendResponseHeaders(status, -1);
             exchange.close();
         });
@@ -56,11 +57,13 @@ class SlackAlertSenderTest {
         sender.send(ALERT);
         sender.destroy();
 
-        assertThat(received).containsExactly("""
-                🚨 *서버 오류가 났습니다*
-                POST /api/v1/accounts
-                &lt;!channel&gt; &amp; 추적 번호 1a2b3c4d
-                2026-12-24 12:00:00""");
+        JsonNode attachment = received.get(0).at("/attachments/0");
+        assertThat(attachment.get("fallback").asText()).isEqualTo("[MoneyMinder] 서버 오류 - POST /api/v1/accounts");
+        assertThat(attachment.at("/blocks/0/text/text").asText()).isEqualTo("*서버 오류*\n`POST /api/v1/accounts`");
+        assertThat(attachment.at("/blocks/1/fields/0/text").asText())
+                .isEqualTo("*오류*\n&lt;!channel&gt; &amp; 1a2b3c4d");
+        assertThat(attachment.at("/blocks/2/elements/0/text").asText())
+                .isEqualTo("MoneyMinder API  |  2026-12-24 12:00:00 KST");
         assertThat(contentLength).isNotNull();
     }
 

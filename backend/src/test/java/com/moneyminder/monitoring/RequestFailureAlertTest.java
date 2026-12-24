@@ -81,8 +81,11 @@ class RequestFailureAlertTest {
             fail(10);
             assertThat(alerts).singleElement().satisfies(alert -> {
                 assertThat(alert.level()).isEqualTo(Alert.Level.WARNING);
-                assertThat(alert.details())
-                        .containsExactly("POST /records/{id}", "404 PAYMENT_METHOD_NOT_FOUND", "사용자 1");
+                assertThat(alert.target()).isEqualTo(new Alert.Field("요청", "POST /records/{id}"));
+                assertThat(alert.fields()).containsExactly(
+                        new Alert.Field("응답", "404 PAYMENT_METHOD_NOT_FOUND"),
+                        new Alert.Field("사용자", "1"),
+                        new Alert.Field("발생", "1시간 내 5회"));
             });
         }
 
@@ -138,11 +141,11 @@ class RequestFailureAlertTest {
 
             assertThat(alerts).singleElement().satisfies(alert -> {
                 assertThat(alert.level()).isEqualTo(Alert.Level.ERROR);
-                assertThat(alert.details()).hasSize(3);
-                assertThat(alert.details().get(0)).isEqualTo("POST /crash/{id}");
-                assertThat(alert.details().get(1))
-                        .startsWith("IllegalStateException · RequestFailureAlertTest.java:");
-                assertThat(alert.details().get(2)).matches("추적 번호 [0-9a-f]{8}");
+                assertThat(alert.fields()).extracting(Alert.Field::label).containsExactly("오류", "위치", "추적 번호");
+                assertThat(alert.target().value()).isEqualTo("POST /crash/{id}");
+                assertThat(alert.fields().get(0).value()).isEqualTo("IllegalStateException");
+                assertThat(alert.fields().get(1).value()).startsWith("RequestFailureAlertTest.java:");
+                assertThat(alert.fields().get(2).value()).matches("[0-9a-f]{8}");
                 assertThat(alert.toString()).doesNotContain("비밀", "77");
             });
         }
@@ -159,7 +162,7 @@ class RequestFailureAlertTest {
             mockMvc.perform(post("/crash/1"));
 
             assertThat(alerts).hasSize(2);
-            assertThat(alerts.get(1).details()).contains("지난 알림 뒤로 99번 더 났습니다");
+            assertThat(alerts.get(1).fields()).contains(new Alert.Field("추가 발생", "직전 알림 이후 99건"));
         }
 
         @DisplayName("컨트롤러 앞 필터에서 난 오류도 같은 응답을 주고 알린다.")
@@ -174,7 +177,7 @@ class RequestFailureAlertTest {
                     .andExpect(jsonPath("$.message").value(ResultCode.INTERNAL_ERROR.getMessage()));
 
             assertThat(alerts).singleElement().satisfies(alert ->
-                    assertThat(alert.details().get(1)).startsWith("IllegalStateException · RequestFailureAlertTest"));
+                    assertThat(alert.fields().get(1).value()).startsWith("RequestFailureAlertTest"));
         }
 
         @DisplayName("알림을 보내다 실패해도 사용자가 받는 오류 응답은 그대로다.")

@@ -2,7 +2,7 @@ package com.moneyminder.domain.account.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.OAuth2Properties;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

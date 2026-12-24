@@ -1,4 +1,4 @@
-package com.moneyminder.domain.account.auth.properties;
+package com.moneyminder.domain.account.auth.adapter.in.oauth2;
 
 import java.net.URI;
 import java.util.ArrayList;

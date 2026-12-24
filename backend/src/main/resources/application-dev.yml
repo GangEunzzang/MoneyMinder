@@ -29,5 +29,9 @@ spring:
       host: ${SPRING_REDIS_HOST}
       port: ${SPRING_REDIS_PORT}
 
+# p6spy 는 SQL 에 실제 값을 채워 남긴다. 운영 로그에 금액 · 메모 · 이메일이 쌓이지 않게 끈다
+decorator:
+  datasource:
+    enabled: false
 slack:
   webhook-url: ${SLACK_WEBHOOK_URL:}

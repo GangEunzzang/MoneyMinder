@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.moneyminder.AuthHelper;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
-import com.moneyminder.domain.account.auth.application.service.JwtProvider;
+import com.moneyminder.domain.account.auth.application.service.TokenService;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.SocialLogin;
+import com.moneyminder.domain.account.auth.domain.type.AccountLink;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.out.PaymentMethodRepository;
 import com.moneyminder.domain.ledger.paymentmethod.domain.PaymentMethod;
@@ -36,7 +38,7 @@ class AuthControllerTest extends ControllerTest {
     private UserRepository userRepository;
 
     @Autowired
-    private JwtProvider jwtProvider;
+    private TokenService tokenService;
 
     @Autowired
     private AuthUseCase authUseCase;
@@ -83,7 +85,7 @@ class AuthControllerTest extends ControllerTest {
                 .when().post("/api/v1/payment-methods")
                 .then().extract().statusCode();
 
-        assertThat(jwtProvider.getAuthentication(accessToken).getPrincipal()).isEqualTo(userId);
+        assertThat(tokenService.authenticate(accessToken).userId()).isEqualTo(userId);
         assertThat(created).isEqualTo(HttpStatus.OK.value());
         assertThat(paymentMethodRepository.findByUserId(userId))
                 .extracting(PaymentMethod::getName)
@@ -99,7 +101,7 @@ class AuthControllerTest extends ControllerTest {
 
         String reissued = 재발급(refreshToken).jsonPath().getString("data.accessToken");
 
-        assertThat(jwtProvider.getAuthentication(reissued).getPrincipal()).isEqualTo(userId);
+        assertThat(tokenService.authenticate(reissued).userId()).isEqualTo(userId);
     }
 
     @DisplayName("비밀번호가 틀리면 토큰을 주지 않는다.")
@@ -181,7 +183,7 @@ class AuthControllerTest extends ControllerTest {
     void whenExchangeLoginCode_thenTokensOnce() {
         가입();
         Long userId = userRepository.findByEmail(EMAIL).orElseThrow().getId();
-        String code = authUseCase.issueLoginCode(new AuthUser(userId, EMAIL, "테스터", "ROLE_USER"), null);
+        String code = authUseCase.issueLoginCode(회원(userId), null);
 
         ExtractableResponse<Response> wrong = 코드_교환("not-a-code");
         ExtractableResponse<Response> first = 코드_교환(code);
@@ -190,8 +192,8 @@ class AuthControllerTest extends ControllerTest {
         assertThat(wrong.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
         assertThat(first.statusCode()).isEqualTo(HttpStatus.OK.value());
         assertThat(first.jsonPath().getString("data.refreshToken")).isNotBlank();
-        assertThat(jwtProvider.getAuthentication(first.jsonPath().getString("data.accessToken")).getName())
-                .isEqualTo(String.valueOf(userId));
+        assertThat(tokenService.authenticate(first.jsonPath().getString("data.accessToken")).userId())
+                .isEqualTo(userId);
         assertThat(second.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
         assertThat(second.jsonPath().getString("message")).isEqualTo(ResultCode.LOGIN_CODE_INVALID.getMessage());
     }
@@ -199,7 +201,7 @@ class AuthControllerTest extends ControllerTest {
     @DisplayName("코드가 비었으면 400 이고, 코드의 주인이 탈퇴했으면 401 이다.")
     @Test
     void whenBlankOrOwnerGone_thenRejected() {
-        String orphan = authUseCase.issueLoginCode(new AuthUser(987_654L, EMAIL, "없는사람", "ROLE_USER"), null);
+        String orphan = authUseCase.issueLoginCode(회원(987_654L), null);
 
         assertThat(코드_교환(" ").statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(코드_교환(orphan).statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
@@ -215,8 +217,8 @@ class AuthControllerTest extends ControllerTest {
         ExtractableResponse<Response> reused = 코드_교환(code, VERIFIER);
 
         assertThat(right.statusCode()).isEqualTo(HttpStatus.OK.value());
-        assertThat(jwtProvider.getAuthentication(right.jsonPath().getString("data.accessToken")).getName())
-                .isEqualTo(String.valueOf(userId));
+        assertThat(tokenService.authenticate(right.jsonPath().getString("data.accessToken")).userId())
+                .isEqualTo(userId);
         assertThat(reused.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
     }
 
@@ -276,8 +278,8 @@ class AuthControllerTest extends ControllerTest {
         return userRepository.findByEmail(EMAIL).orElseThrow().getId();
     }
 
-    private AuthUser 회원(Long userId) {
-        return new AuthUser(userId, EMAIL, "테스터", "ROLE_USER");
+    private SocialLogin 회원(Long userId) {
+        return SocialLogin.of(new AuthUser(userId, EMAIL, "테스터", "ROLE_USER"), AccountLink.NONE);
     }
 
     private static String s256(String verifier) {

@@ -33,10 +33,6 @@ public class RefreshToken {
                 .build();
     }
 
-    public boolean matches(String tokenValue) {
-        return this.tokenValue.equals(tokenValue);
-    }
-
     public boolean belongsTo(Long userId) {
         return this.userId.equals(userId);
     }

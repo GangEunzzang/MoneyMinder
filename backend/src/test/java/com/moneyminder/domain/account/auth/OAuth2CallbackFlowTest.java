@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.moneyminder.AuthHelper;
 import com.moneyminder.ControllerTest;
-import com.moneyminder.domain.account.auth.application.service.JwtProvider;
+import com.moneyminder.domain.account.auth.application.service.TokenService;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.domain.User;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
@@ -52,7 +52,7 @@ class OAuth2CallbackFlowTest extends ControllerTest {
     private UserRepository userRepository;
 
     @Autowired
-    private JwtProvider jwtProvider;
+    private TokenService tokenService;
 
     @Autowired
     private StringRedisTemplate redisTemplate;
@@ -162,8 +162,11 @@ class OAuth2CallbackFlowTest extends ControllerTest {
 
             Map<String, String> query = queryOf(콜백("google", 시작("google", 티켓(device.getId()))));
 
-            User converted = userRepository.getById(device.getId());
             assertThat(query.get("link")).isEqualTo("linked");
+            assertThat(userRepository.getById(device.getId()).isDeviceAccount()).isTrue();
+            assertThat(교환(query.get("code"), VERIFIER)).isEqualTo(device.getId());
+
+            User converted = userRepository.getById(device.getId());
             assertThat(converted.getEmail()).isEqualTo("linked@moneyminder.com");
             assertThat(converted.getName()).isEqualTo("연결");
             assertThat(converted.getSocialType()).isEqualTo(SocialType.GOOGLE);
@@ -171,7 +174,46 @@ class OAuth2CallbackFlowTest extends ControllerTest {
             assertThat(converted.isEmailVerified()).isTrue();
             assertThat(converted.getPassword()).isNull();
             assertThat(userRepository.findByEmail(DEVICE_EMAIL)).isEmpty();
-            assertThat(교환(query.get("code"), VERIFIER)).isEqualTo(device.getId());
+        }
+
+        @DisplayName("로그인을 시작한 폰임을 증명하지 못하면 기기 계정을 바꾸지 않고, 코드도 버린다.")
+        @Test
+        void whenVerifierWrong_thenDeviceUntouched() {
+            User device = userRepository.save(User.normalCreate(DEVICE_EMAIL, "내 기기", "hashed"));
+            userInfo = google("g-14", "victim@moneyminder.com", "연결");
+            String code = queryOf(콜백("google", 시작("google", 티켓(device.getId())))).get("code");
+
+            assertThat(교환_응답(code, VERIFIER + "x").statusCode()).isEqualTo(401);
+            assertThat(교환_응답(code, VERIFIER).statusCode()).isEqualTo(401);
+
+            assertThat(userRepository.getById(device.getId()).isDeviceAccount()).isTrue();
+            assertThat(userRepository.findBySocialAccount(SocialType.GOOGLE, "g-14")).isEmpty();
+        }
+
+        @DisplayName("코드를 바꾸기 전에 같은 소셜 계정이 다른 곳에서 가입했으면 기기 계정은 두고 그 계정으로 들어온다.")
+        @Test
+        void whenSocialRegisteredBeforeExchange_thenLoginAsExisting() {
+            User device = userRepository.save(User.normalCreate(DEVICE_EMAIL, "내 기기", "hashed"));
+            userInfo = google("g-15", "race@moneyminder.com", "연결");
+            String code = queryOf(콜백("google", 시작("google", 티켓(device.getId())))).get("code");
+            User elsewhere = userRepository.save(
+                    User.socialCreate("race@moneyminder.com", "먼저", SocialType.GOOGLE, "g-15"));
+
+            assertThat(교환(code, VERIFIER)).isEqualTo(elsewhere.getId());
+            assertThat(userRepository.getById(device.getId()).isDeviceAccount()).isTrue();
+        }
+
+        @DisplayName("확인값 없이 기기 계정을 이으려는 로그인은 웹으로 돌아가더라도 시작하지 못한다.")
+        @Test
+        void whenTicketWithoutChallenge_thenRejected() {
+            ExtractableResponse<Response> response = RestAssured.given().redirects().follow(false)
+                    .queryParams(Map.of("frontend_redirect_uri", "http://localhost:3000", "link_ticket", "any"))
+                    .when().get("/oauth2/authorization/google")
+                    .then().extract();
+
+            assertThat(response.statusCode()).isEqualTo(400);
+            assertThat(response.jsonPath().getString("message"))
+                    .isEqualTo(ResultCode.OAUTH2_PKCE_REQUIRED.getMessage());
         }
 
         @DisplayName("이미 있는 소셜 계정이면 그 계정으로 들어오고 기기 계정은 그대로 두며 link=existing 을 준다.")
@@ -277,7 +319,7 @@ class OAuth2CallbackFlowTest extends ControllerTest {
         ExtractableResponse<Response> response = 교환_응답(code, verifier);
         assertThat(response.statusCode()).isEqualTo(200);
 
-        return (Long) jwtProvider.getAuthentication(response.jsonPath().getString("data.accessToken")).getPrincipal();
+        return tokenService.authenticate(response.jsonPath().getString("data.accessToken")).userId();
     }
 
     private ExtractableResponse<Response> 교환_응답(String code, String verifier) {

@@ -104,8 +104,8 @@ final class ArchConditions {
                 String packageName = item.getPackageName();
                 String subDomain = SubDomains.of(packageName);
                 boolean satisfied = subDomain != null
-                        && packageName.length() > (SubDomains.ROOT + subDomain).length()
-                        && !SubDomains.isLayerName(subDomain.substring(subDomain.lastIndexOf('.') + 1));
+                        && !SubDomains.isLayerName(subDomain.substring(subDomain.lastIndexOf('.') + 1))
+                        && SubDomains.isLayerName(SubDomains.layerOf(packageName));
 
                 events.add(new SimpleConditionEvent(item, satisfied,
                         "%s 가 %s 에 있다".formatted(item.getSimpleName(), packageName)));

@@ -1,6 +1,7 @@
 package com.moneyminder.domain.ledger.category.domain;
 
 import com.moneyminder.domain.ledger.category.domain.type.CategoryType;
+import com.moneyminder.domain.ledger.category.domain.type.DefaultCategory;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import com.moneyminder.global.util.SnowflakeIdUtil;
@@ -60,6 +61,17 @@ public class Category {
                 .categoryType(CategoryType.ETC)
                 .description("기본 카테고리입니다.")
                 .categoryCode(DEFAULT_CATEGORY_CODE)
+                .isCustom(false)
+                .userId(DEFAULT_USER_ID)
+                .build();
+    }
+
+    public static Category sharedByAll(DefaultCategory category) {
+        return Category.builder()
+                .categoryName(category.getCategoryName())
+                .categoryType(category.getCategoryType())
+                .categoryCode(category.getCategoryCode())
+                .description(category.getCategoryName())
                 .isCustom(false)
                 .userId(DEFAULT_USER_ID)
                 .build();

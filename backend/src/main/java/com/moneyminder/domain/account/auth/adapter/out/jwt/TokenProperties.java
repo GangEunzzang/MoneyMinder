@@ -1,4 +1,4 @@
-package com.moneyminder.domain.account.auth.properties;
+package com.moneyminder.domain.account.auth.adapter.out.jwt;
 
 import lombok.Getter;
 import lombok.Setter;

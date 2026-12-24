@@ -1,6 +1,7 @@
 package com.moneyminder.domain.account.auth.adapter.in.web.filter;
 
 import com.moneyminder.domain.account.auth.application.port.in.TokenUseCase;
+import com.moneyminder.domain.account.auth.domain.AuthenticatedUser;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import jakarta.servlet.FilterChain;
@@ -8,14 +9,20 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final String BEARER_PREFIX = "Bearer ";
 
     private final TokenUseCase tokenUseCase;
 
@@ -30,11 +37,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         try {
-            String accessToken = tokenUseCase.extractAccessToken(request)
-                    .orElseThrow(() -> new BaseException(ResultCode.JWT_NOT_FOUND));
-
-            tokenUseCase.validateToken(accessToken);
-            setAuthentication(accessToken);
+            SecurityContextHolder.getContext()
+                    .setAuthentication(authenticationOf(tokenUseCase.authenticate(accessTokenOf(request))));
         } catch (BaseException e) {
             SecurityContextHolder.clearContext();
             handlerExceptionResolver.resolveException(request, response, null, e);
@@ -45,26 +49,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private void setAuthentication(String accessToken) {
-        Authentication authentication = tokenUseCase.getAuthentication(accessToken);
-        SecurityContextHolder.getContext().setAuthentication(authentication);
+    private String accessTokenOf(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (header == null || !header.startsWith(BEARER_PREFIX)) {
+            throw new BaseException(ResultCode.JWT_NOT_FOUND);
+        }
+
+        return header.substring(BEARER_PREFIX.length());
     }
 
-    /**
-     * SecurityConfig 의 permitAll 목록과 여기가 어긋나면 인증이 뚫린다. 같이 고친다.
-     */
+    private Authentication authenticationOf(AuthenticatedUser user) {
+        return new UsernamePasswordAuthenticationToken(
+                user.userId(), null, List.of(new SimpleGrantedAuthority(user.role())));
+    }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getServletPath();
-
-        return path.startsWith("/health") ||
-                path.startsWith("/actuator/health") ||
-                path.equals("/api/v1/auth/reissue") ||
-                path.equals("/api/v1/auth/exchange") ||
-                path.equals("/api/v1/auth/apple") ||
-                path.equals("/api/v1/auth/providers") ||
-                path.equals("/api/v1/users/signup") ||
-                path.equals("/api/v1/users/login") ||
-                path.equals("/api/v1/app-versions/check");
+        return PublicEndpoints.MATCHER.matches(request);
     }
 }

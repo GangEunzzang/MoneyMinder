@@ -13,6 +13,7 @@ import org.springframework.util.Assert;
 public class User {
 
     private static final String DEVICE_EMAIL_DOMAIN = "@moneyminder.local";
+    private static final String HIDDEN_EMAIL_DOMAIN = "@apple.invalid";
     public static final int MAX_NICKNAME_LENGTH = 20;
 
     private final Long id;
@@ -41,17 +42,6 @@ public class User {
         this.providerId = providerId;
         this.isEmailVerified = isEmailVerified;
         this.nickname = nickname;
-    }
-
-    public static User create(String email, String name, String password, SocialType socialType) {
-        return User.builder()
-                .email(email)
-                .name(name)
-                .password(password)
-                .userRole(UserRole.USER)
-                .socialType(socialType)
-                .isEmailVerified(socialType != SocialType.NORMAL)
-                .build();
     }
 
     public static User normalCreate(String email, String name, String password) {
@@ -127,14 +117,13 @@ public class User {
         return socialType == SocialType.NORMAL && email.endsWith(DEVICE_EMAIL_DOMAIN);
     }
 
-    public boolean isSocial() {
-        return socialType != SocialType.NORMAL;
+    /** 기기 계정과 이메일을 숨긴 Apple 회원의 주소는 자리만 채운 것이라 받을 사람이 없다. */
+    public boolean canReceiveMail() {
+        return !email.endsWith(DEVICE_EMAIL_DOMAIN) && !email.endsWith(HIDDEN_EMAIL_DOMAIN);
     }
 
-    public void changeName(String name) {
-        Assert.hasText(name, "name must not be empty");
-
-        this.name = name;
+    public boolean isSocial() {
+        return socialType != SocialType.NORMAL;
     }
 
     public void changeNickname(String nickname) {
@@ -145,19 +134,5 @@ public class User {
         }
 
         this.nickname = trimmed;
-    }
-
-    public void changePassword(String encodedPassword) {
-        Assert.hasText(encodedPassword, "password must not be empty");
-
-        this.password = encodedPassword;
-    }
-
-    public void verifyEmail() {
-        this.isEmailVerified = true;
-    }
-
-    public boolean isAdmin() {
-        return UserRole.ADMIN.equals(userRole);
     }
 }

@@ -12,6 +12,8 @@ public interface UserUseCase {
 
     UserResult registerSocial(String email, String name, String provider, String providerId);
 
+    SocialLinkResult.Outcome previewSocialLink(Long deviceUserId, String email, String provider, String providerId);
+
     SocialLinkResult linkSocial(Long deviceUserId, String email, String name, String provider, String providerId);
 
     UserNicknameResult changeNickname(UserServiceNicknameReq request);

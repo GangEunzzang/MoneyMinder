@@ -1,6 +1,5 @@
 package com.moneyminder.global.config;
 
-import com.moneyminder.domain.account.auth.properties.CorsProperties;
 import com.moneyminder.global.monitoring.RepeatedFailureInterceptor;
 import com.moneyminder.global.resolver.CurrentUserIdResolver;
 import java.util.List;

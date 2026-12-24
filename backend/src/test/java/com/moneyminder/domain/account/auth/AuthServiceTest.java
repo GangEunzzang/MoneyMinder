@@ -5,13 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.AuthUsers;
+import com.moneyminder.domain.account.auth.adapter.out.jwt.JwtTokenCodec;
+import com.moneyminder.domain.account.auth.adapter.out.jwt.TokenProperties;
 import com.moneyminder.domain.account.auth.adapter.out.persistence.redis.repository.RefreshTokenRedisRepository;
 import com.moneyminder.domain.account.auth.application.port.out.RefreshTokenRepository;
 import com.moneyminder.domain.account.auth.application.service.AuthService;
-import com.moneyminder.domain.account.auth.application.service.JwtProvider;
+import com.moneyminder.domain.account.auth.application.service.TokenService;
 import com.moneyminder.domain.account.auth.domain.RefreshToken;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
-import com.moneyminder.domain.account.auth.properties.TokenProperties;
 import com.moneyminder.domain.account.user.adapter.out.persistence.repository.UserJpaRepository;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.domain.User;
@@ -46,7 +47,7 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Autowired
-    private JwtProvider jwtProvider;
+    private TokenService tokenService;
 
     @Autowired
     private UserRepository userRepository;
@@ -75,7 +76,7 @@ class AuthServiceTest {
         refreshTokenRedisRepository.deleteAll();
 
         user = userRepository.save(User.socialCreate(EMAIL, "테스터", SocialType.GOOGLE, "provider-id"));
-        issued = jwtProvider.generateToken(AuthUsers.from(user));
+        issued = tokenService.generateToken(AuthUsers.from(user));
     }
 
     @Nested
@@ -95,11 +96,11 @@ class AuthServiceTest {
         void whenReissue_thenSameUserId() {
             User other = userRepository.save(
                     User.socialCreate("other@moneyminder.com", "다른사람", SocialType.KAKAO, "provider-id"));
-            jwtProvider.generateToken(AuthUsers.from(other));
+            tokenService.generateToken(AuthUsers.from(other));
 
             TokenInfo reissued = authService.reissueToken(issued.refreshToken());
 
-            assertThat(jwtProvider.getAuthentication(reissued.accessToken()).getPrincipal()).isEqualTo(user.getId());
+            assertThat(tokenService.authenticate(reissued.accessToken()).userId()).isEqualTo(user.getId());
             assertThat(저장된_로그인(reissued.refreshToken()).getUserId()).isEqualTo(user.getId());
         }
 
@@ -128,7 +129,7 @@ class AuthServiceTest {
         @DisplayName("새 토큰을 쓴 뒤에 그 전 토큰이 다시 오면 새어 나간 것으로 보고 그 로그인만 끝낸다.")
         @Test
         void whenReusedAfterNextUsed_thenLoginEnds() {
-            TokenInfo otherPhone = jwtProvider.generateToken(AuthUsers.from(user));
+            TokenInfo otherPhone = tokenService.generateToken(AuthUsers.from(user));
             TokenInfo second = authService.reissueToken(issued.refreshToken());
             TokenInfo third = authService.reissueToken(second.refreshToken());
 
@@ -182,7 +183,7 @@ class AuthServiceTest {
         private String 예전_토큰() {
             return Jwts.builder()
                     .setId(UUID.randomUUID().toString())
-                    .setSubject(JwtProvider.REFRESH_TOKEN_SUBJECT)
+                    .setSubject(JwtTokenCodec.REFRESH_TOKEN_SUBJECT)
                     .setExpiration(Date.from(Instant.now().plusSeconds(600)))
                     .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(tokenProperties.getSecretKey())),
                             SignatureAlgorithm.HS256)
@@ -192,7 +193,7 @@ class AuthServiceTest {
         @DisplayName("저장된 적 없는 토큰으로는 재발급하지 못한다.")
         @Test
         void whenUnknownToken_thenRejected() {
-            String strayToken = jwtProvider.generateToken(AuthUsers.from(userRepository.save(
+            String strayToken = tokenService.generateToken(AuthUsers.from(userRepository.save(
                             User.socialCreate("stranger@moneyminder.com", "낯선이", SocialType.NAVER, "provider-id"))))
                     .refreshToken();
             refreshTokenRepository.delete(저장된_로그인(strayToken));
@@ -222,7 +223,7 @@ class AuthServiceTest {
             User other = userRepository.save(
                     User.socialCreate("other@moneyminder.com", "다른사람", SocialType.KAKAO, "provider-id"));
 
-            TokenInfo otherToken = jwtProvider.generateToken(AuthUsers.from(other));
+            TokenInfo otherToken = tokenService.generateToken(AuthUsers.from(other));
 
             assertThat(otherToken.refreshToken()).isNotEqualTo(issued.refreshToken());
         }
@@ -231,8 +232,8 @@ class AuthServiceTest {
         @Test
         void whenSameUserTwice_thenTokensDiffer() {
 
-            assertThat(jwtProvider.generateToken(AuthUsers.from(user)).refreshToken())
-                    .isNotEqualTo(jwtProvider.generateToken(AuthUsers.from(user)).refreshToken());
+            assertThat(tokenService.generateToken(AuthUsers.from(user)).refreshToken())
+                    .isNotEqualTo(tokenService.generateToken(AuthUsers.from(user)).refreshToken());
         }
     }
 
@@ -245,7 +246,7 @@ class AuthServiceTest {
             RefreshToken stored = 저장된_로그인(issued.refreshToken());
 
             assertThat(stored.getUserId()).isEqualTo(user.getId());
-            assertThat(stored.matches(issued.refreshToken())).isTrue();
+            assertThat(stored.getTokenValue().equals(issued.refreshToken())).isTrue();
         }
 
         @DisplayName("저장된 리프레시 토큰은 설정한 만료 시간만큼만 산다.")
@@ -262,8 +263,8 @@ class AuthServiceTest {
     private RefreshToken 저장된_로그인(String tokenValue) {
         String loginId = Jwts.parserBuilder()
                 .setSigningKey(Decoders.BASE64.decode(tokenProperties.getSecretKey())).build()
-                .parseClaimsJws(tokenValue).getBody().get(JwtProvider.LOGIN_ID_KEY, String.class);
+                .parseClaimsJws(tokenValue).getBody().get(JwtTokenCodec.LOGIN_ID_KEY, String.class);
 
-        return refreshTokenRepository.findByLoginId(loginId).filter(stored -> stored.matches(tokenValue)).orElseThrow();
+        return refreshTokenRepository.findByLoginId(loginId).filter(stored -> stored.getTokenValue().equals(tokenValue)).orElseThrow();
     }
 }

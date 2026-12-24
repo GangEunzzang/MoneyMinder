@@ -38,6 +38,10 @@ class GuardRulesCatchViolationsTest {
                 Arguments.of("LeakyStore", LayerDependencyTest.전체_삭제는_포트에_없다),
                 Arguments.of("LeakyRow", LayerDependencyTest.소프트_삭제_엔티티는_바뀐_칸만_쓴다),
                 Arguments.of("LeakyRow", LayerDependencyTest.벌크_수정은_비우기_전에_내려쓴다),
-                Arguments.of("LeakyRow", LayerDependencyTest.열거형은_이름으로_저장한다));
+                Arguments.of("LeakyRow", LayerDependencyTest.열거형은_이름으로_저장한다),
+                Arguments.of("LeakyTokenService", LayerDependencyTest.애플리케이션은_전송과_저장_기술을_모른다),
+                Arguments.of("LeakyController", LayerDependencyTest.들어오는_어댑터는_메일을_직접_보내지_않는다),
+                Arguments.of("LeakyController", LayerDependencyTest.웹은_트랜잭션을_열지_않는다),
+                Arguments.of("LeakyProperties", LayerDependencyTest.맥락_패키지에는_하위_도메인만_있다));
     }
 }

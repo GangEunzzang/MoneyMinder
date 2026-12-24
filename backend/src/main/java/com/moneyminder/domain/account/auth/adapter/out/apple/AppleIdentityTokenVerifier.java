@@ -2,9 +2,9 @@ package com.moneyminder.domain.account.auth.adapter.out.apple;
 
 import com.moneyminder.domain.account.auth.application.port.out.AppleIdentityVerifier;
 import com.moneyminder.domain.account.auth.domain.AppleIdentity;
-import com.moneyminder.domain.account.auth.properties.AppleProperties;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import com.moneyminder.global.http.TimeoutRequestFactory;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
@@ -45,7 +45,7 @@ public class AppleIdentityTokenVerifier implements AppleIdentityVerifier {
 
     @Autowired
     public AppleIdentityTokenVerifier(AppleProperties properties, RestClient.Builder builder) {
-        this(properties, builder, Clock.systemUTC());
+        this(properties, builder.requestFactory(TimeoutRequestFactory.create()), Clock.systemUTC());
     }
 
     AppleIdentityTokenVerifier(AppleProperties properties, RestClient.Builder builder, Clock clock) {

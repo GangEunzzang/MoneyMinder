@@ -1,20 +1,21 @@
-package com.moneyminder.domain.account.auth.jwt;
+package com.moneyminder.domain.account.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import com.moneyminder.AuthUsers;
+import com.moneyminder.domain.account.auth.adapter.out.jwt.JwtTokenCodec;
+import com.moneyminder.domain.account.auth.adapter.out.jwt.TokenProperties;
 import com.moneyminder.domain.account.auth.adapter.out.persistence.redis.repository.RefreshTokenRedisRepository;
 import com.moneyminder.domain.account.auth.application.port.out.RefreshTokenRepository;
-import com.moneyminder.domain.account.auth.application.service.JwtProvider;
+import com.moneyminder.domain.account.auth.application.port.out.TokenCodec;
+import com.moneyminder.domain.account.auth.application.service.TokenService;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.AuthenticatedUser;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
-import com.moneyminder.domain.account.auth.properties.TokenProperties;
 import com.moneyminder.domain.account.user.adapter.out.persistence.repository.UserJpaRepository;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.domain.User;
@@ -27,11 +28,9 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import jakarta.servlet.http.HttpServletRequest;
 import java.security.Key;
 import java.time.Instant;
 import java.util.Date;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -39,10 +38,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.SpyBean;
-import org.springframework.security.core.Authentication;
 
 @SpringBootTest
-class JwtProviderTest {
+class TokenServiceTest {
 
     @SpyBean
     private UserRepository userRepository;
@@ -57,7 +55,10 @@ class JwtProviderTest {
     private RefreshTokenRedisRepository refreshTokenRedisRepository;
 
     @Autowired
-    private JwtProvider jwtProvider;
+    private TokenService tokenService;
+
+    @Autowired
+    private TokenCodec tokenCodec;
 
     @Autowired
     private TokenProperties tokenProperties;
@@ -88,25 +89,25 @@ class JwtProviderTest {
         @Test
         void given_userIdAndUserRole_when_generateToken_then_returnValidTokens() {
             // given && when
-            TokenInfo tokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
+            TokenInfo tokenInfo = tokenService.generateToken(AuthUsers.from(setUpUser));
 
             // then
-            assertDoesNotThrow(() -> jwtProvider.validateToken(tokenInfo.accessToken()));
-            assertDoesNotThrow(() -> jwtProvider.validateToken(tokenInfo.refreshToken()));
+            assertDoesNotThrow(() -> tokenCodec.readAccess(tokenInfo.accessToken()));
+            assertThat(tokenCodec.readLoginId(tokenInfo.refreshToken())).isPresent();
         }
 
         @DisplayName("액세스 토큰의 주체는 사용자 식별자이고 권한과 이름을 함께 담는다")
         @Test
         void given_user_when_generateToken_then_subjectIsUserId() {
             // given && when
-            TokenInfo tokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
+            TokenInfo tokenInfo = tokenService.generateToken(AuthUsers.from(setUpUser));
 
             // then
             Claims claims = Jwts.parserBuilder().setSigningKey(key).build()
                     .parseClaimsJws(tokenInfo.accessToken()).getBody();
 
             assertThat(claims.getSubject()).isEqualTo(String.valueOf(setUpUser.getId()));
-            assertThat(claims.get(JwtProvider.AUTHORITIES_KEY)).isEqualTo(UserRole.USER.getKey());
+            assertThat(claims.get(JwtTokenCodec.AUTHORITIES_KEY)).isEqualTo(UserRole.USER.getKey());
             assertThat(claims.get("name")).isEqualTo(setUpUser.getName());
         }
 
@@ -114,23 +115,23 @@ class JwtProviderTest {
         @Test
         void given_validAccessToken_when_getAuthentication_then_principalIsUserId() {
             // given
-            TokenInfo tokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
+            TokenInfo tokenInfo = tokenService.generateToken(AuthUsers.from(setUpUser));
 
             // when
-            Authentication authentication = jwtProvider.getAuthentication(tokenInfo.accessToken());
+            AuthenticatedUser authenticated = tokenService.authenticate(tokenInfo.accessToken());
 
             // then
-            assertThat(authentication.getPrincipal()).isEqualTo(setUpUser.getId());
+            assertThat(authenticated.userId()).isEqualTo(setUpUser.getId());
         }
 
         @DisplayName("리프레시 토큰이 유효하면 엑세스 토큰을 재발급한다")
         @Test
         void given_refreshToken_when_validateRefreshToken_then_reissueAccessToken() throws Exception {
             // given
-            TokenInfo currentTokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
+            TokenInfo currentTokenInfo = tokenService.generateToken(AuthUsers.from(setUpUser));
 
             // when
-            TokenInfo reissuedTokenInfo = jwtProvider.reissueToken(currentTokenInfo.refreshToken());
+            TokenInfo reissuedTokenInfo = tokenService.reissueToken(currentTokenInfo.refreshToken());
 
             // then
             assertNotNull(reissuedTokenInfo.accessToken());
@@ -141,11 +142,11 @@ class JwtProviderTest {
         @Test
         void given_refreshToken_when_reissueAccessToken_then_regenerateRefreshToken() throws Exception {
             // given
-            TokenInfo currentTokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
+            TokenInfo currentTokenInfo = tokenService.generateToken(AuthUsers.from(setUpUser));
 
             // when
             Thread.sleep(1000);
-            TokenInfo reissueTokenInfo = jwtProvider.reissueToken(currentTokenInfo.refreshToken());
+            TokenInfo reissueTokenInfo = tokenService.reissueToken(currentTokenInfo.refreshToken());
 
             // then
             assertNotEquals(currentTokenInfo.refreshToken(), reissueTokenInfo.refreshToken());
@@ -157,81 +158,14 @@ class JwtProviderTest {
         @Test
         void given_validAccessToken_when_getAuthentication_then_returnAuthentication() {
             // given
-            TokenInfo tokenInfo = jwtProvider.generateToken(AuthUsers.from(setUpUser));
+            TokenInfo tokenInfo = tokenService.generateToken(AuthUsers.from(setUpUser));
 
             // when
-            Authentication authentication = jwtProvider.getAuthentication(tokenInfo.accessToken());
+            AuthenticatedUser authenticated = tokenService.authenticate(tokenInfo.accessToken());
 
             // then
-            assertThat(authentication).isNotNull();
-            assertThat(authentication.getAuthorities()).hasSize(1);
-            assertThat(authentication.getAuthorities().iterator().next().getAuthority()).isEqualTo(
-                    UserRole.USER.getKey());
+            assertThat(authenticated.role()).isEqualTo(UserRole.USER.getKey());
         }
-
-        @DisplayName("HttpServletRequest에서 AccessToken을 추출한다")
-        @Test
-        void given_requestWithAccessToken_when_extractAccessToken_then_returnAccessToken() {
-            // given
-            HttpServletRequest request = mock(HttpServletRequest.class);
-            String expectedToken = "test.token.value";
-            when(request.getHeader(JwtProvider.AUTHORIZATION_HEADER)).thenReturn(
-                    JwtProvider.BEARER_PREFIX + expectedToken);
-
-            // when
-            Optional<String> accessToken = jwtProvider.extractAccessToken(request);
-
-            // then
-            assertThat(accessToken).isPresent();
-            assertThat(accessToken.get()).isEqualTo(expectedToken);
-        }
-
-        @DisplayName("HttpServletRequest에서 인증헤더가 존재하지 않거나 Bearer 토큰이 아닌 경우 빈값을 반환한다")
-        @Test
-        void given_requestWithoutAuthorizationHeader_when_extractAccessToken_then_returnEmpty() {
-            // given
-            HttpServletRequest request = mock(HttpServletRequest.class);
-            when(request.getHeader(JwtProvider.AUTHORIZATION_HEADER)).thenReturn(null);
-
-            // when
-            Optional<String> accessToken = jwtProvider.extractAccessToken(request);
-
-            // then
-            assertThat(accessToken).isEmpty();
-        }
-
-        @DisplayName("HttpServletRequest에서 RefreshToken을 추출한다")
-        @Test
-        void given_requestWithRefreshToken_when_extractRefreshToken_then_returnRefreshToken() {
-            // given
-            HttpServletRequest request = mock(HttpServletRequest.class);
-            String expectedToken = "test.token.value";
-            when(request.getHeader(JwtProvider.REFRESH_TOKEN_HEADER)).thenReturn(
-                    JwtProvider.BEARER_PREFIX + expectedToken);
-
-            // when
-            Optional<String> refreshToken = jwtProvider.extractRefreshToken(request);
-
-            // then
-            assertThat(refreshToken).isPresent();
-            assertThat(refreshToken.get()).isEqualTo(expectedToken);
-        }
-
-        @DisplayName("HttpServletRequest에서 리프레시 토큰이 없거나 Bearer 토큰이 아닌 경우 빈값을 반환한다")
-        @Test
-        void given_requestWithoutRefreshToken_when_extractRefreshToken_then_returnEmpty() {
-            // given
-            HttpServletRequest request = mock(HttpServletRequest.class);
-            when(request.getHeader(JwtProvider.REFRESH_TOKEN_HEADER)).thenReturn(null);
-
-            // when
-            Optional<String> refreshToken = jwtProvider.extractRefreshToken(request);
-
-            // then
-            assertThat(refreshToken).isEmpty();
-        }
-
-
     }
 
     @Nested
@@ -244,7 +178,7 @@ class JwtProviderTest {
             String invalidToken = "invalid.token.value";
 
             // when & then
-            assertThatThrownBy(() -> jwtProvider.validateToken(invalidToken))
+            assertThatThrownBy(() -> tokenService.authenticate(invalidToken))
                     .isInstanceOf(BaseException.class)
                     .hasMessageContaining(ResultCode.JWT_INVALID_SIGN.getMessage());
         }
@@ -255,13 +189,13 @@ class JwtProviderTest {
             // given
             String invalidSignatureToken = Jwts.builder()
                     .setSubject("testUser")
-                    .claim(JwtProvider.AUTHORITIES_KEY, UserRole.USER.getKey())
+                    .claim(JwtTokenCodec.AUTHORITIES_KEY, UserRole.USER.getKey())
                     .setExpiration(Date.from(Instant.now().plusMillis(tokenProperties.getAccessTokenExpiry())))
                     .signWith(SignatureAlgorithm.HS256, "invalidKeysfdasfdasdfasdfasdfasdfasdfasdfasfd".getBytes())
                     .compact();
 
             // when && then
-            assertThatThrownBy(() -> jwtProvider.validateToken(invalidSignatureToken))
+            assertThatThrownBy(() -> tokenService.authenticate(invalidSignatureToken))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.JWT_INVALID_SIGN.getMessage());
         }
@@ -272,13 +206,13 @@ class JwtProviderTest {
             // given
             String expiredToken = Jwts.builder()
                     .setSubject("testUser")
-                    .claim(JwtProvider.AUTHORIZATION_HEADER, UserRole.USER.getKey())
+                    .claim(JwtTokenCodec.AUTHORITIES_KEY, UserRole.USER.getKey())
                     .setExpiration(Date.from(Instant.now().minusMillis(1))) // 만료된 토큰
                     .signWith(key, SignatureAlgorithm.HS256)
                     .compact();
 
             // when & then
-            assertThatThrownBy(() -> jwtProvider.reissueToken(expiredToken))
+            assertThatThrownBy(() -> tokenService.reissueToken(expiredToken))
                     .isInstanceOf(BaseException.class)
                     .hasMessageContaining(ResultCode.JWT_EXPIRED.getMessage());
         }
@@ -291,7 +225,7 @@ class JwtProviderTest {
             String illegalFormatToken = "illegalFormatToken";
 
             // when && then
-            assertThatThrownBy(() -> jwtProvider.validateToken(illegalFormatToken))
+            assertThatThrownBy(() -> tokenService.authenticate(illegalFormatToken))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.JWT_INVALID_SIGN.getMessage());
         }
@@ -303,13 +237,13 @@ class JwtProviderTest {
             // given
             String expiredToken = Jwts.builder()
                     .setSubject("testUser")
-                    .claim(JwtProvider.AUTHORITIES_KEY, UserRole.USER.getKey())
+                    .claim(JwtTokenCodec.AUTHORITIES_KEY, UserRole.USER.getKey())
                     .setExpiration(Date.from(Instant.now().minusMillis(1))) // 만료된 토큰
                     .signWith(key, SignatureAlgorithm.HS256)
                     .compact();
 
             // when & then
-            assertThatThrownBy(() -> jwtProvider.getAuthentication(expiredToken))
+            assertThatThrownBy(() -> tokenService.authenticate(expiredToken))
                     .isInstanceOf(BaseException.class)
                     .hasMessageContaining(ResultCode.JWT_EXPIRED.getMessage());
         }
@@ -321,9 +255,20 @@ class JwtProviderTest {
             AuthUser userWithoutId = new AuthUser(null, "no-id@moneyminder.com", "name", UserRole.USER.getKey());
 
             // when && then
-            assertThatThrownBy(() -> jwtProvider.generateToken(userWithoutId))
+            assertThatThrownBy(() -> tokenService.generateToken(userWithoutId))
                     .isInstanceOf(BaseException.class);
             assertThat(refreshTokenRedisRepository.count()).isZero();
+        }
+
+        @DisplayName("리프레시 토큰은 액세스 토큰으로 쓸 수 없고, 액세스 토큰으로 재발급받을 수도 없다")
+        @Test
+        void given_swappedTokens_when_used_then_rejected() {
+            TokenInfo tokenInfo = tokenService.generateToken(AuthUsers.from(setUpUser));
+
+            assertThatThrownBy(() -> tokenService.authenticate(tokenInfo.refreshToken()))
+                    .hasMessage(ResultCode.JWT_INVALID.getMessage());
+            assertThatThrownBy(() -> tokenService.reissueToken(tokenInfo.accessToken()))
+                    .hasMessage(ResultCode.JWT_INVALID.getMessage());
         }
 
         @DisplayName("주체가 사용자 식별자가 아닌 토큰으로는 인증 객체를 만들지 않는다")
@@ -332,13 +277,13 @@ class JwtProviderTest {
             // given
             String emailSubjectToken = Jwts.builder()
                     .setSubject("testUser@moneyminder.com")
-                    .claim(JwtProvider.AUTHORITIES_KEY, UserRole.USER.getKey())
+                    .claim(JwtTokenCodec.AUTHORITIES_KEY, UserRole.USER.getKey())
                     .setExpiration(Date.from(Instant.now().plusMillis(tokenProperties.getAccessTokenExpiry())))
                     .signWith(key, SignatureAlgorithm.HS256)
                     .compact();
 
             // when && then
-            assertThatThrownBy(() -> jwtProvider.getAuthentication(emailSubjectToken))
+            assertThatThrownBy(() -> tokenService.authenticate(emailSubjectToken))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.JWT_INVALID.getMessage());
         }
@@ -354,7 +299,7 @@ class JwtProviderTest {
                     .compact();
 
             // when && then
-            assertThatThrownBy(() -> jwtProvider.getAuthentication(invalidClaimsToken))
+            assertThatThrownBy(() -> tokenService.authenticate(invalidClaimsToken))
                     .isInstanceOf(BaseException.class)
                     .hasMessageContaining(ResultCode.JWT_INVALID.getMessage());
         }

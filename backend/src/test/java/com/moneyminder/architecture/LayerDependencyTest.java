@@ -41,6 +41,8 @@ class LayerDependencyTest {
     private static final String[] PRESENTATION = SubDomains.layer("adapter.in..");
     private static final String[] INFRASTRUCTURE = SubDomains.layer("adapter.out..");
     private static final String[] OUTSIDE_APPLICATION = SubDomains.layer("adapter..");
+    private static final String[] REQUEST_HANDLING =
+            SubDomains.layer("adapter.in.web..", "adapter.in.oauth2..", "adapter.in.security..");
     private static final String[] APPLICATION_AND_PRESENTATION =
             SubDomains.layer("application..", "adapter.in..");
 
@@ -183,4 +185,31 @@ class LayerDependencyTest {
             fields().that().areAnnotatedWith(Enumerated.class)
                     .should(beStoredByName())
                     .because("순서로 저장하면 상수를 끼워 넣는 순간 옛 행의 뜻이 바뀐다");
+
+    @ArchTest
+    static final ArchRule 애플리케이션은_전송과_저장_기술을_모른다 =
+            noClasses().that().resideInAnyPackage(APPLICATION)
+                    .should().dependOnClassesThat().resideInAnyPackage("jakarta..", "io.jsonwebtoken..",
+                            "com.nimbusds..", "org.hibernate..", "com.querydsl..", "org.springframework.data..",
+                            "org.springframework.dao..", "org.springframework.web..", "org.springframework.http..",
+                            "org.springframework.security..", "org.springframework.mail..")
+                    .because("요청 헤더 · 토큰 형식 · 메일은 바깥의 사정이다. 포트 뒤에 둔다");
+
+    @ArchTest
+    static final ArchRule 전역은_도메인을_모른다 =
+            noClasses().that().resideInAPackage("com.moneyminder.global..")
+                    .should().dependOnClassesThat().resideInAPackage("com.moneyminder.domain..")
+                    .because("모든 도메인이 global 을 쓴다. 거꾸로 알면 전체가 한 덩어리로 순환한다");
+
+    @ArchTest
+    static final ArchRule 들어오는_어댑터는_메일을_직접_보내지_않는다 =
+            noClasses().that().resideInAnyPackage(PRESENTATION)
+                    .should().dependOnClassesThat().resideInAnyPackage("org.springframework.mail..", "jakarta.mail..")
+                    .because("리스너는 유스케이스를 부르고, 보내는 일은 adapter.out 이 한다");
+
+    @ArchTest
+    static final ArchRule 웹은_트랜잭션을_열지_않는다 =
+            noClasses().that().resideInAnyPackage(REQUEST_HANDLING)
+                    .should().dependOnClassesThat().resideInAPackage("org.springframework.transaction..")
+                    .because("바깥 서버를 부르는 동안 DB 연결을 쥐고 있게 된다. 경계는 서비스가 정한다");
 }

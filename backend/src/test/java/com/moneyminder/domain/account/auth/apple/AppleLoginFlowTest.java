@@ -7,7 +7,7 @@ import com.moneyminder.AuthHelper;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.account.auth.adapter.out.persistence.redis.repository.WithdrawnUserRedisRepository;
 import com.moneyminder.domain.account.auth.application.port.out.AppleCredentialRepository;
-import com.moneyminder.domain.account.auth.application.service.JwtProvider;
+import com.moneyminder.domain.account.auth.application.service.TokenService;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.domain.User;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
@@ -43,7 +43,7 @@ class AppleLoginFlowTest extends ControllerTest {
     private AppleCredentialRepository credentialRepository;
 
     @Autowired
-    private JwtProvider jwtProvider;
+    private TokenService tokenService;
 
     @Autowired
     private WithdrawnUserRedisRepository withdrawnUserRedisRepository;
@@ -289,6 +289,6 @@ class AppleLoginFlowTest extends ControllerTest {
     private Long principalOf(ExtractableResponse<Response> response) {
         assertThat(response.statusCode()).isEqualTo(200);
 
-        return (Long) jwtProvider.getAuthentication(response.jsonPath().getString("data.accessToken")).getPrincipal();
+        return tokenService.authenticate(response.jsonPath().getString("data.accessToken")).userId();
     }
 }

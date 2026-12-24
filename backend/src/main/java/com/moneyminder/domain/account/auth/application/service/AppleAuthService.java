@@ -10,6 +10,7 @@ import com.moneyminder.domain.account.auth.domain.AppleIdentity;
 import com.moneyminder.domain.account.auth.domain.AppleLogin;
 import com.moneyminder.domain.account.auth.domain.AppleSignIn;
 import com.moneyminder.domain.account.auth.domain.SocialLogin;
+import com.moneyminder.domain.account.auth.domain.SocialProfile;
 import com.moneyminder.domain.account.auth.domain.type.OAuthProvider;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -27,14 +28,14 @@ public class AppleAuthService implements AppleAuthUseCase {
     private final AppleTokenClient tokenClient;
     private final AppleCredentialRepository credentialRepository;
     private final AuthUseCase authUseCase;
-    private final JwtProvider jwtProvider;
+    private final TokenService tokenService;
 
     @Override
     public AppleLogin signIn(AppleSignIn command) {
         AppleIdentity identity = identityVerifier.verify(command.identityToken(), command.rawNonce());
 
-        SocialLogin login = authUseCase.loginSocial(identity.emailOrPlaceholder(),
-                StringUtils.trimToNull(command.fullName()), OAuthProvider.APPLE, identity.subject(),
+        SocialLogin login = authUseCase.loginSocial(new SocialProfile(identity.emailOrPlaceholder(),
+                StringUtils.trimToNull(command.fullName()), OAuthProvider.APPLE, identity.subject()),
                 command.linkTicket());
 
         Optional.ofNullable(command.authorizationCode())
@@ -42,7 +43,7 @@ public class AppleAuthService implements AppleAuthUseCase {
                 .flatMap(tokenClient::exchange)
                 .ifPresent(refreshToken -> credentialRepository.save(login.user().id(), refreshToken));
 
-        return new AppleLogin(jwtProvider.generateToken(login.user()), login.link());
+        return new AppleLogin(tokenService.generateToken(login.user()), login.link());
     }
 
     /**

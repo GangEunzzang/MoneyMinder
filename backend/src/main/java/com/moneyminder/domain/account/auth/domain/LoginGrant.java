@@ -7,15 +7,17 @@ import java.util.Base64;
 
 public record LoginGrant(
         Long userId,
-        String codeChallenge
+        String codeChallenge,
+        SocialProfile pendingLink
 ) {
 
     /**
      * 확인값 없이 낸 코드는 verifier 를 보지 않고, 확인값을 걸고 낸 코드는 같은 verifier 를 가진 쪽만 바꾼다.
+     * 기기 계정을 이을 코드는 시작한 폰임을 증명해야 하므로 확인값이 반드시 있어야 한다.
      */
     public boolean verifies(String codeVerifier) {
         if (codeChallenge == null) {
-            return true;
+            return pendingLink == null;
         }
 
         if (codeVerifier == null) {

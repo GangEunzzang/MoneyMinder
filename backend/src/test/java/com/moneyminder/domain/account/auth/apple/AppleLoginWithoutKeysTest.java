@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.moneyminder.ControllerTest;
 import com.moneyminder.domain.account.auth.adapter.out.persistence.redis.repository.WithdrawnUserRedisRepository;
 import com.moneyminder.domain.account.auth.application.port.out.AppleCredentialRepository;
-import com.moneyminder.domain.account.auth.application.service.JwtProvider;
+import com.moneyminder.domain.account.auth.application.service.TokenService;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
@@ -31,7 +31,7 @@ class AppleLoginWithoutKeysTest extends ControllerTest {
     private AppleCredentialRepository credentialRepository;
 
     @Autowired
-    private JwtProvider jwtProvider;
+    private TokenService tokenService;
 
     @Autowired
     private WithdrawnUserRedisRepository withdrawnUserRedisRepository;
@@ -60,7 +60,7 @@ class AppleLoginWithoutKeysTest extends ControllerTest {
                 .when().post("/api/v1/auth/apple")
                 .then().extract();
         String accessToken = login.jsonPath().getString("data.accessToken");
-        Long userId = (Long) jwtProvider.getAuthentication(accessToken).getPrincipal();
+        Long userId = tokenService.authenticate(accessToken).userId();
         credentialRepository.save(userId, "kept-before-keys-removed");
 
         int withdraw = RestAssured.given().header("Authorization", "Bearer " + accessToken)

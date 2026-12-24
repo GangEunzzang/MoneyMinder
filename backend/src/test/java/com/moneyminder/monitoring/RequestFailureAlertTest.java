@@ -137,7 +137,7 @@ class RequestFailureAlertTest {
         @DisplayName("바로 알리되, 사용자가 넣은 값과 예외 메시지는 담지 않는다.")
         @Test
         void whenCrashed_thenAlertsWithoutUserValues() throws Exception {
-            mockMvc.perform(post("/crash/77").content("비밀 메모")).andExpect(status().isInternalServerError());
+            mockMvc.perform(post("/crash/987654321").content("비밀 메모")).andExpect(status().isInternalServerError());
 
             assertThat(alerts).singleElement().satisfies(alert -> {
                 assertThat(alert.level()).isEqualTo(Alert.Level.ERROR);
@@ -146,7 +146,7 @@ class RequestFailureAlertTest {
                 assertThat(alert.fields().get(0).value()).isEqualTo("IllegalStateException");
                 assertThat(alert.fields().get(1).value()).startsWith("RequestFailureAlertTest.java:");
                 assertThat(alert.fields().get(2).value()).matches("[0-9a-f]{8}");
-                assertThat(alert.toString()).doesNotContain("비밀", "77");
+                assertThat(alert.toString()).doesNotContain("비밀", "987654321");
             });
         }
 

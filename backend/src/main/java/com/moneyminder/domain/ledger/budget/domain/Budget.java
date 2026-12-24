@@ -21,7 +21,7 @@ public class Budget {
     private Budget(Long id, Integer year, Integer month, BigInteger amount, Long userId, String categoryCode) {
         Assert.isTrue(year != null && year.toString().length() == 4, "year must be 4 digits");
         Assert.isTrue(month != null && month >= 1 && month <= 12, "month must be between 1 and 12");
-        Assert.notNull(amount, "amount must not be null");
+        Assert.isTrue(amount != null && amount.signum() >= 0, "amount must not be negative");
         Assert.notNull(userId, "userId must not be null");
 
         this.id = id;
@@ -41,7 +41,7 @@ public class Budget {
     }
 
     public void changeAmount(BigInteger amount) {
-        Assert.notNull(amount, "amount must not be null");
+        Assert.isTrue(amount != null && amount.signum() >= 0, "amount must not be negative");
 
         this.amount = amount;
     }
@@ -54,20 +54,5 @@ public class Budget {
         if (!isOwnedBy(userId)) {
             throw new BaseException(ResultCode.BUDGET_FORBIDDEN);
         }
-    }
-
-    public boolean isFor(Integer year, Integer month) {
-        return this.year.equals(year) && this.month.equals(month);
-    }
-
-    /**
-     * 이 예산으로 쓴 금액이 한도를 넘었는지. 넘은 만큼이 아니라 넘었는지만 답한다.
-     */
-    public boolean isExceededBy(BigInteger spentAmount) {
-        return spentAmount.compareTo(amount) > 0;
-    }
-
-    public BigInteger remainingFrom(BigInteger spentAmount) {
-        return amount.subtract(spentAmount);
     }
 }

@@ -73,6 +73,7 @@ export type SavedRecord = {
   transactionDate: string;
   paymentMethodId: number | null;
   categoryCode: string;
+  categoryType: 'INCOME' | 'EXPENSE' | 'ETC';
   needsReview: boolean;
   source: string;
 };

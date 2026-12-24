@@ -154,16 +154,11 @@ class GroupBudgetTest {
     private SharedRecord record(String code, String name, String type, boolean defaultCategory, long amount,
             int day) {
         return SharedRecord.builder()
-                .accountId(ids.incrementAndGet())
                 .amount(won(amount))
-                .transactionDate(DECEMBER.atDay(day))
                 .categoryCode(code)
                 .categoryName(name)
                 .categoryType(type)
                 .defaultCategory(defaultCategory)
-                .merchant("가게")
-                .sharerUserId(1L)
-                .sharerName("지민")
                 .build();
     }
 

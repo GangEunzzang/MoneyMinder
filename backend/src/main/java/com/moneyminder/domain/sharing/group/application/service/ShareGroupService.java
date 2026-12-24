@@ -13,10 +13,10 @@ import com.moneyminder.domain.sharing.group.application.port.in.dto.response.Sha
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupRes;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;
 import com.moneyminder.domain.sharing.group.application.port.out.GuestTicketReader;
-import com.moneyminder.domain.sharing.group.application.port.out.MemberProfile;
 import com.moneyminder.domain.sharing.group.application.port.out.MemberProfileReader;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupInviteRepository;
 import com.moneyminder.domain.sharing.group.application.port.out.ShareGroupRepository;
+import com.moneyminder.domain.sharing.group.domain.MemberProfile;
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupMember;
 import com.moneyminder.global.exception.BaseException;
@@ -100,6 +100,13 @@ public class ShareGroupService implements ShareGroupUseCase, ShareGroupQuery {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<ShareGroupMemberRes> findNextAdminAfter(ShareGroupServiceReadReq request) {
+        return groupRepository.get(request.groupId()).nextAdminAfter(request.userId())
+                .map(member -> ShareGroupMemberRes.of(member, profileReader.findProfiles(List.of(member.getUserId()))));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ShareGroupMemberIdsRes> getMyGroupMemberIds(Long userId) {
         return groupRepository.findMemberIdsOfGroupsOf(userId).entrySet().stream()
                 .map(ShareGroupMemberIdsRes::from)
@@ -132,9 +139,10 @@ public class ShareGroupService implements ShareGroupUseCase, ShareGroupQuery {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void withdraw(ShareGroupServiceWithdrawReq request) {
         for (Long groupId : groupRepository.findGroupIdsOf(request.userId())) {
-            ShareGroup group = groupRepository.getForUpdate(groupId);
-            group.withdraw(request.userId());
-            groupRepository.save(group);
+            groupRepository.findForUpdate(groupId).ifPresent(group -> {
+                group.withdraw(request.userId());
+                groupRepository.save(group);
+            });
         }
     }
 

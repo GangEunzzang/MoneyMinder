@@ -8,14 +8,13 @@ import com.moneyminder.domain.mission.challenge.application.port.in.dto.request.
 import com.moneyminder.domain.mission.challenge.application.port.in.dto.response.MissionRes;
 import com.moneyminder.domain.mission.challenge.application.port.out.MissionRepository;
 import com.moneyminder.domain.mission.challenge.domain.Mission;
-import com.moneyminder.global.exception.BaseException;
-import com.moneyminder.global.exception.ResultCode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -29,18 +28,19 @@ public class MissionService implements MissionUseCase, MissionQuery {
     /**
      * 같은 미션을 두 번 시작하면 진행 상태가 갈린다. 멈춰 둔 것이 있으면 다시 켠다.
      */
+    // 기본 격리에서는 없는 행을 잠글 때 그 자리 전체가 잠겨, 처음 시작하는 다른 사람과 교착에 빠진다
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public MissionRes start(MissionServiceStartReq request) {
         LocalDate today = today();
-        LocalDate startedOn = startedOn(request, today);
 
         Mission mission = missionRepository
-                .findByUserIdAndMissionCode(request.userId(), request.missionCode())
-                .map(existing -> restart(existing, request, startedOn))
-                .orElseGet(() -> Mission.start(request.userId(), request.missionCode(), request.target(),
-                        request.period(), startedOn));
-        mission.changeGoal(request.target(), request.period(), request.goals(), today);
+                .findByUserIdAndMissionCodeForUpdate(request.userId(), request.missionCode())
+                .map(existing -> {
+                    existing.restart(request.toChange(), request.startedOn(), today);
+                    return existing;
+                })
+                .orElseGet(() -> request.toDomain(today));
 
         return MissionRes.from(missionRepository.save(mission), today);
     }
@@ -48,20 +48,19 @@ public class MissionService implements MissionUseCase, MissionQuery {
     @Override
     @Transactional
     public MissionRes update(MissionServiceUpdateReq request) {
-        Mission mission = missionRepository.getById(request.missionId());
+        LocalDate today = today();
+        Mission mission = missionRepository.getByIdForUpdate(request.missionId());
 
         mission.validateOwner(request.userId());
-        mission.changeGoal(request.target(), request.period(), request.goals(), today());
+        mission.changeGoal(request.toChange(), today);
 
-        missionRepository.save(mission);
-
-        return MissionRes.from(mission, today());
+        return MissionRes.from(missionRepository.save(mission), today);
     }
 
     @Override
     @Transactional
     public void stop(Long missionId, Long userId) {
-        Mission mission = missionRepository.getById(missionId);
+        Mission mission = missionRepository.getByIdForUpdate(missionId);
 
         mission.validateOwner(userId);
         mission.stop();
@@ -87,28 +86,6 @@ public class MissionService implements MissionUseCase, MissionQuery {
         mission.validateOwner(userId);
 
         return MissionRes.from(mission, today());
-    }
-
-    private Mission restart(Mission existing, MissionServiceStartReq request, LocalDate startedOn) {
-        if (existing.isActive()) {
-            throw new BaseException(ResultCode.MISSION_ALREADY_STARTED);
-        }
-
-        existing.restart(request.target(), request.period(), startedOn);
-
-        return existing;
-    }
-
-    private LocalDate startedOn(MissionServiceStartReq request, LocalDate today) {
-        if (request.startedOn() == null) {
-            return today;
-        }
-
-        if (request.startedOn().isAfter(today)) {
-            throw new BaseException(ResultCode.MISSION_INVALID_STARTED_ON);
-        }
-
-        return request.startedOn();
     }
 
     private LocalDate today() {

@@ -20,9 +20,11 @@ import com.moneyminder.domain.ledger.paymentmethod.domain.type.PaymentKind;
 import com.moneyminder.domain.mission.challenge.application.port.in.MissionUseCase;
 import com.moneyminder.domain.mission.challenge.application.port.out.MissionRepository;
 import com.moneyminder.domain.mission.challenge.domain.Mission;
+import com.moneyminder.domain.mission.challenge.domain.MissionChange;
 import com.moneyminder.domain.mission.challenge.domain.type.MissionPeriod;
 import java.math.BigInteger;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -73,7 +75,8 @@ class UserWithdrawRollbackTest {
                 .getId();
         accountBookRepository.save(AccountBook.autoRecordOf(leaver, "FOOD", TransactionType.EXPENSE,
                 BigInteger.valueOf(4_500), LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId, null));
-        missionRepository.save(Mission.start(leaver, "NO_SPEND", 3, MissionPeriod.values()[0],
+        missionRepository.save(Mission.start(leaver, "NO_SPEND",
+                new MissionChange(3, MissionPeriod.values()[0], List.of()), LocalDate.of(2026, 12, 1),
                 LocalDate.of(2026, 12, 1)));
     }
 

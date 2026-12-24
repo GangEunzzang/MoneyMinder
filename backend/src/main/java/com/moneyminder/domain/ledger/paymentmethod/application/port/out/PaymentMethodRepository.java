@@ -10,8 +10,6 @@ public interface PaymentMethodRepository {
 
     void delete(PaymentMethod paymentMethod);
 
-    void deleteAllInBatch();
-
     PaymentMethod getById(Long id);
 
     Optional<PaymentMethod> findById(Long id);

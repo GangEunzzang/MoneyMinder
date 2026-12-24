@@ -29,16 +29,11 @@ public class SharedRecordReaderAdapter implements SharedRecordReader {
 
     private static SharedRecord toSharedRecord(SharedRecordRes record) {
         return SharedRecord.builder()
-                .accountId(record.accountId())
                 .amount(record.amount())
-                .transactionDate(record.transactionDate())
                 .categoryCode(record.categoryCode())
                 .categoryName(record.categoryName())
                 .categoryType(record.categoryType())
                 .defaultCategory(record.defaultCategory())
-                .merchant(record.merchant())
-                .sharerUserId(record.sharerUserId())
-                .sharerName(record.sharerName())
                 .build();
     }
 }

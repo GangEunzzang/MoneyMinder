@@ -1,55 +1,106 @@
 package com.moneyminder.domain.sharing.share;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
-import com.moneyminder.domain.sharing.share.adapter.in.web.RecordShareController;
-import com.moneyminder.domain.sharing.share.adapter.in.web.dto.RecordShareReq;
-import com.moneyminder.domain.sharing.share.application.port.in.RecordShareQuery;
+import com.moneyminder.DatabaseCleanup;
+import com.moneyminder.domain.ledger.category.domain.type.CategoryType;
 import com.moneyminder.domain.sharing.share.application.port.in.RecordShareUseCase;
-import com.moneyminder.domain.sharing.share.application.port.in.dto.response.RecordShareRes;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceRecordReq;
+import com.moneyminder.domain.sharing.share.application.port.in.dto.request.RecordShareServiceShareReq;
+import com.moneyminder.domain.sharing.share.application.port.out.RecordShareRepository;
+import com.moneyminder.domain.sharing.share.domain.RecordShare;
+import com.moneyminder.domain.sharing.share.domain.ShareableRecord;
+import java.time.LocalDate;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.support.TransactionTemplate;
 
+@SpringBootTest
 class RecordShareRaceTest {
 
-    private static final DataIntegrityViolationException RULE_WAS_FIRST = new DataIntegrityViolationException("duplicate");
+    private static final Long JIMIN = 9401L;
+    private static final LocalDate DATE = LocalDate.of(2026, 12, 3);
 
-    private final RecordShareUseCase useCase = mock(RecordShareUseCase.class);
-    private final RecordShareController controller = new RecordShareController(useCase, mock(RecordShareQuery.class));
+    @Autowired
+    private RecordShareUseCase recordShareUseCase;
 
-    @DisplayName("자동 공유와 같은 순간에 끄면 한 번 더 해서 끈다.")
-    @Test
-    void whenOptOutRacesWithRule_thenRetriesOnce() {
-        doThrow(RULE_WAS_FIRST).doNothing().when(useCase).optOut(any());
+    @Autowired
+    private RecordShareRepository recordShareRepository;
 
-        controller.optOut(1L, 2L);
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
-        verify(useCase, times(2)).optOut(any());
+    @Autowired
+    private ShareFixture fixture;
+
+    @Autowired
+    private DatabaseCleanup databaseCleanup;
+
+    private Long groupId;
+    private Long otherGroupId;
+    private Long accountId;
+
+    @BeforeEach
+    void setUp() {
+        fixture.awaitEvents();
+        databaseCleanup.execute();
+        groupId = fixture.group(JIMIN);
+        otherGroupId = fixture.group(JIMIN);
+        accountId = fixture.record(JIMIN, fixture.category(JIMIN, CategoryType.EXPENSE), null, DATE, 12_000, false);
     }
 
-    @DisplayName("자동 공유와 같은 순간에 다른 그룹을 고르면 한 번 더 해서 고른 그룹으로 옮긴다.")
+    @DisplayName("자동 공유가 아직 커밋되지 않은 순간에 다른 그룹을 고르면 고른 그룹이 이긴다.")
     @Test
-    void whenShareRacesWithRule_thenRetriesOnce() {
-        RecordShareRes shared = RecordShareRes.notShared(2L);
-        when(useCase.share(any())).thenThrow(RULE_WAS_FIRST).thenReturn(shared);
+    void whenShareRacesWithRule_thenChosenGroupWins() throws Exception {
+        자동_공유와_겹쳐(() -> recordShareUseCase.share(RecordShareServiceShareReq.builder()
+                .accountId(accountId).userId(JIMIN).groupId(otherGroupId).build()));
 
-        assertThat(controller.share(1L, 2L, new RecordShareReq(3L)).getData()).isEqualTo(shared);
+        assertThat(fixture.shareCount(accountId)).isEqualTo(1);
+        assertThat(fixture.shareOf(accountId))
+                .containsEntry("group_id", otherGroupId)
+                .containsEntry("via", "MANUAL");
     }
 
-    @DisplayName("다시 해도 안 되면 그대로 실패한다.")
+    @DisplayName("이미 있는 행은 다시 넣지 않고, 같은 트랜잭션에서 이어서 끌 수 있다.")
     @Test
-    void whenStillFailing_thenThrows() {
-        doThrow(RULE_WAS_FIRST).when(useCase).optOut(any());
+    void whenInsertTwice_thenTransactionSurvives() {
+        transactionTemplate.executeWithoutResult(status -> {
+            assertThat(recordShareRepository.insertIfAbsent(자동_공유())).isTrue();
+            assertThat(recordShareRepository.insertIfAbsent(자동_공유())).isFalse();
+            recordShareUseCase.optOut(RecordShareServiceRecordReq.builder()
+                    .accountId(accountId).userId(JIMIN).build());
+        });
 
-        assertThatThrownBy(() -> controller.optOut(1L, 2L)).isSameAs(RULE_WAS_FIRST);
-        verify(useCase, times(2)).optOut(any());
+        assertThat(fixture.shareCount(accountId)).isEqualTo(1);
+        assertThat(fixture.shareOf(accountId)).containsEntry("state", "OPTED_OUT");
+    }
+
+    private void 자동_공유와_겹쳐(Runnable action) throws Exception {
+        CompletableFuture<Void> user = transactionTemplate.execute(status -> {
+            recordShareRepository.insertIfAbsent(자동_공유());
+            CompletableFuture<Void> started = CompletableFuture.runAsync(action);
+            잠깐_기다린다();
+            return started;
+        });
+
+        user.get(10, TimeUnit.SECONDS);
+    }
+
+    private RecordShare 자동_공유() {
+        return RecordShare.byRule(ShareableRecord.builder()
+                .accountId(accountId).userId(JIMIN).transactionDate(DATE).expense(true).build(), groupId);
+    }
+
+    private static void 잠깐_기다린다() {
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

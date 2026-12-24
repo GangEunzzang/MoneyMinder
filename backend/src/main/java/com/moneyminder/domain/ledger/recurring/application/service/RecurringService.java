@@ -148,14 +148,8 @@ public class RecurringService implements RecurringUseCase, RecurringQuery {
     }
 
     private void applyUpdate(Recurring recurring, RecurringServiceUpdateReq request, YearMonth recordFrom) {
-        boolean turnedOn = !recurring.isAutoRecord() && request.autoRecord();
-
         validateChangedCategory(request.categoryCode(), recurring.getCategoryCode(), request.userId());
-        recurring.update(keepOwnedPaymentMethod(request, recurring).toChange());
-
-        if (turnedOn) {
-            recurring.startRecording(recordFrom, thisMonth());
-        }
+        recurring.update(keepOwnedPaymentMethod(request, recurring).toChange(), recordFrom, thisMonth());
     }
 
     private LocalDate today() {

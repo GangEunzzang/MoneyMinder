@@ -1,5 +1,6 @@
 package com.moneyminder.domain.sharing.home.application.port.out;
 
+import com.moneyminder.domain.sharing.home.domain.HomeBudget;
 import java.math.BigInteger;
 import java.time.YearMonth;
 import java.util.Map;

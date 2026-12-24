@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.AuthUsers;
+import com.moneyminder.domain.account.auth.adapter.out.persistence.redis.repository.RefreshTokenRedisRepository;
 import com.moneyminder.domain.account.auth.application.port.out.RefreshTokenRepository;
 import com.moneyminder.domain.account.auth.application.service.AuthService;
 import com.moneyminder.domain.account.auth.application.service.JwtProvider;
 import com.moneyminder.domain.account.auth.domain.RefreshToken;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
 import com.moneyminder.domain.account.auth.properties.TokenProperties;
+import com.moneyminder.domain.account.user.adapter.out.persistence.repository.UserJpaRepository;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.domain.User;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
@@ -50,7 +52,13 @@ class AuthServiceTest {
     private UserRepository userRepository;
 
     @Autowired
+    private UserJpaRepository userJpaRepository;
+
+    @Autowired
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private RefreshTokenRedisRepository refreshTokenRedisRepository;
 
     @Autowired
     private StringRedisTemplate redisTemplate;
@@ -63,8 +71,8 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        userRepository.deleteAllInBatch();
-        refreshTokenRepository.deleteAllInBatch();
+        userJpaRepository.deleteAllInBatch();
+        refreshTokenRedisRepository.deleteAll();
 
         user = userRepository.save(User.socialCreate(EMAIL, "테스터", SocialType.GOOGLE, "provider-id"));
         issued = jwtProvider.generateToken(AuthUsers.from(user));
@@ -98,7 +106,7 @@ class AuthServiceTest {
         @DisplayName("토큰의 주인이 사라졌으면 재발급하지 않는다.")
         @Test
         void whenOwnerGone_thenRejected() {
-            userRepository.deleteAllInBatch();
+            userJpaRepository.deleteAllInBatch();
 
             assertThatThrownBy(() -> authService.reissueToken(issued.refreshToken()))
                     .isInstanceOf(BaseException.class)

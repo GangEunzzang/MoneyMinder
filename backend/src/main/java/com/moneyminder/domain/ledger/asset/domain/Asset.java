@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.util.Assert;
+import org.springframework.util.StringUtils;
 
 @Getter
 public class Asset {
@@ -35,7 +36,7 @@ public class Asset {
         this.amount = validateAmount(amount);
         this.asOf = asOf;
         this.kind = kind;
-        this.clientKey = clientKey;
+        this.clientKey = StringUtils.hasText(clientKey) ? clientKey : null;
     }
 
     public static Asset create(Long userId, AssetChange change, String clientKey) {

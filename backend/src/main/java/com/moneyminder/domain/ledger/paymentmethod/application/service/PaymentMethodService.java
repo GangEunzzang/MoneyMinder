@@ -19,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -138,7 +139,7 @@ public class PaymentMethodService implements PaymentMethodUseCase, PaymentMethod
 
     /** 답을 못 받은 기기가 같은 키로 다시 올린다. 그사이 지운 것은 되살리지 않는다. */
     private Optional<PaymentMethod> findCreated(Long userId, String clientKey) {
-        if (clientKey == null) {
+        if (!StringUtils.hasText(clientKey)) {
             return Optional.empty();
         }
 

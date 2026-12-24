@@ -19,9 +19,6 @@ public record AccountBookServiceCancelCaptureReq(
     }
 
     public boolean matches(AccountBook accountBook) {
-        return accountBook.isCaptured()
-                && accountBook.getAmount().equals(amount)
-                && (merchant == null || merchant.equals(accountBook.getMerchant()))
-                && (paymentMethodId == null || paymentMethodId.equals(accountBook.getPaymentMethodId()));
+        return accountBook.matchesCapture(amount, merchant, paymentMethodId);
     }
 }

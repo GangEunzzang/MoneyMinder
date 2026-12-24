@@ -25,7 +25,7 @@ public record ShareableRecord(
     }
 
     public boolean isRuleShareable() {
-        return expense && !needsReview;
+        return expense && !needsReview && paymentMethodId != null;
     }
 
     public void requireReviewed() {

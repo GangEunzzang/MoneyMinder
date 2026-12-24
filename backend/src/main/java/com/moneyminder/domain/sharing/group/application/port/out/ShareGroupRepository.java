@@ -1,8 +1,7 @@
 package com.moneyminder.domain.sharing.group.application.port.out;
 
+import com.moneyminder.domain.sharing.group.domain.MyShareGroupRow;
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
-import com.moneyminder.global.exception.BaseException;
-import com.moneyminder.global.exception.ResultCode;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,11 +22,7 @@ public interface ShareGroupRepository {
 
     Map<Long, List<Long>> findMemberIdsOfGroupsOf(Long userId);
 
-    default ShareGroup get(Long groupId) {
-        return find(groupId).orElseThrow(() -> new BaseException(ResultCode.SHARE_GROUP_NOT_FOUND));
-    }
+    ShareGroup get(Long groupId);
 
-    default ShareGroup getForUpdate(Long groupId) {
-        return findForUpdate(groupId).orElseThrow(() -> new BaseException(ResultCode.SHARE_GROUP_NOT_FOUND));
-    }
+    ShareGroup getForUpdate(Long groupId);
 }

@@ -1,6 +1,6 @@
 package com.moneyminder.domain.sharing.budget.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.budget.application.port.out.BudgetGroup;
+import com.moneyminder.domain.sharing.budget.domain.BudgetGroup;
 import com.moneyminder.domain.sharing.budget.domain.BudgetStatus;
 import com.moneyminder.domain.sharing.budget.domain.MonthSpending;
 import java.math.BigInteger;

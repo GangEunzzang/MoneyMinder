@@ -28,11 +28,6 @@ public class BudgetRepositoryImpl implements BudgetRepository {
     }
 
     @Override
-    public void deleteAllInBatch() {
-        budgetJpaRepository.deleteAllInBatch();
-    }
-
-    @Override
     public Budget getById(Long id) {
         return findById(id).orElseThrow(() -> new BaseException(ResultCode.BUDGET_NOT_FOUND));
     }

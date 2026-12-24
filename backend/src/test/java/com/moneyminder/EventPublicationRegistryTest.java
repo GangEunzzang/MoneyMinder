@@ -2,6 +2,7 @@ package com.moneyminder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.moneyminder.domain.account.user.adapter.out.persistence.repository.UserJpaRepository;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserResult;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.application.service.UserService;
@@ -36,6 +37,9 @@ class EventPublicationRegistryTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private UserJpaRepository userJpaRepository;
 
     @Autowired
     private CompletedEventPublicationCleaner cleaner;
@@ -77,7 +81,7 @@ class EventPublicationRegistryTest {
 
     @BeforeEach
     void setUp() {
-        userRepository.deleteAllInBatch();
+        userJpaRepository.deleteAllInBatch();
         jdbcTemplate.update("delete from event_publication");
     }
 

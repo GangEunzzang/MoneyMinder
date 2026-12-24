@@ -199,6 +199,7 @@ class RecordShareListenerTest {
 
         두_번_발행(recorded);
         두_번_발행(new AccountBookEvent.Reviewed(accountId, JIMIN, card, DATE));
+        수정(accountId, DATE.plusDays(1));
         두_번_발행(updated);
 
         assertThat(fixture.shares()).hasSize(1);

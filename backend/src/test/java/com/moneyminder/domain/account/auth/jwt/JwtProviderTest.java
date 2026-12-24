@@ -15,6 +15,7 @@ import com.moneyminder.domain.account.auth.application.service.JwtProvider;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
 import com.moneyminder.domain.account.auth.properties.TokenProperties;
+import com.moneyminder.domain.account.user.adapter.out.persistence.repository.UserJpaRepository;
 import com.moneyminder.domain.account.user.application.port.out.UserRepository;
 import com.moneyminder.domain.account.user.domain.User;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
@@ -47,6 +48,9 @@ class JwtProviderTest {
     private UserRepository userRepository;
 
     @Autowired
+    private UserJpaRepository userJpaRepository;
+
+    @Autowired
     private RefreshTokenRepository refreshTokenRepository;
 
     @Autowired
@@ -64,8 +68,8 @@ class JwtProviderTest {
 
     @BeforeEach
     void setUp() {
-        userRepository.deleteAllInBatch();
-        refreshTokenRepository.deleteAllInBatch();
+        userJpaRepository.deleteAllInBatch();
+        refreshTokenRedisRepository.deleteAll();
         setUpUser = userRepository.save(User.builder()
                 .email("testUser")
                 .userRole(UserRole.USER)

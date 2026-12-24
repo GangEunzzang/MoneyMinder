@@ -1,10 +1,10 @@
 package com.moneyminder.domain.sharing.home.adapter.out.share;
 
-import com.moneyminder.domain.sharing.home.application.port.out.HomeAsset;
-import com.moneyminder.domain.sharing.home.application.port.out.HomeCard;
-import com.moneyminder.domain.sharing.home.application.port.out.HomeExpenses;
-import com.moneyminder.domain.sharing.home.application.port.out.HomeRecord;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeShareReader;
+import com.moneyminder.domain.sharing.home.domain.HomeAsset;
+import com.moneyminder.domain.sharing.home.domain.HomeCard;
+import com.moneyminder.domain.sharing.home.domain.HomeExpenses;
+import com.moneyminder.domain.sharing.home.domain.HomeRecord;
 import com.moneyminder.domain.sharing.share.application.port.in.AssetShareQuery;
 import com.moneyminder.domain.sharing.share.application.port.in.AutoShareRuleQuery;
 import com.moneyminder.domain.sharing.share.application.port.in.RecordShareQuery;

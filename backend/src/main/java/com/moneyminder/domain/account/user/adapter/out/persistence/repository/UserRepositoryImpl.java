@@ -57,9 +57,4 @@ public class UserRepositoryImpl implements UserRepository {
     public void delete(User user) {
         jpaRepository.delete(UserEntity.from(user));
     }
-
-    @Override
-    public void deleteAllInBatch() {
-        jpaRepository.deleteAllInBatch();
-    }
 }

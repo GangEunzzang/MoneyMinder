@@ -3,11 +3,13 @@ package com.moneyminder.domain.mission.challenge;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.moneyminder.domain.mission.challenge.adapter.out.persistence.repository.MissionJpaRepository;
 import com.moneyminder.domain.mission.challenge.application.port.in.MissionUseCase;
 import com.moneyminder.domain.mission.challenge.application.port.in.dto.request.MissionServiceStartReq;
 import com.moneyminder.domain.mission.challenge.application.port.in.dto.response.MissionRes;
 import com.moneyminder.domain.mission.challenge.application.port.out.MissionRepository;
 import com.moneyminder.domain.mission.challenge.domain.Mission;
+import com.moneyminder.domain.mission.challenge.domain.MissionChange;
 import com.moneyminder.domain.mission.challenge.domain.MissionGoal;
 import com.moneyminder.domain.mission.challenge.domain.type.MissionPeriod;
 import com.moneyminder.global.exception.BaseException;
@@ -40,11 +42,19 @@ class MissionUniquenessTest {
     private MissionRepository missionRepository;
 
     @Autowired
+    private MissionJpaRepository missionJpaRepository;
+
+    @Autowired
     private Clock clock;
 
     @BeforeEach
     void setUp() {
-        missionRepository.deleteAllInBatch();
+        missionJpaRepository.deleteAllInBatch();
+    }
+
+    private Mission 처음(int target, MissionPeriod period) {
+        return Mission.start(USER_ID, MISSION_CODE, new MissionChange(target, period, List.of()), null,
+                LocalDate.of(2026, 12, 1));
     }
 
     private MissionServiceStartReq 시작_요청() {
@@ -59,10 +69,9 @@ class MissionUniquenessTest {
     @DisplayName("같은 사용자의 같은 미션은 저장소에 두 줄로 들어가지 못한다.")
     @Test
     void whenSameMissionSavedTwice_thenUniqueViolation() {
-        missionRepository.save(Mission.start(USER_ID, MISSION_CODE, 4, MissionPeriod.WEEK, LocalDate.of(2026, 12, 1)));
+        missionRepository.save(처음(4, MissionPeriod.WEEK));
 
-        assertThatThrownBy(() -> missionRepository.save(
-                Mission.start(USER_ID, MISSION_CODE, 2, MissionPeriod.MONTH, LocalDate.of(2026, 12, 2))))
+        assertThatThrownBy(() -> missionRepository.save(처음(2, MissionPeriod.MONTH)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

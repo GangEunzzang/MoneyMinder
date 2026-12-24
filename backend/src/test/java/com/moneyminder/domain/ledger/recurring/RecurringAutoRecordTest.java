@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
+import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
+import com.moneyminder.domain.ledger.recurring.adapter.out.persistence.repository.RecurringJpaRepository;
 import com.moneyminder.domain.ledger.recurring.application.port.in.RecurringUseCase;
 import com.moneyminder.domain.ledger.recurring.application.port.out.ExpenseRecorder;
 import com.moneyminder.domain.ledger.recurring.application.port.out.RecurringRepository;
@@ -39,6 +41,9 @@ class RecurringAutoRecordTest {
     private RecurringRepository recurringRepository;
 
     @Autowired
+    private RecurringJpaRepository recurringJpaRepository;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @SpyBean
@@ -46,8 +51,9 @@ class RecurringAutoRecordTest {
 
     @BeforeEach
     void setUp() {
-        recurringRepository.deleteAllInBatch();
+        recurringJpaRepository.deleteAllInBatch();
         jdbcTemplate.update("DELETE FROM account_book WHERE user_id = ?", USER_ID);
+        jdbcTemplate.update("DELETE FROM event_publication");
 
         recurringRepository.save(
                 Recurring.create(USER_ID, "넷플릭스", BigInteger.valueOf(17_000), 1, "카테고리코드", null, true, 3));
@@ -63,19 +69,29 @@ class RecurringAutoRecordTest {
         assertThat(recurringRepository.findByUserId(USER_ID).get(0).getLastRecordedMonth()).isNotNull();
     }
 
+    @DisplayName("카테고리가 지워진 고정지출도 지출로 기록한다.")
+    @Test
+    void whenCategoryIsGone_thenStillExpense() {
+        recurringUseCase.runAutoRecord(USER_ID, true);
+
+        assertThat(jdbcTemplate.queryForList("SELECT transaction_type FROM account_book WHERE user_id = ?",
+                String.class, USER_ID)).containsExactly(TransactionType.EXPENSE.getDbCode());
+    }
+
     @DisplayName("앱을 켜지 않은 달은 등록한 달부터 빠짐없이 기록한다.")
     @Test
     void whenMonthsWereMissed_thenFillAll() {
         YearMonth thisMonth = YearMonth.now(ClockConfig.SERVICE_ZONE);
         Recurring recurring = Recurring.create(USER_ID, "월세", BigInteger.valueOf(500_000), 1, "카테고리코드", null, true, 3);
         recurring.startRecording(thisMonth.minusMonths(2), thisMonth);
-        recurringRepository.deleteAllInBatch();
+        recurringJpaRepository.deleteAllInBatch();
         recurringRepository.save(recurring);
 
         assertThat(recurringUseCase.runAutoRecord(USER_ID, true)).hasSize(1);
 
         assertThat(recordedMonths()).containsExactly(thisMonth.minusMonths(2).toString(),
                 thisMonth.minusMonths(1).toString(), thisMonth.toString());
+        assertThat(recordedEventCount()).isEqualTo(3);
     }
 
     @DisplayName("빠진 달을 묻지 않은 요청은 이번 달만 기록한다.")
@@ -84,7 +100,7 @@ class RecurringAutoRecordTest {
         YearMonth thisMonth = YearMonth.now(ClockConfig.SERVICE_ZONE);
         Recurring recurring = Recurring.create(USER_ID, "월세", BigInteger.valueOf(500_000), 1, "카테고리코드", null, true, 3);
         recurring.startRecording(thisMonth.minusMonths(2), thisMonth);
-        recurringRepository.deleteAllInBatch();
+        recurringJpaRepository.deleteAllInBatch();
         recurringRepository.save(recurring);
 
         recurringUseCase.runAutoRecord(USER_ID, false);
@@ -158,6 +174,13 @@ class RecurringAutoRecordTest {
                 .stream()
                 .map(key -> key.substring(key.lastIndexOf('.') + 1))
                 .toList();
+    }
+
+    private int recordedEventCount() {
+        return jdbcTemplate.queryForObject("""
+                SELECT COUNT(DISTINCT serialized_event) FROM event_publication
+                WHERE event_type LIKE '%AccountBookEvent$Recorded' AND serialized_event LIKE ?
+                """, Integer.class, "%\"userId\":" + USER_ID + "%");
     }
 
     private int recordedCount() {

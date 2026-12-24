@@ -1,7 +1,7 @@
 package com.moneyminder.domain.sharing.group.adapter.out.persistence.repository;
 
 import com.moneyminder.domain.sharing.group.adapter.out.persistence.entity.ShareGroupMemberEntity;
-import com.moneyminder.domain.sharing.group.application.port.out.MyShareGroupRow;
+import com.moneyminder.domain.sharing.group.domain.MyShareGroupRow;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -28,10 +28,10 @@ public interface ShareGroupMemberJpaRepository extends JpaRepository<ShareGroupM
     List<ShareGroupMemberEntity> findAllInGroupsOf(@Param("userId") Long userId);
 
     @Query("""
-            select new com.moneyminder.domain.sharing.group.application.port.out.MyShareGroupRow(
+            select new com.moneyminder.domain.sharing.group.domain.MyShareGroupRow(
                 g.id, g.name,
                 (select count(c) from ShareGroupMemberEntity c where c.groupId = g.id),
-                m.role, m.joinedAt)
+                m.role)
             from ShareGroupMemberEntity m
             join ShareGroupEntity g on g.id = m.groupId
             where m.userId = :userId

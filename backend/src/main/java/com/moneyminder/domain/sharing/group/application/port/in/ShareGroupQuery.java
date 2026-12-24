@@ -22,5 +22,8 @@ public interface ShareGroupQuery {
 
     void requireAdmin(ShareGroupServiceReadReq request);
 
+    /** 이 사람이 빠지면 관리자를 이어받을 멤버. 관리자가 아니거나 혼자면 없다. */
+    Optional<ShareGroupMemberRes> findNextAdminAfter(ShareGroupServiceReadReq request);
+
     List<ShareGroupMemberIdsRes> getMyGroupMemberIds(Long userId);
 }

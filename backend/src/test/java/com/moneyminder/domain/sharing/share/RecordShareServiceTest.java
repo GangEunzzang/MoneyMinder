@@ -131,7 +131,7 @@ class RecordShareServiceTest {
 
         recordShareUseCase.optOut(기록(accountId, JIMIN));
         규칙_켜기(card, groupId);
-        recordShareUseCase.shareByRule(규칙(accountId, card));
+        recordShareUseCase.shareByRule(new RecordShareServiceRuleReq(accountId));
 
         assertThat(fixture.shareOf(accountId).get("state")).isEqualTo(RecordShareState.OPTED_OUT.name());
 
@@ -148,8 +148,8 @@ class RecordShareServiceTest {
         Long accountId = fixture.record(JIMIN, expense, card, DATE, 12_000, false);
         규칙_켜기(card, groupId);
 
-        recordShareUseCase.shareByRule(규칙(accountId, card));
-        recordShareUseCase.shareByRule(규칙(accountId, card));
+        recordShareUseCase.shareByRule(new RecordShareServiceRuleReq(accountId));
+        recordShareUseCase.shareByRule(new RecordShareServiceRuleReq(accountId));
 
         assertThat(fixture.shareCount(accountId)).isEqualTo(1);
         assertThat(fixture.shareOf(accountId).get("via")).isEqualTo(RecordShareVia.RULE.name());
@@ -163,7 +163,7 @@ class RecordShareServiceTest {
         recordShareUseCase.share(공유(accountId, JIMIN, otherGroupId));
         규칙_켜기(card, groupId);
 
-        recordShareUseCase.shareByRule(규칙(accountId, card));
+        recordShareUseCase.shareByRule(new RecordShareServiceRuleReq(accountId));
 
         assertThat(fixture.shareOf(accountId).get("group_id")).isEqualTo(otherGroupId);
         assertThat(fixture.shareOf(accountId).get("via")).isEqualTo(RecordShareVia.MANUAL.name());
@@ -179,8 +179,7 @@ class RecordShareServiceTest {
                 .paymentMethodId(card).userId(MINSU).groupId(groupId).build());
         jdbcTemplate.update("delete from share_group_member where group_id = ? and user_id = ?", groupId, MINSU);
 
-        recordShareUseCase.shareByRule(RecordShareServiceRuleReq.builder()
-                .accountId(accountId).userId(MINSU).paymentMethodId(card).build());
+        recordShareUseCase.shareByRule(new RecordShareServiceRuleReq(accountId));
 
         assertThat(fixture.shareCount(accountId)).isZero();
     }
@@ -193,11 +192,9 @@ class RecordShareServiceTest {
         Long cash = fixture.record(JIMIN, expense, null, DATE, 12_000, false);
         규칙_켜기(card, groupId);
 
-        recordShareUseCase.shareByRule(규칙(pending, card));
-        recordShareUseCase.shareByRule(RecordShareServiceRuleReq.builder()
-                .accountId(pending).userId(JIMIN).paymentMethodId(card).needsReview(true).build());
-        recordShareUseCase.shareByRule(RecordShareServiceRuleReq.builder()
-                .accountId(cash).userId(JIMIN).build());
+        recordShareUseCase.shareByRule(new RecordShareServiceRuleReq(pending));
+        recordShareUseCase.shareByRule(new RecordShareServiceRuleReq(pending));
+        recordShareUseCase.shareByRule(new RecordShareServiceRuleReq(cash));
 
         assertThat(fixture.shares()).isEmpty();
     }
@@ -221,7 +218,7 @@ class RecordShareServiceTest {
         규칙_켜기(card, groupId);
 
         recordShareUseCase.optOut(기록(accountId, JIMIN));
-        recordShareUseCase.shareByRule(규칙(accountId, card));
+        recordShareUseCase.shareByRule(new RecordShareServiceRuleReq(accountId));
 
         assertThat(recordShareQuery.getShare(기록(accountId, JIMIN)).shared()).isFalse();
     }
@@ -318,9 +315,6 @@ class RecordShareServiceTest {
         return RecordShareServiceRecordReq.builder().accountId(accountId).userId(userId).build();
     }
 
-    private RecordShareServiceRuleReq 규칙(Long accountId, Long card) {
-        return RecordShareServiceRuleReq.builder().accountId(accountId).userId(JIMIN).paymentMethodId(card).build();
-    }
 
     private RecordShareServiceGroupMonthReq 그룹_내역(Long userId) {
         return RecordShareServiceGroupMonthReq.builder()

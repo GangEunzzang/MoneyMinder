@@ -49,27 +49,27 @@ public class Mission {
                 : List.copyOf(goals);
     }
 
-    public static Mission start(Long userId, String missionCode, int target, MissionPeriod period,
-            LocalDate startedOn) {
-        return Mission.builder()
+    public static Mission start(Long userId, String missionCode, MissionChange change, LocalDate requestedStart,
+            LocalDate today) {
+        Mission mission = Mission.builder()
                 .userId(userId)
                 .missionCode(missionCode)
-                .target(target)
-                .period(period)
-                .startedOn(startedOn)
+                .target(change.target())
+                .period(change.period())
+                .startedOn(startDateOf(requestedStart, today))
                 .status(MissionStatus.ACTIVE)
                 .build();
+        mission.changeGoal(change, today);
+
+        return mission;
     }
 
-    /**
-     * @param history 끊긴 동안 기기에서 바꾼 목표들. 서버가 받은 날이 아니라 바꾼 날로 남긴다.
-     */
-    public void changeGoal(int target, MissionPeriod period, List<MissionGoal> history, LocalDate today) {
-        Assert.notNull(period, "period must not be null");
+    public void changeGoal(MissionChange change, LocalDate today) {
+        Assert.notNull(change.period(), "period must not be null");
 
-        this.target = validateTarget(target);
-        this.period = period;
-        this.goals = mergeGoals(history, today);
+        this.target = validateTarget(change.target());
+        this.period = change.period();
+        this.goals = mergeGoals(change.history(), today);
     }
 
     private List<MissionGoal> mergeGoals(List<MissionGoal> history, LocalDate today) {
@@ -99,15 +99,15 @@ public class Mission {
     /**
      * 쉬던 기간은 미션이 없던 날이라, 다시 시작한 날부터 새로 센다.
      */
-    public void restart(int target, MissionPeriod period, LocalDate startedOn) {
-        Assert.notNull(period, "period must not be null");
-        Assert.notNull(startedOn, "startedOn must not be null");
+    public void restart(MissionChange change, LocalDate requestedStart, LocalDate today) {
+        if (isActive()) {
+            throw new BaseException(ResultCode.MISSION_ALREADY_STARTED);
+        }
 
-        this.target = validateTarget(target);
-        this.period = period;
-        this.startedOn = startedOn;
-        this.goals = List.of(new MissionGoal(startedOn, target, period));
+        this.startedOn = startDateOf(requestedStart, today);
+        this.goals = List.of(new MissionGoal(startedOn, change.target(), change.period()));
         this.status = MissionStatus.ACTIVE;
+        changeGoal(change, today);
     }
 
     public boolean isActive() {
@@ -133,6 +133,18 @@ public class Mission {
 
     public boolean isAchievedBy(int progress) {
         return progress >= target;
+    }
+
+    private static LocalDate startDateOf(LocalDate requested, LocalDate today) {
+        if (requested == null) {
+            return today;
+        }
+
+        if (requested.isAfter(today)) {
+            throw new BaseException(ResultCode.MISSION_INVALID_STARTED_ON);
+        }
+
+        return requested;
     }
 
     private int validateTarget(int target) {

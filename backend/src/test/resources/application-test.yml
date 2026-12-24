@@ -36,7 +36,7 @@ spring:
     republish-outstanding-events-on-restart: false
 
 slack:
-  webhook-url: testtesttest
+  webhook-url:
 
 auth:
   token:

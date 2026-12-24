@@ -2,9 +2,7 @@ package com.moneyminder.global.util;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,17 +39,4 @@ public class TimeUtils {
             return !date.isBefore(firstDay) && !date.isAfter(lastDay);
         }
     }
-
-    /**
-     * LocalDateTime을 format에 맞게 변환합니다.
-     *
-     * @param dateTime LocalDateTime
-     * @param format   변환할 포맷
-     */
-
-    public static String format(LocalDateTime dateTime, String format) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
-        return dateTime.format(formatter);
-    }
-
 }

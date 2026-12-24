@@ -17,7 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class GuardRulesCatchViolationsTest {
 
     private static final JavaClasses LEAKY = new ClassFileImporter()
-            .importPackages("com.moneyminder.domain.guardcheck");
+            .importPackages("com.moneyminder.domain.guardcheck", "com.moneyminder.monitoring.guardcheck");
 
     @DisplayName("규칙마다 어긋난 클래스를 잡아낸다.")
     @ParameterizedTest(name = "{0}")
@@ -42,6 +42,8 @@ class GuardRulesCatchViolationsTest {
                 Arguments.of("LeakyTokenService", LayerDependencyTest.애플리케이션은_전송과_저장_기술을_모른다),
                 Arguments.of("LeakyController", LayerDependencyTest.들어오는_어댑터는_메일을_직접_보내지_않는다),
                 Arguments.of("LeakyController", LayerDependencyTest.웹은_트랜잭션을_열지_않는다),
-                Arguments.of("LeakyProperties", LayerDependencyTest.맥락_패키지에는_하위_도메인만_있다));
+                Arguments.of("LeakyProperties", LayerDependencyTest.맥락_패키지에는_하위_도메인만_있다),
+                Arguments.of("LeakyAlertService", LayerDependencyTest.모니터링은_이벤트로만_만난다),
+                Arguments.of("LeakyMonitor", LayerDependencyTest.모니터링은_업무를_모른다));
     }
 }

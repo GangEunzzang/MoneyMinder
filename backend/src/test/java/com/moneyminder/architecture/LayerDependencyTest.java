@@ -212,4 +212,16 @@ class LayerDependencyTest {
             noClasses().that().resideInAnyPackage(REQUEST_HANDLING)
                     .should().dependOnClassesThat().resideInAPackage("org.springframework.transaction..")
                     .because("바깥 서버를 부르는 동안 DB 연결을 쥐고 있게 된다. 경계는 서비스가 정한다");
+
+    @ArchTest
+    static final ArchRule 모니터링은_이벤트로만_만난다 =
+            noClasses().that().resideInAnyPackage("com.moneyminder.domain..", "com.moneyminder.global..")
+                    .should().dependOnClassesThat().resideInAPackage("com.moneyminder.monitoring..")
+                    .because("실패한 쪽은 이벤트만 낸다. 알릴지 · 어디로 보낼지는 monitoring 이 정한다");
+
+    @ArchTest
+    static final ArchRule 모니터링은_업무를_모른다 =
+            noClasses().that().resideInAPackage("com.moneyminder.monitoring..")
+                    .should().dependOnClassesThat().resideInAPackage("com.moneyminder.domain..")
+                    .because("알림이 업무 모델을 알면 도메인을 고칠 때마다 알림이 깨진다");
 }

@@ -28,6 +28,7 @@ class SlackAlertSenderTest {
             List.of("POST /api/v1/accounts", "<!channel> & 추적 번호 1a2b3c4d"), Instant.parse("2026-12-24T03:00:00Z"));
 
     private final List<String> received = new CopyOnWriteArrayList<>();
+    private volatile String contentLength;
     private int status = 200;
     private HttpServer slack;
 
@@ -35,6 +36,7 @@ class SlackAlertSenderTest {
     void startSlack() throws Exception {
         slack = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         slack.createContext("/", exchange -> {
+            contentLength = exchange.getRequestHeaders().getFirst("Content-Length");
             received.add(new ObjectMapper().readTree(exchange.getRequestBody()).get("text").asText());
             exchange.sendResponseHeaders(status, -1);
             exchange.close();
@@ -59,6 +61,7 @@ class SlackAlertSenderTest {
                 POST /api/v1/accounts
                 &lt;!channel&gt; &amp; 추적 번호 1a2b3c4d
                 2026-12-24 12:00:00""");
+        assertThat(contentLength).isNotNull();
     }
 
     @DisplayName("Slack 이 거절해도 다음 알림을 보내고, 로그에 웹훅 주소를 남기지 않는다.")

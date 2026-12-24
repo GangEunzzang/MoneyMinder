@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -24,7 +25,8 @@ public class SlackAlertSender implements AlertSender, DisposableBean {
 
     private final String webhookUrl;
     private final RestClient restClient = RestClient.builder()
-            .requestFactory(TimeoutRequestFactory.create())
+            // 모아서 보내야 Content-Length 가 붙는다. 없으면 조각으로 나가 받지 못하는 서버가 있다
+            .requestFactory(new BufferingClientHttpRequestFactory(TimeoutRequestFactory.create()))
             .build();
     private final ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(QUEUE_CAPACITY),

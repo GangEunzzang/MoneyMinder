@@ -66,6 +66,23 @@ jobs:
         working-directory: backend
         run: ./gradlew clean spotlessCheck test jacocoTestReport jacocoTestCoverageVerification
 
+      # Gradle 로그에는 깨진 테스트 이름이 빠질 때가 있다. 결과 파일에서 직접 읽는다.
+      - name: 깨진 테스트 보기
+        if: failure()
+        working-directory: backend
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          for path in glob.glob("build/test-results/test/*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  for broken in [*case.findall("failure"), *case.findall("error")]:
+                      print(f"::group::{case.get('classname')} > {case.get('name')}")
+                      print("\n".join((broken.text or "").splitlines()[:40]))
+                      print("::endgroup::")
+          PY
+
       # 정적분석은 보조 수단이라 토큰이 없거나 업로드가 실패해도 머지를 막지 않는다.
       - name: SonarCloud 분석
         if: ${{ env.SONAR_TOKEN != '' }}

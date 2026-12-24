@@ -112,12 +112,12 @@ class UserServiceTest {
             User saved = userRepository.findByEmail(EMAIL).orElseThrow();
             String hashed = saved.getPassword();
 
-            saved.changeName("새이름");
+            saved.changeNickname("새이름");
             userRepository.save(saved);
 
             User updated = userRepository.findByEmail(EMAIL).orElseThrow();
 
-            assertThat(updated.getName()).isEqualTo("새이름");
+            assertThat(updated.getNickname()).isEqualTo("새이름");
             assertThat(updated.getPassword()).isEqualTo(hashed);
         }
     }
@@ -141,7 +141,7 @@ class UserServiceTest {
         void whenUserUpdated_thenStillLogin() {
             가입해둔다();
             User saved = userRepository.findByEmail(EMAIL).orElseThrow();
-            saved.changeName("새이름");
+            saved.changeNickname("새이름");
             userRepository.save(saved);
 
             TokenInfo tokenInfo = authUseCase.login(EMAIL, PASSWORD);

@@ -1,5 +1,6 @@
 package com.moneyminder.domain.account.auth.adapter.in.oauth2.info;
 
+import com.moneyminder.domain.account.auth.domain.SocialProfile;
 import com.moneyminder.domain.account.auth.domain.type.OAuthProvider;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -21,6 +22,10 @@ public record OAuth2UserInfo(
             case NAVER -> ofNaver(attributes);
             case APPLE -> throw new BaseException(ResultCode.UNSUPPORTED_LOGIN_TYPE);
         };
+    }
+
+    public SocialProfile toProfile() {
+        return new SocialProfile(email, name, provider, providerId);
     }
 
     private static OAuth2UserInfo ofNaver(Map<String, Object> attributes) {

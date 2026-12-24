@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.OAuth2Properties;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.OAuth2FailureHandler;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.info.OAuth2UserInfo;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
 import com.moneyminder.domain.account.auth.domain.type.OAuthProvider;
-import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;

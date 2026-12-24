@@ -1,9 +1,8 @@
 package com.moneyminder.domain.account.auth.application.port.in;
 
-import com.moneyminder.domain.account.auth.domain.AuthUser;
 import com.moneyminder.domain.account.auth.domain.SocialLogin;
+import com.moneyminder.domain.account.auth.domain.SocialProfile;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
-import com.moneyminder.domain.account.auth.domain.type.OAuthProvider;
 import java.util.Optional;
 
 public interface AuthUseCase {
@@ -14,7 +13,7 @@ public interface AuthUseCase {
 
     void logout(Long userId, String refreshToken);
 
-    String issueLoginCode(AuthUser user, String codeChallenge);
+    String issueLoginCode(SocialLogin login, String codeChallenge);
 
     TokenInfo exchangeLoginCode(String code, String codeVerifier);
 
@@ -22,5 +21,9 @@ public interface AuthUseCase {
 
     Optional<Long> consumeLinkTicket(String ticket);
 
-    SocialLogin loginSocial(String email, String name, OAuthProvider provider, String providerId, String linkTicket);
+    /** 이 요청이 로그인을 시작한 폰의 것임이 이미 확인됐을 때만 부른다. 기기 계정을 바로 잇는다. */
+    SocialLogin loginSocial(SocialProfile profile, String linkTicket);
+
+    /** 콜백은 누구의 브라우저에서나 올 수 있다. 기기 계정은 코드를 바꿀 때 잇는다. */
+    SocialLogin startSocialLogin(SocialProfile profile, String linkTicket);
 }

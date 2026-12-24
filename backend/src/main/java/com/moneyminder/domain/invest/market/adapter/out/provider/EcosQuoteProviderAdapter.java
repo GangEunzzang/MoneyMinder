@@ -3,6 +3,7 @@ package com.moneyminder.domain.invest.market.adapter.out.provider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moneyminder.domain.invest.market.application.port.out.QuoteProvider;
 import com.moneyminder.domain.invest.market.domain.Quote;
+import com.moneyminder.global.http.TimeoutRequestFactory;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,7 +18,6 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.StreamSupport;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
@@ -50,21 +50,13 @@ public class EcosQuoteProviderAdapter implements QuoteProvider {
 
     @Autowired
     public EcosQuoteProviderAdapter(EcosProperties properties, RestClient.Builder builder) {
-        this(properties, builder.requestFactory(withTimeouts()), Clock.system(SEOUL));
+        this(properties, builder.requestFactory(TimeoutRequestFactory.create(CONNECT_TIMEOUT, READ_TIMEOUT)), Clock.system(SEOUL));
     }
 
     EcosQuoteProviderAdapter(EcosProperties properties, RestClient.Builder builder, Clock clock) {
         this.properties = properties;
         this.restClient = builder.baseUrl(properties.getBaseUrl()).build();
         this.clock = clock;
-    }
-
-    private static SimpleClientHttpRequestFactory withTimeouts() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(CONNECT_TIMEOUT);
-        factory.setReadTimeout(READ_TIMEOUT);
-
-        return factory;
     }
 
     // 한 요청이 새로 받는 동안 나머지는 기다리지 않고 직전 값을 받는다

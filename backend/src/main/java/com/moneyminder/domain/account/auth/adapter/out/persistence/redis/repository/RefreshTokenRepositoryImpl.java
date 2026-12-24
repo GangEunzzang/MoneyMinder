@@ -1,9 +1,9 @@
 package com.moneyminder.domain.account.auth.adapter.out.persistence.redis.repository;
 
+import com.moneyminder.domain.account.auth.adapter.out.jwt.TokenProperties;
 import com.moneyminder.domain.account.auth.adapter.out.persistence.redis.entity.RefreshTokenRedis;
 import com.moneyminder.domain.account.auth.application.port.out.RefreshTokenRepository;
 import com.moneyminder.domain.account.auth.domain.RefreshToken;
-import com.moneyminder.domain.account.auth.properties.TokenProperties;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

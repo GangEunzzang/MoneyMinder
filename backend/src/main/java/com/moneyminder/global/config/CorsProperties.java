@@ -1,4 +1,4 @@
-package com.moneyminder.domain.account.auth.properties;
+package com.moneyminder.global.config;
 
 import java.util.ArrayList;
 import java.util.List;

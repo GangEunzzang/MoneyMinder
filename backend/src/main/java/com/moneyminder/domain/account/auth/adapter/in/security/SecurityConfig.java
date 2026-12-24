@@ -1,16 +1,18 @@
-package com.moneyminder.global.config;
+package com.moneyminder.domain.account.auth.adapter.in.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.OAuth2Properties;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.OAuth2FailureHandler;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.Oauth2SuccessHandler;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.AppAuthorizationRequestResolver;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2HttpClients;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.RedisAuthorizationRequestRepository;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.service.PrincipalOAuth2UserService;
 import com.moneyminder.domain.account.auth.adapter.in.web.filter.CustomOAuth2RedirectFilter;
 import com.moneyminder.domain.account.auth.adapter.in.web.filter.JwtAuthenticationFilter;
+import com.moneyminder.domain.account.auth.adapter.in.web.filter.PublicEndpoints;
 import com.moneyminder.domain.account.auth.application.port.in.TokenUseCase;
-import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -28,7 +30,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @RequiredArgsConstructor
-@EnableWebSecurity(debug = false)
+@EnableWebSecurity
 public class SecurityConfig {
 
     private final PrincipalOAuth2UserService oAuth2UserService;
@@ -47,19 +49,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth ->
-                        auth.requestMatchers(
-                                        "/login/**",
-                                        "/health/**",
-                                        "/actuator/health",
-                                        "/api/v1/auth/reissue",
-                                        "/api/v1/auth/exchange",
-                                        "/api/v1/auth/apple",
-                                        "/api/v1/auth/providers",
-                                        "/api/v1/users/signup",
-                                        "/api/v1/users/login",
-                                        "/api/v1/app-versions/check"
-                                )
-                                .permitAll()
+                        auth.requestMatchers(PublicEndpoints.MATCHER).permitAll()
                                 .anyRequest().authenticated())
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -67,6 +57,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 .oauth2Login(oauth2 -> oauth2
+                        .tokenEndpoint(token -> token.accessTokenResponseClient(OAuth2HttpClients.token()))
                         .userInfoEndpoint(userInfo -> userInfo.userService(oAuth2UserService))
                         .successHandler(oauth2SuccessHandler)
                         .failureHandler(oauth2FailureHandler)
@@ -89,13 +80,7 @@ public class SecurityConfig {
     public WebSecurityCustomizer webSecurityCustomizer() {
         return web -> web.ignoring().requestMatchers(
                 "/h2-console/**",
-                "/v3/api-docs/**",
-                "/swagger-ui*/**",
                 "/favicon.ico",
-                "/css/**",
-                "/js/**",
-                "/img/**",
-                "/lib/**",
                 "/error"
         );
     }

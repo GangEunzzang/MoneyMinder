@@ -8,8 +8,10 @@ import com.moneyminder.domain.ledger.category.application.port.in.dto.request.Ca
 import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 import com.moneyminder.domain.ledger.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.ledger.category.domain.Category;
+import com.moneyminder.domain.ledger.category.domain.type.DefaultCategory;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -119,6 +121,15 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
         }
 
         return categoryRepository.findByUserIdAndClientKey(userId, clientKey);
+    }
+
+    @Transactional
+    @Override
+    public void registerDefaults() {
+        Arrays.stream(DefaultCategory.values())
+                .filter(category -> !categoryRepository.existsByCategoryCode(category.getCategoryCode()))
+                .map(Category::sharedByAll)
+                .forEach(categoryRepository::save);
     }
 
     @Transactional

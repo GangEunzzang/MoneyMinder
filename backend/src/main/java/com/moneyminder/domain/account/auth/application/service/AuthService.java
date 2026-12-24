@@ -7,9 +7,9 @@ import com.moneyminder.domain.account.auth.application.port.out.UserDirectory;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
 import com.moneyminder.domain.account.auth.domain.LoginGrant;
 import com.moneyminder.domain.account.auth.domain.SocialLogin;
+import com.moneyminder.domain.account.auth.domain.SocialProfile;
 import com.moneyminder.domain.account.auth.domain.TokenInfo;
 import com.moneyminder.domain.account.auth.domain.type.AccountLink;
-import com.moneyminder.domain.account.auth.domain.type.OAuthProvider;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.security.SecureRandom;
@@ -26,33 +26,31 @@ public class AuthService implements AuthUseCase {
     private static final int RANDOM_TOKEN_BYTES = 32;
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private final JwtProvider jwtProvider;
+    private final TokenService tokenService;
     private final UserDirectory userDirectory;
     private final LoginCodeRepository loginCodeRepository;
     private final LinkTicketRepository linkTicketRepository;
 
     @Override
     public TokenInfo login(String email, String rawPassword) {
-        return jwtProvider.generateToken(userDirectory.authenticate(email, rawPassword));
+        return tokenService.generateToken(userDirectory.authenticate(email, rawPassword));
     }
 
     @Override
     public TokenInfo reissueToken(String refreshToken) {
-        jwtProvider.validateToken(refreshToken);
-
-        return jwtProvider.reissueToken(refreshToken);
+        return tokenService.reissueToken(refreshToken);
     }
 
     @Override
     public void logout(Long userId, String refreshToken) {
-        jwtProvider.discardRefreshToken(userId, refreshToken);
+        tokenService.discardRefreshToken(userId, refreshToken);
     }
 
     @Override
-    public String issueLoginCode(AuthUser user, String codeChallenge) {
+    public String issueLoginCode(SocialLogin login, String codeChallenge) {
         String code = randomToken();
 
-        loginCodeRepository.save(code, new LoginGrant(user.id(), codeChallenge));
+        loginCodeRepository.save(code, new LoginGrant(login.user().id(), codeChallenge, login.pendingLink()));
 
         return code;
     }
@@ -61,10 +59,10 @@ public class AuthService implements AuthUseCase {
     public TokenInfo exchangeLoginCode(String code, String codeVerifier) {
         AuthUser user = loginCodeRepository.consume(code)
                 .filter(grant -> grant.verifies(codeVerifier))
-                .flatMap(grant -> userDirectory.findById(grant.userId()))
+                .flatMap(this::loginOf)
                 .orElseThrow(() -> new BaseException(ResultCode.LOGIN_CODE_INVALID));
 
-        return jwtProvider.generateToken(user);
+        return tokenService.generateToken(user);
     }
 
     @Override
@@ -82,16 +80,43 @@ public class AuthService implements AuthUseCase {
     }
 
     @Override
-    public SocialLogin loginSocial(String email, String name, OAuthProvider provider, String providerId,
-            String linkTicket) {
-        Optional<Long> linkingUserId = Optional.ofNullable(linkTicket)
+    public SocialLogin loginSocial(SocialProfile profile, String linkTicket) {
+        return deviceUserIdOf(linkTicket)
+                .map(userId -> userDirectory.linkSocial(userId, profile))
+                .orElseGet(() -> loginWithoutLink(profile, AccountLink.NONE));
+    }
+
+    @Override
+    public SocialLogin startSocialLogin(SocialProfile profile, String linkTicket) {
+        Optional<Long> deviceUserId = deviceUserIdOf(linkTicket);
+        AccountLink link = deviceUserId.map(userId -> userDirectory.previewLink(userId, profile))
+                .orElse(AccountLink.NONE);
+
+        if (link != AccountLink.LINKED) {
+            return loginWithoutLink(profile, link);
+        }
+
+        return deviceUserId.flatMap(userDirectory::findById)
+                .map(deviceUser -> SocialLogin.linkLater(deviceUser, profile))
+                .orElseGet(() -> loginWithoutLink(profile, AccountLink.NONE));
+    }
+
+    private Optional<AuthUser> loginOf(LoginGrant grant) {
+        if (grant.pendingLink() == null) {
+            return userDirectory.findById(grant.userId());
+        }
+
+        return Optional.of(userDirectory.linkSocial(grant.userId(), grant.pendingLink()).user());
+    }
+
+    private SocialLogin loginWithoutLink(SocialProfile profile, AccountLink link) {
+        return SocialLogin.of(userDirectory.registerSocial(profile), link);
+    }
+
+    private Optional<Long> deviceUserIdOf(String linkTicket) {
+        return Optional.ofNullable(linkTicket)
                 .filter(StringUtils::isNotBlank)
                 .flatMap(linkTicketRepository::consume);
-
-        return linkingUserId
-                .map(userId -> userDirectory.linkSocial(userId, email, name, provider, providerId))
-                .orElseGet(() -> new SocialLogin(
-                        userDirectory.registerSocial(email, name, provider, providerId), AccountLink.NONE));
     }
 
     private String randomToken() {

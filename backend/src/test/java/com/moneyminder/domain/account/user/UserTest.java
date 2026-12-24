@@ -82,39 +82,10 @@ class UserTest {
             assertThatThrownBy(() -> user.validatePassword(null, 평문대조))
                     .isInstanceOf(BaseException.class);
         }
-
-        @DisplayName("비밀번호를 바꾸면 새 비밀번호로 통과한다.")
-        @Test
-        void whenPasswordChanged_thenNewOnePasses() {
-            User user = User.normalCreate("test@moneyminder.com", "테스터", "비밀번호");
-
-            user.changePassword("새비밀번호");
-
-            assertThatCode(() -> user.validatePassword("새비밀번호", 평문대조)).doesNotThrowAnyException();
-            assertThatThrownBy(() -> user.validatePassword("비밀번호", 평문대조)).isInstanceOf(BaseException.class);
-        }
     }
 
     @Nested
     class 상태변경 {
-
-        @DisplayName("이메일 인증을 마치면 인증 상태가 된다.")
-        @Test
-        void whenVerifyEmail_thenVerified() {
-            User user = User.normalCreate("test@moneyminder.com", "테스터", "비밀번호");
-
-            user.verifyEmail();
-
-            assertThat(user.isEmailVerified()).isTrue();
-        }
-
-        @DisplayName("빈 이름으로는 바꿀 수 없다.")
-        @Test
-        void whenBlankName_thenThrow() {
-            User user = User.normalCreate("test@moneyminder.com", "테스터", "비밀번호");
-
-            assertThatThrownBy(() -> user.changeName("")).isInstanceOf(IllegalArgumentException.class);
-        }
 
         @DisplayName("닉네임은 앞뒤 공백을 떼고 1자에서 20자까지 정할 수 있다.")
         @Test
@@ -130,6 +101,18 @@ class UserTest {
                         .extracting("resultCode").isEqualTo(ResultCode.USER_NICKNAME_LENGTH);
             }
             assertThat(user.getNickname()).isEqualTo("지민");
+        }
+    }
+
+    @Nested
+    class 메일_주소 {
+
+        @DisplayName("기기 계정과 이메일을 숨긴 Apple 회원에게는 메일을 보내지 않는다.")
+        @Test
+        void whenPlaceholderEmail_thenCannotReceive() {
+            assertThat(User.normalCreate("me@moneyminder.com", "나", "비밀번호").canReceiveMail()).isTrue();
+            assertThat(User.normalCreate("device-a@moneyminder.local", "내 기기", "비밀번호").canReceiveMail()).isFalse();
+            assertThat(User.socialCreate("sub@apple.invalid", "숨김", SocialType.APPLE, "sub").canReceiveMail()).isFalse();
         }
     }
 

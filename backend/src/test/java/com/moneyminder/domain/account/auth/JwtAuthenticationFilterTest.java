@@ -3,8 +3,8 @@ package com.moneyminder.domain.account.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.moneyminder.ControllerTest;
-import com.moneyminder.domain.account.auth.application.service.JwtProvider;
-import com.moneyminder.domain.account.auth.properties.TokenProperties;
+import com.moneyminder.domain.account.auth.adapter.out.jwt.JwtTokenCodec;
+import com.moneyminder.domain.account.auth.adapter.out.jwt.TokenProperties;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
@@ -73,6 +73,18 @@ class JwtAuthenticationFilterTest extends ControllerTest {
             assertThat(response.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
         }
 
+        @DisplayName("Bearer 가 아닌 인증 헤더나 읽을 수 없는 토큰이면 500 이 아니라 401 을 준다.")
+        @Test
+        void whenHeaderUnreadable_thenUnauthorized() {
+            for (String header : new String[]{"Basic dGVzdA==", "Bearer ", "Bearer !!!.@@@.###", "Bearer a.b", "Bearer ..."}) {
+                assertThat(RestAssured.given().header(HttpHeaders.AUTHORIZATION, header)
+                        .when().get("/api/v1/account-books")
+                        .then().extract().statusCode())
+                        .as(header)
+                        .isEqualTo(HttpStatus.UNAUTHORIZED.value());
+            }
+        }
+
         @DisplayName("주체가 사용자 식별자가 아닌 토큰이면 500 이 아니라 401 을 준다.")
         @Test
         void whenSubjectIsNotUserId_thenUnauthorized() {
@@ -105,7 +117,8 @@ class JwtAuthenticationFilterTest extends ControllerTest {
         @DisplayName("actuator 의 설정·힙덤프는 밖에서 열리지 않는다.")
         @Test
         void whenActuatorSensitiveEndpoint_thenNotExposed() {
-            for (String path : new String[]{"/actuator/env", "/actuator/heapdump", "/actuator/beans"}) {
+            for (String path : new String[]{"/actuator/env", "/actuator/heapdump", "/actuator/beans",
+                    "/actuator/prometheus", "/actuator/info", "/login"}) {
                 ExtractableResponse<Response> response = RestAssured.given()
                         .when().get(path)
                         .then().extract();
@@ -134,7 +147,7 @@ class JwtAuthenticationFilterTest extends ControllerTest {
 
         return Jwts.builder()
                 .setSubject("legacy@moneyminder.com")
-                .claim(JwtProvider.AUTHORITIES_KEY, "ROLE_USER")
+                .claim(JwtTokenCodec.AUTHORITIES_KEY, "ROLE_USER")
                 .setExpiration(Date.from(Instant.now().plusSeconds(60)))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();

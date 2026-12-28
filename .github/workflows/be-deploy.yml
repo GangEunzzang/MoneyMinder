@@ -53,64 +53,11 @@ jobs:
       ########################################################
       # 3) 빌드 시작 알림
       ########################################################
-      - name: Build in progress (Slack)
-        uses: slackapi/slack-github-action@v1.24.0
+      - name: 빌드 시작 알림
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
-        with:
-          payload: |
-            {
-              "blocks": [
-                {
-                  "type": "section",
-                  "text": {
-                    "type": "mrkdwn",
-                    "text": ":hourglass_flowing_sand: *MoneyMinder 백엔드 이미지를 만드는 중입니다...*"
-                  }
-                },
-                {
-                  "type": "divider"
-                },
-                {
-                  "type": "section",
-                  "fields": [
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Author:*\n`${{ github.actor }} 🧑‍💻`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Commit:*\n`${{ github.sha }}`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": ${{ toJSON(github.event.head_commit.message || '(수동 실행)') }}
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Ref:*\n`${{ github.ref }} 🏷️`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Pull Request:*\n`${{ github.event.pull_request.number || 'N/A' }}`"
-                    }
-                  ]
-                },
-                {
-                  "type": "divider"
-                },
-                {
-                  "type": "context",
-                  "elements": [
-                    {
-                      "type": "mrkdwn",
-                      "text": "이미지가 올라가면 서버가 몇 분 안에 가져가 배포합니다. 🚀"
-                    }
-                  ]
-                }
-              ]
-            }
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: .github/scripts/slack-build.sh start
 
       ########################################################
       # 4) 실제 빌드 및 Docker 작업
@@ -138,150 +85,18 @@ jobs:
             -f config/deploy/be-Dockerfile --push .
 
       ########################################################
-      # 5) 완료 시간 측정 (작업 소요 시간 계산)
-      ########################################################
-      - name: Calculate elapsed time
-        id: calculate-time
-        run: |
-          END_TIME=$(date +%s)
-          ELAPSED_TIME=$(($END_TIME - $START_TIME))
-          echo "Elapsed Time: $ELAPSED_TIME seconds"
-          echo "time=$ELAPSED_TIME" >> "$GITHUB_OUTPUT"
-
-      ########################################################
-      # 6) 빌드 성공 알림 (Slack)
+      # 5) 빌드 결과 알림 (Slack)
       ########################################################
       - name: 빌드 성공 알림
         if: success()
-        uses: slackapi/slack-github-action@v1.24.0
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
-        with:
-          payload: |
-            {
-              "blocks": [
-                {
-                  "type": "section",
-                  "text": {
-                    "type": "mrkdwn",
-                    "text": "> :green_heart: *MoneyMinder 백엔드 이미지 올림*"
-                  }
-                },
-                {
-                  "type": "divider"
-                },
-                {
-                  "type": "section",
-                  "fields": [
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Author:*\n`${{ github.actor }} 🧑‍💻`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Commit:*\n`${{ github.sha }}`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": ${{ toJSON(github.event.head_commit.message || '(수동 실행)') }}
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Ref:*\n`${{ github.ref }} 🏷️`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Pull Request:*\n`${{ github.event.pull_request.number || 'N/A' }}`"
-                    }
-                  ]
-                },
-                {
-                  "type": "divider"
-                },
-                {
-                  "type": "context",
-                  "elements": [
-                    {
-                      "type": "mrkdwn",
-                      "text": "*이미지 푸시 완료* :white_check_mark: 서버 배포 결과는 따로 알린다"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*작업 소요 시간:* `${{ steps.calculate-time.outputs.time }} 초`"
-                    }
-                  ]
-                }
-              ]
-            }
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: .github/scripts/slack-build.sh ok
 
-      ########################################################
-      # 7) 빌드 실패 알림 (Slack)
-      ########################################################
       - name: 빌드 실패 알림
         if: failure()
-        uses: slackapi/slack-github-action@v1.24.0
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
-        with:
-          payload: |
-            {
-              "blocks": [
-                {
-                  "type": "section",
-                  "text": {
-                    "type": "mrkdwn",
-                    "text": "> :x: *MoneyMinder 백엔드 이미지 빌드 실패!*"
-                  }
-                },
-                {
-                  "type": "divider"
-                },
-                {
-                  "type": "section",
-                  "fields": [
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Author:*\n`${{ github.actor }} 🧑‍💻`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Commit:*\n`${{ github.sha }}`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": ${{ toJSON(github.event.head_commit.message || '(수동 실행)') }}
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Ref:*\n`${{ github.ref }} 🏷️`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*Pull Request:*\n`${{ github.event.pull_request.number || 'N/A' }}`"
-                    }
-                  ]
-                },
-                {
-                  "type": "divider"
-                },
-                {
-                  "type": "context",
-                  "elements": [
-                    {
-                      "type": "mrkdwn",
-                      "text": "*이미지를 올리지 못했다 — 서버는 그대로* :warning:"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "*작업 소요 시간:* `${{ steps.calculate-time.outputs.time }} 초`"
-                    },
-                    {
-                      "type": "mrkdwn",
-                      "text": "문제 원인 분석이 필요합니다. 🔍"
-                    }
-                  ]
-                }
-              ]
-            }
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: .github/scripts/slack-build.sh error

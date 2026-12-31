@@ -58,6 +58,11 @@ const records: RecordBook = {
   claim: (token) => claimRecords(token, false),
 };
 
+/** 이 폰에 받아 둔 기록이나 직접 정한 것이 있다. */
+export function accountInUse(): boolean {
+  return records.count() > 0;
+}
+
 const USER_WITHDRAWN = 2006;
 
 const deps: AuthDeps = {

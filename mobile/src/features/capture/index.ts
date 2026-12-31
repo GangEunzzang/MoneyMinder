@@ -1,5 +1,6 @@
 export { acceptPending, confirmReview, dismissPending, ingest, linkCard, readMessage, applyPlan, type Reading } from './lib/ingest';
 export { notificationCapture, shortcutInbox } from './lib/native';
+export { PUSH_TRIGGER } from './lib/push-trigger';
 export { captureCopy } from './model/copy';
 export { protectCaptureLink, readSharedText } from './lib/shared-text';
 export { usePaymentCapture, useShortcutInbox } from './lib/use-capture';

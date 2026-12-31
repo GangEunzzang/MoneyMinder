@@ -5,7 +5,6 @@ import {
   Image,
   type ImageSourcePropType,
   Linking,
-  Platform,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -16,6 +15,7 @@ import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import type { ShortcutLogEntry, ShortcutOutcome } from '@/entities/capture/model';
 import { useCapture } from '@/entities/capture/store';
 import { useSession } from '@/entities/session/store';
+import { PUSH_TRIGGER } from '@/features/capture';
 import {
   Accordion,
   ActionArea,
@@ -75,8 +75,11 @@ const STEPS: Record<Trigger, Step[]> = {
     { title: '「알림」을 고르고 카드 앱을 골라요' },
     { title: '「즉시 실행」을 고르고 「다음」을 눌러요' },
     PICK_ACTION,
-    DONE,
-    { title: '토스 · 카카오페이 알림이면 「카드 앱」도 골라요', hint: '알림에 카드사 이름이 없을 때만 필요해요' },
+    {
+      title: '토스 · 카카오페이는 「카드 앱」도 골라요',
+      hint: '만든 자동화를 다시 열어 골라요. 안 고르면 결제를 못 읽어요',
+    },
+    { ...DONE, hint: '이제 결제 알림이 오면 저절로 받아 둬요' },
   ],
 };
 
@@ -102,9 +105,6 @@ const UNREAD_REASON: Record<string, string> = {
   rejected: '결제가 아닌 글이에요',
   empty: '빈 글이 왔어요',
 };
-
-// 「알림」 트리거는 iOS 27 단축어부터 있다.
-const PUSH_TRIGGER = Platform.OS === 'ios' && Number.parseInt(String(Platform.Version), 10) >= 27;
 
 function LogRow({ entry }: { entry: ShortcutLogEntry }) {
   const setFlash = useSession((s) => s.setFlash);
@@ -225,7 +225,7 @@ function StepList({ steps }: { steps: Step[] }) {
 }
 
 export default function CaptureShortcut() {
-  const { first } = useLocalSearchParams<{ first?: string }>();
+  const { first, trigger: asked } = useLocalSearchParams<{ first?: string; trigger?: Trigger }>();
   const onboarding = first === '1';
   const linkAutoSave = useCapture((s) => s.linkAutoSave);
   const setLinkAutoSave = useCapture((s) => s.setLinkAutoSave);
@@ -235,7 +235,7 @@ export default function CaptureShortcut() {
   const markReady = useCapture((s) => s.markShortcutReady);
   const reset = useCapture((s) => s.resetShortcut);
   const log = useCapture((s) => s.shortcutLog);
-  const [trigger, setTrigger] = useState<Trigger>(PUSH_TRIGGER ? 'push' : 'sms');
+  const [trigger, setTrigger] = useState<Trigger>(PUSH_TRIGGER && asked !== 'sms' ? 'push' : 'sms');
   const [opened, setOpened] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
 
@@ -253,7 +253,7 @@ export default function CaptureShortcut() {
         ? ({ variant: 'cautionary', title: '첫 결제를 기다리는 중', description: '들어오면 「연결됐어요」로 바뀌어요' } as const)
         : ({
             variant: 'info',
-            title: '단축어 앱에서 한 번만 만들어요 · 1분',
+            title: '단축어 앱에서 한 번만 만들어요',
             description: 'iPhone 은 앱이 자동화를 대신 만들 수 없어서, 한 번만 직접 만들어요',
           } as const);
   const connectedNote =

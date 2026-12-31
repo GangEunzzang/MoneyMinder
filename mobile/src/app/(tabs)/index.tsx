@@ -33,6 +33,7 @@ import {
 import { useUnread } from '@/features/notification';
 import { nextAutoCharge, type Upcoming } from '@/features/recurring';
 import { dailyAllowance, daysLeftInMonth, isQuiet, monthPace, quietSentence } from '@/features/report';
+import { SetupCard } from '@/features/setup';
 import { ServerBanner } from '@/features/sync';
 import { SpaceHeader, useSpaceGroup } from '@/features/together';
 import {
@@ -223,6 +224,7 @@ export default function HomeScreen() {
       {header}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ServerBanner />
+        <SetupCard />
 
         {monthStart ? (
           <Pressable

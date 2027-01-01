@@ -1,4 +1,5 @@
 import type { AccountKind } from '@/entities/session/store';
+import { withParticle } from '@/shared/lib/format';
 
 import type { SignInResult } from '../application/session';
 
@@ -30,20 +31,24 @@ export function noticeFor(result: SignInResult): LoginNotice | null {
 export function conflictCopy(
   accountRecords: number,
   phoneRecords: number,
+  phoneAssets = 0,
 ): { title: string; message: string; confirm: string } {
-  const phone = phoneRecords.toLocaleString('ko-KR');
+  const mine = [
+    ...(phoneRecords > 0 ? [`기록 ${phoneRecords.toLocaleString('ko-KR')}건`] : []),
+    ...(phoneAssets > 0 ? [`자산 ${phoneAssets.toLocaleString('ko-KR')}개`] : []),
+  ].join(' · ');
 
   if (accountRecords === 0) {
     return {
       title: '이미 가입한 계정이에요',
-      message: `이 폰의 기록 ${phone}건이 지워져요.\n계정에는 기록이 없어요.`,
+      message: `이 폰의 ${withParticle(mine, '이', '가')} 지워져요.\n계정에는 기록이 없어요.`,
       confirm: '로그인',
     };
   }
 
   return {
     title: '이 계정에 이미 기록이 있어요',
-    message: `계정의 기록 ${accountRecords.toLocaleString('ko-KR')}건을 불러와요.\n이 폰의 기록 ${phone}건은 지워져요.`,
+    message: `계정의 기록 ${accountRecords.toLocaleString('ko-KR')}건을 불러와요.\n이 폰의 ${withParticle(mine, '은', '는')} 지워져요.`,
     confirm: '불러오기',
   };
 }

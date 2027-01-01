@@ -17,15 +17,12 @@ public enum ResultCode {
     APP_PLATFORM_INVALID(400, HttpStatus.BAD_REQUEST, "플랫폼은 ios 또는 android 여야 합니다."),
     APP_VERSION_INVALID(400, HttpStatus.BAD_REQUEST, "앱 버전 형식이 올바르지 않습니다."),
     DUPLICATED_REQUEST(409, HttpStatus.CONFLICT, "같은 요청이 동시에 들어왔습니다. 다시 시도해 주세요."),
+    CLIENT_KEY_DELETED(410, HttpStatus.GONE, "이미 지운 항목입니다."),
 
     //user
     USER_NOT_FOUND(404, HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
     USER_ALREADY_EXISTS(409, HttpStatus.CONFLICT, "이미 존재하는 사용자입니다."),
-    INVALID_EMAIL(400, HttpStatus.BAD_REQUEST, "이메일 형식이 올바르지 않습니다."),
-    USER_EMAIL_NOT_BLANK(400, HttpStatus.BAD_REQUEST, "이메일은 공백일 수 없습니다."),
-    USER_NAME_LENGTH(400, HttpStatus.BAD_REQUEST, "이름은 1자 이상 20자 이하여야 합니다."),
     USER_NICKNAME_LENGTH(400, HttpStatus.BAD_REQUEST, "닉네임은 1자 이상 20자 이하여야 합니다."),
-    NOT_FOUND_ROLE(404, HttpStatus.NOT_FOUND, "일치하는 유저 권한을 찾을 수 없습니다"),
     UNSUPPORTED_LOGIN_TYPE(400, HttpStatus.BAD_REQUEST, "지원하지 않는 로그인 방식입니다."),
     OAUTH2_LOGIN_FAILED(401, HttpStatus.UNAUTHORIZED, "소셜 로그인에 실패했습니다."),
     OAUTH2_REDIRECT_NOT_ALLOWED(400, HttpStatus.BAD_REQUEST, "허용되지 않은 로그인 복귀 주소입니다."),
@@ -45,6 +42,7 @@ public enum ResultCode {
     JWT_UNSUPPORTED(2003, HttpStatus.UNAUTHORIZED, "지원되지 않는 토큰"),
     JWT_INVALID(2004, HttpStatus.UNAUTHORIZED, "올바르지 않은 토큰"),
     JWT_PROCESS_ERROR(2005, HttpStatus.INTERNAL_SERVER_ERROR, "토큰 처리 에러"),
+    USER_WITHDRAWN(2006, HttpStatus.UNAUTHORIZED, "탈퇴한 회원입니다."),
 
     // accountBook
     ACCOUNT_BOOK_NOT_FOUND(404, HttpStatus.NOT_FOUND, "가계부 데이터를 찾을 수 없습니다."),
@@ -84,6 +82,9 @@ public enum ResultCode {
     MISSION_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
     MISSION_ALREADY_STARTED(409, HttpStatus.CONFLICT, "이미 진행 중인 미션입니다."),
     MISSION_INVALID_TARGET(400, HttpStatus.BAD_REQUEST, "목표는 1 이상이어야 합니다."),
+    MISSION_INVALID_STARTED_ON(400, HttpStatus.BAD_REQUEST, "시작일은 오늘보다 뒤일 수 없습니다."),
+    MISSION_MARK_INVALID_KEY(400, HttpStatus.BAD_REQUEST, "확인한 날은 yyyy-MM-dd 여야 합니다."),
+    MISSION_REMINDER_INVALID_HOUR(400, HttpStatus.BAD_REQUEST, "알림 시각은 0시에서 23시 사이여야 합니다."),
 
     // notification
     DEVICE_TOKEN_FORBIDDEN(403, HttpStatus.FORBIDDEN, "데이터에 접근 권한이 없습니다."),
@@ -92,11 +93,12 @@ public enum ResultCode {
     SURPLUS_INVALID_MONTHS(400, HttpStatus.BAD_REQUEST, "조회 기간은 1개월에서 12개월 사이여야 합니다."),
 
     // investProfile
+    INVEST_PROFILE_NOT_FOUND(404, HttpStatus.NOT_FOUND, "내 조건을 찾을 수 없습니다."),
     INVEST_PROFILE_INVALID_BIRTH_YEAR(400, HttpStatus.BAD_REQUEST, "태어난 해는 1900년에서 올해 사이여야 합니다."),
     INVEST_PROFILE_INVALID_SALARY(400, HttpStatus.BAD_REQUEST, "연 소득은 0원에서 100억원 사이여야 합니다."),
 
     // savingsPlan
-    SAVINGS_PLAN_INVALID_EMERGENCY_MONTHS(400, HttpStatus.BAD_REQUEST, "비상금 목표는 3개월에서 6개월 사이여야 합니다."),
+    SAVINGS_PLAN_INVALID_EMERGENCY_MONTHS(400, HttpStatus.BAD_REQUEST, "비상금 목표는 1개월에서 12개월 사이여야 합니다."),
     SAVINGS_PLAN_INVALID_EMERGENCY_SAVED(400, HttpStatus.BAD_REQUEST, "모아 둔 비상금은 0원 이상이어야 합니다."),
     SAVINGS_PLAN_INVALID_PENSION_PAID(400, HttpStatus.BAD_REQUEST, "연금 납입액은 0원에서 1,800만원 사이여야 합니다."),
     SAVINGS_PLAN_INVALID_ALLOCATION(400, HttpStatus.BAD_REQUEST, "배분 항목의 상품 코드·이름은 40자 이하, 금액은 0원 이상이어야 합니다."),
@@ -110,6 +112,7 @@ public enum ResultCode {
     SHARE_GROUP_FULL(409, HttpStatus.CONFLICT, "그룹은 10명까지 함께할 수 있습니다."),
     SHARE_GROUP_MEMBER_NOT_FOUND(404, HttpStatus.NOT_FOUND, "그룹 멤버를 찾을 수 없습니다."),
     SHARE_GROUP_CANNOT_KICK_SELF(400, HttpStatus.BAD_REQUEST, "자기 자신은 내보낼 수 없습니다. 그룹 나가기를 이용해 주세요."),
+    SHARE_GROUP_TRANSFER_NOT_PROVEN(400, HttpStatus.BAD_REQUEST, "게스트 본인 확인이 되지 않아 그룹을 옮기지 못했습니다."),
     SHARE_INVITE_NOT_FOUND(404, HttpStatus.NOT_FOUND, "초대 링크를 찾을 수 없습니다."),
     SHARE_INVITE_EXPIRED(410, HttpStatus.GONE, "기간이 지난 초대 링크입니다."),
     SHARE_INVITE_REVOKED(410, HttpStatus.GONE, "관리자가 끊은 초대 링크입니다."),
@@ -132,10 +135,6 @@ public enum ResultCode {
         this.code = code;
         this.httpStatus = httpStatus;
         this.message = message;
-    }
-
-    public String getMessage(Throwable e) {
-        return this.getMessage(this.getMessage() + " - " + e.getMessage());
     }
 
     public String getMessage(String message) {

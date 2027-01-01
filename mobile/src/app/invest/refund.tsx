@@ -7,6 +7,7 @@ import {
   manwon,
   pensionRules,
   refund,
+  type RefundBand,
   textOf,
   useInvest,
 } from "@/features/invest";
@@ -31,19 +32,26 @@ import {
   Summary,
 } from "@/shared/ui";
 
-type Band2 = "low" | "high";
-
 export default function RefundScreen() {
-  const { profile, plan, savePlan, content } = useInvest();
+  const { profile, plan, savePlan, content, refundBand, pickRefundBand } =
+    useInvest();
   const { pensionPaid } = plan;
   const rules = pensionRules(content);
-  const bands: SegmentItem<Band2>[] = [
+  const bands: SegmentItem<RefundBand>[] = [
     { value: "low", label: `${manwon(rules.incomeLine)} 이하` },
     { value: "high", label: `${manwon(rules.incomeLine)} 초과` },
   ];
-  const [band, setBand] = useState<Band2>(
-    profile && profile.salary > rules.incomeLine ? "high" : "low",
+  const [band, setBand] = useState<RefundBand>(
+    profile
+      ? profile.salary > rules.incomeLine
+        ? "high"
+        : "low"
+      : (refundBand ?? "low"),
   );
+  const choose = (next: RefundBand) => {
+    setBand(next);
+    if (!profile) pickRefundBand(next);
+  };
   const [yearly, setYearly] = useState(pensionPaid);
   const [saved, setSaved] = useState(false);
   const salary = band === "low" ? rules.incomeLine : rules.incomeLine + 1;
@@ -66,7 +74,7 @@ export default function RefundScreen() {
 
         <Stack gap="5xl" style={styles.form}>
           <FormField label="총급여">
-            <Segmented items={bands} value={band} onChange={setBand} />
+            <Segmented items={bands} value={band} onChange={choose} />
           </FormField>
           <FormField
             label="올해 연금 계좌에 넣는 돈"

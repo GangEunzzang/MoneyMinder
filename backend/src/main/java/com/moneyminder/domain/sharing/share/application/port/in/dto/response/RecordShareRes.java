@@ -1,7 +1,7 @@
 package com.moneyminder.domain.sharing.share.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.share.application.port.out.SharingGroup;
 import com.moneyminder.domain.sharing.share.domain.RecordShare;
+import com.moneyminder.domain.sharing.share.domain.SharingGroup;
 import com.moneyminder.domain.sharing.share.domain.type.RecordShareState;
 import com.moneyminder.domain.sharing.share.domain.type.RecordShareVia;
 import java.util.Optional;

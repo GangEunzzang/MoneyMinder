@@ -1,52 +1,85 @@
-import { type FlushDeps, flushLocalRecords } from './flush';
+import { useLedger } from '@/entities/transaction/store';
+import { resetUnsent } from '@/entities/unsent/store';
+import { api, ApiError, type ServerTransaction } from '@/shared/lib/api';
 
-jest.mock('@/entities/transaction/store', () => ({}));
-jest.mock('@/features/sync/model/captured', () => ({}));
-jest.mock('@/features/sync/model/upload', () => ({}));
+import { flushLocalRecords } from './flush';
 
-function deps(
-  state: { unsaved: number; pending: boolean },
-  upload: () => Promise<void>,
-): FlushDeps & { uploads: number } {
-  const box = { uploads: 0 };
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('@/shared/lib/api', () => ({
+  ...jest.requireActual('@/shared/lib/api'),
+  api: { transactions: { create: jest.fn(), update: jest.fn(), remove: jest.fn(), listAll: jest.fn() } },
+}));
 
-  return Object.assign(box, {
-    unsavedCount: () => state.unsaved,
-    pending: async () => state.pending,
-    upload: async () => {
-      box.uploads += 1;
-      await upload();
-    },
-  });
-}
+const transactions = jest.mocked(api.transactions);
+const lunch = { type: 'expense', amount: 9_000, categoryId: 'food', paymentMethodId: null, date: '2026-12-06' } as const;
+const saved: ServerTransaction = {
+  accountId: 41, amount: 9_000, transactionDate: '2026-12-06', memo: '', paymentMethodId: null, merchant: '',
+  autoRecorded: false, categoryCode: 'DC006', categoryName: '식비', categoryType: 'EXPENSE',
+};
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  resetUnsent();
+  useLedger.setState({ transactions: [], budgetIds: {}, removedIds: [] });
+});
 
 describe('flushLocalRecords', () => {
-  it('올릴 것이 없으면 올리지 않고 0 이다', async () => {
-    const d = deps({ unsaved: 0, pending: false }, async () => undefined);
-
-    expect(await flushLocalRecords(d)).toBe(0);
-    expect(d.uploads).toBe(0);
+  it('올릴 것이 없으면 서버를 부르지 않고 0 이다', async () => {
+    expect(await flushLocalRecords()).toBe(0);
+    expect(transactions.create).not.toHaveBeenCalled();
   });
 
-  it('남은 기록을 다 올리면 0 이다', async () => {
-    const state = { unsaved: 3, pending: false };
-    const d = deps(state, async () => void (state.unsaved = 0));
+  it('끊긴 사이 적은 것을 다 올리면 0, 못 올리면 남은 건수다', async () => {
+    transactions.create.mockRejectedValue(new Error('network'));
+    transactions.listAll.mockResolvedValue([]);
+    useLedger.getState().add(lunch);
+    await settled();
 
-    expect(await flushLocalRecords(d)).toBe(0);
-    expect(d.uploads).toBe(1);
+    expect(await flushLocalRecords()).toBe(1);
+
+    transactions.create.mockResolvedValue(saved);
+    expect(await flushLocalRecords()).toBe(0);
+    expect(useLedger.getState().transactions.map((t) => t.id)).toEqual(['41']);
   });
 
-  it('서버에 닿지 못하면 남은 건수를 돌려준다', async () => {
-    const d = deps({ unsaved: 3, pending: false }, async () => {
-      throw new Error('Network request failed');
-    });
+  it('보낼 목록에 늦게 오른 옛 기록이 있어도 먼저 적은 것부터 올린다', async () => {
+    const old = { ...lunch, id: 'old', merchant: '옛것', memo: '', autoRecorded: false, source: 'manual' as const,
+      captureKey: null, occurredAt: null, needsReview: false, pendingShareGroupId: null };
+    useLedger.setState({ transactions: [old] });
+    transactions.listAll.mockResolvedValue([]);
+    transactions.create.mockRejectedValueOnce(new Error('network'));
+    useLedger.getState().add({ ...lunch, merchant: '새것' });
+    await settled();
+    transactions.create.mockReset();
+    transactions.create.mockResolvedValueOnce(saved).mockResolvedValueOnce({ ...saved, accountId: 42 });
 
-    expect(await flushLocalRecords(d)).toBe(3);
+    expect(await flushLocalRecords()).toBe(0);
+    expect(transactions.create.mock.calls.map(([input]) => input.merchant)).toEqual(['옛것', '새것']);
   });
 
-  it('행은 다 올렸어도 올리다 만 흔적이 남았으면 끝난 것이 아니다', async () => {
-    const d = deps({ unsaved: 0, pending: true }, async () => undefined);
+  it('끊긴 사이 고치거나 지운 것도 남은 것으로 센다', async () => {
+    transactions.create.mockResolvedValueOnce(saved).mockResolvedValueOnce({ ...saved, accountId: 42 });
+    useLedger.getState().add(lunch);
+    useLedger.getState().add(lunch);
+    await settled();
+    transactions.update.mockRejectedValue(new Error('network'));
+    transactions.remove.mockRejectedValue(new Error('network'));
+    useLedger.getState().update('41', { amount: 1 });
+    useLedger.getState().remove('42');
 
-    expect(await flushLocalRecords(d)).toBe(1);
+    expect(await flushLocalRecords()).toBe(2);
+  });
+
+  it('서버가 거절한 수정은 로그아웃을 막지 않는다', async () => {
+    transactions.create.mockResolvedValueOnce(saved);
+    useLedger.getState().add(lunch);
+    await settled();
+    transactions.update.mockRejectedValue(new ApiError(400, '안 받음'));
+    useLedger.getState().update('41', { amount: 1 });
+
+    expect(await flushLocalRecords()).toBe(0);
   });
 });

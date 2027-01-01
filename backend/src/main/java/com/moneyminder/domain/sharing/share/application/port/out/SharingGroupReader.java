@@ -1,5 +1,7 @@
 package com.moneyminder.domain.sharing.share.application.port.out;
 
+import com.moneyminder.domain.sharing.share.domain.MyGroup;
+import com.moneyminder.domain.sharing.share.domain.SharingGroup;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

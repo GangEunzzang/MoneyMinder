@@ -16,7 +16,16 @@ const WEEKLY_REPORT_HOUR = 9;
  * 개별로 취소·재예약하면 고정지출 금액을 바꿨는데 옛 알림이 남는 식의 어긋남이 생긴다.
  * 예약 건수가 적어(반복 2건 + 고정지출 수) 전량 재예약이 더 싸다.
  */
-export async function rescheduleAll(): Promise<void> {
+export function rescheduleAll(): Promise<void> {
+  // 겹쳐 돌면 지운 뒤 두 번 걸려 같은 알림이 두 번 울린다.
+  running = running.then(schedule, schedule);
+
+  return running;
+}
+
+let running: Promise<void> = Promise.resolve();
+
+async function schedule(): Promise<void> {
   await cancelAll();
 
   if (!(await hasPermission())) return;

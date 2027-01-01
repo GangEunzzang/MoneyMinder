@@ -16,12 +16,12 @@ export const STATUS_LABEL: Record<PaceStatus, string> = {
   slow: '여유 있어요',
 };
 
-/** 계획과 차이가 1만 원 아래면 같다고 말한다. 「2,300원 더 썼어요」는 판정을 흐린다. */
+/** 「계획대로예요」일 때 차이가 1만 원 아래면 같다고 말한다. 「2,300원 더 썼어요」는 판정을 흐린다. */
 export const GAP_MIN = 10_000;
 
 export function paceLine(p: Pace, day: number, past: boolean): string {
   const until = past ? '' : `${day}일까지 `;
-  if (Math.abs(p.gap) < GAP_MIN) return `${until}계획만큼 썼어요`.trim();
+  if (p.gap === 0 || (p.status === 'onPlan' && Math.abs(p.gap) < GAP_MIN)) return `${until}계획만큼 썼어요`.trim();
 
   return `${until}계획보다 ${wonUnit(Math.abs(p.gap))} ${p.gap > 0 ? '더' : '덜'} 썼어요`;
 }

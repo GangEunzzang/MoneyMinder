@@ -29,11 +29,6 @@ public class RecurringRepositoryImpl implements RecurringRepository {
     }
 
     @Override
-    public void deleteAllInBatch() {
-        jpaRepository.deleteAllInBatch();
-    }
-
-    @Override
     public Recurring getById(Long id) {
         return findById(id).orElseThrow(() -> new BaseException(ResultCode.RECURRING_NOT_FOUND));
     }

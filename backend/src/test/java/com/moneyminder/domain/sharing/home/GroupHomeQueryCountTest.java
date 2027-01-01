@@ -116,6 +116,7 @@ class GroupHomeQueryCountTest {
                         .amount(BigInteger.valueOf(1_000L + i))
                         .transactionDate(month.atDay(1 + i % 28))
                         .merchant("가게")
+                        .occurrenceKey("r1." + i)
                         .build());
             }
         }
@@ -126,14 +127,14 @@ class GroupHomeQueryCountTest {
         }
         fixture.awaitEvents();
         List<Long> ids = jdbcTemplate.queryForList("select id from account_book", Long.class);
-        recordShareRepository.saveAll(accountBookQuery.findByIds(ids).stream()
+        accountBookQuery.findByIds(ids).stream()
                 .map(record -> RecordShare.manual(ShareableRecord.builder()
                         .accountId(record.accountId())
                         .userId(record.userId())
                         .amount(record.amount())
                         .transactionDate(record.transactionDate())
                         .build(), groupId))
-                .toList());
+                .forEach(recordShareRepository::save);
     }
 
     @DisplayName("멤버 10명 · 600건 · 공유 자산 20개인 그룹의 예산 화면 · 홈 · 내 그룹 목록 · 나가기 미리보기도 건수와 상관없이"

@@ -1,6 +1,9 @@
 (() => {
   const SEEDED = 'moneyminder.demo.seeded';
   const KEYS = /^moneyminder\./;
+  // 예시 데이터를 바꾸면 올린다. 전에 왔던 브라우저도 새 예시로 다시 채운다.
+  const VERSION = '3';
+  const KEEP_DAYS = 7;
 
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -93,10 +96,25 @@
       version: 0,
     };
 
+    const bill = (id, name, amount, cycleDay, categoryId, paymentMethodId, autoRecord) => ({
+      id, name, amount, cycleDay, categoryId, paymentMethodId, autoRecord, remindBeforeDays: 3, lastRecordedMonth: null,
+    });
+    const recurring = {
+      state: {
+        items: [
+          bill('netflix', '넷플릭스', 17_000, 5, 'subscription', 'shinhan', true),
+          bill('skt', 'SKT 통신비', 55_000, 25, 'telecom', 'kb', true),
+          bill('gym', '헬스장', 99_000, 1, 'etc', 'kakao', false),
+        ],
+      },
+      version: 0,
+    };
+
     return {
       'moneyminder.app.v1': JSON.stringify(app),
       'moneyminder.ledger.v2': JSON.stringify(ledger),
       'moneyminder.missions.v1': JSON.stringify(missions),
+      'moneyminder.recurring.v1': JSON.stringify(recurring),
     };
   }
 
@@ -104,12 +122,18 @@
     Object.keys(localStorage).filter((k) => KEYS.test(k)).forEach((k) => localStorage.removeItem(k));
   }
 
+  function fresh() {
+    const [version, date] = (localStorage.getItem(SEEDED) ?? '').split('|');
+
+    return version === VERSION && (Date.now() - new Date(date).getTime()) / 86_400_000 < KEEP_DAYS;
+  }
+
   function seed(force) {
     try {
-      if (!force && localStorage.getItem(SEEDED)) return;
+      if (!force && fresh()) return;
       clear();
       Object.entries(build(new Date())).forEach(([k, v]) => localStorage.setItem(k, v));
-      localStorage.setItem(SEEDED, ymd(new Date()));
+      localStorage.setItem(SEEDED, `${VERSION}|${ymd(new Date())}`);
     } catch {
       // 저장소가 막힌 브라우저에서는 빈 가계부로 시작한다.
     }

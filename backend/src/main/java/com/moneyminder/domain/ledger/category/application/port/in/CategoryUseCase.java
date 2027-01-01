@@ -13,5 +13,7 @@ public interface CategoryUseCase {
 
     void delete(Long categoryId, Long userId);
 
+    void registerDefaults();
+
     void deleteAllByUser(CategoryServiceWithdrawReq request);
 }

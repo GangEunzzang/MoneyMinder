@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { resetWithAccount } from "@/entities/unsent/store";
 import { persistStorage } from "@/shared/lib/storage";
 
 export type Debt = "none" | "has";
@@ -24,3 +25,5 @@ export const useReadiness = create<State>()(
     { name: "moneyminder.invest-ready.v1", storage: persistStorage },
   ),
 );
+
+resetWithAccount(useReadiness);

@@ -1,8 +1,8 @@
 package com.moneyminder.domain.account.auth.adapter.out.persistence.redis.repository;
 
+import com.moneyminder.domain.account.auth.adapter.out.jwt.TokenProperties;
 import com.moneyminder.domain.account.auth.adapter.out.persistence.redis.entity.WithdrawnUserRedis;
 import com.moneyminder.domain.account.auth.application.port.out.WithdrawnUserRepository;
-import com.moneyminder.domain.account.auth.properties.TokenProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 

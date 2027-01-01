@@ -21,12 +21,6 @@ log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 result() { echo "$(date '+%F %T') $*" > "$LAST"; }
 short() { echo "${1#sha256:}" | cut -c1-12; }
 
-notify() {
-  [[ -n "$SLACK_WEBHOOK_URL" ]] || return 0
-  curl -s -m 10 -X POST -H 'Content-type: application/json' \
-    --data "{\"text\":\"$1\"}" "$SLACK_WEBHOOK_URL" > /dev/null || true
-}
-
 if [[ -f "$LOG" && $(wc -c < "$LOG") -gt $LOG_MAX_BYTES ]]; then
   tail -n 2000 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
 fi
@@ -116,11 +110,11 @@ if DEPLOY_LOCK_HELD=1 bash ./deploy.sh >> "$LOG" 2>&1; then
   now="$(active_backend || echo '?')"
   log "deployed $rev $(short "$digest") → $now"
   result "deployed $rev $(short "$digest") → $now"
-  notify "MoneyMinder 백엔드 배포 완료 — $rev ($now)"
+  slack_alert ok "배포 완료" "버전" "$rev" "컨테이너" "$now"
 else
   echo "$digest" > "$FAILED"
   log "deploy-failed $rev $(short "$digest") — $backend 가 계속 서비스한다"
   result "deploy-failed $rev $(short "$digest") — $backend 가 계속 서비스한다"
-  notify "MoneyMinder 백엔드 자동 배포 실패 — $rev. 예전 버전($backend)이 계속 서비스한다. 서버의 log/autodeploy.log · log/deploy.log 를 본다"
+  slack_alert error "배포 실패" "버전" "$rev" "서비스 상태" "이전 버전으로 정상 운영 중 ($backend)" "로그" "log/autodeploy.log, log/deploy.log"
   exit 1
 fi

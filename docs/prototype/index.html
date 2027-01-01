@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MoneyMinder 데모</title>
-<meta name="description" content="MoneyMinder 실제 앱 웹 데모">
+<title>머니마인더 웹 데모</title>
+<meta name="description" content="머니마인더 — 공유 가계부 · 무지출 미션 앱 웹 데모">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root {
@@ -94,8 +94,6 @@ body {
   background: var(--panel); color: var(--ink); cursor: pointer;
 }
 .controls button:disabled { opacity: .4; cursor: default; }
-@media (prefers-reduced-motion: reduce) {
-  .push-in, .push-out, .pop-in, .pop-out, .up-in, }
 @media (max-width: 960px) {
   .wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 24px 16px 48px; }
   .stage { position: static; order: -1; }
@@ -117,13 +115,14 @@ body {
 <body>
 <div class="wrap">
   <section class="intro">
-    <h1>MoneyMinder</h1>
-    <p class="sub">무지출 미션 가계부 · iOS · Android</p>
+    <h1>머니마인더</h1>
+    <p class="sub">같이 쓰는 공유 가계부 · 무지출 미션 · iOS · Android</p>
     <dl class="facts">
       <div><dt>기능</dt><dd><ul>
+        <li>공유 그룹 · 그룹 예산 · 카드 자동 공유</li>
         <li>무지출 미션 · 연속 일수 · 배지</li>
-        <li>결제 알림 자동 기록</li>
-        <li>예산 · 리포트 · 월 결산</li>
+        <li>결제 문자 · 알림 자동 기록</li>
+        <li>예산 · 리포트 · 고정 지출 · 자산</li>
         <li>투자 첫걸음 · 비상금 · 절세 계좌</li>
       </ul></dd></div>
       <div><dt>기술</dt><dd><ul>
@@ -131,10 +130,11 @@ body {
         <li>Spring Boot · MySQL · Redis</li>
       </ul></dd></div>
       <div><dt>데모</dt><dd><ul>
-        <li>실제 앱 웹 빌드</li>
+        <li>실제 앱 웹 빌드 · 서버 연결 없음</li>
         <li>오늘 기준 3개월치 데모 데이터</li>
-        <li>기록은 이 브라우저에만 저장</li>
-        <li class="muted">웹 미지원: 푸시 알림 · 공유 · iOS 단축어</li>
+        <li>기록은 이 브라우저에만 저장 · 7일 뒤 초기화</li>
+        <li>공유 그룹 · 자산은 예시 보기 전용</li>
+        <li class="muted">웹 미지원: 로그인 · 초대 · 푸시 알림 · iOS 단축어</li>
       </ul></dd></div>
     </dl>
     <nav class="nav" id="nav" aria-label="화면 바로 열기">
@@ -145,6 +145,9 @@ body {
         <button type="button" data-route="mission">미션</button>
         <button type="button" data-route="invest">투자</button>
         <button type="button" data-route="settings">전체</button>
+        <button type="button" data-route="together/1">공유 그룹</button>
+        <button type="button" data-route="together/1/entries">공유한 내역</button>
+        <button type="button" data-route="together/1/budget">그룹 예산</button>
         <button type="button" data-route="add">기록하기</button>
         <button type="button" data-route="budget">예산</button>
         <button type="button" data-route="stats">리포트</button>
@@ -152,6 +155,7 @@ body {
         <button type="button" data-route="missions/calendar">무지출 캘린더</button>
         <button type="button" data-route="recurring">고정 지출</button>
         <button type="button" data-route="invest/types">투자 종류</button>
+        <button type="button" data-route="assets">자산</button>
       </div>
     </nav>
   </section>
@@ -176,7 +180,7 @@ body {
     </div>
   </section>
 </div>
-<script src="demo-seed.js"></script>
+<script src="demo-seed.js?v=__BUILD__"></script>
 <script>
   (() => {
     const frame = document.getElementById('app');
@@ -186,7 +190,8 @@ body {
       phone.style.setProperty('--s', String(Math.max(0.5, s)));
     };
     const screen = document.getElementById('screen');
-    let BUILD = '__BUILD__';
+    const PAGE_BUILD = '__BUILD__';
+    let BUILD = PAGE_BUILD;
     let route = '';
     const open = (r) => { route = r; frame.src = `app/${r}?v=${BUILD}`; };
     // 앱이 보는 테마를 그대로 따른다. 앱은 iframe 안의 prefers-color-scheme 을 쓰므로 같은 창에서 읽는다.
@@ -205,10 +210,29 @@ body {
     fit();
     window.addEventListener('resize', fit);
     MoneyMinderDemo.seed(false);
+    // 블로그 서비스 워커가 저장해 둔 이 폴더의 옛 판을 지워 다음 방문은 새로 받게 한다.
+    if (window.caches) {
+      const dir = new URL('.', location.href).pathname;
+      caches.keys()
+        .then((names) => Promise.all(names.map((name) => caches.open(name).then((cache) => cache.keys()
+          .then((list) => Promise.all(list
+            .filter((req) => new URL(req.url).pathname.startsWith(dir))
+            .map((req) => cache.delete(req))))))))
+        .catch(() => {});
+    }
     // 이 페이지는 Pages 가 10분쯤 캐시한다. 박아 둔 번호 대신 지금 빌드 번호를 캐시 없이 받아 와서 연다.
     fetch(`build.txt?t=${Date.now()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.text() : ''))
-      .then((t) => { if (/^[0-9a-f]{7,40}$/.test(t.trim())) BUILD = t.trim(); })
+      .then((t) => {
+        if (!/^[0-9a-f]{7,40}$/.test(t.trim())) return;
+        BUILD = t.trim();
+        // 같은 도메인의 블로그 서비스 워커가 이 페이지를 옛 판으로 붙잡아 둔다. 주소를 바꿔 새 판을 받는다.
+        const url = new URL(location.href);
+        if (BUILD !== PAGE_BUILD && url.searchParams.get('b') !== BUILD) {
+          url.searchParams.set('b', BUILD);
+          location.replace(url);
+        }
+      })
       .catch(() => {})
       .finally(() => open(route));
     document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => open(b.dataset.route)));

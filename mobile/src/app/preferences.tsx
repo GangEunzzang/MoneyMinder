@@ -8,10 +8,9 @@ import { useMissions } from '@/entities/mission/store';
 import { useSession } from '@/entities/session/store';
 import { type LoginOption, PROVIDER_NAME, signOutAccount } from '@/features/auth';
 import { LEGAL_DOCUMENTS } from '@/features/legal';
-import { useInvest } from '@/features/invest';
 import { hourLabel } from '@/features/mission';
 import { useInbox } from '@/features/notification';
-import { clearLocalRecords, flushLocalRecords } from '@/features/sync';
+import { clearLocalRecords, flushLocalRecords, foreignCount } from '@/features/sync';
 import { openLegal } from '@/shared/lib/legal';
 import { ACCENTS, screenPadding, space } from '@/shared/theme';
 import {
@@ -37,9 +36,10 @@ export default function PreferencesScreen() {
   const [leaving, setLeaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [stuck, setStuck] = useState(0);
+  const [foreign, setForeign] = useState(0);
 
   // 로그아웃한 기기는 게스트로 내려가지 않는다. 남은 기록이 다음 계정으로 올라가지 않게 비우고 로그인으로 보낸다.
-  // 비우기 전에 이 폰에만 있는 기록을 계정에 올린다. 못 올리면 로그인한 채로 둔다.
+  // 비우기 전에 이 폰에만 있는 기록을 계정에 올린다. 못 올린 것이 있으면 버려도 되는지 묻는다.
   const signOut = async () => {
     if (signingOut) return;
 
@@ -50,21 +50,28 @@ export default function PreferencesScreen() {
     const left = await flushLocalRecords();
 
     if (left > 0) {
+      const waiting = foreignCount();
+
       setSigningOut(false);
-      setStuck(left);
+      if (left > waiting) setStuck(left - waiting);
+      else setForeign(waiting);
 
       return;
     }
 
+    await finishSignOut();
+  };
+
+  const finishSignOut = async () => {
+    setStuck(0);
+    setSigningOut(true);
     await signOutAccount();
     clearLocalRecords();
-    useInvest.setState(useInvest.getInitialState(), true);
     useInbox.setState(useInbox.getInitialState(), true);
     useSession.getState().setAccount({ kind: 'signedOut', provider: account.provider });
     setSigningOut(false);
     router.replace('/login');
   };
-
 
   return (
     <>
@@ -128,13 +135,26 @@ export default function PreferencesScreen() {
 
       <ConfirmDialog
         visible={stuck > 0}
-        title={`기록 ${stuck}건을 계정에 올리지 못했어요`}
-        message={'이 기록은 로그아웃하면 사라져요.\n인터넷 연결을 확인하고 다시 시도해 주세요.'}
+        title={`기록 ${stuck}건을 계정에 다 올리지 못했어요`}
+        message={'지금 로그아웃하면 이 기록이나 공유가 사라져요.\n남기려면 닫고 나중에 다시 로그아웃해 주세요.'}
         cancelLabel="닫기"
-        confirmLabel="다시 시도"
-        tone="primary"
+        confirmLabel="로그아웃"
         onCancel={() => setStuck(0)}
-        onConfirm={signOut}
+        onConfirm={finishSignOut}
+      />
+
+      <ConfirmDialog
+        visible={foreign > 0}
+        title={`원화 금액을 적을 결제가 ${foreign}건 있어요`}
+        message={'이 결제는 로그아웃하면 사라져요.\n확인함에서 금액을 적거나 지워 주세요.'}
+        cancelLabel="닫기"
+        confirmLabel="확인함 보기"
+        tone="primary"
+        onCancel={() => setForeign(0)}
+        onConfirm={() => {
+          setForeign(0);
+          router.push('/capture/inbox');
+        }}
       />
     </>
   );

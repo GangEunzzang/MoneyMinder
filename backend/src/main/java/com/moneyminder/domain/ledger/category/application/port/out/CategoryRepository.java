@@ -9,8 +9,6 @@ public interface CategoryRepository {
 
     Category getById(Long id);
 
-    List<Category> findAll();
-
     Optional<Category> findById(Long id);
 
     Optional<Category> findByCategoryCode(String categoryCode);
@@ -21,8 +19,6 @@ public interface CategoryRepository {
 
     Category save(Category category);
 
-    boolean existsByCategoryName(String categoryName);
-
     boolean existsByCategoryCode(String categoryCode);
 
     List<Category> findByDefaultCategory();
@@ -31,7 +27,9 @@ public interface CategoryRepository {
 
     void delete(Category category);
 
-    void deleteAllInBatch();
+    Optional<Category> findByUserIdAndClientKey(Long userId, String clientKey);
+
+    boolean existsDeletedByUserIdAndClientKey(Long userId, String clientKey);
 
     void deleteAllByUserId(Long userId);
 }

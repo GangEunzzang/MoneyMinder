@@ -2,8 +2,8 @@ package com.moneyminder.domain.sharing.group.adapter.out.user;
 
 import com.moneyminder.domain.account.user.application.port.in.UserQuery;
 import com.moneyminder.domain.account.user.application.port.in.dto.response.UserProfileResult;
-import com.moneyminder.domain.sharing.group.application.port.out.MemberProfile;
 import com.moneyminder.domain.sharing.group.application.port.out.MemberProfileReader;
+import com.moneyminder.domain.sharing.group.domain.MemberProfile;
 import java.util.Collection;
 import java.util.Map;
 import java.util.stream.Collectors;

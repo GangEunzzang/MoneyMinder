@@ -7,4 +7,7 @@ public record GroupSpentRes(
         BigInteger spent
 ) {
 
+    public static GroupSpentRes of(Long groupId, BigInteger spent) {
+        return new GroupSpentRes(groupId, spent);
+    }
 }

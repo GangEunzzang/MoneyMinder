@@ -24,6 +24,11 @@ public class InvestProfileRepositoryImpl implements InvestProfileRepository {
     }
 
     @Override
+    public Optional<InvestProfile> findByUserIdForUpdate(Long userId) {
+        return jpaRepository.findByUserIdForUpdate(userId).map(InvestProfileEntity::toDomain);
+    }
+
+    @Override
     public void deleteAllByUserId(Long userId) {
         jpaRepository.deleteAllByUserId(userId);
     }

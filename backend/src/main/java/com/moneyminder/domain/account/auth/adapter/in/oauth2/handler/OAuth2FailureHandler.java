@@ -1,8 +1,8 @@
 package com.moneyminder.domain.account.auth.adapter.in.oauth2.handler;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.OAuth2Properties;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
-import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import com.moneyminder.global.response.ErrorResponse;

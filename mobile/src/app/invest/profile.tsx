@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 
-import { EdgeBackOnly, manwon, useInvest, type Work, WORK_LABEL } from "@/features/invest";
+import { EdgeBackOnly, manwon, MAX_SALARY, useInvest, type Work, WORK_LABEL } from "@/features/invest";
 import { screenPadding, space, useColors } from "@/shared/theme";
 import {
   ActionArea,
@@ -65,6 +65,7 @@ export default function ProfileScreen() {
         title={editing === "age" ? "나이" : "총급여 (세전 연봉)"}
         unit={editing === "age" ? "세" : "원"}
         value={editing === "age" ? age : salary}
+        max={editing === "age" ? undefined : MAX_SALARY}
         hint={editing === "age" ? "만 나이 · 병역 기간은 빼고" : "연봉 계약서의 세전 금액"}
         onClose={close}
         onConfirm={(n) => {

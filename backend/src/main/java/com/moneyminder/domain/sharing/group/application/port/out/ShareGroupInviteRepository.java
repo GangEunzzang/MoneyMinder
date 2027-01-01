@@ -10,4 +10,8 @@ public interface ShareGroupInviteRepository {
     ShareGroupInvite getById(Long id);
 
     ShareGroupInvite getByToken(InviteToken token);
+
+    Long getGroupIdByToken(InviteToken token);
+
+    void revokeAllOf(Long groupId);
 }

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigInteger;
+import java.time.YearMonth;
 import lombok.Builder;
 
 @Builder
@@ -32,7 +33,11 @@ public record RecurringCreateReq(
 
         @Min(0)
         @Max(14)
-        int remindBeforeDays
+        int remindBeforeDays,
+
+        YearMonth lastRecordedMonth,
+
+        YearMonth recordFrom
 ) {
 
     public RecurringServiceCreateReq toService(Long userId) {
@@ -45,6 +50,8 @@ public record RecurringCreateReq(
                 .paymentMethodId(paymentMethodId)
                 .autoRecord(autoRecord)
                 .remindBeforeDays(remindBeforeDays)
+                .lastRecordedMonth(lastRecordedMonth)
+                .recordFrom(recordFrom)
                 .build();
     }
 }

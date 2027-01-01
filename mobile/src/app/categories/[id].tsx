@@ -7,6 +7,7 @@ import { useAppState } from '@/entities/app/store';
 import { useCategories, useCategoryStore } from '@/entities/category/store';
 import { useLedger } from '@/entities/transaction/store';
 import { withParticle } from '@/shared/lib/format';
+import { clip, LIMIT } from '@/shared/lib/clip';
 import { type ColorName, screenPadding, space } from '@/shared/theme';
 import {
   ColorPick,
@@ -88,9 +89,10 @@ export default function CategoryEdit() {
             <FormField label="이름">
               <TextField
                 value={label}
-                onChangeText={setLabel}
+                onChangeText={(next) => setLabel(clip(next, LIMIT.name))}
                 placeholder="카페·간식"
                 accessibilityLabel="카테고리 이름"
+                maxLength={LIMIT.name}
               />
             </FormField>
 

@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -22,7 +23,9 @@ import org.hibernate.annotations.SQLRestriction;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @SQLRestriction("is_deleted = false")
 @Entity
-@Table(name = "share_group")
+@Table(name = "share_group", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_share_group_created_by_request_key", columnNames = {"created_by", "request_key"})
+})
 public class ShareGroupEntity extends BaseTimeEntity {
 
     @Id
@@ -38,15 +41,20 @@ public class ShareGroupEntity extends BaseTimeEntity {
     @Comment("만든 사용자 식별자")
     private Long createdBy;
 
+    @Column(length = ShareGroup.MAX_REQUEST_KEY_LENGTH)
+    @Comment("만들기 요청 열쇠. 같은 요청이 두 번 와도 한 그룹만 만든다")
+    private String requestKey;
+
     @Comment("삭제 여부. 마지막 멤버가 나가면 켠다")
     @ColumnDefault("false")
     private Boolean isDeleted = Boolean.FALSE;
 
     @Builder
-    private ShareGroupEntity(Long id, String name, Long createdBy, boolean isDeleted) {
+    private ShareGroupEntity(Long id, String name, Long createdBy, String requestKey, boolean isDeleted) {
         this.id = id;
         this.name = name;
         this.createdBy = createdBy;
+        this.requestKey = requestKey;
         this.isDeleted = isDeleted;
     }
 
@@ -55,12 +63,14 @@ public class ShareGroupEntity extends BaseTimeEntity {
                 .id(group.getId())
                 .name(group.getName())
                 .createdBy(group.getCreatedBy())
+                .requestKey(group.getRequestKey())
                 .isDeleted(group.isDeleted())
                 .build();
     }
 
     public void update(ShareGroup group) {
         this.name = group.getName();
+        this.requestKey = group.getRequestKey();
         this.isDeleted = group.isDeleted();
     }
 
@@ -69,6 +79,7 @@ public class ShareGroupEntity extends BaseTimeEntity {
                 .id(id)
                 .name(name)
                 .createdBy(createdBy)
+                .requestKey(requestKey)
                 .deleted(isDeleted)
                 .members(members)
                 .build();

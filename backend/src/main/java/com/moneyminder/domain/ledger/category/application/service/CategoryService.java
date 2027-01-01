@@ -8,15 +8,19 @@ import com.moneyminder.domain.ledger.category.application.port.in.dto.request.Ca
 import com.moneyminder.domain.ledger.category.application.port.in.dto.response.CategoryRes;
 import com.moneyminder.domain.ledger.category.application.port.out.CategoryRepository;
 import com.moneyminder.domain.ledger.category.domain.Category;
+import com.moneyminder.domain.ledger.category.domain.type.DefaultCategory;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -28,7 +32,9 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
     @Override
     @Transactional
     public CategoryRes create(CategoryServiceCreateReq request) {
-        Category category = categoryRepository.save(request.toDomain());
+        Category category = findCreated(request.userId(), request.clientKey())
+                .orElseGet(() -> categoryRepository.save(request.toDomain()));
+
         return CategoryRes.from(category);
     }
 
@@ -77,25 +83,13 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
         return CategoryRes.from(category);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public CategoryRes getCategoryByCode(String categoryCode) {
-        Category category = categoryRepository.getByCategoryCode(categoryCode);
-
-        return CategoryRes.from(category);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<CategoryRes> getDefaultCategories() {
+    private List<CategoryRes> getDefaultCategories() {
         return categoryRepository.findByDefaultCategory().stream()
                 .map(CategoryRes::from)
                 .toList();
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<CategoryRes> getCategoriesByUserId(Long userId) {
+    private List<CategoryRes> getCategoriesByUserId(Long userId) {
         return categoryRepository.findByUserId(userId).stream()
                 .map(CategoryRes::from)
                 .toList();
@@ -114,6 +108,28 @@ public class CategoryService implements CategoryUseCase, CategoryQuery {
         return categoryRepository.findByCategoryCodes(categoryCodes).stream()
                 .map(CategoryRes::from)
                 .toList();
+    }
+
+    /** 답을 못 받은 기기가 같은 키로 다시 올린다. 그사이 지운 것은 되살리지 않는다. */
+    private Optional<Category> findCreated(Long userId, String clientKey) {
+        if (!StringUtils.hasText(clientKey)) {
+            return Optional.empty();
+        }
+
+        if (categoryRepository.existsDeletedByUserIdAndClientKey(userId, clientKey)) {
+            throw new BaseException(ResultCode.CLIENT_KEY_DELETED);
+        }
+
+        return categoryRepository.findByUserIdAndClientKey(userId, clientKey);
+    }
+
+    @Transactional
+    @Override
+    public void registerDefaults() {
+        Arrays.stream(DefaultCategory.values())
+                .filter(category -> !categoryRepository.existsByCategoryCode(category.getCategoryCode()))
+                .map(Category::sharedByAll)
+                .forEach(categoryRepository::save);
     }
 
     @Transactional

@@ -1,7 +1,7 @@
 package com.moneyminder.domain.sharing.budget.adapter.out.group;
 
-import com.moneyminder.domain.sharing.budget.application.port.out.BudgetGroup;
 import com.moneyminder.domain.sharing.budget.application.port.out.BudgetGroupReader;
+import com.moneyminder.domain.sharing.budget.domain.BudgetGroup;
 import com.moneyminder.domain.sharing.group.application.port.in.ShareGroupQuery;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.request.ShareGroupServiceReadReq;
 import com.moneyminder.domain.sharing.group.application.port.in.dto.response.ShareGroupSummaryRes;

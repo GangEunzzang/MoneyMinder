@@ -17,6 +17,7 @@ import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -113,6 +114,17 @@ class ShareGroupControllerTest extends ControllerTest {
                 .containsExactly("지민", "사용자 %04d".formatted(member));
         assertThat(members.statusCode()).isEqualTo(HttpStatus.OK.value());
         assertThat(members.jsonPath().getList("data.role")).containsExactly("ADMIN", "MEMBER");
+    }
+
+    @DisplayName("내 정보는 정한 닉네임을 주고, 정하지 않았으면 비워 준다.")
+    @Test
+    void whenReadMe_thenNickname() {
+        요청(member).body(Map.of("nickname", "지민")).when().put("/api/v1/users/me/nickname").then().statusCode(200);
+
+        assertThat(요청(member).when().get("/api/v1/users/me").then().extract().jsonPath().getString("data.nickname"))
+                .isEqualTo("지민");
+        assertThat(요청(stranger).when().get("/api/v1/users/me").then().extract().jsonPath()
+                .getString("data.nickname")).isNull();
     }
 
     @DisplayName("닉네임은 비울 수 없고 20자를 넘길 수 없다.")
@@ -350,6 +362,65 @@ class ShareGroupControllerTest extends ControllerTest {
         assertThat(요청(member).when().get(GROUPS).then().extract().jsonPath().getList("data")).isEmpty();
         assertThat(요청(admin).when().get(GROUPS + "/" + groupId).then().extract().jsonPath().getInt("data.memberCount"))
                 .isEqualTo(1);
+    }
+
+    @DisplayName("게스트가 낸 확인표와 새 계정의 토큰이 함께 있으면 게스트의 그룹이 관리자까지 새 계정으로 옮겨 간다.")
+    @Test
+    void whenGuestTicketAndAccount_thenGroupsMove() {
+        Long guest = 가입("device-1@moneyminder.local");
+        long founded = 그룹_만들기(guest, "여행").jsonPath().getLong("data.groupId");
+        참여(guest, 초대_링크(admin, groupId).jsonPath().getString("data.token"));
+
+        int moved = 옮기기(stranger, 확인표(guest)).statusCode();
+
+        assertThat(moved).isEqualTo(HttpStatus.OK.value());
+        assertThat(요청(stranger).when().get(GROUPS + "/" + founded).then().extract().jsonPath()
+                .getString("data.myRole")).isEqualTo("ADMIN");
+        assertThat(요청(stranger).when().get(GROUPS + "/" + groupId).then().extract().jsonPath()
+                .getInt("data.memberCount")).isEqualTo(3);
+        assertThat(요청(guest).when().get(GROUPS).then().extract().jsonPath().getList("data")).isEmpty();
+    }
+
+    @DisplayName("틀리거나 이미 쓴 확인표, 게스트가 아닌 사람의 확인표로는 그룹을 옮기지 못한다.")
+    @Test
+    void whenTicketNotProven_thenGroupsStay() {
+        Long guest = 가입("device-2@moneyminder.local");
+        String used = 확인표(guest);
+        옮기기(stranger, used);
+
+        assertThat(옮기기(stranger, "nope").statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(옮기기(stranger, used).statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(옮기기(stranger, 확인표(admin)).statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(요청(admin).when().get(GROUPS + "/" + groupId).then().extract().jsonPath()
+                .getString("data.myRole")).isEqualTo("ADMIN");
+    }
+
+    @DisplayName("게스트의 확인표만 있고 새 계정의 토큰이 없으면 옮기지 못하고, 확인표도 그대로 남는다.")
+    @Test
+    void whenNoAccountToken_thenGroupsStay() {
+        Long guest = 가입("device-3@moneyminder.local");
+        long founded = 그룹_만들기(guest, "여행").jsonPath().getLong("data.groupId");
+        String ticket = 확인표(guest);
+
+        for (Map<String, String> headers : List.of(Map.<String, String>of(), Map.of("Authorization", "Bearer nope"))) {
+            assertThat(RestAssured.given().headers(headers).contentType(ContentType.JSON)
+                    .body(Map.of("ticket", ticket)).when().post("/api/v1/share-group-transfers").statusCode())
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        }
+
+        assertThat(요청(guest).when().get(GROUPS + "/" + founded).then().extract().jsonPath()
+                .getString("data.myRole")).isEqualTo("ADMIN");
+        assertThat(옮기기(stranger, ticket).statusCode()).isEqualTo(HttpStatus.OK.value());
+    }
+
+    private String 확인표(Long userId) {
+        return 요청(userId).when().post("/api/v1/auth/link-ticket").then().extract().jsonPath()
+                .getString("data.ticket");
+    }
+
+    private ExtractableResponse<Response> 옮기기(Long userId, String ticket) {
+        return 요청(userId).body(Map.of("ticket", ticket)).when().post("/api/v1/share-group-transfers").then()
+                .extract();
     }
 
     private Long 가입(String email) {

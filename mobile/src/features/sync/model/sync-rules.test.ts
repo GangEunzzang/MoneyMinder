@@ -4,7 +4,7 @@ import { SEED_CATEGORIES } from '@/entities/category/model';
 import { toAppRecurring } from '@/entities/recurring/serverAdapter';
 import { shouldAutoRecord } from '@/entities/recurring/model';
 import { pendingAutoRecords, recordsLocally } from '@/features/recurring/model/auto-record';
-import { settledByServer } from '@/features/sync/model/upload';
+import { settledByServer } from '@/entities/transaction/store';
 import { collectPages, type ServerRecurring, type ServerTransaction } from '@/shared/lib/api';
 
 jest.mock('@react-native-async-storage/async-storage', () =>

@@ -41,8 +41,10 @@ public class UserQueryService implements UserQuery {
 
     @Transactional(readOnly = true)
     @Override
-    public Optional<UserResult> findByEmail(String email) {
-        return userRepository.findByEmail(email).map(UserResult::from);
+    public UserProfileResult getProfile(Long userId) {
+        return userRepository.findById(userId)
+                .map(UserProfileResult::from)
+                .orElseThrow(() -> new BaseException(ResultCode.USER_NOT_FOUND));
     }
 
     @Transactional(readOnly = true)

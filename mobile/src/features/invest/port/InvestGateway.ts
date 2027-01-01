@@ -23,7 +23,13 @@ export interface InvestReference {
 /** 내 조건과 계획을 계정에 맡긴다. */
 export interface InvestAccount {
   profile(): Promise<Profile | null>;
-  saveProfile(profile: Profile): Promise<Profile>;
+  /** 고친 칸만 바꾼다. ageYear 는 만 나이를 센 해. */
+  saveProfile(
+    fields: (keyof Profile)[],
+    profile: Profile,
+    ageYear: number,
+  ): Promise<Profile>;
   plan(): Promise<Plan>;
-  savePlan(plan: Plan): Promise<Plan>;
+  /** 고친 칸만 바꾼다. */
+  savePlan(fields: (keyof Plan)[], plan: Plan): Promise<Plan>;
 }

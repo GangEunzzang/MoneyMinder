@@ -7,6 +7,7 @@ import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -56,6 +57,16 @@ public class AssetRepositoryImpl implements AssetRepository {
         return jpaRepository.findByIdIn(ids).stream()
                 .map(AssetEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Optional<Asset> findByUserIdAndClientKey(Long userId, String clientKey) {
+        return jpaRepository.findByUserIdAndClientKey(userId, clientKey).map(AssetEntity::toDomain);
+    }
+
+    @Override
+    public boolean existsDeletedByUserIdAndClientKey(Long userId, String clientKey) {
+        return jpaRepository.countDeletedByUserIdAndClientKey(userId, clientKey) > 0;
     }
 
     @Override

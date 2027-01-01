@@ -1,13 +1,14 @@
 {
   "name": "moneyminder-mobile",
   "main": "expo-router/entry",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "dependencies": {
     "@expo/ui": "~57.0.26",
     "@montage-ui/theme": "4.4.0",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "expo": "~57.0.34",
     "expo-apple-authentication": "~57.0.2",
+    "expo-build-properties": "~57.0.24",
     "expo-clipboard": "~57.0.2",
     "expo-constants": "~57.0.25",
     "expo-crypto": "~57.0.4",
@@ -72,7 +73,7 @@
       "<rootDir>/jest.setup.ts"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg))"
+      "node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|standard-navigation))"
     ],
     "collectCoverageFrom": [
       "src/**/*.{ts,tsx}",

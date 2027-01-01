@@ -44,7 +44,9 @@ function inviteLink(token: string): string {
 export default function Invite() {
   const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
   const setSpace = useSpace((s) => s.setSpace);
-  const remote = useRemote(id ? `invite:${id}` : null, () => api.sharing.invite(Number(id)));
+  const remote = useRemote(id ? `invite:${id}` : null, () => api.sharing.invite(Number(id)), {
+    remember: false,
+  });
 
   const done = () => {
     setSpace(id);

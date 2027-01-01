@@ -4,11 +4,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '@/entities/session/store';
 import { ApiError } from '@/shared/lib/api';
 
+import { useShareGroups } from './groups';
+
 export type RemoteStatus = 'loading' | 'ready' | 'offline' | 'missing' | 'error';
 
 export type Remote<T> = { status: RemoteStatus; data: T | null; reload: () => void };
 
-const NOT_FOUND = 404;
+/** 주소가 틀렸거나(400), 없거나(404), 이제 없다(410). 다시 물어도 답이 같다. */
+const GONE = [400, 404, 410];
+
+const GROUP_KEY = /^(?:home|members|records|budget|entry):([^:]+)/;
 
 /** 마지막으로 받은 값. 같은 화면을 다시 열면 받는 동안 이것을 먼저 그린다. */
 const lastSeen = new Map<string, unknown>();
@@ -21,7 +26,18 @@ useSession.subscribe((s, prev) => {
 export function failureStatus(error: unknown): RemoteStatus {
   if (!(error instanceof ApiError)) return 'offline';
 
-  return error.status === NOT_FOUND ? 'missing' : 'error';
+  return GONE.includes(error.status) ? 'missing' : 'error';
+}
+
+/** 나간 그룹이면 그 그룹에서 본 것을 모두 잊는다. */
+function forgetSeen(key: string): void {
+  lastSeen.delete(key);
+
+  const groupId = GROUP_KEY.exec(key)?.[1];
+  if (!groupId) return;
+
+  for (const other of [...lastSeen.keys()]) if (GROUP_KEY.exec(other)?.[1] === groupId) lastSeen.delete(other);
+  useShareGroups.getState().forget(groupId);
 }
 
 function seen<T>(key: string | null): { key: string | null; status: RemoteStatus; data: T | null } {
@@ -30,7 +46,12 @@ function seen<T>(key: string | null): { key: string | null; status: RemoteStatus
   return data === undefined ? { key, status: 'loading', data: null } : { key, status: 'ready', data };
 }
 
-export function useRemote<T>(key: string | null, load: () => Promise<T>): Remote<T> {
+/** remember 를 끄면 다시 열 때 예전 값을 먼저 그리지 않는다. */
+export function useRemote<T>(
+  key: string | null,
+  load: () => Promise<T>,
+  { remember = true }: { remember?: boolean } = {},
+): Remote<T> {
   const [state, setState] = useState<{ key: string | null; status: RemoteStatus; data: T | null }>(() =>
     seen<T>(key),
   );
@@ -48,16 +69,18 @@ export function useRemote<T>(key: string | null, load: () => Promise<T>): Remote
     loader
       .current()
       .then((data) => {
-        lastSeen.set(key, data);
+        if (remember) lastSeen.set(key, data);
         if (mine === seq.current) setState({ key, status: 'ready', data });
       })
       .catch((error: unknown) => {
+        const status = failureStatus(error);
+        if (status === 'missing') forgetSeen(key);
         if (mine !== seq.current) return;
         setState((s) =>
-          s.key === key && s.data != null ? s : { key, status: failureStatus(error), data: null },
+          s.key === key && s.data != null && status !== 'missing' ? s : { key, status, data: null },
         );
       });
-  }, [key]);
+  }, [key, remember]);
 
   useFocusEffect(run);
 

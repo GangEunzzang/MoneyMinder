@@ -12,7 +12,7 @@ public interface UserQuery {
 
     Optional<UserResult> findById(Long id);
 
-    Optional<UserResult> findByEmail(String email);
+    UserProfileResult getProfile(Long userId);
 
     List<UserProfileResult> findProfiles(Collection<Long> userIds);
 }

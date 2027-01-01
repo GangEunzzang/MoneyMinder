@@ -8,9 +8,7 @@ import com.moneyminder.domain.sharing.share.application.port.in.dto.response.Rec
 import com.moneyminder.global.annotation.CurrentUserId;
 import com.moneyminder.global.response.DataResponse;
 import jakarta.validation.Valid;
-import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,15 +28,12 @@ public class RecordShareController {
     @PutMapping
     public DataResponse<RecordShareRes> share(@CurrentUserId Long userId, @PathVariable Long accountId,
             @Valid @RequestBody RecordShareReq request) {
-        return DataResponse.of(againIfRaced(() -> recordShareUseCase.share(request.toService(accountId, userId))));
+        return DataResponse.of(recordShareUseCase.share(request.toService(accountId, userId)));
     }
 
     @DeleteMapping
     public DataResponse<Void> optOut(@CurrentUserId Long userId, @PathVariable Long accountId) {
-        againIfRaced(() -> {
-            recordShareUseCase.optOut(recordRequest(accountId, userId));
-            return null;
-        });
+        recordShareUseCase.optOut(recordRequest(accountId, userId));
 
         return DataResponse.empty();
     }
@@ -46,15 +41,6 @@ public class RecordShareController {
     @GetMapping
     public DataResponse<RecordShareRes> get(@CurrentUserId Long userId, @PathVariable Long accountId) {
         return DataResponse.of(recordShareQuery.getShare(recordRequest(accountId, userId)));
-    }
-
-    // 자동 공유가 같은 순간에 행을 먼저 넣으면 고유키에 걸린다. 사람이 고른 것이 이겨야 하므로 새 트랜잭션에서 그 행을 고친다
-    private <T> T againIfRaced(Supplier<T> action) {
-        try {
-            return action.get();
-        } catch (DataIntegrityViolationException e) {
-            return action.get();
-        }
     }
 
     private RecordShareServiceRecordReq recordRequest(Long accountId, Long userId) {

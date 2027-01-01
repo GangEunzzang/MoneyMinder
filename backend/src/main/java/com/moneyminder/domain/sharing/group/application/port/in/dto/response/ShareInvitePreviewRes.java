@@ -1,6 +1,6 @@
 package com.moneyminder.domain.sharing.group.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.group.application.port.out.MemberProfile;
+import com.moneyminder.domain.sharing.group.domain.MemberProfile;
 import com.moneyminder.domain.sharing.group.domain.ShareGroup;
 import com.moneyminder.domain.sharing.group.domain.ShareGroupInvite;
 import java.time.LocalDateTime;

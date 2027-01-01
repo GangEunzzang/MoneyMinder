@@ -38,6 +38,7 @@ export { ColorSwatch, IconBadge, ListRow, SettingRow, SheetOption } from './List
 export { ProgressBar } from './ProgressBar';
 export { ProgressTracker, type TrackerStep } from './ProgressTracker';
 export { ScreenHeader } from './ScreenHeader';
+export { AppErrorScreen, ErrorScreen } from './ErrorScreen';
 export { ErrorState, Loading, Splash } from './ScreenState';
 export { SectionMessage } from './SectionMessage';
 export { Segmented, type SegmentItem } from './Segmented';
@@ -51,7 +52,7 @@ export { AmountText, NumText, Text } from './Text';
 export { Toast } from './Toast';
 export { Toggle, ToggleRow } from './Toggle';
 export * from './solar-icons';
-export { DayPickerSheet } from './DayPicker';
+export { DayGrid, DayPickerSheet } from './DayPicker';
 export { ColorPick } from './ColorPick';
 export { DateGrid } from './DateGrid';
 export { AmountSheet } from './AmountSheet';

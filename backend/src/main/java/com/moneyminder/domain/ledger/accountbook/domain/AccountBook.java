@@ -39,7 +39,7 @@ public class AccountBook {
         Assert.notNull(categoryCode, "categoryCode must not be null");
         Assert.notNull(transactionType, "transactionType must not be null");
         Assert.notNull(userId, "userId must not be null");
-        Assert.notNull(amount, "amount must not be null");
+        Assert.isTrue(amount != null && amount.signum() > 0, "amount must be positive");
         Assert.notNull(transactionDate, "transactionDate must not be null");
 
         this.accountId = accountId;
@@ -64,7 +64,7 @@ public class AccountBook {
     public void update(AccountBookChange change) {
         Assert.notNull(change.categoryCode(), "categoryCode must not be null");
         Assert.notNull(change.transactionType(), "transactionType must not be null");
-        Assert.notNull(change.amount(), "amount must not be null");
+        Assert.isTrue(change.amount() != null && change.amount().signum() > 0, "amount must be positive");
         Assert.notNull(change.transactionDate(), "transactionDate must not be null");
 
         if (!this.categoryCode.equals(change.categoryCode())) {
@@ -83,7 +83,7 @@ public class AccountBook {
      * 고정지출이 자동으로 만든 거래. 내역에서 "자동기록"으로 구분해 보여준다.
      */
     public static AccountBook autoRecordOf(Long userId, String categoryCode, TransactionType transactionType,
-            BigInteger amount, LocalDate transactionDate, String merchant, Long paymentMethodId) {
+            BigInteger amount, LocalDate transactionDate, String merchant, Long paymentMethodId, String occurrenceKey) {
         return AccountBook.builder()
                 .userId(userId)
                 .categoryCode(categoryCode)
@@ -94,6 +94,7 @@ public class AccountBook {
                 .paymentMethodId(paymentMethodId)
                 .autoRecorded(true)
                 .source(RecordSource.RECURRING)
+                .captureKey(occurrenceKey)
                 .build();
     }
 
@@ -103,6 +104,14 @@ public class AccountBook {
 
     public boolean isCaptured() {
         return source.isCaptured();
+    }
+
+    /** 승인 취소 알림은 원래 거래의 번호를 모른다. 가맹점과 결제수단은 알림에 있을 때만 견준다. */
+    public boolean matchesCapture(BigInteger amount, String merchant, Long paymentMethodId) {
+        return isCaptured()
+                && this.amount.equals(amount)
+                && (merchant == null || merchant.equals(this.merchant))
+                && (paymentMethodId == null || paymentMethodId.equals(this.paymentMethodId));
     }
 
     private static String validateCaptureKey(String captureKey) {
@@ -128,13 +137,5 @@ public class AccountBook {
         if (!isOwnedBy(userId)) {
             throw new BaseException(ResultCode.ACCOUNT_BOOK_FORBIDDEN);
         }
-    }
-
-    public boolean isOn(LocalDate date) {
-        return transactionDate.equals(date);
-    }
-
-    public boolean isBetween(LocalDate startDate, LocalDate endDate) {
-        return !transactionDate.isBefore(startDate) && !transactionDate.isAfter(endDate);
     }
 }

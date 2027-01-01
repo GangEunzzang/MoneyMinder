@@ -58,7 +58,7 @@ export default function MissionCalendar() {
   const spendDays = days.filter((d) => (spent.get(d.key) ?? 0) > 0).length;
   const pickedRows = transactions.filter((t) => t.date === picked && isExpense(t));
   const pickedTotal = pickedRows.reduce((sum, t) => sum + t.amount, 0);
-  const pickedIsPending = picked === pending;
+  const pickedIsPending = picked === pending.key;
   const pickedFuture = picked > todayKey;
 
   return (
@@ -97,7 +97,7 @@ export default function MissionCalendar() {
                   key={d.key}
                   day={d}
                   spent={spent.get(d.key) ?? 0}
-                  pending={d.key === pending}
+                  pending={d.key === pending.key}
                   picked={d.key === picked}
                   onPress={() => setPicked(d.key)}
                 />

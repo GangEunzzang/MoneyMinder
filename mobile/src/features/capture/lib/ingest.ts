@@ -24,7 +24,7 @@ export function readMessage(raw: RawMessage, source: CaptureSource): Reading {
     methods: usePaymentMethods.getState().methods,
     categories: useCategoryStore.getState().categories,
     seenKeys: capture.seenKeys,
-    pendingKeys: capture.pending.map((p) => p.captureKey),
+    pending: capture.pending,
     keywords: currentKeywords(),
   });
 

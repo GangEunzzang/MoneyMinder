@@ -1,4 +1,4 @@
-import { findMission, type ActiveMission } from '@/entities/mission/model';
+import { type ActiveMission, findMission, withGoal } from '@/entities/mission/model';
 import type { Transaction } from '@/entities/transaction/model';
 
 import { completion, completionStreak, lastClosedDay, nextTarget, savedByMission } from './complete';
@@ -74,13 +74,39 @@ describe('completion', () => {
   });
 
   it('진행 중인 회차는 아직 성적표가 아니다 — 이번 주 지출은 세지 않는다', () => {
-    const thisWeek = [txn('2026-07-28', 5000), txn('2026-07-29', 5000)];
+    const txns = [txn('2026-07-21', 5000, 'food'), txn('2026-07-28', 5000), txn('2026-07-29', 5000)];
 
-    expect(completion(cafe, active(), thisWeek, TODAY)?.done).toBe(0);
+    expect(completion(cafe, active(), txns, TODAY)?.done).toBe(0);
   });
 
-  it('회차 단위가 진행률 단위와 어긋나면 성적표를 내지 않는다', () => {
-    expect(completion(cafe, active({ period: 'month' }), [], TODAY)).toBeNull();
+  it('아무것도 적지 않은 주는 완주가 아니고, 무지출만 확인한 주는 완주다', () => {
+    expect(completion(cafe, active(), [], TODAY)).toBeNull();
+    expect(completion(cafe, active(), [], TODAY, ['2026-07-22'])?.done).toBe(0);
+  });
+
+  it('이번 달로 고른 횟수 미션과 이번 주로 고른 예산 미션도 고른 기간으로 완주한다', () => {
+    const txns = [txn('2026-06-10', 5000), txn('2026-06-20', 5000), txn('2026-07-21', 80_000)];
+    const monthly = active({ period: 'month', startedOn: '2026-06-01' });
+    const weekly = active({ id: 'budget-keep', target: 100_000 });
+
+    expect(completion(cafe, monthly, txns, TODAY)).toMatchObject({ period: 'month', periodKey: '2026-06', done: 2 });
+    expect(completion(budget, weekly, txns, TODAY)).toMatchObject({ period: 'week', periodKey: '2026-07-20', done: 80_000 });
+  });
+
+  it('지난 회차는 끝날 때의 목표로 본다 — 뒤에 목표나 기간을 바꿔도 그대로다', () => {
+    const six = Array.from({ length: 6 }, (_, i) => txn(`2026-07-2${i}`, 5000));
+    const raised = withGoal(active(), { target: 7 }, '2026-07-27');
+    const monthly = withGoal(active(), { period: 'month' }, '2026-07-27');
+
+    expect(completion(cafe, raised, six, TODAY)).toBeNull();
+    expect(completion(cafe, raised, six.slice(1), TODAY)).toMatchObject({ target: 5, done: 5 });
+    expect(completion(cafe, monthly, six.slice(1), TODAY)).toMatchObject({ period: 'week', target: 5 });
+  });
+
+  it('회차 중간에 바꾼 목표는 그 회차부터 적용한다', () => {
+    const six = Array.from({ length: 6 }, (_, i) => txn(`2026-07-2${i}`, 5000));
+
+    expect(completion(cafe, withGoal(active(), { target: 7 }, '2026-07-24'), six, TODAY)?.target).toBe(7);
   });
 
   it('무지출처럼 상한이 없는 미션은 완주 성적표가 없다', () => {
@@ -98,8 +124,9 @@ describe('completion', () => {
   });
 
   it('첫 회차는 비교 대상이 없다', () => {
-    const result = completion(cafe, active({ startedOn: '2026-07-20' }), [], TODAY);
+    const result = completion(cafe, active({ startedOn: '2026-07-20' }), [txn('2026-07-21', 5000)], TODAY);
 
+    expect(result?.done).toBe(1);
     expect(result?.previousDone).toBeNull();
   });
 });
@@ -108,7 +135,10 @@ describe('completionStreak', () => {
   it('연속 완주한 회차를 거슬러 센다', () => {
     const end = lastClosedDay('week', TODAY)!;
 
-    expect(completionStreak(cafe, active(), [], end)).toBe(3);
+    const weekly = ['2026-07-07', '2026-07-14', '2026-07-21'].map((day) => txn(day, 5000));
+
+    expect(completionStreak(cafe, active(), weekly, 'week', end)).toBe(3);
+    expect(completionStreak(cafe, active(), weekly.slice(2), 'week', end)).toBe(1);
   });
 
   it('실패한 회차에서 멈춘다', () => {
@@ -116,7 +146,7 @@ describe('completionStreak', () => {
     const failed = Array.from({ length: 6 }, (_, i) => txn(`2026-07-1${3 + i}`, 5000));
     const end = lastClosedDay('week', TODAY)!;
 
-    expect(completionStreak(cafe, active(), failed, end)).toBe(1);
+    expect(completionStreak(cafe, active(), [...failed, txn('2026-07-21', 5000)], 'week', end)).toBe(1);
   });
 });
 

@@ -1,7 +1,6 @@
 package com.moneyminder.global.config;
 
-import com.moneyminder.domain.account.auth.properties.CorsProperties;
-import com.moneyminder.global.monitoring.RepeatedFailureInterceptor;
+import com.moneyminder.global.failure.RequestFailureInterceptor;
 import com.moneyminder.global.resolver.CurrentUserIdResolver;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +15,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcConfig  implements WebMvcConfigurer {
 
     private final CorsProperties corsProperties;
-    private final RepeatedFailureInterceptor repeatedFailureInterceptor;
+    private final RequestFailureInterceptor requestFailureInterceptor;
 
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
@@ -25,7 +24,7 @@ public class WebMvcConfig  implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(repeatedFailureInterceptor);
+        registry.addInterceptor(requestFailureInterceptor);
     }
 
     @Override

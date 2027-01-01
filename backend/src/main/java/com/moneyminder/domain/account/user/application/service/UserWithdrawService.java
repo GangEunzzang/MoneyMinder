@@ -7,6 +7,7 @@ import com.moneyminder.domain.account.user.domain.event.UserEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -18,7 +19,7 @@ public class UserWithdrawService implements UserWithdrawUseCase {
     private final ApplicationEventPublisher eventPublisher;
 
     // 세션 폐기는 Redis 라 되돌릴 수 없다. DB 삭제가 다 끝난 뒤 마지막에 한다
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     @Override
     public void withdraw(Long userId) {
         eventPublisher.publishEvent(new UserEvent.Withdrawn(userId));

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.willReturn;
 
+import com.moneyminder.domain.ledger.accountbook.adapter.out.persistence.repository.AccountBookJpaRepository;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceAutoRecordReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceCancelCaptureReq;
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.request.AccountBookServiceCreateReq;
@@ -48,6 +49,9 @@ class AccountBookEventTest {
     private AccountBookRepository accountBookRepository;
 
     @Autowired
+    private AccountBookJpaRepository accountBookJpaRepository;
+
+    @Autowired
     private PaymentMethodUseCase paymentMethodUseCase;
 
     @Autowired
@@ -60,7 +64,7 @@ class AccountBookEventTest {
 
     @BeforeEach
     void setUp() {
-        accountBookRepository.deleteAllInBatch();
+        accountBookJpaRepository.deleteAllInBatch();
         willReturn(true).given(categoryReader).isUsableBy(eq(CATEGORY), any());
         cardId = paymentMethodUseCase.create(PaymentMethodServiceCreateReq.builder()
                 .userId(USER_ID)

@@ -1,6 +1,6 @@
 package com.moneyminder.domain.sharing.share.application.port.in.dto.response;
 
-import com.moneyminder.domain.sharing.share.application.port.out.ShareCard;
+import com.moneyminder.domain.sharing.share.domain.ShareCard;
 import lombok.Builder;
 
 @Builder

@@ -122,54 +122,6 @@ class CategoryServiceTest {
             assertThat(category.description()).isEqualTo(setupCategory.getDescription());
         }
 
-        @DisplayName("조회 - 코드로 카테고리를 성공적으로 조회한다")
-        @Test
-        void whenGetCategoryByCode_thenCategoryIsFound() {
-            // given
-            String categoryCode = setupCategory.getCategoryCode();
-
-            // when
-            CategoryRes category = categoryService.getCategoryByCode(categoryCode);
-
-            // then
-            assertThat(category.categoryName()).isEqualTo(setupCategory.getCategoryName());
-            assertThat(category.description()).isEqualTo(setupCategory.getDescription());
-        }
-
-        @DisplayName("조회 - 기본 카테고리를 성공적으로 조회한다")
-        @Test
-        void whenGetDefaultCategoryList_thenDefaultCategoriesAreFound() {
-            //given
-            categoryRepository.save(Category.builder()
-                    .categoryName("기본카테고리")
-                    .categoryType(CategoryType.EXPENSE)
-                    .description("기본카테고리 설명")
-                    .userId(3L)
-                    .categoryCode("기본코드")
-                    .isCustom(false)
-                    .build());
-
-            // when && then
-            assertThat(categoryService.getDefaultCategories()).hasSize(1);
-        }
-
-        @DisplayName("조회 - 사용자 식별자로 카테고리를 성공적으로 조회한다")
-        @Test
-        void whenGetCategoryListByUserId_thenCategoriesAreFound() {
-            //given
-            categoryRepository.save(Category.builder()
-                    .categoryName("유저카테고리")
-                    .categoryType(CategoryType.EXPENSE)
-                    .description("유저카테고리 설명")
-                    .userId(3L)
-                    .categoryCode("유저코드")
-                    .isCustom(true)
-                    .build());
-
-            // when && then
-            assertThat(categoryService.getCategoriesByUserId(3L)).hasSize(1);
-        }
-
         @DisplayName("조회 - 기본 카테고리 + 사용자가 생성한 카테고리를 성공적으로 조회한다")
         @Test
         void whenGetCategoriesForUser_thenCategoriesAreFound() {
@@ -383,18 +335,6 @@ class CategoryServiceTest {
 
             // when && then
             assertThatThrownBy(() -> categoryService.getById(categoryId, 1L))
-                    .isInstanceOf(BaseException.class)
-                    .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
-        }
-
-        @DisplayName("조회 - 카테고리 조회 시 카테고리를 찾을 수 없으면 예외가 발생한다")
-        @Test
-        void whenGetCategoryByCodeWithNotFoundCategory_thenThrowException() {
-            // given
-            String categoryCode = "없는코드";
-
-            // when && then
-            assertThatThrownBy(() -> categoryService.getCategoryByCode(categoryCode))
                     .isInstanceOf(BaseException.class)
                     .hasMessage(ResultCode.CATEGORY_NOT_FOUND.getMessage());
         }

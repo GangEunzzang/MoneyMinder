@@ -1,6 +1,7 @@
 package com.moneyminder.domain.ledger.paymentmethod.adapter.in.web;
 
 import com.moneyminder.domain.ledger.paymentmethod.adapter.in.web.dto.PaymentMethodCreateReq;
+import com.moneyminder.domain.ledger.paymentmethod.adapter.in.web.dto.PaymentMethodPatchReq;
 import com.moneyminder.domain.ledger.paymentmethod.adapter.in.web.dto.PaymentMethodUpdateReq;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodQuery;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodUseCase;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -39,6 +41,13 @@ public class PaymentMethodController {
     public DataResponse<PaymentMethodRes> update(@CurrentUserId Long userId,
             @PathVariable Long paymentMethodId, @Valid @RequestBody PaymentMethodUpdateReq request) {
         return DataResponse.of(paymentMethodUseCase.update(request.toService(paymentMethodId, userId)));
+    }
+
+    /** 보낸 칸만 고친다. 다른 기기에서 고친 칸을 되돌리지 않는다. */
+    @PatchMapping("/{paymentMethodId}")
+    public DataResponse<PaymentMethodRes> patch(@CurrentUserId Long userId,
+            @PathVariable Long paymentMethodId, @Valid @RequestBody PaymentMethodPatchReq request) {
+        return DataResponse.of(paymentMethodUseCase.patch(request.toService(paymentMethodId, userId)));
     }
 
     @DeleteMapping("/{paymentMethodId}")

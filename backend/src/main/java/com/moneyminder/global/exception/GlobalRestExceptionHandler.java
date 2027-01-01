@@ -1,17 +1,18 @@
 package com.moneyminder.global.exception;
 
-import com.moneyminder.global.application.SlackService;
+import com.moneyminder.global.failure.RequestCrashed;
+import com.moneyminder.global.failure.RoutePattern;
 import com.moneyminder.global.response.ErrorResponse;
 import io.micrometer.core.instrument.config.validate.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.DataTruncation;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -33,8 +34,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @RestControllerAdvice
 public class GlobalRestExceptionHandler {
 
-    private final SlackService slackService;
-    private final Environment environment;
+    private final ApplicationEventPublisher events;
 
     @ExceptionHandler(BaseException.class)
     protected ResponseEntity<ErrorResponse> handleBaseException(BaseException e) {
@@ -119,11 +119,9 @@ public class GlobalRestExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     protected ResponseEntity<ErrorResponse> handleException(HttpServletRequest request, Exception e) {
-        log.error("처리하지 못한 예외: {} {}", request.getMethod(), request.getRequestURI(), e);
-
-        if (environment.acceptsProfiles(Profiles.of("dev"))) {
-            slackService.send(request, e);
-        }
+        String traceId = UUID.randomUUID().toString().substring(0, 8);
+        log.error("처리하지 못한 예외 [{}]: {} {}", traceId, request.getMethod(), request.getRequestURI(), e);
+        events.publishEvent(RequestCrashed.of(traceId, request.getMethod(), RoutePattern.of(request), e));
 
         return ResponseEntity
                 .internalServerError()

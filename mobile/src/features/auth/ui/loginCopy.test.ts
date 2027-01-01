@@ -30,6 +30,11 @@ describe('conflictCopy', () => {
     });
   });
 
+  it('지워지는 자산이 있으면 함께 말하고, 기록이 없으면 자산만 말한다', () => {
+    expect(conflictCopy(0, 3, 1).message).toBe('이 폰의 기록 3건 · 자산 1개가 지워져요.\n계정에는 기록이 없어요.');
+    expect(conflictCopy(5, 0, 2).message).toBe('계정의 기록 5건을 불러와요.\n이 폰의 자산 2개는 지워져요.');
+  });
+
   it('계정이 비어 있으면 잃는 것을 먼저 말한다', () => {
     expect(conflictCopy(0, 3)).toEqual({
       title: '이미 가입한 계정이에요',

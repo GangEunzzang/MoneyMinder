@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
@@ -16,6 +16,7 @@ import {
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { monthKey } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { monthHeading } from '@/shared/lib/format';
 import { screenPadding, space } from '@/shared/theme';
 import {
   ActionArea,
@@ -44,12 +45,14 @@ export default function HistoryFilter() {
   const current = useFilter((s) => s.filter);
   const apply = useFilter((s) => s.apply);
 
+  // 「이번 달」은 내역에서 보고 있던 달이다.
+  const { ym = monthKey(new Date()) } = useLocalSearchParams<{ ym?: string }>();
   const [draft, setDraft] = useState<Filter>(current);
   const transactions = useLedger((s) => s.transactions);
   // 적용하기 전에 몇 건이 남는지 보여 준다. 0건이면 조건을 풀어 보라는 신호가 된다.
   const matched = useMemo(
-    () => applyFilter(transactions, draft, monthKey(new Date()), new Date()).length,
-    [transactions, draft],
+    () => applyFilter(transactions, draft, ym, new Date()).length,
+    [transactions, draft, ym],
   );
 
   const patch = (next: Partial<Filter>) => setDraft({ ...draft, ...next });
@@ -73,7 +76,7 @@ export default function HistoryFilter() {
             {RANGES.map((r) => (
               <Chip
                 key={r}
-                label={RANGE_LABEL[r]}
+                label={r === 'month' && ym !== monthKey(new Date()) ? monthHeading(ym) : RANGE_LABEL[r]}
                 selected={draft.range === r}
                 onPress={() => patch({ range: r })}
               />

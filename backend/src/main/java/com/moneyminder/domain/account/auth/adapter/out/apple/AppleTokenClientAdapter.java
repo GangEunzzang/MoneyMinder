@@ -2,7 +2,7 @@ package com.moneyminder.domain.account.auth.adapter.out.apple;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moneyminder.domain.account.auth.application.port.out.AppleTokenClient;
-import com.moneyminder.domain.account.auth.properties.AppleProperties;
+import com.moneyminder.global.http.TimeoutRequestFactory;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -46,7 +46,7 @@ public class AppleTokenClientAdapter implements AppleTokenClient {
 
     @Autowired
     public AppleTokenClientAdapter(AppleProperties properties, RestClient.Builder builder) {
-        this(properties, builder, Clock.systemUTC());
+        this(properties, builder.requestFactory(TimeoutRequestFactory.create()), Clock.systemUTC());
     }
 
     AppleTokenClientAdapter(AppleProperties properties, RestClient.Builder builder, Clock clock) {

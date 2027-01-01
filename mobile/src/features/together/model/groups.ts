@@ -12,6 +12,8 @@ type State = {
   members: Record<string, Member[]>;
   load: () => Promise<void>;
   loadMembers: (groupId: string) => Promise<void>;
+  /** 나간 그룹을 목록에서 뺀다. */
+  forget: (groupId: string) => void;
   reset: () => void;
 };
 
@@ -33,6 +35,12 @@ export const useShareGroups = create<State>()((set) => ({
     } catch {
     }
   },
+  forget: (groupId) =>
+    set((s) => {
+      const { [groupId]: _left, ...members } = s.members;
+
+      return { groups: s.groups?.filter((g) => g.id !== groupId) ?? null, members };
+    }),
   reset: () => set({ groups: null, members: {} }),
 }));
 

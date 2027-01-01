@@ -12,13 +12,7 @@ FILE="moneyminder-${STAMP}.sql.gz"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-notify_failure() {
-  [[ -n "${SLACK_WEBHOOK_URL:-}" ]] || return 0
-  curl -s -X POST -H 'Content-type: application/json' \
-    --data "{\"text\":\"MoneyMinder DB 백업 실패 (${STAMP}) — 서버의 log/backup.log 를 본다\"}" \
-    "$SLACK_WEBHOOK_URL" > /dev/null || true
-}
-trap 'notify_failure' ERR
+trap 'slack_alert error "DB 백업 실패" "백업 시각" "$STAMP" "로그" "log/backup.log"' ERR
 
 docker exec moneyMinder-mysql sh -c \
   'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --no-tablespaces moneyminder 2>/dev/null' \

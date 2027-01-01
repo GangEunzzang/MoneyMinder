@@ -10,9 +10,11 @@ import { usePaymentMethods } from '@/entities/payment-method/store';
 import { useSession } from '@/entities/session/store';
 import { SHARE_OFF, toDateKey, type TransactionType } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
+import { useLatestId } from '@/entities/unsent/store';
 import { notifyAfterRecord } from '@/features/notification';
 import { GroupPickerSheet, useRemote, useShareGroups, useSpaceGroup } from '@/features/together';
 import { api } from '@/shared/lib/api';
+import { clip, LIMIT } from '@/shared/lib/clip';
 import { relativeDay, won } from '@/shared/lib/format';
 import { toServerId } from '@/shared/lib/serverId';
 import { screenPadding, space, useColors } from '@/shared/theme';
@@ -72,7 +74,8 @@ function dateAt(offset: number): string {
 
 export default function AddScreen() {
   const c = useColors();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string }>();
+  const id = useLatestId('transaction', params.id);
   const editing = useLedger((s) => (id ? s.transactions.find((t) => t.id === id) : undefined));
   const add = useLedger((s) => s.add);
   const update = useLedger((s) => s.update);
@@ -94,9 +97,10 @@ export default function AddScreen() {
 
     return best?.id ?? null;
   }, [transactions, methods]);
-  const [paymentMethodId, setPaymentMethodId] = useState<string | null>(
+  const [pickedMethodId, setPaymentMethodId] = useState<string | null>(
     editing ? editing.paymentMethodId : (recentMethodId ?? methods[0]?.id ?? null),
   );
+  const paymentMethodId = useLatestId('method', pickedMethodId);
   const [pickingMethod, setPickingMethod] = useState(false);
   const selectedMethod = methods.find((m) => m.id === paymentMethodId);
   const groups = useShareGroups((s) => s.groups) ?? [];
@@ -168,7 +172,7 @@ export default function AddScreen() {
     setError(null);
 
     // 큰 지출·예산 초과는 지금 판정된다. 미래에 다시 계산할 이유가 없다.
-    notifyAfterRecord(input).catch(() => undefined);
+    notifyAfterRecord(input, editing).catch(() => undefined);
 
     const kind = type === 'expense' ? '지출' : '수입';
     useSession.getState().setFlash(`${won(parsed)}원 ${kind}을 ${editing ? '수정' : '기록'}했어요`);
@@ -441,17 +445,19 @@ function DetailSheet({
         <FormField label={type === 'expense' ? '결제처' : '보낸 곳'}>
           <TextField
             value={merchant}
-            onChangeText={(next) => setDraft((d) => ({ ...d, merchant: next }))}
+            onChangeText={(next) => setDraft((d) => ({ ...d, merchant: clip(next, LIMIT.merchant) }))}
             placeholder={type === 'expense' ? '스타벅스' : '급여'}
             accessibilityLabel="결제처"
+            maxLength={LIMIT.merchant}
           />
         </FormField>
         <FormField label="메모">
           <TextField
             value={memo}
-            onChangeText={(next) => setDraft((d) => ({ ...d, memo: next }))}
+            onChangeText={(next) => setDraft((d) => ({ ...d, memo: clip(next, LIMIT.memo) }))}
             placeholder="입력"
             accessibilityLabel="메모"
+            maxLength={LIMIT.memo}
           />
         </FormField>
         <FormField label="날짜">

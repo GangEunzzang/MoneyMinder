@@ -84,7 +84,7 @@ export default function ShareScreen() {
 
           <Stack gap="xs">
             <Text variant="label2" color="onColorHigh">
-              {showAmount && view.report.prevExpense > 0 ? '지난달보다' : '이번 달'}
+              {showAmount && view.report.saved > 0 ? '지난달보다' : '이번 달'}
             </Text>
             <Text variant="title3" weight="bold" color="onColor">
               {!showAmount

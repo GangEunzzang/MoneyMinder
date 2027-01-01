@@ -10,10 +10,6 @@ public final class ErrorResponse extends APIResponse {
         super( code.getCode(), code.getMessage());
     }
 
-    private ErrorResponse(ResultCode code, Exception e) {
-        super(code.getCode(), code.getMessage(e));
-    }
-
     private ErrorResponse(ResultCode code, String message) {
         super(code.getCode(), code.getMessage(message));
     }
@@ -21,10 +17,6 @@ public final class ErrorResponse extends APIResponse {
 
     public static ErrorResponse of(ResultCode code) {
         return new ErrorResponse(code);
-    }
-
-    public static ErrorResponse of(ResultCode code, Exception e) {
-        return new ErrorResponse(code, e);
     }
 
     public static ErrorResponse of(ResultCode code, String message) {

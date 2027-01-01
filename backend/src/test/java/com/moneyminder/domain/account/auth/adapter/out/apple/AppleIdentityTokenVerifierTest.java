@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.account.auth.apple.FakeApple;
 import com.moneyminder.domain.account.auth.domain.AppleIdentity;
-import com.moneyminder.domain.account.auth.properties.AppleProperties;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import java.time.Clock;

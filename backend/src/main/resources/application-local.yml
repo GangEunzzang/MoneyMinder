@@ -22,7 +22,7 @@ spring:
         dialect: org.hibernate.dialect.H2Dialect
 
 slack:
-  webhook-url: testtesttest
+  webhook-url:
 
 auth:
   token:

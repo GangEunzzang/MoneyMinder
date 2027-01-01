@@ -62,7 +62,7 @@ export default function MissionCelebrate() {
 
       <Stack gap="xl" style={styles.note}>
         <SectionMessage title="나중에 지출을 기록해도 괜찮아요" description="오늘 성공 표시만 다시 계산해요" />
-        {pending == null ? (
+        {pending.key == null ? (
           <View style={styles.undo}>
             <TextButton
               label="오늘 확인 되돌리기"

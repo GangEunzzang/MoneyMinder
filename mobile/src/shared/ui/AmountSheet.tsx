@@ -16,6 +16,7 @@ export function AmountSheet({
   value,
   hint,
   unit = '원',
+  max = Infinity,
   onClose,
   onConfirm,
 }: {
@@ -25,6 +26,8 @@ export function AmountSheet({
   hint?: string;
   /** 원이 아니면 천 단위 쉼표 없이 숫자 그대로 보여 준다(나이 · 개월). */
   unit?: string;
+  /** 넘게 누르면 이 값에서 멈춘다. */
+  max?: number;
   onClose: () => void;
   onConfirm: (next: number) => void;
 }) {
@@ -52,7 +55,7 @@ export function AmountSheet({
           </Text>
         ) : null}
       </Stack>
-      <Keypad value={draft} onChange={setDraft} />
+      <Keypad value={draft} onChange={(next) => setDraft(Number(next) > max ? String(max) : next)} />
       <Button label="확인" style={styles.cta} onPress={() => onConfirm(n)} />
     </BottomSheet>
   );

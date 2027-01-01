@@ -1,4 +1,4 @@
-export { POLICY_CODE } from "./application/store";
+export { POLICY_CODE, type RefundBand } from "./application/store";
 export { useInvest, useInvestSync } from "./application/useInvest";
 export {
   accumulate,
@@ -6,6 +6,7 @@ export {
   PORTFOLIO_LABEL,
   type PortfolioKind,
   portfolioParts,
+  profitRange,
   project,
   refund,
 } from "./model/calc";
@@ -32,7 +33,7 @@ export {
   type ProductSummary,
   type TypeIcon,
 } from "./model/product";
-export { type Profile, type Work, WORK_LABEL } from "./model/profile";
+export { MAX_SALARY, type Profile, type Work, WORK_LABEL } from "./model/profile";
 export { RISK_LABEL, type RiskGrade } from "./model/risk";
 export { averageLabel, balance } from "./model/surplus";
 export { EdgeBackOnly } from "./ui/EdgeBackOnly";

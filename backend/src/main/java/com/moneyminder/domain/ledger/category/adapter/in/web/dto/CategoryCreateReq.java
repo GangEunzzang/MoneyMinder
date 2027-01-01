@@ -24,7 +24,10 @@ public record CategoryCreateReq(
         String icon,
 
         @Size(max = 30)
-        String color
+        String color,
+
+        @Size(max = 100)
+        String clientKey
 ) {
 
     public CategoryServiceCreateReq toService(Long userId) {
@@ -35,6 +38,7 @@ public record CategoryCreateReq(
                 .userId(userId)
                 .icon(icon)
                 .color(color)
+                .clientKey(clientKey)
                 .build();
     }
 }

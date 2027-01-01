@@ -4,10 +4,14 @@ import {
   dueForReminder,
   isSettledThisMonth,
   monthlyTotal,
+  nextBillingDate,
+  occurrenceKey,
+  paidFor,
   type Recurring,
   remainingThisMonth,
   shouldAutoRecord,
   sortByUpcoming,
+  unrecordedMonths,
 } from './model';
 
 function rec(over: Partial<Recurring> = {}): Recurring {
@@ -102,6 +106,44 @@ describe('shouldAutoRecord', () => {
 
   it('결제일 전에는 기록하지 않는다', () => {
     expect(shouldAutoRecord(rec(), new Date(2026, 6, 4))).toBe(false);
+  });
+});
+
+describe('unrecordedMonths', () => {
+  it('시작한 달부터 결제일이 지난 달을 빠짐없이 센다', () => {
+    const missed = rec({ recordFrom: '2026-04', lastRecordedMonth: '2026-04' });
+
+    expect(unrecordedMonths(missed, new Date(2026, 6, 4))).toEqual(['2026-05', '2026-06']);
+    expect(unrecordedMonths(missed, new Date(2026, 6, 5))).toEqual(['2026-05', '2026-06', '2026-07']);
+  });
+
+  it('시작한 달을 모르면 지난 한 달까지만 센다', () => {
+    expect(unrecordedMonths(rec({ lastRecordedMonth: '2026-01' }), new Date(2026, 6, 5))).toEqual(['2026-06', '2026-07']);
+    expect(unrecordedMonths(rec(), new Date(2026, 6, 5))).toEqual(['2026-07']);
+  });
+
+  it('해를 넘겨도 이어 센다', () => {
+    expect(unrecordedMonths(rec({ recordFrom: '2026-12' }), new Date(2027, 0, 5))).toEqual(['2026-12', '2027-01']);
+  });
+});
+
+describe('nextBillingDate', () => {
+  it('31일 결제의 다음 결제일은 2월이면 말일이다', () => {
+    expect(nextBillingDate({ cycleDay: 31 }, new Date(2027, 1, 3)).getDate()).toBe(28);
+  });
+});
+
+describe('paidFor', () => {
+  const paid = { type: 'expense', merchant: '넷플릭스', captureKey: occurrenceKey('7', '2026-07') };
+
+  it('이름을 고쳐도 자동기록된 지난 결제를 찾는다', () => {
+    expect(paidFor({ id: '7', name: '넷플릭스 가족' }, paid)).toBe(true);
+    expect(paidFor({ id: '8', name: '넷플릭스' }, paid)).toBe(false);
+  });
+
+  it('직접 적은 결제는 이름으로 찾는다', () => {
+    expect(paidFor({ id: '7', name: '넷플릭스' }, { ...paid, captureKey: null })).toBe(true);
+    expect(paidFor({ id: '7', name: '넷플릭스' }, { ...paid, captureKey: null, type: 'income' })).toBe(false);
   });
 });
 

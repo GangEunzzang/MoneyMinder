@@ -10,8 +10,6 @@ public interface PaymentMethodRepository {
 
     void delete(PaymentMethod paymentMethod);
 
-    void deleteAllInBatch();
-
     PaymentMethod getById(Long id);
 
     Optional<PaymentMethod> findById(Long id);
@@ -21,6 +19,10 @@ public interface PaymentMethodRepository {
     boolean existsByIdAndUserId(Long id, Long userId);
 
     Optional<PaymentMethod> findByUserIdAndCaptureAlias(Long userId, String captureAlias);
+
+    Optional<PaymentMethod> findByUserIdAndClientKey(Long userId, String clientKey);
+
+    boolean existsDeletedByUserIdAndClientKey(Long userId, String clientKey);
 
     void deleteAllByUserId(Long userId);
 }

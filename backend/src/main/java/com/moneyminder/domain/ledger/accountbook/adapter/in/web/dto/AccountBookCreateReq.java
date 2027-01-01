@@ -47,7 +47,7 @@ public record AccountBookCreateReq(
                 .memo(memo)
                 .paymentMethodId(paymentMethodId)
                 .merchant(merchant)
-                .source(RecordSource.fromClient(source))
+                .source(RecordSource.fromClient(source, captureKey))
                 .captureKey(captureKey)
                 .occurredAt(occurredAt)
                 .needsReview(Boolean.TRUE.equals(needsReview))

@@ -8,23 +8,32 @@ import com.moneyminder.domain.sharing.share.application.port.in.dto.request.Reco
 import lombok.RequiredArgsConstructor;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 리스너가 연 트랜잭션에 서비스가 합류하므로 격리 수준은 여기서 정해야 듣는다.
+ */
 @RequiredArgsConstructor
 @Component
 public class AccountBookShareListener {
 
     private final RecordShareUseCase recordShareUseCase;
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
     @ApplicationModuleListener
     public void on(AccountBookEvent.Recorded event) {
         recordShareUseCase.shareByRule(ruleRequestOf(event));
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
     @ApplicationModuleListener
     public void on(AccountBookEvent.Reviewed event) {
         recordShareUseCase.shareByRule(ruleRequestOf(event));
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
     @ApplicationModuleListener
     public void on(AccountBookEvent.Updated event) {
         recordShareUseCase.changeDate(dateRequestOf(event));
@@ -38,25 +47,20 @@ public class AccountBookShareListener {
     private static RecordShareServiceRuleReq ruleRequestOf(AccountBookEvent.Recorded event) {
         return RecordShareServiceRuleReq.builder()
                 .accountId(event.accountId())
-                .userId(event.userId())
                 .paymentMethodId(event.paymentMethodId())
-                .needsReview(event.needsReview())
                 .build();
     }
 
     private static RecordShareServiceRuleReq ruleRequestOf(AccountBookEvent.Reviewed event) {
         return RecordShareServiceRuleReq.builder()
                 .accountId(event.accountId())
-                .userId(event.userId())
                 .paymentMethodId(event.paymentMethodId())
-                .needsReview(false)
                 .build();
     }
 
     private static RecordShareServiceDateReq dateRequestOf(AccountBookEvent.Updated event) {
         return RecordShareServiceDateReq.builder()
                 .accountId(event.accountId())
-                .transactionDate(event.transactionDate())
                 .build();
     }
 

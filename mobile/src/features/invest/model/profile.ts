@@ -7,6 +7,9 @@ export const WORK_LABEL: Record<Work, string> = {
   none: "소득 없음",
 };
 
+/** 서버가 받는 총급여의 끝. */
+export const MAX_SALARY = 10_000_000_000;
+
 export type Profile = {
   age: number;
   salary: number;

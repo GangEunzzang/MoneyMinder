@@ -107,9 +107,9 @@ describe('공유 서버 응답 → 화면 모델', () => {
 });
 
 describe('공유 화면 읽기', () => {
-  it('서버가 답하지 않으면 연결 문제, 404 는 없음, 그 밖은 실패', () => {
+  it('서버가 답하지 않으면 연결 문제, 없거나 끊긴 것은 없음, 그 밖은 실패', () => {
     expect(failureStatus(new Error('서버가 응답하지 않아요'))).toBe('offline');
-    expect(failureStatus(new ApiError(404, 'x'))).toBe('missing');
+    for (const status of [400, 404, 410]) expect(failureStatus(new ApiError(status, 'x'))).toBe('missing');
     expect(failureStatus(new ApiError(500, 'x'))).toBe('error');
   });
 

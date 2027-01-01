@@ -21,6 +21,17 @@ export const EMPTY_PLAN: Plan = {
   allocation: [],
 };
 
+/** 아무것도 정하지 않은 계획인가. */
+export function isUntouched(plan: Plan): boolean {
+  return (
+    plan.emergencyMonths === EMPTY_PLAN.emergencyMonths &&
+    plan.emergencySaved === 0 &&
+    plan.portfolio === EMPTY_PLAN.portfolio &&
+    plan.pensionPaid === 0 &&
+    plan.allocation.length === 0
+  );
+}
+
 export const EMERGENCY_SLICE = "emergency";
 export const MAX_SLICES = 20;
 

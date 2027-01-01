@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { daysBetween, toDateKey } from '@/shared/lib/format';
+import { daysBetween, monthKey } from '@/shared/lib/format';
 
 export const recurringSchema = z.object({
   id: z.string(),
@@ -14,6 +14,8 @@ export const recurringSchema = z.object({
   remindBeforeDays: z.number().int().min(0).max(14).default(3),
   /** 마지막으로 자동기록된 달 (YYYY-MM). 중복 기록 방지의 핵심. */
   lastRecordedMonth: z.string().nullable().default(null),
+  /** 자동기록을 시작한 달 (YYYY-MM). 이보다 앞선 달은 만들지 않는다. */
+  recordFrom: z.string().nullable().optional(),
 });
 
 export type Recurring = z.infer<typeof recurringSchema>;
@@ -54,17 +56,62 @@ export function remainingThisMonth(
   return items.reduce((sum, r) => (isSettledThisMonth(r, today) ? sum : sum + r.amount), 0);
 }
 
+function shiftMonth(ym: string, by: number): string {
+  const [year, month] = ym.split('-').map(Number);
+
+  return monthKey(new Date(year, month - 1 + by, 1));
+}
+
 /**
- * 자동기록 대상 판정. 결제일이 지났고 이번 달에 아직 기록 안 된 것만.
- * lastRecordedMonth로 멱등성을 보장한다 — 앱을 하루 열 번 켜도 한 번만 기록된다.
+ * 결제일이 지났는데 아직 기록 안 된 달(YYYY-MM)을 앞선 달부터. 앱을 켜지 않은 달도 들어간다.
+ * 시작한 달을 모르면 지난 한 달까지만 거슬러 간다.
  */
+export function unrecordedMonths(r: Recurring, today: Date): string[] {
+  if (!r.autoRecord) return [];
+
+  const thisMonth = monthKey(today);
+  const from = r.recordFrom ?? (r.lastRecordedMonth ? shiftMonth(thisMonth, -1) : thisMonth);
+  const next = r.lastRecordedMonth ? shiftMonth(r.lastRecordedMonth, 1) : from;
+  const months: string[] = [];
+
+  for (let ym = next > from ? next : from; ym <= thisMonth; ym = shiftMonth(ym, 1)) {
+    if (daysBetween(billingDateIn(ym, r.cycleDay), today) >= 0) months.push(ym);
+  }
+
+  return months;
+}
+
+export function billingDateIn(ym: string, cycleDay: number): Date {
+  const [year, month] = ym.split('-').map(Number);
+
+  return billingDate(year, month - 1, cycleDay);
+}
+
+/** lastRecordedMonth로 멱등성을 보장한다 — 앱을 하루 열 번 켜도 한 번만 기록된다. */
 export function shouldAutoRecord(r: Recurring, today: Date): boolean {
-  if (!r.autoRecord) return false;
+  return unrecordedMonths(r, today).includes(monthKey(today));
+}
 
-  const ym = toDateKey(today).slice(0, 7);
-  if (r.lastRecordedMonth === ym) return false;
+/** 고정지출 번호와 달이 회차 하나다. 서버와 기기가 같은 회차를 두 번 적지 않게 가른다. */
+export function occurrenceKey(id: string, ym: string): string {
+  return `r1.${id}.${ym}`;
+}
 
-  return daysBetween(billingDate(today.getFullYear(), today.getMonth(), r.cycleDay), today) >= 0;
+/** 회차 열쇠에서 고정지출 번호를 읽는다. 회차 열쇠가 아니면 null. */
+export function recurringIdOf(key: string | null | undefined): string | null {
+  return key?.match(/^r1\.(.+)\.\d{4}-\d{2}$/)?.[1] ?? null;
+}
+
+/** 이 고정지출이 낸 돈인가. 자동기록은 번호로 이어져 이름을 고쳐도 따라온다. 직접 적은 것은 이름으로 찾는다. */
+export function paidFor(
+  r: Pick<Recurring, 'id' | 'name'>,
+  t: { type: string; merchant: string; captureKey: string | null },
+): boolean {
+  if (t.type !== 'expense') return false;
+
+  const owner = recurringIdOf(t.captureKey);
+
+  return owner ? owner === r.id : t.merchant === r.name;
 }
 
 export function dueForReminder(r: Recurring, today: Date): boolean {

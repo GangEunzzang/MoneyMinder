@@ -129,7 +129,7 @@ describe('weekProgress', () => {
 
   it('지출한 지난날과 앞으로 올 날을 나눈다', () => {
     const today = new Date(2026, 6, 9);
-    const { spent } = weekProgress([txn('2026-07-07'), txn('2026-07-09')], startOfWeek(today), today, '2026-07-09');
+    const { spent } = weekProgress([txn('2026-07-07'), txn('2026-07-09')], startOfWeek(today), today, pendingDay([], today));
 
     expect(spent).toEqual([false, true, false, true, false, false, false]);
   });
@@ -264,7 +264,7 @@ describe('오늘 확인 (pending)', () => {
   it('확인하지 않은 오늘은 지출이 없어도 무지출로 세지 않는다', () => {
     const pending = pendingDay([], today);
 
-    expect(pending).toBe('2026-07-10');
+    expect(pending).toEqual({ key: '2026-07-10', since: null });
     expect(isNoSpendDay(history, '2026-07-10', pending)).toBe(false);
     expect(currentStreak(history, today, pending)).toBe(3);
     expect(weekProgress(history, startOfWeek(today), today, pending).achieved).toBe(3);
@@ -273,7 +273,7 @@ describe('오늘 확인 (pending)', () => {
   it('확인한 오늘은 무지출로 센다', () => {
     const pending = pendingDay(['2026-07-10'], today);
 
-    expect(pending).toBeNull();
+    expect(pending).toEqual({ key: null, since: '2026-07-10' });
     expect(isNoSpendDay(history, '2026-07-10', pending)).toBe(true);
     expect(currentStreak(history, today, pending)).toBe(4);
     expect(noSpendDaysInMonth(history, '2026-07', today, pending)).toBe(4);
@@ -285,6 +285,14 @@ describe('오늘 확인 (pending)', () => {
 
     expect(isNoSpendDay(spent, '2026-07-10', pending)).toBe(false);
     expect(currentStreak(spent, today, pending)).toBe(3);
+  });
+
+  it('기록이 없으면 처음 확인한 날부터 센다', () => {
+    const pending = pendingDay(['2026-07-09'], today);
+
+    expect(currentStreak([], today, pending)).toBe(1);
+    expect(weekProgress([], startOfWeek(today), today, pending).achieved).toBe(1);
+    expect(currentStreak([], today, pendingDay(['2026-07-09', '2026-07-10'], today))).toBe(2);
   });
 
   it('어제 이전 날은 확인과 상관없다', () => {

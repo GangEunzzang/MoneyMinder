@@ -12,7 +12,8 @@ public record PaymentMethodRes(
         String color,
         Integer billingDay,
         int sortOrder,
-        String captureAlias
+        String captureAlias,
+        String clientKey
 ) {
 
     public static PaymentMethodRes from(PaymentMethod paymentMethod) {
@@ -24,6 +25,7 @@ public record PaymentMethodRes(
                 .billingDay(paymentMethod.getBillingDay())
                 .sortOrder(paymentMethod.getSortOrder())
                 .captureAlias(paymentMethod.getCaptureAlias())
+                .clientKey(paymentMethod.getClientKey())
                 .build();
     }
 }

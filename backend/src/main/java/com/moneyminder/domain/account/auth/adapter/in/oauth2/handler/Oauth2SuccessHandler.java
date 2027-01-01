@@ -1,12 +1,12 @@
 package com.moneyminder.domain.account.auth.adapter.in.oauth2.handler;
 
 
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.OAuth2Properties;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.PrincipalDetails;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
-import com.moneyminder.domain.account.auth.adapter.in.oauth2.service.OAuth2UserInfoService;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
-import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.SocialLogin;
 import com.moneyminder.domain.account.auth.domain.type.AccountLink;
-import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,7 +26,6 @@ public class Oauth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
     private final AuthUseCase authUseCase;
     private final OAuth2Properties oAuth2Properties;
-    private final OAuth2UserInfoService oAuth2UserInfoService;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -51,17 +50,25 @@ public class Oauth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             throw new BaseException(ResultCode.OAUTH2_REDIRECT_NOT_ALLOWED);
         }
 
-        AuthUser user = oAuth2UserInfoService.extractUser(authentication);
-        AccountLink link = oAuth2UserInfoService.extractLink(authentication);
+        SocialLogin login = loginOf(authentication);
 
         UriComponentsBuilder target = UriComponentsBuilder
                 .fromUriString(frontendRedirectUri)
-                .queryParam("code", authUseCase.issueLoginCode(user, OAuth2LoginContext.codeChallenge(request)));
+                .queryParam("code", authUseCase.issueLoginCode(login, OAuth2LoginContext.codeChallenge(request)));
 
-        if (link != AccountLink.NONE) {
-            target.queryParam("link", link.name().toLowerCase(Locale.ROOT));
+        if (login.link() != AccountLink.NONE) {
+            target.queryParam("link", login.link().name().toLowerCase(Locale.ROOT));
         }
 
         return target.build().toUriString();
+    }
+
+    private SocialLogin loginOf(Authentication authentication) {
+        if (authentication.getPrincipal() instanceof PrincipalDetails principal
+                && principal.login().user().id() != null) {
+            return principal.login();
+        }
+
+        throw new BaseException(ResultCode.USER_NOT_FOUND);
     }
 }

@@ -1,6 +1,6 @@
 import { api, ApiError, authorizationUrl } from '@/shared/lib/api';
 
-import { guestToken } from '@/entities/session/guestCredential';
+import { enterAsGuest, guestToken } from '@/entities/session/guestCredential';
 
 import type { AuthGateway, GuestCredential } from '../port/AuthGateway';
 
@@ -49,9 +49,10 @@ export const serverGateway: AuthGateway = {
   logout: (accessToken, refreshToken) => api.auth.logout(accessToken, refreshToken),
 
   linkTicket: async (guest) => {
-    const token = await tokenOf(guest);
+    // 서버에 닿은 적 없는 게스트다. 계정이 있어야 폰의 기록을 소셜 계정에 붙일 수 있다.
+    const token = (await tokenOf(guest)) ?? (await enterAsGuest());
 
-    return token ? (await api.auth.linkTicket(token)).ticket : null;
+    return (await api.auth.linkTicket(token)).ticket;
   },
 
   withdraw: (accessToken) => api.auth.withdraw(accessToken),
@@ -60,6 +61,20 @@ export const serverGateway: AuthGateway = {
     const token = await tokenOf(guest);
 
     if (token) await api.auth.withdraw(token);
+  },
+
+  moveGroups: async (guest, accessToken) => {
+    const token = await tokenOf(guest);
+    if (!token) return;
+
+    const { ticket } = await api.auth.linkTicket(token);
+    await api.sharing.transfer(ticket, accessToken);
+  },
+
+  guestAssetCount: async (guest) => {
+    const token = await tokenOf(guest);
+
+    return token ? api.auth.assetCount(token) : 0;
   },
 
   recordCount: (accessToken) => api.auth.recordCount(accessToken),

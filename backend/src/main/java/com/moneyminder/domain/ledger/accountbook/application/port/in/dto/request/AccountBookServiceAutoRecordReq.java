@@ -13,11 +13,12 @@ public record AccountBookServiceAutoRecordReq(
         BigInteger amount,
         LocalDate transactionDate,
         String merchant,
-        Long paymentMethodId
+        Long paymentMethodId,
+        String occurrenceKey
 ) {
 
     public AccountBook toDomain(TransactionType transactionType) {
         return AccountBook.autoRecordOf(userId, categoryCode, transactionType, amount, transactionDate, merchant,
-                paymentMethodId);
+                paymentMethodId, occurrenceKey);
     }
 }

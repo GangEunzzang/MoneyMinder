@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moneyminder.domain.invest.plan.domain.SavingsAllocation;
 import com.moneyminder.domain.invest.plan.domain.SavingsPlan;
-import com.moneyminder.domain.invest.plan.domain.SavingsPlanChange;
+import com.moneyminder.domain.invest.plan.domain.SavingsPlanPatch;
 import com.moneyminder.domain.invest.plan.domain.type.PortfolioType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
@@ -134,9 +134,9 @@ class SavingsPlanTest {
     void replaceKeepsOrderUnderSameRules() {
         SavingsPlan plan = 계획(3, 0, 0, CURRENT_YEAR, 배분(2));
 
-        plan.replace(변경(5, 2_000_000, 6_000_000, List.of(
+        plan.patch(변경(5, 2_000_000, 6_000_000, List.of(
                 new SavingsAllocation("pension", "연금저축", 500_000),
-                new SavingsAllocation("isa", "ISA", 300_000))));
+                new SavingsAllocation("isa", "ISA", 300_000))), CURRENT_YEAR);
 
         assertThat(plan.getEmergencyMonths()).isEqualTo(5);
         assertThat(plan.getEmergencySaved()).isEqualTo(2_000_000);
@@ -144,7 +144,7 @@ class SavingsPlanTest {
         assertThat(plan.getPensionPaid()).isEqualTo(6_000_000);
         assertThat(plan.getAllocations()).extracting(SavingsAllocation::productCode)
                 .containsExactly("pension", "isa");
-        assertThatThrownBy(() -> plan.replace(변경(13, 0, 0, List.of())))
+        assertThatThrownBy(() -> plan.patch(변경(13, 0, 0, List.of()), CURRENT_YEAR))
                 .isInstanceOf(BaseException.class);
         assertThat(plan.getEmergencyMonths()).isEqualTo(5);
     }
@@ -171,9 +171,45 @@ class SavingsPlanTest {
         assertThat(plan.getPensionYear()).isEqualTo(CURRENT_YEAR);
     }
 
-    private static SavingsPlanChange 변경(int emergencyMonths, long emergencySaved, long pensionPaid,
+    @DisplayName("시계가 앞선 기기가 보낸 연도는 올해로 당겨, 다음에 올해 것으로 고칠 수 있다.")
+    @Test
+    void clampsFuturePensionYear() {
+        SavingsPlan plan = SavingsPlan.defaultOf(1L, CURRENT_YEAR);
+
+        plan.patch(연금(1_000_000, CURRENT_YEAR + 4), CURRENT_YEAR);
+        plan.patch(연금(2_000_000, CURRENT_YEAR), CURRENT_YEAR);
+
+        assertThat(plan.getPensionYear()).isEqualTo(CURRENT_YEAR);
+        assertThat(plan.getPensionPaid()).isEqualTo(2_000_000);
+    }
+
+    @DisplayName("이미 앞선 연도로 저장된 계획도 올해로 되돌아온다.")
+    @Test
+    void recoversStoredFutureYear() {
+        SavingsPlan plan = 계획(3, 0, 1_000_000, CURRENT_YEAR + 4, List.of());
+
+        plan.patch(연금(2_000_000, CURRENT_YEAR), CURRENT_YEAR);
+
+        assertThat(plan.getPensionPaid()).isEqualTo(2_000_000);
+    }
+
+    @DisplayName("지난해 납입액은 올해 적어 둔 납입액을 덮지 않는다.")
+    @Test
+    void lastYearDoesNotOverwriteThisYear() {
+        SavingsPlan plan = 계획(3, 0, 6_000_000, CURRENT_YEAR, List.of());
+
+        plan.patch(연금(1_000_000, CURRENT_YEAR - 1), CURRENT_YEAR);
+
+        assertThat(plan.getPensionPaid()).isEqualTo(6_000_000);
+    }
+
+    private static SavingsPlanPatch 연금(long pensionPaid, int pensionYear) {
+        return SavingsPlanPatch.builder().pensionPaid(pensionPaid).pensionYear(pensionYear).build();
+    }
+
+    private static SavingsPlanPatch 변경(int emergencyMonths, long emergencySaved, long pensionPaid,
             List<SavingsAllocation> allocations) {
-        return SavingsPlanChange.builder()
+        return SavingsPlanPatch.builder()
                 .emergencyMonths(emergencyMonths)
                 .emergencySaved(emergencySaved)
                 .portfolioType(PortfolioType.STABLE)

@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -46,14 +47,15 @@ public class ShareInviteService implements ShareInviteUseCase, ShareInviteQuery 
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void revoke(ShareInviteServiceRevokeReq request) {
-        ShareGroup group = groupRepository.get(request.groupId());
+        ShareGroup group = groupRepository.getForUpdate(request.groupId());
         ShareGroupInvite invite = inviteRepository.getById(request.inviteId());
 
         invite.revoke(group, request.userId());
 
         inviteRepository.save(invite);
+        inviteRepository.revokeAllOf(group.getId());
     }
 
     @Override
@@ -67,13 +69,14 @@ public class ShareInviteService implements ShareInviteUseCase, ShareInviteQuery 
                 profileReader.findProfiles(List.of(invite.getCreatedBy())));
     }
 
+    // 그룹을 잠근 뒤에 초대를 읽는다. 먼저 읽으면 그 사이 끊긴 링크로 들어온다
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ShareGroupSummaryRes accept(ShareInviteServiceTokenReq request) {
         LocalDateTime now = LocalDateTime.now(clock);
-        ShareGroupInvite invite = usableInvite(request, now);
-        ShareGroup group = groupRepository.findForUpdate(invite.getGroupId())
+        ShareGroup group = groupRepository.findForUpdate(inviteRepository.getGroupIdByToken(request.toToken()))
                 .orElseThrow(() -> new BaseException(ResultCode.SHARE_INVITE_NOT_FOUND));
+        usableInvite(request, now);
 
         group.join(request.userId(), now);
         ShareGroup saved = groupRepository.save(group);

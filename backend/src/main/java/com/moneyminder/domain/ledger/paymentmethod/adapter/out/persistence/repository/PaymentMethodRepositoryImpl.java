@@ -27,11 +27,6 @@ public class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
     }
 
     @Override
-    public void deleteAllInBatch() {
-        jpaRepository.deleteAllInBatch();
-    }
-
-    @Override
     public PaymentMethod getById(Long id) {
         return findById(id).orElseThrow(() -> new BaseException(ResultCode.PAYMENT_METHOD_NOT_FOUND));
     }
@@ -56,6 +51,16 @@ public class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
     @Override
     public Optional<PaymentMethod> findByUserIdAndCaptureAlias(Long userId, String captureAlias) {
         return jpaRepository.findByUserIdAndCaptureAlias(userId, captureAlias).map(PaymentMethodEntity::toDomain);
+    }
+
+    @Override
+    public Optional<PaymentMethod> findByUserIdAndClientKey(Long userId, String clientKey) {
+        return jpaRepository.findByUserIdAndClientKey(userId, clientKey).map(PaymentMethodEntity::toDomain);
+    }
+
+    @Override
+    public boolean existsDeletedByUserIdAndClientKey(Long userId, String clientKey) {
+        return jpaRepository.countDeletedByUserIdAndClientKey(userId, clientKey) > 0;
     }
 
     @Override

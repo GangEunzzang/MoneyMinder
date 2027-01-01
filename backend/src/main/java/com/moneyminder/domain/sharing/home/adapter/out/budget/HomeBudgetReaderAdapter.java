@@ -5,8 +5,8 @@ import com.moneyminder.domain.sharing.budget.application.port.in.dto.request.Gro
 import com.moneyminder.domain.sharing.budget.application.port.in.dto.request.GroupBudgetServiceStatusReq;
 import com.moneyminder.domain.sharing.budget.application.port.in.dto.response.BudgetStatusRes;
 import com.moneyminder.domain.sharing.budget.application.port.in.dto.response.GroupBudgetRemainingRes;
-import com.moneyminder.domain.sharing.home.application.port.out.HomeBudget;
 import com.moneyminder.domain.sharing.home.application.port.out.HomeBudgetReader;
+import com.moneyminder.domain.sharing.home.domain.HomeBudget;
 import java.math.BigInteger;
 import java.time.YearMonth;
 import java.util.Map;

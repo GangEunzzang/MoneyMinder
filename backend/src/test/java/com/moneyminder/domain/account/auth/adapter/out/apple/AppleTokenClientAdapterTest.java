@@ -3,7 +3,6 @@ package com.moneyminder.domain.account.auth.adapter.out.apple;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.moneyminder.domain.account.auth.apple.FakeApple;
-import com.moneyminder.domain.account.auth.properties.AppleProperties;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.crypto.ECDSAVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;

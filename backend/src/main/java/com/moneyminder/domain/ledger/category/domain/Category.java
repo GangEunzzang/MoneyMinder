@@ -1,12 +1,14 @@
 package com.moneyminder.domain.ledger.category.domain;
 
 import com.moneyminder.domain.ledger.category.domain.type.CategoryType;
+import com.moneyminder.domain.ledger.category.domain.type.DefaultCategory;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
 import com.moneyminder.global.util.SnowflakeIdUtil;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.util.Assert;
+import org.springframework.util.StringUtils;
 
 @Getter
 public class Category {
@@ -21,6 +23,7 @@ public class Category {
     private final String categoryCode;
     private final Long userId;
     private final boolean isCustom;
+    private final String clientKey;
     private String categoryName;
     private CategoryType categoryType;
     private String description;
@@ -29,7 +32,7 @@ public class Category {
 
     @Builder
     private Category(Long id, String categoryName, String categoryCode, CategoryType categoryType, boolean isCustom,
-            Long userId, String description, String icon, String color) {
+            Long userId, String description, String icon, String color, String clientKey) {
         Assert.hasText(categoryName, "categoryName must not be empty");
         Assert.hasText(categoryCode, "categoryCode must not be empty");
         Assert.notNull(categoryType, "categoryType must not be empty");
@@ -45,6 +48,7 @@ public class Category {
         this.description = description;
         this.icon = icon;
         this.color = color;
+        this.clientKey = StringUtils.hasText(clientKey) ? clientKey : null;
     }
 
     public static String generateCategoryCode() {
@@ -62,8 +66,19 @@ public class Category {
                 .build();
     }
 
+    public static Category sharedByAll(DefaultCategory category) {
+        return Category.builder()
+                .categoryName(category.getCategoryName())
+                .categoryType(category.getCategoryType())
+                .categoryCode(category.getCategoryCode())
+                .description(category.getCategoryName())
+                .isCustom(false)
+                .userId(DEFAULT_USER_ID)
+                .build();
+    }
+
     public static Category create(String categoryName, CategoryType categoryType, String description,
-            Long userId, String icon, String color) {
+            Long userId, String icon, String color, String clientKey) {
         return Category.builder()
                 .categoryName(categoryName)
                 .categoryType(categoryType)
@@ -73,6 +88,7 @@ public class Category {
                 .userId(userId)
                 .icon(icon)
                 .color(color)
+                .clientKey(clientKey)
                 .build();
     }
 
@@ -106,13 +122,5 @@ public class Category {
      */
     public boolean isDefault() {
         return !isCustom;
-    }
-
-    public boolean isExpense() {
-        return CategoryType.EXPENSE.equals(categoryType);
-    }
-
-    public boolean isIncome() {
-        return CategoryType.INCOME.equals(categoryType);
     }
 }

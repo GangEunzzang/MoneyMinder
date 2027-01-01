@@ -23,6 +23,11 @@ describe('dailyAllowance', () => {
     expect(dailyAllowance({ budget: 1_200_000, spent: 222_000, spentToday: 10_000, today })).toBe(38_000);
   });
 
+  it('하루 100원이 안 돼도 남은 돈이 있으면 0이라고 하지 않는다', () => {
+    expect(dailyAllowance({ budget: 100_000, spent: 98_500, spentToday: 0, today })).toBe(57);
+    expect(dailyAllowance({ budget: 100_000, spent: 99_999, spentToday: 0, today })).toBe(1);
+  });
+
   it('예산을 넘겼으면 0이다', () => {
     expect(dailyAllowance({ budget: 100_000, spent: 150_000, spentToday: 0, today })).toBe(0);
   });

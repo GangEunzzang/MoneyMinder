@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.moneyminder.domain.ledger.budget.adapter.out.persistence.repository.BudgetJpaRepository;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceCreateReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceSearchReq;
 import com.moneyminder.domain.ledger.budget.application.port.in.dto.request.BudgetServiceUpdateReq;
@@ -39,11 +40,14 @@ class TotalBudgetTest {
     private BudgetRepository budgetRepository;
 
     @Autowired
+    private BudgetJpaRepository budgetJpaRepository;
+
+    @Autowired
     private CategoryRepository categoryRepository;
 
     @BeforeEach
     void setUp() {
-        budgetRepository.deleteAllInBatch();
+        budgetJpaRepository.deleteAllInBatch();
 
         if (categoryRepository.findByCategoryCode(CATEGORY_CODE).isEmpty()) {
             categoryRepository.save(Category.builder()

@@ -7,15 +7,18 @@ import {
 } from '@/entities/transaction/model';
 import { shiftMonth } from '@/shared/lib/format';
 
-import { monthPace } from './pace';
+import { isQuiet, monthPace, quietSentence } from './pace';
+import { sumUntil } from './report';
 
 export type CategoryRow = {
   categoryId: string;
   amount: number;
   /** 이 달 지출에서 차지하는 비중 (0~100). */
   share: number;
-  /** 전월 대비 증감률. 지난달 지출이 없으면 비교 불가라 null. */
+  /** 전월 대비 증감률. 진행 중인 달은 지난달 같은 날까지와 견준다. 견줄 지출이 없으면 null. */
   delta: number | null;
+  /** 이 카테고리에 처음 쓴 달인가. */
+  first: boolean;
 };
 
 /** label 이 없으면 막대 아래에 그 달(`N월`)을 적는다. */
@@ -31,6 +34,10 @@ export type MonthlyReport = {
   prevExpense: number;
   /** 지난달보다 덜 쓴 금액. 음수면 더 썼다는 뜻. */
   saved: number;
+  /** 이 달보다 앞선 기록이 없다. */
+  first: boolean;
+  /** 지난달 이날까지는 쓴 돈이 없고 그 뒤에만 있다. 아니면 null. */
+  quietUntil: number | null;
   categories: CategoryRow[];
   trend: TrendPoint[];
 };
@@ -50,9 +57,13 @@ export function categoryRows(
   txns: readonly Transaction[],
   ym: string,
   limit = 4,
+  today: Date = new Date(),
 ): CategoryRow[] {
+  const until = ym === monthKey(today) ? today.getDate() : 31;
   const current = sumByCategory(filterMonth(txns, ym));
-  const previous = sumByCategory(filterMonth(txns, shiftMonth(ym, -1)));
+  const sofar = sumUntil(txns, ym, until);
+  const previous = sumUntil(txns, shiftMonth(ym, -1), until);
+  const before = sumByCategory(txns.filter((t) => t.date < ym));
   const total = sumExpense(filterMonth(txns, ym));
 
   return [...current.entries()]
@@ -63,7 +74,8 @@ export function categoryRows(
       categoryId,
       amount,
       share: ratio(amount, total),
-      delta: changeRate(amount, previous.get(categoryId) ?? 0),
+      delta: changeRate(sofar.get(categoryId) ?? 0, previous.get(categoryId) ?? 0),
+      first: !before.has(categoryId),
     }));
 }
 
@@ -129,7 +141,9 @@ export function monthlyReport(
     expense,
     prevExpense: running ? pace.previous : sumExpense(filterMonth(txns, shiftMonth(ym, -1))),
     saved: running ? pace.saved : sumExpense(filterMonth(txns, shiftMonth(ym, -1))) - expense,
-    categories: categoryRows(txns, ym, categoryLimit),
+    first: !txns.some((t) => t.date < ym),
+    quietUntil: running && isQuiet(pace) ? pace.until : null,
+    categories: categoryRows(txns, ym, categoryLimit, today),
     trend: trend(txns, ym),
   };
 }
@@ -139,7 +153,9 @@ export function monthlyReport(
  * 첫 달 사용자에게 "지난달보다 642,000원 덜 썼어요"는 거짓말이다.
  */
 export function headline(report: MonthlyReport): string {
-  if (report.prevExpense <= 0) return '이번 달 첫 기록이에요';
+  if (report.first) return '이번 달 첫 기록이에요';
+  if (report.quietUntil != null) return quietSentence(report.quietUntil);
+  if (report.prevExpense <= 0) return '지난달에는 쓴 돈이 없어요';
 
   const scope = report.running ? '지난달 같은 기간보다' : '지난달보다';
   const tail = report.running ? '쓰는 중' : '썼어요';

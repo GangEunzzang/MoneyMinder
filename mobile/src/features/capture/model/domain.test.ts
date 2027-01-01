@@ -48,7 +48,7 @@ const CATEGORIES = [
 const SMS = '신한카드(1234)승인 홍*동 12,000원(일시불)12/06 14:30 스타벅스 누적1,234,567원';
 
 function ctx(over: Partial<CaptureContext> = {}): CaptureContext {
-  return { transactions: [], methods: [], categories: CATEGORIES, seenKeys: [], pendingKeys: [], ...over };
+  return { transactions: [], methods: [], categories: CATEGORIES, seenKeys: [], pending: [], ...over };
 }
 
 describe('guessCategory', () => {
@@ -73,6 +73,13 @@ describe('guessCategory', () => {
     const history = [txn({ merchant: '스타벅스', categoryId: 'food' })];
 
     expect(guessCategory('스타벅스', history, CATEGORIES)).toBe('food');
+  });
+
+  it('기타로 남은 기록은 낱말로 정할 수 없을 때만 따른다', () => {
+    const history = ['스타벅스', '한빛상회'].map((merchant) => txn({ merchant, categoryId: 'etc' }));
+
+    expect(guessCategory('스타벅스', history, CATEGORIES)).toBe('cafe');
+    expect(guessCategory('한빛상회', history, CATEGORIES)).toBe('etc');
   });
 
   it('지점 이름이 붙어도 같은 곳으로 본다', () => {
@@ -269,6 +276,19 @@ describe('findOverlap', () => {
     expect(findOverlap(incoming, recorded)?.kind).toBe('same');
   });
 
+  it('같은 통로로 2분 뒤 또 오거나 카드가 다르면 버리지 않고 묻는다', () => {
+    const [first, later, otherCard] = [SMS, SMS.replace('14:30', '14:28'), SMS.replace('신한카드(1234)', '삼성카드(5678)')].map((body) => ({
+      ...read(body),
+      amount: 12_000,
+      source: 'paste' as const,
+    }));
+    const recorded = [txn({ source: 'paste', captureKey: first.captureKey, occurredAt: first.occurredAt })];
+
+    expect(findOverlap(later, recorded)?.kind).toBe('likely');
+    expect(findOverlap(otherCard, recorded)?.kind).toBe('likely');
+    expect(findOverlap({ ...later, timeEstimated: true, source: 'notification' }, recorded)?.kind).toBe('same');
+  });
+
   it('한참 뒤 같은 곳 같은 금액은 다른 결제다', () => {
     const recorded = [txn({ source: 'notification', captureKey: 'k0', occurredAt: '2026-12-06T09:00:00' })];
 
@@ -345,6 +365,14 @@ describe('findCancelTarget', () => {
 });
 
 describe('planCapture', () => {
+  const asked = (payment: ParsedPayment, source: 'paste' | 'notification' = 'paste') => {
+    const blocker = payment.amount == null ? [] : [txn({ amount: payment.amount, merchant: payment.merchant })];
+    const plan = planCapture(payment, source, ctx({ transactions: blocker }));
+    if (plan.action !== 'pending') throw new Error(plan.action);
+
+    return plan.item;
+  };
+
   it('확실한 결제는 바로 넣는다', () => {
     const plan = planCapture(read(SMS), 'paste', ctx());
 
@@ -421,7 +449,7 @@ describe('planCapture', () => {
     const payment = read(SMS);
 
     expect(planCapture(payment, 'paste', ctx({ seenKeys: [payment.captureKey] }))).toEqual({ action: 'skip', reason: 'seen' });
-    expect(planCapture(payment, 'paste', ctx({ pendingKeys: [payment.captureKey] }))).toEqual({ action: 'skip', reason: 'seen' });
+    expect(planCapture(payment, 'paste', ctx({ pending: [asked(payment)] }))).toEqual({ action: 'skip', reason: 'seen' });
   });
 
   it('내역에 같은 키가 있으면 건너뛴다', () => {

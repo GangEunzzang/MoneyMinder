@@ -14,7 +14,6 @@ import com.moneyminder.domain.account.user.domain.event.UserEvent;
 import com.moneyminder.domain.account.user.domain.type.SocialType;
 import com.moneyminder.global.exception.BaseException;
 import com.moneyminder.global.exception.ResultCode;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationEventPublisher;
@@ -51,6 +50,12 @@ public class UserService implements UserUseCase {
         return UserResult.from(user);
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public Outcome previewSocialLink(Long deviceUserId, String email, String provider, String providerId) {
+        return outcomeOf(deviceUserId, email, socialTypeOf(provider, email, providerId), providerId);
+    }
+
     /**
      * 소셜 계정이 이미 있으면 그 계정으로 들어오고 기기 계정은 건드리지 않는다.
      */
@@ -59,21 +64,28 @@ public class UserService implements UserUseCase {
     public SocialLinkResult linkSocial(Long deviceUserId, String email, String name, String provider,
             String providerId) {
         SocialType socialType = socialTypeOf(provider, email, providerId);
-        Optional<User> device = userRepository.findById(deviceUserId).filter(User::isDeviceAccount);
+        Outcome outcome = outcomeOf(deviceUserId, email, socialType, providerId);
+        if (outcome != Outcome.LINKED) {
+            return new SocialLinkResult(registerSocial(email, name, provider, providerId), outcome);
+        }
 
-        if (device.isEmpty()) {
-            return new SocialLinkResult(registerSocial(email, name, provider, providerId), Outcome.NOT_LINKED);
+        User user = userRepository.getById(deviceUserId);
+        user.convertToSocial(email, nameOf(name, email), socialType, providerId);
+
+        return new SocialLinkResult(UserResult.from(userRepository.save(user)), Outcome.LINKED);
+    }
+
+    private Outcome outcomeOf(Long deviceUserId, String email, SocialType socialType, String providerId) {
+        if (userRepository.findById(deviceUserId).filter(User::isDeviceAccount).isEmpty()) {
+            return Outcome.NOT_LINKED;
         }
 
         if (userRepository.findBySocialAccount(socialType, providerId).isPresent()
                 || userRepository.findByEmail(email).isPresent()) {
-            return new SocialLinkResult(registerSocial(email, name, provider, providerId), Outcome.EXISTING);
+            return Outcome.EXISTING;
         }
 
-        User user = device.get();
-        user.convertToSocial(email, nameOf(name, email), socialType, providerId);
-
-        return new SocialLinkResult(UserResult.from(userRepository.save(user)), Outcome.LINKED);
+        return Outcome.LINKED;
     }
 
     @Transactional

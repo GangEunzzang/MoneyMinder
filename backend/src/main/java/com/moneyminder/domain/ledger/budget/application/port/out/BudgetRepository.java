@@ -11,8 +11,6 @@ public interface BudgetRepository {
 
     void delete(Budget budget);
 
-    void deleteAllInBatch();
-
     Budget getById(Long id);
 
     Optional<Budget> findById(Long id);

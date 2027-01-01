@@ -2,6 +2,7 @@ import {
   filterMonth,
   isExpense,
   monthKey,
+  storeKey,
   sumByCategory,
   sumExpense,
   type Transaction,
@@ -90,7 +91,7 @@ export function monthAverage(bars: readonly MonthBar[], today: Date = new Date()
   };
 }
 
-function sumUntil(txns: readonly Transaction[], ym: string, day: number): Map<string, number> {
+export function sumUntil(txns: readonly Transaction[], ym: string, day: number): Map<string, number> {
   return sumByCategory(filterMonth(txns, ym).filter((t) => Number(t.date.slice(8)) <= day));
 }
 
@@ -171,7 +172,7 @@ export function storeShares(txns: readonly Transaction[], ym: string): ShareRow[
 
   for (const t of spent) {
     const name = t.merchant.trim();
-    const key = name === '' ? NO_STORE : name.replace(/\s+/g, '').toLowerCase();
+    const key = storeKey(name);
     const row = groups.get(key) ?? {
       key,
       label: name,

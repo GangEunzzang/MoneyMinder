@@ -14,11 +14,11 @@ import com.moneyminder.domain.sharing.share.application.port.in.dto.response.MyA
 import com.moneyminder.domain.sharing.share.application.port.in.dto.response.SharedAssetRes;
 import com.moneyminder.domain.sharing.share.application.port.out.AssetShareRepository;
 import com.moneyminder.domain.sharing.share.application.port.out.LedgerAssetReader;
-import com.moneyminder.domain.sharing.share.application.port.out.MyGroup;
-import com.moneyminder.domain.sharing.share.application.port.out.SharingGroup;
 import com.moneyminder.domain.sharing.share.application.port.out.SharingGroupReader;
 import com.moneyminder.domain.sharing.share.domain.AssetShare;
+import com.moneyminder.domain.sharing.share.domain.MyGroup;
 import com.moneyminder.domain.sharing.share.domain.ShareableAsset;
+import com.moneyminder.domain.sharing.share.domain.SharingGroup;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -101,7 +101,7 @@ public class AssetShareService implements AssetShareUseCase, AssetShareQuery {
                         Collectors.mapping(AssetShare::getGroupId, Collectors.toList())));
 
         return groupsByAsset.entrySet().stream()
-                .map(entry -> new MyAssetShareRes(entry.getKey(), entry.getValue().stream().sorted().toList()))
+                .map(entry -> MyAssetShareRes.of(entry.getKey(), entry.getValue()))
                 .toList();
     }
 

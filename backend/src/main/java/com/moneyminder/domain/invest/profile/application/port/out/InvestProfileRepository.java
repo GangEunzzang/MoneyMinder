@@ -9,5 +9,7 @@ public interface InvestProfileRepository {
 
     Optional<InvestProfile> findByUserId(Long userId);
 
+    Optional<InvestProfile> findByUserIdForUpdate(Long userId);
+
     void deleteAllByUserId(Long userId);
 }

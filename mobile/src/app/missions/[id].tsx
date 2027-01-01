@@ -4,13 +4,21 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { findCategory } from '@/entities/category/model';
 import { useCategories } from '@/entities/category/store';
-import { countsToward, findMission, PERIOD_LABEL, targetLabel } from '@/entities/mission/model';
+import { COUNTED_LABEL, countedPeriod, countsToward, findMission, PERIOD_LABEL, periodMatters, targetLabel } from '@/entities/mission/model';
 import { celebrationKey, useMissions } from '@/entities/mission/store';
 import { usePaymentMethods } from '@/entities/payment-method/store';
 import { isExpense, type Transaction } from '@/entities/transaction/model';
 import { useLedger } from '@/entities/transaction/store';
 import { MerchantIcon } from '@/entities/transaction/MerchantIcon';
-import { completion, MissionIcon, missionProgress, remainingLabel, startOfWeek, usePendingDay } from '@/features/mission';
+import {
+  completion,
+  countedTxns,
+  MissionIcon,
+  missionProgress,
+  remainingLabel,
+  startOfWeek,
+  usePendingDay,
+} from '@/features/mission';
 import { KOREAN_WEEKDAYS, signedWon, toDateKey, withParticle, won } from '@/shared/lib/format';
 import { radius, screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -37,6 +45,7 @@ export default function MissionDetail() {
   const spec = findMission(id);
   const active = useMissions((s) => s.active.find((m) => m.id === id));
   const stop = useMissions((s) => s.stop);
+  const confirmedDays = useMissions((s) => s.confirmedDays);
   const celebrated = useMissions((s) => s.celebrated);
   const transactions = useLedger((s) => s.transactions);
   const pending = usePendingDay();
@@ -45,8 +54,8 @@ export default function MissionDetail() {
   const [stopping, setStopping] = useState(false);
 
   const done = useMemo(
-    () => (spec && active ? completion(spec, active, transactions, new Date()) : null),
-    [spec, active, transactions],
+    () => (spec && active ? completion(spec, active, transactions, new Date(), confirmedDays) : null),
+    [spec, active, transactions, confirmedDays],
   );
 
   /**
@@ -79,14 +88,7 @@ export default function MissionDetail() {
     return {
       progress: missionProgress(spec, active, transactions, today, pending),
       days,
-      rows: transactions
-        .filter(
-          (t) =>
-            t.date >= toDateKey(from) &&
-            t.date <= toDateKey(today) &&
-            isExpense(t) &&
-            countsToward(spec, t),
-        )
+      rows: countedTxns(spec, active.period, transactions, today)
         .sort((a, b) => b.date.localeCompare(a.date)),
       methodName: new Map(methods.map((m) => [m.id, m.name])),
     };
@@ -108,6 +110,8 @@ export default function MissionDetail() {
   }
 
   const { progress } = view;
+  const counted = countedPeriod(spec, active.period);
+  const span = COUNTED_LABEL[counted];
   // 기록 묶음은 미션이 세는 것으로 부른다. 「이번 주 기록」은 무엇을 센 건지 말하지 않는다.
   const countedName = spec.countedLabel ? `${spec.countedLabel} 결제` : spec.categoryId ? `${findCategory(categories, spec.categoryId).label} 결제` : '지출';
   const over = progress.ceiling && !progress.achieved;
@@ -115,7 +119,8 @@ export default function MissionDetail() {
 
   const renderRow = (t: Transaction, i: number) => {
     const cat = findCategory(categories, t.categoryId);
-    const day = KOREAN_WEEKDAYS[(new Date(t.date).getDay() + 6) % 7];
+    const weekday = `${KOREAN_WEEKDAYS[(new Date(t.date).getDay() + 6) % 7]}요일`;
+    const day = counted === 'month' ? `${Number(t.date.slice(8))}일 ${weekday}` : weekday;
     const method = t.paymentMethodId ? view.methodName.get(t.paymentMethodId) : null;
 
     return (
@@ -123,7 +128,7 @@ export default function MissionDetail() {
         key={t.id}
         leading={<MerchantIcon merchant={t.merchant} category={cat} />}
         title={t.merchant || cat.label}
-        subtitle={method ? `${day}요일 · ${method}` : `${day}요일`}
+        subtitle={method ? `${day} · ${method}` : day}
         value={signedWon(-t.amount)}
         divider={i > 0}
       />
@@ -135,7 +140,7 @@ export default function MissionDetail() {
       <ScreenHeader title={spec.title} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Summary
-          label={`${PERIOD_LABEL[active.period]} 진행`}
+          label={`${span} 진행`}
           value={spec.unit === 'won' ? won(progress.done) : String(progress.done)}
           unit={spec.unitLabel}
           color={over ? 'negative' : undefined}
@@ -188,13 +193,13 @@ export default function MissionDetail() {
             </Row>
             <Text variant="label2" color="inkMuted">
               {progress.done >= progress.target
-                ? '이번 주 몫을 다 썼어요'
-                : `${progress.target - progress.done}${spec.unitLabel} 더 쓸 수 있어요 · 월요일에 다시 채워져요`}
+                ? `${span} 몫을 다 썼어요`
+                : `${progress.target - progress.done}${spec.unitLabel} 더 쓸 수 있어요 · ${counted === 'month' ? '다음 달 1일에' : '월요일에'} 다시 채워져요`}
             </Text>
           </Stack>
         ) : (
           <Stack gap="xl" style={styles.block}>
-            <SectionHeader title={`요일별 ${countedName}`} first />
+            <SectionHeader title={`이번 주 요일별 ${countedName}`} first />
             <Row between style={styles.bars}>
               {view.days.map((d, i) => {
                 const max = Math.max(2, ...view.days.map((x) => x.count));
@@ -225,10 +230,10 @@ export default function MissionDetail() {
         <Band thin />
 
         <Stack style={styles.list}>
-          <SectionHeader title={`이번 주 ${countedName}`} meta={`${view.rows.length}건`} first />
+          <SectionHeader title={`${span} ${countedName}`} meta={`${view.rows.length}건`} first />
           {view.rows.length === 0 ? (
             <Text variant="label2" color="inkMuted" style={styles.none}>
-              이번 주엔 아직 기록이 없어요
+              {`${span}엔 아직 기록이 없어요`}
             </Text>
           ) : (
             view.rows.map(renderRow)
@@ -240,7 +245,7 @@ export default function MissionDetail() {
         <Stack style={styles.list}>
           <SettingRow
             label="목표 바꾸기"
-            value={`${PERIOD_LABEL[active.period]} · ${targetLabel(spec, active.target)}`}
+            value={`${periodMatters(spec) ? `${PERIOD_LABEL[active.period]} · ` : ''}${targetLabel(spec, active.target)}`}
             onPress={() => router.push(`/missions/setup/${spec.id}`)}
           />
           <SettingRow label="미션 그만두기" danger onPress={() => setStopping(true)} />

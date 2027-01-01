@@ -17,9 +17,9 @@ jest.mock("@/shared/lib/api", () => ({
     invest: {
       surplus: jest.fn(),
       profile: jest.fn(),
-      saveProfile: jest.fn(),
+      patchProfile: jest.fn(),
       plan: jest.fn(),
-      savePlan: jest.fn(),
+      patchPlan: jest.fn(),
       products: jest.fn(),
       product: jest.fn(),
       policy: jest.fn(),
@@ -342,19 +342,32 @@ describe("내 조건 · 계획", () => {
     expect((await serverAccount.profile())?.work).toBe("employee");
   });
 
-  it("근무 형태를 서버 이름으로 올린다", async () => {
-    invest.saveProfile.mockResolvedValue(profile("SME"));
+  it("고친 칸만 서버 이름으로 올린다", async () => {
+    invest.patchProfile.mockResolvedValue(profile("SME"));
+    const mine = { age: 28, salary: 33600000, work: "sme", homeless: true } as const;
 
-    await serverAccount.saveProfile({
-      age: 28,
-      salary: 33600000,
-      work: "sme",
+    await serverAccount.saveProfile(["work", "age"], mine, 2026);
+
+    expect(invest.patchProfile).toHaveBeenCalledWith({
+      workType: "SME",
+      birthYear: 1998,
+    });
+  });
+
+  it("서버에 내 조건이 없으면 네 칸을 모두 올린다", async () => {
+    invest.patchProfile
+      .mockRejectedValueOnce(new ApiError(404, "없음"))
+      .mockResolvedValueOnce(profile("SME"));
+    const mine = { age: 28, salary: 33600000, work: "sme", homeless: true } as const;
+
+    await serverAccount.saveProfile(["salary"], mine, 2026);
+
+    expect(invest.patchProfile).toHaveBeenLastCalledWith({
+      birthYear: 1998,
+      annualSalary: 33600000,
+      workType: "SME",
       homeless: true,
     });
-
-    expect(invest.saveProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ workType: "SME" }),
-    );
   });
 
   it("연금을 넣은 해를 읽어 온다", async () => {
@@ -376,22 +389,20 @@ describe("내 조건 · 계획", () => {
     expect((await serverAccount.plan()).portfolio).toBe("balanced");
   });
 
-  it("계획에 적힌 해를 그대로 올린다", async () => {
-    invest.savePlan.mockResolvedValue(plan());
+  it("넣은 돈은 계획에 적힌 해와 함께 올린다", async () => {
+    invest.patchPlan.mockResolvedValue(plan());
 
-    await serverAccount.savePlan({
+    await serverAccount.savePlan(["portfolio", "pensionPaid"], {
       ...EMPTY_PLAN,
       portfolio: "stable",
       pensionPaid: 1200000,
       pensionYear: 2025,
     });
 
-    expect(invest.savePlan).toHaveBeenCalledWith(
-      expect.objectContaining({
-        portfolioType: "STABLE",
-        pensionPaid: 1200000,
-        pensionYear: 2025,
-      }),
-    );
+    expect(invest.patchPlan).toHaveBeenCalledWith({
+      portfolioType: "STABLE",
+      pensionPaid: 1200000,
+      pensionYear: 2025,
+    });
   });
 });

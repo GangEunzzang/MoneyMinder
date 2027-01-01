@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.moneyminder.ControllerTest;
+import com.moneyminder.domain.invest.profile.adapter.in.web.dto.InvestProfilePatchReq;
 import com.moneyminder.domain.invest.profile.adapter.in.web.dto.InvestProfileSaveReq;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
@@ -125,6 +126,47 @@ public class InvestProfileControllerTest extends ControllerTest {
                 () -> assertThat(beforeSave.jsonPath().<Object>get("data")).isNull(),
                 () -> assertThat(프로필_조회_요청(USER_A).jsonPath().getInt("data.birthYear")).isEqualTo(1996),
                 () -> assertThat(프로필_조회_요청(USER_B).jsonPath().getInt("data.birthYear")).isEqualTo(1980)
+        );
+    }
+
+    @DisplayName("일부만 고치면 보내지 않은 칸은 그대로다.")
+    @Test
+    void whenPatch_thenOthersKept() {
+        // given
+        프로필_저장_요청(USER_A, 프로필_저장_요청_생성(1996, 40_000_000, "SME"));
+
+        // when
+        ExtractableResponse<Response> response = 프로필_부분_수정_요청(USER_A,
+                InvestProfilePatchReq.builder().annualSalary(50_000_000L).build());
+
+        // then
+        assertAll(
+                () -> assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value()),
+                () -> assertThat(response.jsonPath().getLong("data.annualSalary")).isEqualTo(50_000_000),
+                () -> assertThat(response.jsonPath().getInt("data.birthYear")).isEqualTo(1996),
+                () -> assertThat(response.jsonPath().getString("data.workType")).isEqualTo("SME"),
+                () -> assertThat(response.jsonPath().getBoolean("data.homeless")).isTrue(),
+                () -> assertThat(프로필_조회_요청(USER_A).jsonPath().getMap("data"))
+                        .isEqualTo(response.jsonPath().getMap("data"))
+        );
+    }
+
+    @DisplayName("프로필이 없으면 네 칸을 다 보내야 만들어지고, 일부만 보내면 404 다.")
+    @Test
+    void whenPatchWithoutProfile_thenCreatedOnlyIfComplete() {
+        assertAll(
+                () -> assertThat(프로필_부분_수정_요청(USER_A,
+                        InvestProfilePatchReq.builder().annualSalary(1L).build()).statusCode())
+                        .isEqualTo(HttpStatus.NOT_FOUND.value()),
+                () -> assertThat(프로필_부분_수정_요청(USER_A, InvestProfilePatchReq.builder().birthYear(1996)
+                        .annualSalary(1L).workType("NONE").homeless(false).build()).statusCode())
+                        .isEqualTo(HttpStatus.OK.value()),
+                () -> assertThat(프로필_부분_수정_요청(USER_A,
+                        InvestProfilePatchReq.builder().annualSalary(10_000_000_001L).build()).statusCode())
+                        .isEqualTo(HttpStatus.BAD_REQUEST.value()),
+                () -> assertThat(프로필_부분_수정_요청(USER_A,
+                        InvestProfilePatchReq.builder().workType("FREELANCER").build()).statusCode())
+                        .isEqualTo(HttpStatus.BAD_REQUEST.value())
         );
     }
 }

@@ -25,7 +25,10 @@ public record AssetReq(
         LocalDate asOf,
 
         @NotNull
-        AssetKind kind
+        AssetKind kind,
+
+        @Size(max = 100)
+        String clientKey
 ) {
 
     public AssetServiceCreateReq toCreate(Long userId) {
@@ -35,6 +38,7 @@ public record AssetReq(
                 .amount(amount)
                 .asOf(asOf)
                 .kind(kind)
+                .clientKey(clientKey)
                 .build();
     }
 

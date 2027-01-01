@@ -10,12 +10,6 @@ public interface CategoryQuery {
 
     CategoryRes getById(Long categoryId, Long userId);
 
-    CategoryRes getCategoryByCode(String categoryCode);
-
-    List<CategoryRes> getDefaultCategories();
-
-    List<CategoryRes> getCategoriesByUserId(Long userId);
-
     boolean isUsableBy(String categoryCode, Long userId);
 
     List<CategoryRes> findByCategoryCodes(Collection<String> categoryCodes);

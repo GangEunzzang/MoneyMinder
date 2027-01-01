@@ -32,11 +32,6 @@ public class AccountBookRepositoryImpl implements AccountBookRepository {
     }
 
     @Override
-    public void deleteAllInBatch() {
-        jpaRepository.deleteAllInBatch();
-    }
-
-    @Override
     public AccountBook getById(Long id) {
         return findById(id).orElseThrow(() -> new BaseException(ResultCode.ACCOUNT_BOOK_NOT_FOUND));
     }

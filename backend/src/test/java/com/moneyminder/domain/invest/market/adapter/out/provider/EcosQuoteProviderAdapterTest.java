@@ -132,4 +132,20 @@ class EcosQuoteProviderAdapterTest {
 
         assertThat(quotes).extracting(Quote::code).containsExactly("KOSDAQ", "USD_KRW");
     }
+
+    @DisplayName("처음부터 다 실패하면 빈 목록을 한 시간 붙들지 않고 곧 다시 부른다.")
+    @Test
+    void retriesSoonWhenNothingLoaded() {
+        server.expect(manyTimes(), requestTo(Matchers.anything())).andRespond(withServerError());
+        EcosQuoteProviderAdapter adapter = new EcosQuoteProviderAdapter(properties, builder, clock);
+        assertThat(adapter.fetch()).isEmpty();
+
+        server.reset();
+        respond("0001000", KOSPI);
+        respond("0089000", KOSDAQ);
+        respond("0000001", USD);
+        now.set(now.get().plusSeconds(60));
+
+        assertThat(adapter.fetch()).hasSize(3);
+    }
 }

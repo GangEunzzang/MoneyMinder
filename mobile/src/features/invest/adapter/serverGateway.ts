@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   api,
   ApiError,
+  type InvestProfileInput,
   type ServerInvestProfile,
   type ServerSavingsPlan,
   type ServerSurplus,
@@ -57,6 +58,13 @@ const WORK_OUT: Record<Work, ServerWorkType> = {
   sme: "SME",
   self: "SELF",
   none: "NONE",
+};
+
+const PROFILE_OUT: Record<keyof Profile, keyof InvestProfileInput> = {
+  age: "birthYear",
+  salary: "annualSalary",
+  work: "workType",
+  homeless: "homeless",
 };
 
 const PORTFOLIO: Record<string, PortfolioKind> = {
@@ -360,31 +368,56 @@ export const serverAccount: InvestAccount = {
     return p ? toProfile(p) : null;
   },
 
-  saveProfile: async (profile) =>
-    toProfile(
-      await api.invest.saveProfile({
-        birthYear: new Date().getFullYear() - profile.age,
-        annualSalary: profile.salary,
-        workType: WORK_OUT[profile.work],
-        homeless: profile.homeless,
-      }),
-    ),
+  saveProfile: async (fields, profile, ageYear) => {
+    const whole: InvestProfileInput = {
+      birthYear: ageYear - profile.age,
+      annualSalary: profile.salary,
+      workType: WORK_OUT[profile.work],
+      homeless: profile.homeless,
+    };
+    const patch = Object.fromEntries(
+      fields.map((f) => [PROFILE_OUT[f], whole[PROFILE_OUT[f]]]),
+    );
+
+    try {
+      return toProfile(await api.invest.patchProfile(patch));
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 404)) throw error;
+
+      // 서버에 내 조건이 없다. 일부만으로는 만들 수 없다.
+      return toProfile(await api.invest.patchProfile(whole));
+    }
+  },
 
   plan: async () => toPlan(await api.invest.plan()),
 
-  savePlan: async (plan) =>
-    toPlan(
-      await api.invest.savePlan({
-        emergencyMonths: plan.emergencyMonths,
-        emergencySaved: plan.emergencySaved,
-        portfolioType: PORTFOLIO_OUT[plan.portfolio],
-        pensionPaid: plan.pensionPaid,
-        pensionYear: plan.pensionYear,
-        allocations: plan.allocation.map((s) => ({
-          productCode: s.id,
-          label: s.label,
-          amount: s.amount,
-        })),
+  savePlan: async (fields, plan) => {
+    const has = (field: keyof Plan) => fields.includes(field);
+
+    return toPlan(
+      await api.invest.patchPlan({
+        ...(has("emergencyMonths")
+          ? { emergencyMonths: plan.emergencyMonths }
+          : {}),
+        ...(has("emergencySaved")
+          ? { emergencySaved: plan.emergencySaved }
+          : {}),
+        ...(has("portfolio")
+          ? { portfolioType: PORTFOLIO_OUT[plan.portfolio] }
+          : {}),
+        ...(has("pensionPaid")
+          ? { pensionPaid: plan.pensionPaid, pensionYear: plan.pensionYear }
+          : {}),
+        ...(has("allocation")
+          ? {
+              allocations: plan.allocation.map((s) => ({
+                productCode: s.id,
+                label: s.label,
+                amount: s.amount,
+              })),
+            }
+          : {}),
       }),
-    ),
+    );
+  },
 };

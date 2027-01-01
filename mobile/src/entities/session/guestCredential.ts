@@ -31,7 +31,15 @@ const secureStore: CredentialStore = {
 };
 
 const legacyStore: LegacyStore = {
-  read: async () => (await persistStorage?.getItem(LEGACY_KEY))?.state,
+  read: async () => {
+    try {
+      return (await persistStorage?.getItem(LEGACY_KEY))?.state;
+    } catch (error) {
+      if (error instanceof SyntaxError) return undefined;
+
+      throw error;
+    }
+  },
   remove: async () => void (await persistStorage?.removeItem(LEGACY_KEY)),
 };
 

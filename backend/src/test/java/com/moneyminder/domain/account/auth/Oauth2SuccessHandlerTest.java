@@ -11,14 +11,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.moneyminder.domain.account.auth.adapter.in.oauth2.domain.PrincipalDetails;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.OAuth2Properties;
+import com.moneyminder.domain.account.auth.adapter.in.oauth2.PrincipalDetails;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.handler.Oauth2SuccessHandler;
 import com.moneyminder.domain.account.auth.adapter.in.oauth2.request.OAuth2LoginContext;
-import com.moneyminder.domain.account.auth.adapter.in.oauth2.service.OAuth2UserInfoService;
 import com.moneyminder.domain.account.auth.application.port.in.AuthUseCase;
 import com.moneyminder.domain.account.auth.domain.AuthUser;
+import com.moneyminder.domain.account.auth.domain.SocialLogin;
 import com.moneyminder.domain.account.auth.domain.type.AccountLink;
-import com.moneyminder.domain.account.auth.properties.OAuth2Properties;
 import com.moneyminder.global.exception.BaseException;
 import java.util.HashMap;
 import java.util.List;
@@ -52,7 +52,7 @@ class Oauth2SuccessHandlerTest {
         OAuth2Properties properties = new OAuth2Properties();
         properties.setAuthorizedRedirectUris(List.of("http://localhost:3000"));
 
-        handler = new Oauth2SuccessHandler(authUseCase, properties, new OAuth2UserInfoService());
+        handler = new Oauth2SuccessHandler(authUseCase, properties);
 
         when(authUseCase.issueLoginCode(any(), any())).thenReturn("one-time-code");
     }
@@ -60,7 +60,7 @@ class Oauth2SuccessHandlerTest {
     @DisplayName("가입 처리된 회원으로 로그인하면 그 회원 앞으로 일회용 코드를 내고, 복귀 주소에는 코드만 싣는다.")
     @Test
     void whenPrincipalIsRegisteredUser_thenCodeIssuedForItsId() throws Exception {
-        PrincipalDetails principal = new PrincipalDetails(new AuthUser(7L, EMAIL, "소셜", ROLE), Map.of());
+        PrincipalDetails principal = principal(new AuthUser(7L, EMAIL, "소셜", ROLE), AccountLink.NONE);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         handler.onAuthenticationSuccess(request(), response, authentication(principal));
@@ -73,10 +73,8 @@ class Oauth2SuccessHandlerTest {
     @DisplayName("시작할 때 건 확인값을 코드에 묶고, 계정을 이었으면 그 결과를 복귀 주소에 싣는다.")
     @Test
     void whenChallengeAndLinked_thenCodeBoundAndLinkReported() throws Exception {
-        PrincipalDetails linked = new PrincipalDetails(new AuthUser(7L, EMAIL, "소셜", ROLE), Map.of(),
-                AccountLink.LINKED);
-        PrincipalDetails existing = new PrincipalDetails(new AuthUser(8L, EMAIL, "소셜", ROLE), Map.of(),
-                AccountLink.EXISTING);
+        PrincipalDetails linked = principal(new AuthUser(7L, EMAIL, "소셜", ROLE), AccountLink.LINKED);
+        PrincipalDetails existing = principal(new AuthUser(8L, EMAIL, "소셜", ROLE), AccountLink.EXISTING);
         MockHttpServletResponse first = new MockHttpServletResponse();
         MockHttpServletResponse second = new MockHttpServletResponse();
 
@@ -91,7 +89,7 @@ class Oauth2SuccessHandlerTest {
     @DisplayName("돌아갈 주소를 담은 인가 요청이 없으면 코드를 내지 않는다.")
     @Test
     void whenNoAuthorizationRequest_thenNoCode() {
-        PrincipalDetails principal = new PrincipalDetails(new AuthUser(7L, EMAIL, "소셜", ROLE), Map.of());
+        PrincipalDetails principal = principal(new AuthUser(7L, EMAIL, "소셜", ROLE), AccountLink.NONE);
 
         assertThatThrownBy(() -> handler.onAuthenticationSuccess(new MockHttpServletRequest(),
                 new MockHttpServletResponse(), authentication(principal)))
@@ -103,7 +101,7 @@ class Oauth2SuccessHandlerTest {
     @DisplayName("식별자가 없는 회원으로는 코드를 내지 않는다.")
     @Test
     void whenPrincipalHasNoId_thenNoCode() {
-        PrincipalDetails principal = new PrincipalDetails(new AuthUser(null, EMAIL, "소셜", ROLE), Map.of());
+        PrincipalDetails principal = principal(new AuthUser(null, EMAIL, "소셜", ROLE), AccountLink.NONE);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         assertThatThrownBy(() -> handler.onAuthenticationSuccess(request(), response, authentication(principal)))
@@ -125,11 +123,15 @@ class Oauth2SuccessHandlerTest {
         assertThat(response.getRedirectedUrl()).isNull();
     }
 
+    private PrincipalDetails principal(AuthUser user, AccountLink link) {
+        return new PrincipalDetails(SocialLogin.of(user, link), Map.of());
+    }
+
     private AuthUser issuedFor() {
-        ArgumentCaptor<AuthUser> captor = ArgumentCaptor.forClass(AuthUser.class);
+        ArgumentCaptor<SocialLogin> captor = ArgumentCaptor.forClass(SocialLogin.class);
         verify(authUseCase).issueLoginCode(captor.capture(), any());
 
-        return captor.getValue();
+        return captor.getValue().user();
     }
 
     private MockHttpServletRequest request() {

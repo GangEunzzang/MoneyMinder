@@ -9,17 +9,23 @@ import { useAppState } from '@/entities/app/store';
 import { useSession } from '@/entities/session/store';
 import { AppUpdateGate, useSyncAllowed } from '@/features/app-update';
 import { useKeywordSync, usePaymentCapture, useShortcutInbox } from '@/features/capture';
-import { useNotifications } from '@/features/notification';
+import { useAwards } from '@/features/mission';
+import { notifyBadges, notifyMissionDone, useNotifications } from '@/features/notification';
 import { useInvestSync } from '@/features/invest';
 import { connectAccount } from '@/features/auth';
 import { useServerSync } from '@/features/sync';
 import { fontAssets, type Palette, useAccent, usePalette } from '@/shared/theme';
 import { DEMO } from '@/shared/lib/api';
 import { space } from '@/shared/theme';
-import { Splash, TAB_BAR_REACH, Toast } from '@/shared/ui';
+import { ErrorScreen, Splash, TAB_BAR_REACH, Toast } from '@/shared/ui';
+
+export { AppErrorScreen as ErrorBoundary } from '@/shared/ui';
+
+export const unstable_settings = { screenErrorBoundary: ErrorScreen };
 
 const FLASH_MS = 2500;
 const FLASH_ACTION_MS = 5000;
+const AWARDS = { missionDone: notifyMissionDone, badges: notifyBadges };
 
 // 안드로이드는 창 크기 조절 방식을 바꾸지 않도록 iOS 에서만 켠다.
 const KeyboardRoot = Platform.OS === 'ios' ? KeyboardProvider : Fragment;
@@ -59,6 +65,7 @@ export default function RootLayout() {
   useServerSync(syncAllowed, connectAccount);
   useInvestSync(syncAllowed);
   useNotifications();
+  useAwards(AWARDS);
   usePaymentCapture(syncAllowed);
   useShortcutInbox(syncAllowed);
   useKeywordSync(syncAllowed);
@@ -111,8 +118,8 @@ export default function RootLayout() {
               {/* 모달이 아니라 화면이다. 안에서 바텀시트를 띄우므로 모달이면 두 겹이 된다. */}
               <Stack.Screen name="add" options={{ animation: 'slide_from_bottom' }} />
             </Stack.Protected>
-            {/* 예산 설정은 온보딩의 마지막 단계이자 설정의 "월 예산"이다. 어느 쪽에서도 닿아야 한다. */}
             <Stack.Screen name="budget-setup" />
+            <Stack.Screen name="setup" options={{ gestureEnabled: false }} />
             {/* 처음 쓸 때도, 메뉴에서 로그인할 때도, 로그인이 풀렸을 때도 여기로 온다. */}
             <Stack.Screen name="login" />
           </Stack>

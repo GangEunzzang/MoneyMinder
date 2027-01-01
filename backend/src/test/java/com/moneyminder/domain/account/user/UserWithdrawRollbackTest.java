@@ -17,12 +17,14 @@ import com.moneyminder.domain.ledger.accountbook.domain.type.TransactionType;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.out.PaymentMethodRepository;
 import com.moneyminder.domain.ledger.paymentmethod.domain.PaymentMethod;
 import com.moneyminder.domain.ledger.paymentmethod.domain.type.PaymentKind;
-import com.moneyminder.domain.mission.application.port.in.MissionUseCase;
-import com.moneyminder.domain.mission.application.port.out.MissionRepository;
-import com.moneyminder.domain.mission.domain.Mission;
-import com.moneyminder.domain.mission.domain.type.MissionPeriod;
+import com.moneyminder.domain.mission.challenge.application.port.in.MissionUseCase;
+import com.moneyminder.domain.mission.challenge.application.port.out.MissionRepository;
+import com.moneyminder.domain.mission.challenge.domain.Mission;
+import com.moneyminder.domain.mission.challenge.domain.MissionChange;
+import com.moneyminder.domain.mission.challenge.domain.type.MissionPeriod;
 import java.math.BigInteger;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -69,11 +71,12 @@ class UserWithdrawRollbackTest {
         databaseCleanup.execute();
         leaver = userRepository.save(User.normalCreate("leaver@moneyminder.com", "나감", "hashed")).getId();
         Long paymentMethodId = paymentMethodRepository
-                .save(PaymentMethod.create(leaver, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234"))
+                .save(PaymentMethod.create(leaver, "신한카드", PaymentKind.CARD, null, null, 0, "신한1234", null))
                 .getId();
         accountBookRepository.save(AccountBook.autoRecordOf(leaver, "FOOD", TransactionType.EXPENSE,
-                BigInteger.valueOf(4_500), LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId));
-        missionRepository.save(Mission.start(leaver, "NO_SPEND", 3, MissionPeriod.values()[0],
+                BigInteger.valueOf(4_500), LocalDate.of(2026, 12, 6), "스타벅스", paymentMethodId, null));
+        missionRepository.save(Mission.start(leaver, "NO_SPEND",
+                new MissionChange(3, MissionPeriod.values()[0], List.of()), LocalDate.of(2026, 12, 1),
                 LocalDate.of(2026, 12, 1)));
     }
 

@@ -6,10 +6,10 @@ import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.respons
 import com.moneyminder.domain.ledger.accountbook.application.port.in.dto.response.AccountBookShareRes;
 import com.moneyminder.domain.ledger.paymentmethod.application.port.in.PaymentMethodQuery;
 import com.moneyminder.domain.sharing.share.application.port.out.LedgerRecordReader;
-import com.moneyminder.domain.sharing.share.application.port.out.ShareCard;
-import com.moneyminder.domain.sharing.share.application.port.out.SharedRecordView;
 import com.moneyminder.domain.sharing.share.domain.AutoShareRule;
+import com.moneyminder.domain.sharing.share.domain.ShareCard;
 import com.moneyminder.domain.sharing.share.domain.ShareableRecord;
+import com.moneyminder.domain.sharing.share.domain.SharedRecordView;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
@@ -101,6 +101,7 @@ public class LedgerRecordReaderAdapter implements LedgerRecordReader {
                 .transactionDate(record.transactionDate())
                 .expense(EXPENSE.equals(record.categoryType()))
                 .needsReview(record.needsReview())
+                .paymentMethodId(record.paymentMethodId())
                 .build();
     }
 }

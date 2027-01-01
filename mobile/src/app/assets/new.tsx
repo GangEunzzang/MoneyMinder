@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { api } from '@/shared/lib/api';
+import { createWithKey, newClientKey } from '@/shared/lib/clientKey';
 import { relativeDay, toDateKey, won } from '@/shared/lib/format';
 import { screenPadding, space, useColors } from '@/shared/theme';
 import {
@@ -39,6 +40,7 @@ export default function NewAsset() {
   const [asOf, setAsOf] = useState(dateAt(0));
   const [amountOpen, setAmountOpen] = useState(false);
   const [calendar, setCalendar] = useState(false);
+  const [clientKey] = useState(newClientKey);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const ready = name.trim().length > 0 && amount > 0;
@@ -47,8 +49,16 @@ export default function NewAsset() {
   const save = () => {
     if (!ready || saving) return;
     setSaving(true);
-    api.assets
-      .create({ name: name.trim(), amount, asOf, kind: 'BANK' })
+
+    const input = { name: name.trim(), amount, asOf, kind: 'BANK' as const };
+
+    createWithKey(() => api.assets.create({ ...input, clientKey }))
+      // 앞서 답을 잃은 저장이 서버에 있으면 그것이 온다. 그 사이 고친 값으로 맞춘다.
+      .then((saved) =>
+        saved.name === input.name && saved.amount === input.amount && saved.asOf === input.asOf
+          ? saved
+          : api.assets.update(saved.assetId, input),
+      )
       .then((saved) => router.replace(`/assets/${saved.assetId}`))
       .catch(() => {
         setSaving(false);

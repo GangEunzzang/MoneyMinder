@@ -40,6 +40,13 @@ class ProductionConfigTest {
         assertThat(valueOf("application-dev.yml", "spring.flyway.baseline-version")).isEqualTo("1");
     }
 
+    @DisplayName("배포 서버는 SQL 에 채운 값을 로그로 남기지 않고, 상태 확인 말고는 밖에 열지 않는다.")
+    @Test
+    void sqlValuesAndMetricsStayInside() throws IOException {
+        assertThat(valueOf("application-dev.yml", "decorator.datasource.enabled")).isEqualTo("false");
+        assertThat(valueOf("application.yml", "management.endpoints.web.exposure.include")).isEqualTo("health");
+    }
+
     @DisplayName("앱 스킴은 기본 허용 목록에 있고, 목록은 환경변수로 바꿀 수 있다.")
     @Test
     void redirectUrisAreOverridable() throws IOException {

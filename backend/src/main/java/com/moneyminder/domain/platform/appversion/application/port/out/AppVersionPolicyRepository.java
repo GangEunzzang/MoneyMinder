@@ -6,7 +6,5 @@ import java.util.Optional;
 
 public interface AppVersionPolicyRepository {
 
-    AppVersionPolicy save(AppVersionPolicy policy);
-
     Optional<AppVersionPolicy> findByPlatform(AppPlatform platform);
 }

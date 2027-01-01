@@ -6,9 +6,12 @@ import com.moneyminder.domain.sharing.share.application.port.in.AutoShareRuleUse
 import com.moneyminder.domain.sharing.share.application.port.in.RecordShareUseCase;
 import com.moneyminder.domain.sharing.share.application.port.in.dto.request.ShareServiceMemberLeftReq;
 import lombok.RequiredArgsConstructor;
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+/**
+ * 나가는 트랜잭션 안에서 지운다. 나중에 지우면 그사이 다시 들어온 멤버가 새로 공유한 것까지 사라진다.
+ */
 @RequiredArgsConstructor
 @Component
 public class MemberLeftShareListener {
@@ -17,19 +20,13 @@ public class MemberLeftShareListener {
     private final AutoShareRuleUseCase autoShareRuleUseCase;
     private final AssetShareUseCase assetShareUseCase;
 
-    @ApplicationModuleListener
-    public void removeRecords(ShareGroupEvent.MemberLeft event) {
-        recordShareUseCase.removeMember(memberLeftRequestOf(event));
-    }
+    @EventListener
+    public void on(ShareGroupEvent.MemberLeft event) {
+        ShareServiceMemberLeftReq request = memberLeftRequestOf(event);
 
-    @ApplicationModuleListener
-    public void removeRules(ShareGroupEvent.MemberLeft event) {
-        autoShareRuleUseCase.removeMember(memberLeftRequestOf(event));
-    }
-
-    @ApplicationModuleListener
-    public void removeAssets(ShareGroupEvent.MemberLeft event) {
-        assetShareUseCase.removeMember(memberLeftRequestOf(event));
+        recordShareUseCase.removeMember(request);
+        autoShareRuleUseCase.removeMember(request);
+        assetShareUseCase.removeMember(request);
     }
 
     private static ShareServiceMemberLeftReq memberLeftRequestOf(ShareGroupEvent.MemberLeft event) {

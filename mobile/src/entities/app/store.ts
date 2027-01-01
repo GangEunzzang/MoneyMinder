@@ -42,6 +42,8 @@ type State = {
   scheme: 'system' | 'light' | 'dark';
   /** 최근 고른 색. 색 고르기 줄 앞쪽에 먼저 보인다. */
   recentColors: string[];
+  /** 홈의 「시작 준비」. 셋업을 거치지 않은 기존 사용자는 null 이라 보이지 않는다. */
+  setup: { goal: boolean; hidden: boolean } | null;
 };
 
 export type NotifyKey =
@@ -63,6 +65,7 @@ type Actions = {
   setAccent: (accent: Accent) => void;
   setScheme: (scheme: 'system' | 'light' | 'dark') => void;
   rememberColor: (color: string) => void;
+  setSetup: (patch: Partial<NonNullable<State['setup']>>) => void;
 };
 
 export const useAppState = create<State & Actions>()(
@@ -86,8 +89,9 @@ export const useAppState = create<State & Actions>()(
       },
       accent: DEFAULT_ACCENT,
       recentColors: [],
+      setup: null,
       scheme: 'system',
-      complete: () => set({ onboarded: true }),
+      complete: () => set((s) => ({ onboarded: true, setup: s.setup ?? { goal: false, hidden: false } })),
       reset: () => set({ onboarded: false }),
       alertBudget: (ym) =>
         set((s) => (s.budgetAlerted.includes(ym) ? s : { budgetAlerted: [...s.budgetAlerted, ym] })),
@@ -100,6 +104,7 @@ export const useAppState = create<State & Actions>()(
       },
 
       setNotify: (key, on) => set((s) => ({ notify: { ...s.notify, [key]: on } })),
+      setSetup: (patch) => set((s) => ({ setup: { goal: false, hidden: false, ...s.setup, ...patch } })),
       setAccent: (accent) => set({ accent }),
       setScheme: (scheme) => set({ scheme }),
       rememberColor: (color) =>
@@ -108,8 +113,9 @@ export const useAppState = create<State & Actions>()(
     {
       name: 'moneyminder.app.v1',
       storage: persistStorage,
-      partialize: ({ onboarded, budgetAlerted, missionAlerted, nickname, email, bio, notify, accent, scheme, recentColors }) => ({
+      partialize: ({ onboarded, budgetAlerted, missionAlerted, nickname, email, bio, notify, accent, scheme, recentColors, setup }) => ({
         recentColors,
+        setup,
         onboarded,
         budgetAlerted,
         missionAlerted,

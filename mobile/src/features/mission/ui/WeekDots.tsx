@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { KOREAN_WEEKDAYS } from '@/shared/lib/format';
 import { radius, space, useColors } from '@/shared/theme';
@@ -9,12 +10,15 @@ export function WeekDots({
   spent = [],
   todayIndex,
   pending = false,
+  animated = false,
 }: {
   week: boolean[];
   /** 지출이 있던 날. 무지출을 못 한 지난날을 앞으로 올 날과 나눠 그린다. */
   spent?: boolean[];
   todayIndex: number;
   pending?: boolean;
+  /** 채워지는 날이 하나씩 차오른다. 목표를 바꿔 보는 화면에서만 켠다. */
+  animated?: boolean;
 }) {
   const c = useColors();
 
@@ -28,7 +32,7 @@ export function WeekDots({
           <View
             style={[
               styles.dot,
-              week[i]
+              week[i] && !animated
                 ? { backgroundColor: c.brandFill }
                 : i === todayIndex
                   ? [styles.today, { borderColor: c.brand }]
@@ -37,7 +41,15 @@ export function WeekDots({
                     : { backgroundColor: c.fillSoft },
             ]}
           >
-            {week[i] ? (
+            {week[i] && animated ? (
+              <Reanimated.View
+                entering={FadeIn.duration(200).delay(i * 40)}
+                exiting={FadeOut.duration(150)}
+                style={[styles.dot, { backgroundColor: c.brandFill }]}
+              >
+                <IconCheck size={16} color={c.onColor} />
+              </Reanimated.View>
+            ) : week[i] ? (
               <IconCheck size={16} color={c.onColor} />
             ) : pending && i === todayIndex ? (
               <Text variant="caption1" weight="bold" color="brand">

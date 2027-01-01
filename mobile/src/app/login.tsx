@@ -60,7 +60,7 @@ export default function Login() {
     // 다시 맞추기 전까지 예전 상태가 남아 있으면 로그인 화면으로 되돌려 보낸다.
     session.setAccount({ kind: 'unknown' });
     session.resync();
-    router.replace(onboarded ? '/' : '/budget-setup');
+    router.replace(onboarded ? '/' : '/setup');
   };
 
   const start = async (provider: LoginOption) => {
@@ -114,7 +114,7 @@ export default function Login() {
       return enter();
     }
 
-    router.replace('/budget-setup');
+    router.replace('/setup');
   };
 
   return (

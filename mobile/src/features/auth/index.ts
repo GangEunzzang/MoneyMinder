@@ -1,4 +1,5 @@
 export {
+  accountInUse,
   appleSignInAvailable,
   connectAccount,
   continueWithoutLogin,

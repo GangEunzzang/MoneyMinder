@@ -18,10 +18,28 @@ appId: com.gangeunzzang.moneyminder
     timeout: 180000
 - tapOn: 'Continue|계속'
 - extendedWaitUntil:
-    visible: '한 달 예산을 정해볼까요.*'
+    visible: '한 달 예산을 정해 주세요'
     timeout: 180000
 - takeScreenshot: 2-after-login
-- tapOn: '시작하기'
+- tapOn: '다음'
+- extendedWaitUntil:
+    visible: '매달 나가는 돈을 골라 주세요'
+    timeout: 60000
+- tapOn: '건너뛰기'
+- extendedWaitUntil:
+    visible: '일주일에 며칠 안 쓸까요.*'
+    timeout: 60000
+- tapOn: '건너뛰기'
+- extendedWaitUntil:
+    visible: '나중에 할게요'
+    timeout: 60000
+- takeScreenshot: 2-setup-capture
+- tapOn: '나중에 할게요'
+- extendedWaitUntil:
+    visible: '홈 둘러보기'
+    timeout: 60000
+- takeScreenshot: 2-setup-done
+- tapOn: '홈 둘러보기'
 - extendedWaitUntil:
     visible: '홈'
     timeout: 180000

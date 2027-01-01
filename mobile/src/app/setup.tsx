@@ -117,7 +117,13 @@ function BudgetStep({ onNext, from }: StepProps) {
       }
     >
       <Spring />
-      <Stack gap="xs" center style={styles.pad} accessible accessibilityLabel={`한 달 예산 ${wonUnit(n)}`}>
+      <Stack
+        gap="xs"
+        center
+        style={styles.pad}
+        accessible
+        accessibilityLabel={`한 달 예산 ${wonUnit(n)}${ready ? `, 하루 평균 ${wonUnit(n / daysInThisMonth())}` : ''}`}
+      >
         <AmountText value={ready ? won(shown) : '0'} size="title3" color={ready ? 'ink' : 'inkFaint'} />
         <Text variant="label2" color="inkMuted">
           {ready ? `하루 평균 ${wonUnit(shown / daysInThisMonth())}` : '금액을 넣어 주세요'}
